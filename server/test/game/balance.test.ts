@@ -1,6 +1,7 @@
 /** Plays 28 days, with and without gear: work and training alone have to keep everyone moving. */
 import { expect, test } from "vitest";
 import { ITEMS } from "../../src/content/items.ts";
+import { clubBonus, coachHundredths, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
@@ -18,17 +19,24 @@ const DAYS = 28;
 
 const MATCHES_PER_DAY = 4;
 
+/** What the members of a club give it, as a share of what they earn. */
+const DONATED = 0.2;
+
 /**
  * The talent at the end of each day. The player trains what helps most for its price, and works to pay for it.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, counting the pay lost
- * while training, and sell what they replace.
+ * while training, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
+ * and their club buys the cheapest upgrade.
  */
-function play(position: Position, comes: (day: number) => boolean, club = false) {
+function play(position: Position, comes: (day: number) => boolean, club = false, members = 0) {
   const random = createRandom(position);
   const skills: Skills = { ...STARTING_SKILLS };
   let coins: number = SETTINGS.startingCoins;
-  const evenings: { talent: number; energy: number; gear: number; bought: number; level: number }[] = [];
+  const evenings: { talent: number; energy: number; gear: number; bought: number; level: number; upgrades: Levels }[] = [];
+  const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
+  let clubCoins = 0;
+  let extra = 0;
   let worn: string[] = [];
   let bought = 0;
   let popularity = 0;
@@ -39,6 +47,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false)
     arrived ||= comes(day);
     const level = popularityLevel(popularity);
     const shop = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
+    let donated = 0;
     while (energy > 0) {
       const gain = (skill: (typeof SKILLS)[number]) =>
         (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
@@ -62,12 +71,16 @@ function play(position: Position, comes: (day: number) => boolean, club = false)
       } else if (!worthSaving && coins >= price && energy >= SETTINGS.training.energy) {
         coins -= price;
         energy -= SETTINGS.training.energy;
-        skills[best]++;
+        extra += coachHundredths(levels.coach);
+        skills[best] += 1 + Math.floor(extra / 100);
+        extra %= 100;
       } else {
-        const offer = drawJobs(random, { level, managerBonus: 0 }).findLast((job) => job.energy <= energy);
+        const offer = drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).findLast((job) => job.energy <= energy);
         if (!offer) break;
         energy -= offer.energy;
-        coins += offer.coins;
+        const given = members && Math.round(offer.coins * DONATED);
+        coins += offer.coins - given;
+        donated += given;
       }
     }
     for (let match = 0; club && arrived && match < MATCHES_PER_DAY; match++) {
@@ -77,11 +90,21 @@ function play(position: Position, comes: (day: number) => boolean, club = false)
       const place = FORMATION.indexOf(position);
       home.players[place]!.strength = own;
       const { score: [scored, conceded], grades } = playMatch(home, away, `${position} ${day} ${match}`);
-      const reward = matchReward(grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw");
-      coins += reward.coins;
+      const reward = matchReward(grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw", levels);
+      const given = members && Math.round(reward.coins * DONATED);
+      coins += reward.coins - given;
+      donated += given;
       popularity += reward.popularity;
     }
-    evenings.push({ talent: talent(points(worn)), energy, gear: talent(points(worn) - points([])), bought, level: popularityLevel(popularity) });
+    clubCoins += donated * members;
+    for (;;) {
+      const cheapest = UPGRADES.toSorted((a, b) => levels[a] - levels[b])[0]!;
+      const price = upgradePrice(levels[cheapest]);
+      if (price === null || price > clubCoins) break;
+      clubCoins -= price;
+      levels[cheapest]++;
+    }
+    evenings.push({ talent: talent(points(worn)), energy, gear: talent(points(worn) - points([])), bought, level: popularityLevel(popularity), upgrades: { ...levels } });
   }
   return evenings;
 }
@@ -130,4 +153,19 @@ test.each(POSITIONS)("fame comes early, and its last level takes most of a seaso
   expect(levels[0]).toBeGreaterThan(1);
   expect(levels[6]).toBeGreaterThanOrEqual(4);
   expect(levels[23]).toBeLessThan(10);
+});
+
+test.each([1, 5, 18])("a club of %i buys upgrades all season, without letting its members run away", (members) => {
+  for (const position of POSITIONS) {
+    const evenings = play(position, committed, true, members);
+    const other = play(position, occasional, true, members);
+    for (let week = 1; week <= 4; week++) {
+      expect(evenings[week * 7 - 1]!.talent, `week ${week}`).toBeGreaterThanOrEqual((evenings[(week - 1) * 7 - 1]?.talent ?? 50) + 5);
+    }
+    evenings.forEach(({ talent: whole }, index) => expect(whole, `day ${index + 1}`).toBeLessThanOrEqual(2 * other[index]!.talent));
+    const { upgrades } = evenings[27]!;
+    expect(upgrades.stadium).toBeGreaterThan(0);
+    for (const upgrade of UPGRADES) expect(upgrades[upgrade]).toBeLessThan(20);
+    expect(evenings[20]!.level).toBeLessThan(10);
+  }
 });
