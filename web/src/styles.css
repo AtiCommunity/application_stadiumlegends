@@ -677,7 +677,7 @@ button.quiet {
 }
 
 .studio .character {
-  height: clamp(6.5rem, 17dvh, 32rem);
+  height: clamp(5.5rem, 13.5dvh, 32rem);
 }
 
 /* On the first screen of a phone, the name of the game stands next to the languages. */
@@ -702,7 +702,7 @@ button.quiet {
 
 /* A field reached with the keyboard stops below the player, not behind. */
 .studio .panel :is(a, button, input) {
-  scroll-margin-top: calc(max(6.5rem, 17dvh) + 2rem);
+  scroll-margin-top: calc(max(5.5rem, 13.5dvh) + 2rem);
 }
 
 .panel {
@@ -1030,9 +1030,9 @@ button.quiet {
 .sheet {
   display: grid;
   grid-column: 1 / -1;
-  gap: 0.35rem;
+  gap: 0.25rem;
   align-content: start;
-  padding: 0.6rem 0.75rem;
+  padding: 0.45rem 0.75rem;
   font-size: 0.9rem;
   line-height: 1.35;
 }
@@ -1290,8 +1290,13 @@ button.quiet {
     gap: 0.35rem;
   }
 
+  .closet.shop .bars {
+    gap: 0.15rem;
+  }
+
   .closet.shop .bars li {
     min-height: 1.15rem;
+    border-width: 2px;
   }
 
   .closet.shop .player-sheet {
@@ -1320,6 +1325,11 @@ button.quiet {
 
 .closet .facts {
   font-size: 0.85rem;
+}
+
+.closet .choice :is(h3, .obstacle) {
+  font-size: 1rem;
+  line-height: 1.2;
 }
 
 .closet .legendary-week > h2 {
@@ -1374,8 +1384,8 @@ button.quiet {
 }
 
 .closet .choice {
-  gap: 0.2rem;
-  padding: 0.5rem 0.75rem;
+  gap: 0.15rem;
+  padding: 0.4rem 0.75rem;
   line-height: 1.3;
 }
 
@@ -2042,6 +2052,25 @@ html:has(.bottom) {
   clip-path: inset(50%);
 }
 
+/* On a laptop, where a mouse needs less room than a thumb. */
+@media (min-width: 64rem) and (height < 44rem) {
+  .offers button {
+    min-height: 2.3rem;
+  }
+
+  .account {
+    gap: 0.35rem;
+  }
+
+  .account h1 {
+    font-size: 1.5rem;
+  }
+
+  .account .field input:not([type="checkbox"]) {
+    min-height: 2.5rem;
+  }
+}
+
 /* On a phone, the two sides of the changing room are its title. */
 @media (width < 48rem) {
   .intro:has(.sides) h1 {
@@ -2056,7 +2085,7 @@ html:has(.bottom) {
 /* In a small window, what the screen already tells is left to them too. */
 @media (width < 48rem) or (height < 44rem) {
   .offers h2,
-  .studio .positions legend,
+  .positions legend,
   .place > .hint {
     position: absolute;
     width: 1px;
@@ -2687,7 +2716,7 @@ html:has(.bottom) {
 
   #root:has(.bottom) .cabinet {
     flex: 1 1 0;
-    min-height: 6rem;
+    min-height: 4.5rem;
     overflow-y: auto;
   }
 
