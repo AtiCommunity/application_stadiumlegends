@@ -63,6 +63,13 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return [`${scrollWidth - clientWidth} px`, ...names.slice(0, 5)];
 });
 
+/** Words that their own box cuts on the right. */
+const cut = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("main *, header *")]
+  .filter((element) => ["hidden", "clip"].includes(getComputedStyle(element).overflowX) && !element.closest(".unseen"))
+  .flatMap((box) => [...box.querySelectorAll<HTMLElement>("*")]
+    .filter((word) => !word.closest("svg, .unseen") && word.textContent !== "" && word.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5)
+    .map((word) => `"${word.textContent.slice(0, 30)}" in ${box.tagName}.${box.className}`)));
+
 /** What a thumb would miss: smaller than it, and too close to something else. */
 const missed = (page: Page) => page.evaluate((thumb) => {
   const all = [...document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, label:has(input)")]
@@ -109,6 +116,7 @@ for (const [who, paths] of [["a visitor", VISITOR], ["a player", PLAYER]] as con
         document.documentElement.style.fontSize = "200%";
       });
       expect.soft(await tooWide(page), path).toEqual([]);
+      expect.soft(await cut(page), path).toEqual([]);
     }
   });
 }

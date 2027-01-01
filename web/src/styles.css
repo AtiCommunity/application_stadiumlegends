@@ -287,7 +287,8 @@ button.quiet {
   position: relative;
   display: flex;
   flex: 1;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   align-items: center;
   justify-content: space-between;
   min-height: 1.9rem;
@@ -865,6 +866,7 @@ button.quiet {
   font: inherit;
   line-height: 1.2;
   text-align: left;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 
