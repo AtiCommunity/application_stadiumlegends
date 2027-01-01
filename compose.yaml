@@ -20,7 +20,17 @@ services:
       - pgdata:/var/lib/postgresql
     healthcheck:
       # Through the network: the temporary database of the first start does not answer there.
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "stadium", "-d", "stadium"]
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "stadium",
+          "-d",
+          "stadium",
+        ]
       interval: 5s
       retries: 30
     logging: *logging

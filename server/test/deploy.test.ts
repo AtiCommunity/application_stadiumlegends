@@ -42,7 +42,7 @@ test("the server runs without privileges nor development tools", () => {
   expect(server).toContain("target: server");
   expect(server).toContain("cap_drop: [ALL]");
   expect(server).toContain("no-new-privileges:true");
-  expect(stage("server")).toMatch(/^USER node$/m);
+  expect(stage("server")).toMatch(/^USER 1000:1000$/m);
   expect(stage("server")).toContain("--omit=dev");
 });
 
