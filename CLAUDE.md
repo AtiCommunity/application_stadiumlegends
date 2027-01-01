@@ -24,7 +24,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 
 - Code, comments, commits, PRs and docs in English. Player-facing text in English **and** French, only in `web/src/i18n/en.ts` and `fr.ts`.
 - Branches `type/short-description`, never work on `main`, never `claude/…`. Conventional Commits, one PR per change, squash merge with the PR title.
-- Open the PR as a draft, mark it ready when CI is green. **Never** merge, tag or delete a branch without Antoine's explicit agreement; the release PR needs its own.
+- Open the draft PR as soon as the branch exists: push the first commit and create the PR right away, into `main`, even when the branch builds on another one (name that PR in the description). Mark it ready when CI is green. **Never** merge, tag or delete a branch without Antoine's explicit agreement; the release PR needs its own.
 - Tests first. Game rules are tested without a database.
 - No key, password or credential in any file, test, log or message, not even a fake one shaped like a real one: the CI refuses it.
 - No real player, club or brand name.
