@@ -32,7 +32,7 @@ const DONATED = 0.2;
 /**
  * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its energy until none is left, then works `hours`.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
- * 120% of them. They buy the items of the day that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
+ * 120% of them. They buy the items that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
  * and their club buys the cheapest upgrade. Each `career` has its own luck.
  */
 function play(position: Position, comes: (day: number) => boolean, club = false, members = 0, career = "", hours = NIGHT) {
@@ -71,7 +71,9 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       if (gift.kind === "coins") coins += gift.amount;
     }
     const level = popularityLevel(popularity);
-    const shop = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
+    // The shop changes every ten hours: two of its selections are seen in a day.
+    const first = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
+    const shop = [...first, ...(club && comes(day) ? drawShop(random, { level, owned: [...worn, ...first] }) : [])];
     let donated = 0;
     let trained = 0;
     let hoursLeft = comes(day) ? hours : 0;

@@ -1296,7 +1296,7 @@ button.quiet {
 .with-seller ul {
   position: relative;
   grid-auto-flow: column;
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(4, auto);
   grid-template-columns: none;
   grid-auto-columns: clamp(4.5rem, 24vw, 9rem);
   justify-content: space-between;
@@ -1348,6 +1348,28 @@ button.quiet {
   left: 50%;
   width: clamp(4.5rem, 24vw, 8rem);
   transform: translateX(-50%);
+}
+
+.counter {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.shelves .renew {
+  min-height: 2.75rem;
+  padding: 0.2rem;
+  background: var(--card);
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.renew b {
+  white-space: nowrap;
+}
+
+.shelves .renew[aria-disabled="true"] {
+  background: #b9b3a2;
+  cursor: default;
 }
 
 .legendary-week {
@@ -1431,7 +1453,7 @@ button.quiet {
 
   .closet.shop .player-sheet {
     grid-template-rows: minmax(0, 1fr);
-    flex-basis: 6.9rem;
+    flex-basis: 6.5rem;
   }
 }
 
@@ -1448,8 +1470,12 @@ button.quiet {
 }
 
 @media (width < 48rem) {
+  .with-seller ul {
+    row-gap: 0.15rem;
+  }
+
   .with-seller .item-drawing {
-    height: 2.5rem;
+    height: 2.4rem;
   }
 }
 

@@ -1,4 +1,5 @@
 /** The shop and the wardrobe. Every function works on a locked player: see changeState. */
+import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { Shop } from "../api.ts";
 import { FOODS } from "../content/foods.ts";
@@ -7,15 +8,17 @@ import { foodEffect } from "../game/food.ts";
 import { itemPrice, resalePrice } from "../game/gear.ts";
 import { legendaryOf } from "../game/weekly.ts";
 import { popularityLevel } from "../game/popularity.ts";
+import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
+import { drawShop, renewalAfter } from "../game/shop.ts";
 import { move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
 const HOUR = 3_600_000;
 
-export function showShop({ shopItems, owned, food }: PlayerState, now: Date): Shop {
+export function showShop({ shop, owned, food }: PlayerState, now: Date): Shop {
   const { item, until } = legendaryOf(now);
-  return { items: shopItems, legendary: { item, until: until.toISOString() }, owned, food: food && { id: food.id, until: food.until.toISOString() } };
+  return { items: shop.items, renewsAt: shop.until.toISOString(), legendary: { item, until: until.toISOString() }, owned, food: food && { id: food.id, until: food.until.toISOString() } };
 }
 
 async function pay(client: pg.PoolClient, state: PlayerState, price: number, reason: string, now: Date): Promise<void> {
@@ -31,7 +34,7 @@ function ownedItem(state: PlayerState, item: string) {
 
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   const legendary = item === legendaryOf(now).item;
-  if (legendary ? ITEMS[item]!.level > popularityLevel(state.popularity) : !state.shopItems.includes(item)) throw new Refusal("not_for_sale");
+  if (legendary ? ITEMS[item]!.level > popularityLevel(state.popularity) : !state.shop.items.includes(item)) throw new Refusal("not_for_sale");
   if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
   if (legendary) {
     const price = SETTINGS.gear.legendaryStars;
@@ -42,6 +45,22 @@ export async function buy(client: pg.PoolClient, state: PlayerState, item: strin
   }
   state.owned.push({ item, worn: false });
   await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
+}
+
+/** Other items at once, for a star. The shop then changes ten hours later. */
+export async function renew(client: pg.PoolClient, state: PlayerState, now: Date): Promise<void> {
+  const { renewalStars } = SETTINGS.shop;
+  if (state.stars < renewalStars) throw new Refusal("no_stars");
+  await move(client, state, { currency: "stars", amount: -renewalStars, reason: "renewal" }, now);
+  restock(state, now);
+}
+
+/** Draws other items than the present ones, from now on. */
+export function restock(state: PlayerState, now: Date): void {
+  const items = drawShop(createRandom(randomUUID()), {
+    level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item), seen: state.shop.items,
+  });
+  state.shop = { items, until: renewalAfter(now, now) };
 }
 
 export async function sell(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
