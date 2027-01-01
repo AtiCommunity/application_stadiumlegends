@@ -744,6 +744,8 @@ export const fr: Record<MessageKey, string> = {
   "test.day": "Nouveau jour",
   "test.coins": "1 000 pièces",
   "test.popularity": "Popularité +1",
+  "test.mail": "Ouvrir le dernier e-mail",
+  "error.no_mail": "Aucun e-mail pour l'instant : inscris-toi d'abord, ou demande un nouveau mot de passe.",
   "tab.club": "Club",
   "club.size": "{members} / {places}",
   "club.ground": "Terrain",

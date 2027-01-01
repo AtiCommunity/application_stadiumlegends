@@ -742,6 +742,8 @@ export const en = {
   "test.day": "New day",
   "test.coins": "1,000 coins",
   "test.popularity": "Popularity +1",
+  "test.mail": "Open the latest e-mail",
+  "error.no_mail": "No e-mail yet: sign up first, or ask for a new password.",
   "tab.club": "Club",
   "club.size": "{members} / {places}",
   "club.ground": "Ground",
