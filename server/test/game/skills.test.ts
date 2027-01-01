@@ -1,5 +1,4 @@
 import { expect, test } from "vitest";
-import { energyLeft } from "../../src/game/energy.ts";
 import { popularityLevel } from "../../src/game/popularity.ts";
 import { SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
@@ -24,11 +23,6 @@ test("each position has its own best skill", () => {
 
 test("the displayed talent is a whole number, never rounded up", () => {
   expect(talent(1019)).toBe(50);
-});
-
-test("energy is whole again on a new day, without carry-over", () => {
-  expect(energyLeft({ energy: 35, day: "2027-01-01" }, "2027-01-01")).toBe(35);
-  expect(energyLeft({ energy: 35, day: "2027-01-01" }, "2027-01-02")).toBe(100);
 });
 
 test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [849, 9], [850, 10], [1_000_000, 10]])(

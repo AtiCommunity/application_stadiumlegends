@@ -110,7 +110,7 @@ export const en = {
   "combo.end": "Working ends your combo ×{count}.",
   "training.work": "Take the job",
   "training.train": "Train",
-  "training.tired": "Your legs have handed in their resignation. They come back at {time}.",
+  "training.tired": "Your legs have handed in their resignation. Rest a little: they come back at {time}.",
   "sheet.label": "Your player",
   "sheet.colon": ":",
   "sheet.empty": "nothing",

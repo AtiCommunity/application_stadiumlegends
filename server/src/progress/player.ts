@@ -5,7 +5,7 @@ import { ITEMS } from "../content/items.ts";
 import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
-import { energyLeft } from "../game/energy.ts";
+import { energyNow } from "../game/energy.ts";
 import { outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
@@ -24,7 +24,7 @@ export interface PlayerState {
   popularity: number;
   coins: number;
   stars: number;
-  /** What is left today. */
+  /** Right now, with its fraction. */
   energy: number;
   /** Today. */
   physioVisits: number;
@@ -52,13 +52,13 @@ export interface PlayerState {
 
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
-  energy: number; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
+  energy: number; energy_at: Date; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
   shop_day: string; shop_items: string[]; food: string | null; food_until: Date | null; visit_day: string; visit_streak: number;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
-    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_day, physio_visits, job_draw, training_draw, training_last, training_combo, skill_parts,
+    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, job_draw, training_draw, training_last, training_combo, skill_parts,
        shop_day, shop_items, food, food_until, visit_day, visit_streak
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
@@ -83,7 +83,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     popularity: row.popularity,
     coins: row.coins,
     stars: row.stars,
-    energy: energyLeft({ energy: row.energy, day: row.energy_day }, today),
+    energy: energyNow({ energy: row.energy, at: row.energy_at }, activity?.endsAt ?? null, now),
     physioVisits: row.energy_day === today ? row.physio_visits : 0,
     jobDraw: row.job_draw,
     trainingDraw: row.training_draw,
@@ -124,13 +124,13 @@ export async function changeState<T>(
     const result = await change(state, client);
     state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
     await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 20}`).join(", ")},
-         position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_day = $8, job_draw = $9,
+      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 21}`).join(", ")},
+         position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
          shop_day = $8, shop_items = $10, food = $11, food_until = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19
        WHERE account_id = $1`,
       [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
         state.shopItems, state.food?.id ?? null, state.food?.until ?? null, state.skillParts, state.visit.day, state.visit.streak,
-        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast,
+        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now,
         ...SKILLS.map((skill) => state.skills[skill])],
     );
     return { state, result };

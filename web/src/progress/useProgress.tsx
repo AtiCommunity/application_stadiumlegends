@@ -62,13 +62,13 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // Wakes up at once for what is waiting, then at the next thing to happen: the end of the activity or of the match, otherwise the next kick-off or the new day.
+  // Wakes up at once for what is waiting, then at the next thing to happen: the end of the activity or of the match, otherwise the next kick-off, the next point of energy or the new day.
   const progress = typeof known === "object" ? known.progress : null;
   const ends = [progress?.activity?.endsAt, progress?.match?.settled === false ? progress.match.endsAt : undefined].filter((end) => end !== undefined);
   const collecting = ends.length > 0;
   const waiting = progress?.waiting === true;
   const due = typeof known === "object"
-    ? waiting ? 0 : Math.min(...(collecting ? ends.map((end) => Date.parse(end)) : [Date.parse(known.progress.nextDayAt), Date.parse(known.progress.nextMatch.at) + KICK_OFF_MS])) - known.ahead
+    ? waiting ? 0 : Math.min(...(collecting ? ends.map((end) => Date.parse(end)) : [known.progress.nextDayAt, known.progress.nextEnergyAt].filter((time) => time !== null).map((time) => Date.parse(time)).concat(Date.parse(known.progress.nextMatch.at) + KICK_OFF_MS))) - known.ahead
     : null;
   const wake = useCallback(
     () => (waiting ? ask("POST", "/api/progress/visit") : collecting ? ask("POST", "/api/progress/collect") : ask("GET", "/api/progress")),

@@ -48,6 +48,9 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let bought = 0;
   let popularity = 0;
   let arrived = false;
+  let energy: number = SETTINGS.energyPerDay;
+  /** The hours of the day before without rest. */
+  let busy = 0;
   let streak = 0;
   let lastVisit = "";
   const offers = (wanted: Skill | null) => drawTrainings(random, wanted).map((skill) => {
@@ -58,7 +61,8 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let trainings = offers(null);
   const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items)), position);
   for (let day = 1; day <= DAYS; day++) {
-    let energy = comes(day) ? SETTINGS.energyPerDay : 0;
+    energy = Math.min(SETTINGS.energyPerDay, energy + SETTINGS.energyPerDay * (1 - busy / 24));
+    busy = 0;
     arrived ||= comes(day);
     if (comes(day)) {
       streak = nextStreak(lastVisit, streak, dayAfter(MONDAY, day))!;
@@ -76,7 +80,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         const bonus = clubBonus(levels.coach) + comboHundredths(comboAfter(position, combo, skill)) / 100;
         return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
       };
-      const best = trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0];
+      const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
       const bargains = shop.map((id) => {
         const replaced = worn.find((other) => ITEMS[other]!.slot === ITEMS[id]!.slot);
         const outfit = [...worn.filter((other) => other !== replaced), id];
@@ -98,11 +102,13 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         parts[skill] = after % 1000;
         coins += best.coins;
         energy -= best.energy;
+        busy += minutes / 60;
         trained++;
         trainings = offers(nextInCombo(position, skill));
       } else {
         if (hoursLeft === 0) break;
         const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
+        busy += hoursLeft;
         hoursLeft = 0;
         combo = { last: null, count: 0 };
         const given = members && Math.round(pay * DONATED);
