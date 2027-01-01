@@ -37,7 +37,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
     coins: 100, stars: 0, energy: 100, talent: 50, activity: null, reward: null,
     skills: { shooting: 10, passing: 10, tackling: 10, reflexes: 10, stamina: 10 },
     prices: { shooting: 30, passing: 30, tackling: 30, reflexes: 30, stamina: 30 },
-    popularity: { level: 1, points: 0, next: 50 },
+    popularity: { level: 1, points: 0, next: 20 },
   });
   expect(progress.jobs).toHaveLength(3);
   await checkLedger(pool);

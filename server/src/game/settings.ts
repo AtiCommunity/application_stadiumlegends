@@ -35,6 +35,41 @@ export const SETTINGS = {
     hours: 24,
     byLevel: { 1: { price: 60, bonus: 0.1 }, 4: { price: 120, bonus: 0.15 } },
   },
+  match: {
+    moments: { min: 10, max: 14 },
+    /** Different lines of commentary, for each action and for the opening, half-time and final ones. */
+    lines: 12,
+    breakLines: 6,
+    /** How much a difference in strength weighs: 1 would follow the ratio, 0 would ignore it. */
+    weight: 2,
+    /** No ratio of strengths counts for more than this. */
+    maxRatio: 2,
+    maxGoals: 5,
+    /** Chances between equals: to be blocked; then to miss or to hit the woodwork; then to beat the goalkeeper. */
+    block: 0.25,
+    miss: 0.2,
+    woodwork: 0.1,
+    goal: 0.4,
+    /** How often a forward ends the attack rather than a midfielder. */
+    forwards: 0.75,
+  },
+  grade: {
+    ordinary: 6,
+    win: 0.5,
+    loss: -0.5,
+    /** What a moment changes for the one who attacks and the one who defends. */
+    actor: { goal: 1.5, save: 0.25, miss: -0.5, block: -0.25, woodwork: 0.25 },
+    rival: { goal: -0.5, save: 1, miss: 0, block: 0.75, woodwork: 0 },
+    /** Being much stronger or weaker than the others changes the grade by up to `maxForm`. */
+    form: 1.5,
+    maxForm: 1,
+    /** Luck of the day, either way. */
+    luck: 1,
+  },
+  reward: {
+    coins: { win: 30, draw: 25, loss: 20 },
+    winPopularity: 3,
+  },
   /** Popularity points needed for each level, from level 1. */
-  popularity: [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000],
+  popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
 } as const;
