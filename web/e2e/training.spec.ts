@@ -12,8 +12,8 @@ for (const width of [320, 390, 768, 1280]) {
   test(`the training ground fits in ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
-    await serveProgress(page, { coins: 1_234_567, talent: 12_345, energy: 5 });
-    await page.route("**/api/jobs", (route) => route.fulfill({ json: { ...TRAINING, activity: { ...TRAINING.activity, kind: "job", job: "sock-matchmaker", coins: 85 }, reward: { kind: "job", job: "sock-matchmaker", coins: 85 } } }));
+    await serveProgress(page, { coins: 1_234_567, talent: 12_345, energy: 4, nextEnergyAt: "2027-01-04T12:05:00.000Z" });
+    await page.route("**/api/jobs", (route) => route.fulfill({ json: { ...TRAINING, activity: { ...TRAINING.activity, kind: "job", job: "sock-matchmaker", coins: 85 }, reward: { kind: "job", job: "sock-matchmaker", coins: 85, popularity: 3 } } }));
     await page.goto("/training");
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);

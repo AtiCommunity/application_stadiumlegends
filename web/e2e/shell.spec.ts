@@ -29,6 +29,6 @@ test("switching language works and no console error appears", async ({ page }) =
   await page.reload();
   await expect(page.getByText(tagline.Français)).toBeVisible();
   // Proves that the style sheet is applied: the content policy did not block it.
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(15, 61, 46)");
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(23, 103, 216)");
   expect(errors).toEqual([]);
 });

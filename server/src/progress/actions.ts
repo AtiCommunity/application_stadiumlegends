@@ -3,6 +3,7 @@ import type pg from "pg";
 import type { Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
+import { nextEnergyAt } from "../game/energy.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { talent } from "../game/skills.ts";
@@ -37,7 +38,8 @@ export function createActions(deps: Deps) {
       nextDayAt: nextDayAt(now).toISOString(),
       coins: state.coins,
       stars: state.stars,
-      energy: state.energy,
+      energy: Math.floor(state.energy),
+      nextEnergyAt: activity ? null : nextEnergyAt(state.energy, now)?.toISOString() ?? null,
       physioVisits: state.physioVisits,
       skills: state.skills,
       talent: talent(state.talentPoints),

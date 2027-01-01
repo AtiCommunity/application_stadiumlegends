@@ -2,6 +2,7 @@
 export const SETTINGS = {
   startingSkill: 10,
   startingCoins: 100,
+  /** The most a player can have, and what a whole day of rest gives back. */
   energyPerDay: 100,
   jobs: {
     /** How many jobs are offered at a time. */
@@ -9,6 +10,7 @@ export const SETTINGS = {
     /** The player chooses how long to work, from one hour up to this many. */
     maxHours: 10,
     coinsPerHour: 25,
+    popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
     bonusPerLevel: 0.05,
@@ -159,5 +161,5 @@ export const SETTINGS = {
     fiction: { lowest: 0.4, highest: 1.2 },
   },
   /** Popularity points needed for each level, from level 1. */
-  popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
+  popularity: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100],
 } as const;

@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
+import { Backdrop } from "./Backdrop.tsx";
 import { LocaleProvider } from "./i18n/useLocale.tsx";
 import { Energy, Tabs, Top } from "./Frame.tsx";
 import { usePath } from "./navigation.tsx";
@@ -115,6 +116,7 @@ export function App() {
   return (
     <LocaleProvider>
       <PlayerProvider>
+        <Backdrop />
         <Screen />
       </PlayerProvider>
     </LocaleProvider>

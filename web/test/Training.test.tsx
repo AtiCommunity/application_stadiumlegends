@@ -66,7 +66,7 @@ test("the player chooses how many hours to work, and sees the pay", async () => 
   const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: /Duration/ });
   expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
   fireEvent.change(slider, { target: { value: "8" } });
-  expect(mole.textContent).toMatch(/200 coins.*8 h/);
+  expect(mole.textContent).toMatch(/200 coins.*\+8.*8 h/);
   // Another job keeps the hours chosen. Working takes no energy.
   await click(await button(en["job.pie-taster"]));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);
@@ -176,13 +176,15 @@ test("without a combo, the training ground tells how to start one, and the job a
   expect(screen.queryByText(/combo/i)).toBeNull();
 });
 
-test("without energy, the screen tells when the next day starts, then wakes up", async () => {
-  const server = await open({ "GET /api/progress": [answer({ ...PROGRESS, energy: 0, now: "2027-01-05T02:30:00.000Z", nextMatch: { at: "2027-01-05T09:00:00.000Z", league: true, opponent: null } }), answer(PROGRESS)] });
-  const hour = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(new Date("2027-01-05T03:00:00Z"));
-  expect(screen.getByText(new RegExp(hour))).toBeTruthy();
-  await settle(31 * MINUTE);
+test("without enough energy, the screen tells when it will be back, then wakes up", async () => {
+  const tired = { ...PROGRESS, energy: 2, nextEnergyAt: "2027-01-04T12:10:00.000Z" };
+  const server = await open({ "GET /api/progress": [answer(tired), answer({ ...PROGRESS, energy: 3, nextEnergyAt: "2027-01-04T12:24:24.000Z" })] });
+  // The shortest training takes 5: two points more after the next one, 14.4 minutes each.
+  const time = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(new Date("2027-01-04T12:38:48Z"));
+  expect(screen.getByText(new RegExp(time))).toBeTruthy();
+  await settle(11 * MINUTE);
   expect(server.sent("GET /api/progress")).toHaveLength(2);
-  expect(screen.getByText("Energy: 100 / 100")).toBeTruthy();
+  expect(screen.getByText("Energy: 3 / 100")).toBeTruthy();
 });
 
 test("the screen wakes up once the matches have kicked off", async () => {
