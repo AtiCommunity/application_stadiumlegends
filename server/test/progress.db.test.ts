@@ -24,7 +24,6 @@ async function guest(pool: pg.Pool) {
 const read = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>();
 const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
 const ask = (browser: Browser, skill: string) => browser.send("POST", "/api/training", { skill });
-const pricesOf = ({ trainings }: Progress) => trainings.map(({ price }) => price);
 const work = (browser: Browser, job: string, hours = 1) => browser.send("POST", "/api/jobs", { job, hours });
 
 async function checkLedger(pool: pg.Pool) {
@@ -45,7 +44,8 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
     popularity: { level: 1, points: 0, next: 20 },
   });
   expect(progress.jobs).toHaveLength(3);
-  expect(pricesOf(progress)).toEqual([30, 30, 30]);
+  expect(progress.trainings.map(({ level }) => level)).toEqual([10, 10, 10]);
+  for (const { minutes, points } of progress.trainings) expect(points).toBe(minutes / 2);
   await checkLedger(pool);
 }));
 
@@ -71,18 +71,20 @@ test("a job lasts from 1 to 10 whole hours", () => withSchema(async (pool) => {
   expect((await work(zoe, job, 10)).json<Progress>().activity?.endsAt).toBe("2027-01-04T22:00:00.000Z");
 }));
 
-test("training takes coins and energy, then gives exactly one point", () => withSchema(async (pool) => {
+test("training takes energy, then gives its points and a few coins, once", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
-  expect((await train(pool, zoe, "shooting")).json()).toMatchObject({ coins: 70, energy: 90, talent: 50, skills: { shooting: 10 } });
-  game.wait(5 * MINUTE);
+  expect((await train(pool, zoe, "shooting")).json()).toMatchObject({ coins: 100, energy: 90, talent: 50, skills: { shooting: 10 }, activity: { endsAt: "2027-01-04T12:10:00.000Z" } });
+  game.wait(9 * MINUTE);
+  expect((await collect(zoe)).reward).toBeNull();
+  game.wait(MINUTE);
   const after = await collect(zoe);
-  expect(after).toMatchObject({ skills: { shooting: 11, passing: 10 }, talent: 52, reward: { kind: "training", skill: "shooting", points: 1 } });
+  expect(after).toMatchObject({ coins: 106, skills: { shooting: 15, passing: 10 }, talent: 62, reward: { kind: "training", skill: "shooting", points: 5, coins: 6 } });
+  expect(await collect(zoe)).toMatchObject({ coins: 106, skills: { shooting: 15 }, reward: null });
   await checkLedger(pool);
 }));
 
 test("trainings in the right order make a combo, which a wrong one or a job ends", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
-  await pool.query("UPDATE players SET coins = 10000");
   expect((await read(zoe)).combo).toEqual({ count: 0, nextPercent: 0 });
   const points = [];
   let last: Skill | null = null;
@@ -93,12 +95,15 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
     if (last) expect((await read(zoe)).trainings.map((offer) => offer.skill)).toContain(skill);
     await train(pool, zoe, skill);
     last = skill;
-    game.wait(5 * MINUTE);
+    game.wait(10 * MINUTE);
     const { reward } = await collect(zoe);
     points.push(reward?.kind === "training" && reward.points);
   }
-  // 10 + 20 + 30 + 40 hundredths: one more point with the fifth.
-  expect(points).toEqual([1, 1, 1, 1, 2]);
+  // The fifth is the first skill again, from 15 on: 4 points and 40%.
+  expect(points).toEqual([5, 5.5, 6, 6.5, 5.6]);
+  // What is over a whole point is kept.
+  expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 15, reflexes: 16, passing: 16 });
+  expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 600, stamina: 500, reflexes: 0, passing: 500 } }]);
   const { combo, jobs } = await read(zoe);
   expect(combo).toEqual({ count: 5, nextPercent: 50 });
   expect((await work(zoe, "no-such-job")).statusCode).toBe(409);
@@ -106,10 +111,10 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
   expect((await work(zoe, jobs[0]!.job)).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
   game.wait(1);
   expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
-  game.wait(5 * MINUTE);
+  game.wait(10 * MINUTE);
   await collect(zoe);
   expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
-  game.wait(5 * MINUTE);
+  game.wait(10 * MINUTE);
   await collect(zoe);
   expect((await train(pool, zoe, "tackling")).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
 }));
@@ -123,10 +128,12 @@ test("reading changes nothing, even when the activity is over", () => withSchema
 
 test("simultaneous starts: one activity, one payment", () => withSchema(async (pool) => {
   const { zoe } = await guest(pool);
-  const answers = await Promise.all((await read(zoe)).trainings.map(({ skill }) => ask(zoe, skill)));
+  const { trainings } = await read(zoe);
+  const answers = await Promise.all(trainings.map(({ skill }) => ask(zoe, skill)));
   expect(answers.map((answer) => answer.statusCode).toSorted()).toEqual([200, 409, 409]);
   expect(answers.filter((answer) => answer.statusCode === 409).map((answer) => answer.json())).toEqual([{ error: "busy" }, { error: "busy" }]);
-  expect(await read(zoe)).toMatchObject({ coins: 70, energy: 90 });
+  const started = trainings[answers.findIndex((answer) => answer.statusCode === 200)]!;
+  expect(await read(zoe)).toMatchObject({ coins: 100, energy: 100 - started.energy, activity: { skill: started.skill } });
 }));
 
 test("simultaneous collects pay once", () => withSchema(async (pool) => {
@@ -143,9 +150,9 @@ test("simultaneous collects pay once", () => withSchema(async (pool) => {
 test("starting something new collects what is finished", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "shooting");
-  game.wait(5 * MINUTE);
+  game.wait(10 * MINUTE);
   expect((await train(pool, zoe, "shooting")).json()).toMatchObject({
-    coins: 38, energy: 80, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting", points: 1 }, activity: { kind: "training", skill: "shooting" },
+    coins: 106, energy: 80, skills: { shooting: 15 }, reward: { kind: "training", skill: "shooting", points: 5 }, activity: { kind: "training", skill: "shooting" },
   });
 }));
 
@@ -154,8 +161,8 @@ test("an activity that crosses 04:00 keeps its reward, and the new day's energy 
   game.clock.now = new Date("2027-01-05T02:58:00Z");
   await train(pool, zoe, "shooting");
   expect((await read(zoe)).energy).toBe(90);
-  game.clock.now = new Date("2027-01-05T03:03:00Z");
-  expect(await collect(zoe)).toMatchObject({ energy: 100, skills: { shooting: 11 }, nextDayAt: "2027-01-06T03:00:00.000Z" });
+  game.clock.now = new Date("2027-01-05T03:08:00Z");
+  expect(await collect(zoe)).toMatchObject({ energy: 100, skills: { shooting: 15 }, nextDayAt: "2027-01-06T03:00:00.000Z" });
 }));
 
 test("offers stay the same until a job starts", () => withSchema(async (pool) => {
@@ -177,11 +184,10 @@ test("three trainings are offered until one starts, and no other can", () => wit
   expect(await read(zoe)).toMatchObject({ trainings, skills, coins: 100, energy: 100 });
   // Two draws in a row can be alike: several trainings cannot all be.
   const draws = new Set([JSON.stringify(trainings.map(({ skill }) => skill))]);
-  await pool.query("UPDATE players SET coins = 1000");
   for (let time = 0; time < 8; time++) {
     const { trainings: [first] } = await read(zoe);
     draws.add(JSON.stringify((await ask(zoe, first!.skill)).json<Progress>().trainings.map(({ skill }) => skill)));
-    game.wait(5 * MINUTE);
+    game.wait(20 * MINUTE);
   }
   expect(draws.size).toBeGreaterThan(2);
 }));
@@ -199,42 +205,23 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   expect((await work(zoe, (await read(zoe)).jobs[1]!.job)).statusCode).toBe(200);
   game.wait(1);
   await collect(zoe);
-  await pool.query("UPDATE players SET coins = 100");
-  await pool.query("DELETE FROM ledger WHERE reason = 'job'");
-  for (let spent = 0; spent < 3; spent++) {
-    await train(pool, zoe, "stamina");
-    game.wait(5 * MINUTE);
-  }
-  await refused(train(pool, zoe, "stamina"), "no_coins");
   expect((await ask(zoe, "juggling")).statusCode).toBe(400);
-  expect(await collect(zoe)).toMatchObject({ coins: 4, energy: 70, skills: { stamina: 13 }, activity: null });
+  // Stamina takes twice as much.
+  await pool.query("UPDATE players SET energy = 19, energy_day = '2027-01-05'");
+  await refused(train(pool, zoe, "stamina"), "no_energy");
+  expect((await train(pool, zoe, "passing")).json()).toMatchObject({ energy: 9 });
   await checkLedger(pool);
-}));
-
-test("below the median talent of 20 active players, training costs 30% less", () => withSchema(async (pool) => {
-  const { game, zoe } = await guest(pool);
-  for (let n = 0; n < 20; n++) {
-    await game.browser(`203.0.113.${n + 2}`).send("POST", "/api/player", player(`Rival ${n}`));
-  }
-  expect(pricesOf(await read(zoe))).toEqual([30, 30, 30]);
-  await pool.query("UPDATE players SET talent_points = 2000 WHERE nickname <> 'Zoé'");
-  game.wait(1 / 23);
-  expect(pricesOf(await read(zoe))).toEqual([21, 21, 21]);
-  expect((await train(pool, zoe, "shooting")).json<Progress>().coins).toBe(79);
-  // A week later the others are not active any more.
-  game.wait(8);
-  expect(pricesOf(await read(zoe)).at(-1)).toBeGreaterThanOrEqual(30);
 }));
 
 test("changing position recomputes the talent", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "shooting");
   game.wait(1);
-  expect((await collect(zoe)).talent).toBe(52);
+  expect((await collect(zoe)).talent).toBe(62);
   await zoe.send("PATCH", "/api/player", { position: "goalkeeper" });
-  expect((await read(zoe)).talent).toBe(50);
+  expect((await read(zoe)).talent).toBe(51);
   await zoe.send("PATCH", "/api/player", { look: LOOK });
-  expect((await read(zoe)).talent).toBe(50);
+  expect((await read(zoe)).talent).toBe(51);
 }));
 
 test("progress needs a session", () => withSchema(async (pool) => {

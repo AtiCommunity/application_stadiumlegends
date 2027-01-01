@@ -32,7 +32,7 @@ test("finishing an activity gives its usual reward", () => withSchema(async (poo
   await train(pool, zoe, "shooting");
   expect((await use("finish")).statusCode).toBe(204);
   expect((await zoe.send("POST", "/api/progress/collect")).json()).toMatchObject({
-    activity: null, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting", points: 1 },
+    activity: null, skills: { shooting: 15 }, reward: { kind: "training", skill: "shooting", points: 5 },
   });
   // Nothing under way: nothing happens.
   expect((await use("finish")).statusCode).toBe(204);

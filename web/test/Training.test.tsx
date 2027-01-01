@@ -55,7 +55,7 @@ test("the job agency shows its offers, and nothing else", async () => {
 test("the training ground shows the energy and what can be trained", async () => {
   await open({});
   expect(screen.getByText("Energy: 100 / 100")).toBeTruthy();
-  expect((await sheet("Shooting")).textContent).toMatch(/10.*30 coins/);
+  expect((await sheet("Shooting")).textContent).toMatch(/10 min.*−10.*6 coins.*\+5/);
   expect(within(screen.getByRole("list")).getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Shooting 10", "Reflexes 10", "Stamina 10"]);
   expect(screen.getByRole("link", { name: "Training" }).getAttribute("aria-current")).toBe("page");
 });
@@ -89,21 +89,14 @@ test("a job starts, and the countdown follows the server's clock", async () => {
 });
 
 test("the reward arrives by itself when the time is up", async () => {
-  const done: Progress = { ...PROGRESS, skills: { ...PROGRESS.skills, shooting: 11 }, talent: 52, reward: { kind: "training", skill: "shooting", points: 1 } };
+  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 12.75, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6 } };
   const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
   await settle(3.9 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
   await settle(0.2 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
-  expect(screen.getByRole("status").textContent).toContain("Shooting");
-  expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("11");
-});
-
-test("two points at once are worth a cheer", async () => {
-  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2 } };
-  await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
-  await settle(4.1 * MINUTE);
-  expect(screen.getByRole("status").textContent).toContain("2 points. Nothing can stop you.");
+  expect(screen.getByRole("status").textContent).toContain("Shooting +2.75, and 6 coins");
+  expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
 });
 
 test("coming back to the tab collects what ended meanwhile, and only once", async () => {
@@ -150,7 +143,7 @@ test("the screen of what goes on shows only that", async () => {
 });
 
 test("what is out of reach says why", async () => {
-  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 50 }) });
+  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5 }) });
   expect((await sheet("Shooting")).textContent).toContain("Not enough energy");
   await click(await button("Shooting"));
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
@@ -169,11 +162,6 @@ test("without a combo, the training ground tells how to start one, and the job a
   expect(screen.getByText(/find the right order/)).toBeTruthy();
   await click(screen.getByRole("link", { name: "Jobs" }));
   expect(screen.queryByText(/combo/i)).toBeNull();
-});
-
-test("too expensive a training says how much is missing", async () => {
-  await open({ "GET /api/progress": answer({ ...PROGRESS, coins: 12 }) });
-  expect((await sheet("Shooting")).textContent).toContain("18 coins short");
 });
 
 test("without energy, the screen tells when the next day starts, then wakes up", async () => {

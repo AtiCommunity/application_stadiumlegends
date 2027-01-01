@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { ITEMS } from "../../src/content/items.ts";
 import { dayAfter } from "../../src/game/day.ts";
-import { clubBonus, coachThousandths, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
+import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { dailyGift, nextStreak } from "../../src/game/daily.ts";
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
@@ -13,9 +13,9 @@ import { popularityLevel } from "../../src/game/popularity.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
-import { STARTING_SKILLS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
+import { STARTING_SKILLS, WEIGHTS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
-import { comboAfter, comboHundredths, drawTrainings, nextInCombo, trainingPrice } from "../../src/game/training.ts";
+import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
@@ -30,10 +30,9 @@ const NIGHT = 10;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its price, and works up to `hours` a day to pay for it.
+ * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its energy until none is left, then works `hours`.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
- * 120% of them. They buy the items of the day that help more than training for the same coins, or with what the
- * trainings of a day leave them, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
+ * 120% of them. They buy the items of the day that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
  * and their club buys the cheapest upgrade. Each `career` has its own luck.
  */
 function play(position: Position, comes: (day: number) => boolean, club = false, members = 0, career = "", hours = NIGHT) {
@@ -43,7 +42,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   const evenings: { talent: number; trained: number; gear: number; bought: number; level: number; upgrades: Levels }[] = [];
   const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
   let clubCoins = 0;
-  let extra = 0;
+  const parts: Partial<Skills> = {};
   let combo: { last: Skill | null; count: number } = { last: null, count: 0 };
   let worn: string[] = [];
   let bought = 0;
@@ -51,7 +50,12 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let arrived = false;
   let streak = 0;
   let lastVisit = "";
-  let trainings = drawTrainings(random);
+  const offers = (wanted: Skill | null) => drawTrainings(random, wanted).map((skill) => {
+    const session = drawSession(random);
+    return { skill, ...session, energy: trainingEnergy(skill, session.minutes) };
+  });
+  type Offer = ReturnType<typeof offers>[number];
+  let trainings = offers(null);
   const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items)), position);
   for (let day = 1; day <= DAYS; day++) {
     let energy = comes(day) ? SETTINGS.energyPerDay : 0;
@@ -68,34 +72,34 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     let trained = 0;
     let hoursLeft = comes(day) ? hours : 0;
     for (;;) {
-      const gain = (skill: Skill) =>
-        (1 + comboHundredths(comboAfter(position, combo, skill)) / 100) * (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
-      const best = trainings.toSorted((a, b) => gain(b) - gain(a))[0]!;
-      const price = trainingPrice(skills[best], false);
-      const dayOfTraining = price * (SETTINGS.energyPerDay / SETTINGS.training.energy);
+      const gain = ({ skill, minutes, energy: cost }: Offer) => {
+        const bonus = clubBonus(levels.coach) + comboHundredths(comboAfter(position, combo, skill)) / 100;
+        return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
+      };
+      const best = trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0];
       const bargains = shop.map((id) => {
         const replaced = worn.find((other) => ITEMS[other]!.slot === ITEMS[id]!.slot);
         const outfit = [...worn.filter((other) => other !== replaced), id];
         const cost = itemPrice(ITEMS[id]!)!;
         const back = replaced ? resalePrice(ITEMS[replaced]!) ?? 0 : 0;
         return { id, outfit, cost, back, value: (points(outfit) - points(worn)) / (cost - back) };
-      }).filter(({ id, cost, value }) => !worn.includes(id) && value > (coins - cost >= dayOfTraining ? 0 : gain(best))).toSorted((a, b) => b.value - a.value);
+      }).filter(({ id, value }) => !worn.includes(id) && value > 0).toSorted((a, b) => b.value - a.value);
       const bargain = bargains.find(({ cost }) => cost <= coins);
-      // The shop changes tomorrow: saving only makes sense for what today's work can pay.
-      const worthSaving = bargains.some(({ cost }) => cost <= coins + hoursLeft * SETTINGS.jobs.coinsPerHour);
       if (bargain) {
         coins += bargain.back - bargain.cost;
         worn = bargain.outfit;
         bought++;
-      } else if (!worthSaving && coins >= price && energy >= SETTINGS.training.energy) {
-        coins -= price;
-        energy -= SETTINGS.training.energy;
+      } else if (best) {
+        const { skill, minutes } = best;
+        combo = { last: skill, count: comboAfter(position, combo, skill) };
+        const level = skills[skill] * 1000 + (parts[skill] ?? 0);
+        const after = level + trainingThousandths(level / 1000, minutes, clubBonus(levels.coach) + comboHundredths(combo.count) / 100);
+        skills[skill] = Math.floor(after / 1000);
+        parts[skill] = after % 1000;
+        coins += best.coins;
+        energy -= best.energy;
         trained++;
-        combo = { last: best, count: comboAfter(position, combo, best) };
-        extra += coachThousandths(levels.coach) + 10 * comboHundredths(combo.count);
-        skills[best] += 1 + Math.floor(extra / 1000);
-        extra %= 1000;
-        trainings = drawTrainings(random, nextInCombo(position, best));
+        trainings = offers(nextInCombo(position, skill));
       } else {
         if (hoursLeft === 0) break;
         const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
@@ -155,7 +159,7 @@ test.each(POSITIONS)("the committed player never has more than twice the talent 
   }
 });
 
-test("a night of work pays for trainings every week", () => {
+test("there is always energy left to train", () => {
   for (const position of POSITIONS) for (const club of [false, true]) {
     const evenings = play(position, committed, club);
     for (let week = 0; week < 4; week++) {

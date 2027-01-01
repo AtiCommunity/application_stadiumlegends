@@ -59,11 +59,11 @@ Game time is Paris time. The day changes at 04:00.
 
 - **Energy**: 100 a day, reset to 100 at 04:00, no carry-over. The physio restores 25 for 1 star, at most twice a day.
 - **Odd jobs**: three ridiculous offers, each with its pay per hour. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy: it is what to do once tired, or for the night. They pay more with popularity and the club's manager.
-- **Training**: a choice of three skills out of five, drawn again each time a training starts. One skill, 5 minutes, 10 energy and a coin price that grows with the skill. It always succeeds and gives 1 point, plus the club coach's bonus.
+- **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach adds a percentage, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return.
 - **Popularity**: earned by playing well in club matches, never lost. Its levels unlock better jobs and new items. It is separate from talent.
-- **Catch-up**: training costs 30% less while the player is below the median talent of active players.
+- **Catch-up**: low skills grow much faster than high ones, which is enough for late players to close the gap.
 
 **Active** means: visited in the last 7 days. An inactive player is not selected by their club, earns nothing and is hidden from the rankings until they come back. A club with no active member does not play.
 
@@ -107,7 +107,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
-- **Three upgrades**, levels 0 to 100, 0.5% bonus per level, a new look every 10 levels: stadium (coins earned in matches), coach (training points, fractions accumulate), manager (popularity and job pay).
+- **Three upgrades**, levels 0 to 100, 0.5% bonus per level, a new look every 10 levels: stadium (coins earned in matches), coach (training points), manager (popularity and job pay).
 - **Line-up**: 1 goalkeeper, 4 defenders, 3 midfielders, 3 forwards. Automatic (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
 - **Empty places** are filled by substitutes with a beginner's strength. Recruiting anyone, even a beginner, never weakens a club.
 - **Game-run clubs** are clearly marked and always open. A player who joins takes the place of a fictional player, is always selected, earns the same as anywhere else and can donate. A fictional president sets the line-up and buys the cheapest upgrade when the account allows it.
