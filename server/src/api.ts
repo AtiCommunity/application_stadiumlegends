@@ -34,7 +34,12 @@ export interface Me {
   account: "none" | "guest" | "permanent";
   /** Permanent accounts only. */
   email?: string;
+  /** Only on a private test instance: the site offers the shortcuts. */
+  testMode?: true;
 }
+
+/** Shortcuts of a private test instance. */
+export type TestShortcut = "finish" | "day" | "coins" | "popularity";
 
 /** Dates are ISO texts. */
 interface Times {

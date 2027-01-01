@@ -35,7 +35,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     refresh,
     create: async (player) => {
       try {
-        setMe({ player: await call<Player>("POST", "/api/player", player), account: "guest" });
+        const created = await call<Player>("POST", "/api/player", player);
+        setMe((before) => ({ ...(typeof before === "string" ? {} : before), player: created, account: "guest" }));
       } catch (error) {
         // Created from another tab, or the first answer was lost on the way.
         if (!(error instanceof ApiError) || error.code !== "player_exists") throw error;

@@ -66,6 +66,59 @@ docker compose exec -T db pg_restore -U stadium -d stadium --exit-on-error < sta
 docker compose up -d --wait
 ```
 
+## Private test instance
+
+A second copy of the game, to try `main` or a branch without touching the real one. It has its own folder, database and image, and only your own devices can open it, through [Tailscale](https://tailscale.com) (free for personal use). It also works on a machine where the real game does not run.
+
+1. Install Tailscale on the machine and on your phone or computer, with the same account. In the [DNS page](https://login.tailscale.com/admin/dns) of its console, turn on **MagicDNS**, then **Enable HTTPS**. The full name of the machine looks like `machine.tailnet.ts.net`. Names of machines with a certificate are published in a public register: choose a neutral one.
+2. Get a second copy of the project, next to the real one:
+
+   ```sh
+   cd ~
+   git clone https://github.com/AtiCommunity/application_stadiumlegends.git stadium-test
+   cd stadium-test
+   ```
+
+3. Create its `.env`. The first two lines keep it apart from the real game: write them before any `docker compose` command.
+
+   ```sh
+   (umask 077
+   printf 'COMPOSE_PROJECT_NAME=stadium-test\nCOMPOSE_FILE=compose.yaml:compose.test.yaml\n' > .env
+   sed "s/^POSTGRES_PASSWORD=$/&$(openssl rand -hex 32)/" .env.example >> .env)
+   ```
+
+4. Open `.env` and fill in `SITE_ADDRESS` (`machine.tailnet.ts.net`) and `BASE_URL` (`https://machine.tailnet.ts.net:8444`, with the port).
+5. Check that `docker compose config --images` shows `stadium-legends-server-test`. Without `-test`, stop: the first two lines are missing.
+6. Start it, then open it to your devices:
+
+   ```sh
+   docker compose up -d --build --wait
+   sudo tailscale serve --bg --https=8444 http://127.0.0.1:3002
+   ```
+
+The game answers at `https://machine.tailnet.ts.net:8444` on any device connected to Tailscale, and nowhere else. The first certificate can take a minute.
+
+### Shortcuts of the test mode
+
+`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins or raise the popularity by one level. All the other rules are those of the real game.
+
+A database belongs to one mode for ever: the server refuses to start the test mode on a database with real players, and the real game on a database of the test mode.
+
+### Another version, or none
+
+To try another version, in this folder:
+
+```sh
+git fetch
+git switch main    # or the name of a branch
+git pull --ff-only
+docker compose up -d --build --wait
+```
+
+A branch may leave a database that other versions refuse. To start again from nothing, **in the test folder only**, run `docker compose down --volumes`, then start it again: this deletes every player of the test.
+
+To remove it: `sudo tailscale serve --https=8444 off`, then `docker compose down --volumes`.
+
 ## Logs
 
 ```sh
