@@ -34,7 +34,7 @@ test("only caddy publishes ports", () => {
 test("the test instance stays private and apart from the real game", () => {
   const { server, caddy, ...others } = services("compose.test.yaml");
   // Reachable from the machine itself only.
-  expect(server!.match(/^ {6}- ".*"$/gm)).toEqual(['      - "127.0.0.1:3002:3000"']);
+  expect(server!.match(/^ {6}- ".*"$/gm)).toEqual(['      - "127.0.0.1:3001:3000"']);
   expect(server).toContain("image: stadium-legends-server-test\n");
   expect(services()["server"]).toContain("image: stadium-legends-server\n");
   // The shortcuts never reach the real game.
