@@ -1,6 +1,6 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
 import type { CrestDesign } from "./content/clubs.ts";
-import type { Role } from "./game/club.ts";
+import type { Levels, Role, Upgrade } from "./game/club.ts";
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Moment } from "./game/match.ts";
@@ -50,8 +50,8 @@ interface Times {
 
 export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
 
-/** What a finished activity gave. A training always gives one point. */
-export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill };
+/** What a finished activity gave. A training gives one point, sometimes two thanks to the coach of the club. */
+export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number };
 
 export interface Progress {
   /** The server's clock: the one of the device may be wrong. */
@@ -156,4 +156,17 @@ export interface Club extends ClubCard {
   waitUntil: string | null;
   /** The president, then the captains, then the oldest members. */
   people: { id: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
+  /** For members only. */
+  inside: {
+    coins: number;
+    levels: Levels;
+    /** Of the next level, or null at the last one. */
+    prices: Record<Upgrade, number | null>;
+    /** The latest first. Without a nickname: the game, or a deleted account. */
+    movements: { nickname: string | null; amount: number; reason: "donation" | Upgrade; at: string }[];
+    /** Who would play now, in the order of the formation. `id` is null for a substitute; `wished`: a captain chose them. */
+    lineup: { id: number | null; wished: boolean; strength: number }[];
+    /** For those who may answer them. */
+    requests: { id: number; nickname: string; position: Position; talent: number }[] | null;
+  } | null;
 }

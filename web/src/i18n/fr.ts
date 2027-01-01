@@ -113,6 +113,7 @@ export const fr: Record<MessageKey, string> = {
   "activity.training": "À l'entraînement : {subject}",
   "reward.job": "Boulot terminé : {subject}. {coins} pièces dans ta poche.",
   "reward.training": "Entraînement terminé : un point de plus en {subject}.",
+  "reward.coached": "Entraînement terminé : {points} points de plus en {subject}. Le coach a insisté.",
   "skill.shooting": "Tir",
   "skill.passing": "Passe",
   "skill.tackling": "Tacle",

@@ -4,22 +4,12 @@ import type { Club, ClubList, Progress } from "../src/api.ts";
 import { deleteStaleGuests } from "../src/accounts/accounts.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { CLUBS } from "../src/content/clubs.ts";
-import { type Browser, clubOf, code, CREST, found, guest, join, leave, me, member } from "./helpers/clubs.ts";
+import { type Browser, clubOf, code, CREST, crowd, found, give, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
 
 const count = async (pool: pg.Pool, sql: string) => Number((await pool.query(`SELECT count(*) FROM ${sql}`)).rows[0].count);
 const coinsOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().coins;
-/** Players added straight into the database, as members of a club. */
-async function crowd(pool: pg.Pool, clubId: number, size: number) {
-  for (let index = 0; index < size; index++) {
-    await pool.query(
-      `WITH account AS (INSERT INTO accounts (created_at, last_seen_at) VALUES ('2027-01-04', '2027-01-04') RETURNING id),
-         player AS (INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
-           SELECT id, 'Fan ' || id, 'fan' || id, 'defender', '{}', '2027-01-04', 1000, 0, 100, '2027-01-04', 10, 10, 10, 10, 10 FROM account RETURNING account_id)
-       INSERT INTO club_members (account_id, club_id, role, hired, joined_at) SELECT account_id, $1, 'member', false, '2027-01-04' FROM player`, [clubId]);
-  }
-}
 
 test("new players share out between the game-run clubs, and reserve sides open once all are full", () => withSchema(async (pool) => {
   const game = await startGame(pool);
@@ -62,8 +52,7 @@ test("founding a club makes its president, and only the first one is free", () =
   expect(await count(pool, "clubs WHERE game IS NULL")).toBe(0);
   game.wait(1);
   expect(code(await found(zoe, "Les Bidons"))).toEqual([409, "no_coins"]);
-  await pool.query("UPDATE players SET coins = 1005");
-  await pool.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) SELECT account_id, 'coins', 905, 'test', now() FROM players");
+  await give(pool, "Zoé", 905);
   expect((await found(zoe, "Les Bidons")).statusCode).toBe(201);
   expect(await coinsOf(zoe)).toBe(5);
   expect((await pool.query("SELECT sum(amount)::int AS sum FROM ledger")).rows[0].sum).toBe(5);
@@ -186,12 +175,11 @@ test("the search finds player-run clubs by any part of their name, and the list 
   expect(suggested.gameRun).toHaveLength(48);
 }));
 
-test("no answer about a club gives away an address or somebody's coins", () => withSchema(async (pool) => {
+test("nobody outside a club sees its coins, nor an address", () => withSchema(async (pool) => {
   const game = await startGame(pool);
   const [zoe, bob] = [await member(game, pool, "Zoé"), await member(game, pool, "Bob")];
   const { id } = (await found(zoe, "Les Bidons")).json<Club>();
-  await join(bob, id);
-  const seen = JSON.stringify([await clubOf(bob), (await bob.send("GET", "/api/clubs")).json()]);
+  const seen = JSON.stringify([(await bob.send("GET", `/api/clubs/${id}`)).json(), (await bob.send("GET", "/api/clubs")).json()]);
   expect(seen).not.toMatch(/@|mail|coins|account|seen/i);
 }));
 

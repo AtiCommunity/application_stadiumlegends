@@ -2,6 +2,7 @@
 import { deleteStaleGuests } from "./accounts/accounts.ts";
 import { deleteOldSessions } from "./accounts/sessions.ts";
 import { deleteOldTokens } from "./accounts/tokens.ts";
+import { appointSuccessors, closeEmptyClubs } from "./clubs/succession.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
@@ -28,6 +29,8 @@ async function main(): Promise<void> {
       await deleteOldSessions(pool, new Date());
       await deleteOldTokens(pool, new Date());
       await deleteOldMatches(pool, new Date());
+      await closeEmptyClubs(pool, new Date());
+      await appointSuccessors(pool, new Date());
       if (guests > 0) app.log.info({ guests }, "stale guests deleted");
     } catch (error) {
       app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");

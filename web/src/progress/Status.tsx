@@ -31,7 +31,9 @@ function Now({ progress, ahead }: { progress: Progress; ahead: number }) {
       <div role="status">
         {reward && (
           <p className="reward">
-            {t(`reward.${reward.kind}`, { subject: subject(reward), coins: reward.kind === "job" ? reward.coins : 0 })}
+            {reward.kind === "job"
+              ? t("reward.job", { subject: subject(reward), coins: reward.coins })
+              : t(reward.points > 1 ? "reward.coached" : "reward.training", { subject: subject(reward), points: reward.points })}
           </p>
         )}
       </div>

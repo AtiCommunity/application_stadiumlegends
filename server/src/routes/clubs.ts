@@ -2,8 +2,11 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { checkNickname } from "../accounts/nickname.ts";
 import type { Deps } from "../app.ts";
 import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
-import { listClubs, readClub } from "../clubs/read.ts";
+import { buyUpgrade, donate } from "../clubs/money.ts";
+import { listClubs, readCard, readClub } from "../clubs/read.ts";
+import { answerRequest, appoint, editClub, exclude, setLineup } from "../clubs/roles.ts";
 import { isCrest } from "../content/clubs.ts";
+import { UPGRADES, type Role, type Upgrade } from "../game/club.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
@@ -14,6 +17,8 @@ const creation = {
   // The content of a crest is checked by isCrest.
   properties: { name: { type: "string", maxLength: 200 }, crest: { type: "object" }, open: { type: "boolean" } },
 };
+const body = (properties: Record<string, object>, rest: object = { required: Object.keys(properties) }) =>
+  ({ body: { type: "object", additionalProperties: false, properties, ...rest } });
 const searching = { type: "object", properties: { search: { type: "string", maxLength: 100 } } };
 
 /** Null for what cannot be the number of a club. */
@@ -56,6 +61,57 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
 
   app.post("/api/club/leave", options, async (request, reply) => {
     const now = deps.now();
-    return show(reply, request.accountId!, await leaveClub(pool, request.accountId!, now), now);
+    await leaveClub(pool, request.accountId!, now);
+    return show(reply, request.accountId!, (await readCard(pool, request.accountId!))?.id ?? null, now);
   });
+
+  app.post<{ Body: { coins: number } }>(
+    "/api/club/donate",
+    { ...options, schema: body({ coins: { type: "integer", minimum: SETTINGS.club.minDonation, maximum: 1e9 } }) },
+    async (request, reply) => {
+      const now = deps.now();
+      return show(reply, request.accountId!, await donate(pool, request.accountId!, request.body.coins, now), now);
+    },
+  );
+
+  app.post<{ Body: { upgrade: Upgrade } }>("/api/club/upgrade", { ...options, schema: body({ upgrade: { enum: UPGRADES } }) }, async (request, reply) => {
+    const now = deps.now();
+    return show(reply, request.accountId!, await buyUpgrade(pool, request.accountId!, request.body.upgrade, now), now);
+  });
+
+  app.post<{ Params: { id: string }; Body: { accept: boolean } }>(
+    "/api/club/requests/:id", { ...options, schema: body({ accept: { type: "boolean" } }) }, async (request, reply) => {
+      const now = deps.now();
+      return show(reply, request.accountId!, await answerRequest(pool, request.accountId!, numberIn(request.params.id) ?? 0, request.body.accept, now), now);
+    },
+  );
+
+  app.post<{ Params: { id: string }; Body: { role: Role } }>(
+    "/api/club/members/:id/role", { ...options, schema: body({ role: { enum: ["president", "captain", "member"] } }) }, async (request, reply) =>
+      show(reply, request.accountId!, await appoint(pool, request.accountId!, numberIn(request.params.id) ?? 0, request.body.role), deps.now()),
+  );
+
+  app.delete<{ Params: { id: string } }>("/api/club/members/:id", options, async (request, reply) => {
+    const now = deps.now();
+    return show(reply, request.accountId!, await exclude(pool, request.accountId!, numberIn(request.params.id) ?? 0, now), now);
+  });
+
+  app.put<{ Body: { places: (number | null)[] } }>(
+    "/api/club/lineup",
+    { ...options, schema: body({ places: { type: "array", minItems: 11, maxItems: 11, items: { type: ["integer", "null"], minimum: 1, maximum: 1e15 } } }) },
+    async (request, reply) => {
+      const { places } = request.body;
+      const chosen = places.filter((member) => member !== null);
+      if (new Set(chosen).size < chosen.length) return reply.code(400).send({ error: "invalid_request" });
+      return show(reply, request.accountId!, await setLineup(pool, request.accountId!, places), deps.now());
+    },
+  );
+
+  app.patch<{ Body: { crest?: object; open?: boolean } }>(
+    "/api/club", { ...options, schema: body({ crest: { type: "object" }, open: { type: "boolean" } }, { minProperties: 1 }) }, async (request, reply) => {
+      const { crest, open } = request.body;
+      if (crest !== undefined && !isCrest(crest)) return reply.code(400).send({ error: "invalid_request" });
+      return show(reply, request.accountId!, await editClub(pool, request.accountId!, { ...(crest && { crest }), ...(open !== undefined && { open }) }), deps.now());
+    },
+  );
 }

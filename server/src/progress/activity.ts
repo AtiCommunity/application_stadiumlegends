@@ -1,6 +1,7 @@
 /** Odd jobs and training: started, then collected once their time is over. */
 import type pg from "pg";
 import type { Reward } from "../api.ts";
+import { clubBonus, coachHundredths } from "../game/club.ts";
 import { drawJobs, type JobOffer } from "../game/jobs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
@@ -14,7 +15,7 @@ const MINUTE = 60_000;
 
 /** The same offers as long as no job starts: loading the page again does not draw others. */
 export const offersOf = (state: PlayerState): JobOffer[] =>
-  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: 0 });
+  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus(state.levels.manager) });
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
 export async function collect(client: pg.PoolClient, state: PlayerState, now: Date): Promise<Reward | null> {
@@ -23,8 +24,11 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
   state.activity = null;
   if (activity.kind === "training") {
-    state.skills[activity.subject]++;
-    return { kind: "training", skill: activity.subject };
+    const extra = state.trainingExtra + coachHundredths(state.levels.coach);
+    const points = 1 + Math.floor(extra / 100);
+    state.trainingExtra = extra % 100;
+    state.skills[activity.subject] += points;
+    return { kind: "training", skill: activity.subject, points };
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
   return { kind: "job", job: activity.subject, coins: activity.coins };

@@ -3,12 +3,19 @@ import type pg from "pg";
 import type { Club, ClubBadge, ClubCard, ClubList } from "../api.ts";
 import { keyOf } from "../accounts/nickname.ts";
 import { CLUBS } from "../content/clubs.ts";
+import { may, upgradePrice, type Levels, type Role, type Upgrade } from "../game/club.ts";
+import { pickLineup } from "../game/lineup.ts";
+import { FORMATION } from "../game/match.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { talent } from "../game/skills.ts";
+import { STARTING_SKILLS, talent } from "../game/skills.ts";
+import { strength } from "../game/strength.ts";
+import type { Position } from "../look.ts";
+import { readSquads } from "./lineup.ts";
 
 type Db = pg.Pool | pg.PoolClient;
 
 const LISTED = 20;
+const MOVEMENTS = 30;
 const HOUR = 3_600_000;
 
 /** The crests of the clubs run by the game are in the code. */
@@ -60,16 +67,47 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
       `SELECT p.account_id AS id, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
        ORDER BY array_position(ARRAY['president', 'captain', 'member'], role), joined_at, p.account_id`, [id, activeSince(now)]),
-    pool.query<{ club_id: number; role: Club["people"][number]["role"]; hired: boolean; left_at: Date | null; asked: boolean }>(
+    pool.query<{ club_id: number; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(
       `SELECT club_id, role, hired, left_at, EXISTS (SELECT 1 FROM club_requests r WHERE r.account_id = $1 AND r.club_id = $2) AS asked
        FROM club_members WHERE account_id = $1`, [accountId, id]),
   ]);
   if (!card || !reader) return null;
   return {
     ...withCrest(card),
+    inside: reader.club_id === id ? await readInside(pool, id, reader.role, now) : null,
     you: reader.club_id === id ? { role: reader.role, hired: reader.hired } : null,
     asked: reader.asked,
     waitUntil: waitUntil(reader.left_at, now)?.toISOString() ?? null,
     people: people.map((person) => ({ ...person, talent: talent(person.talent) })),
+  };
+}
+
+/** What only the members see. */
+async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Promise<Club["inside"]> {
+  const [{ rows: [club] }, { rows: movements }, { rows: requests }, squads] = await Promise.all([
+    pool.query<Levels & { coins: number }>("SELECT coins, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
+    pool.query<{ nickname: string | null; amount: number; reason: "donation" | Upgrade; at: Date }>(
+      `SELECT nickname, amount, reason, l.created_at AS at FROM club_ledger l LEFT JOIN players USING (account_id)
+       WHERE club_id = $1 ORDER BY id DESC LIMIT $2`, [id, MOVEMENTS]),
+    pool.query<{ id: number; nickname: string; position: Position; talent: number }>(
+      `SELECT account_id AS id, nickname, position, talent_points AS talent FROM club_requests JOIN players USING (account_id)
+       WHERE club_id = $1 ORDER BY asked_at, account_id`, [id]),
+    readSquads(pool, [id], now),
+  ]);
+  // The last member left between two requests.
+  if (!club) return null;
+  const { coins, ...levels } = club;
+  const { candidates, wishes } = squads.get(id) ?? { candidates: [], wishes: [] };
+  return {
+    coins,
+    levels,
+    prices: { stadium: upgradePrice(levels.stadium), coach: upgradePrice(levels.coach), manager: upgradePrice(levels.manager) },
+    movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
+    lineup: pickLineup(candidates, wishes).map((member, place) => {
+      const player = candidates.find(({ accountId }) => accountId === member);
+      const { skills, food } = player ?? { skills: STARTING_SKILLS, food: null };
+      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATION[place]!, food)) };
+    }),
+    requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,
   };
 }

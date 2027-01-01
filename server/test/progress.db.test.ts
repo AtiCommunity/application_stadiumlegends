@@ -63,7 +63,7 @@ test("training takes coins and energy, then gives exactly one point", () => with
   expect((await train(zoe, "shooting")).json()).toMatchObject({ coins: 70, energy: 90, talent: 50, skills: { shooting: 10 } });
   game.wait(5 * MINUTE);
   const after = await collect(zoe);
-  expect(after).toMatchObject({ skills: { shooting: 11, passing: 10 }, talent: 52, reward: { kind: "training", skill: "shooting" }, prices: { shooting: 32 } });
+  expect(after).toMatchObject({ skills: { shooting: 11, passing: 10 }, talent: 52, reward: { kind: "training", skill: "shooting", points: 1 }, prices: { shooting: 32 } });
   await checkLedger(pool);
 }));
 
@@ -98,7 +98,7 @@ test("starting something new collects what is finished", () => withSchema(async 
   await train(zoe, "shooting");
   game.wait(5 * MINUTE);
   expect((await train(zoe, "shooting")).json()).toMatchObject({
-    coins: 38, energy: 80, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting" }, activity: { kind: "training", skill: "shooting" },
+    coins: 38, energy: 80, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting", points: 1 }, activity: { kind: "training", skill: "shooting" },
   });
 }));
 
