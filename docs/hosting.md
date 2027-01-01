@@ -29,6 +29,12 @@ To try it on your own computer, use `SITE_ADDRESS=localhost` and `BASE_URL=https
 
 Keep `.env` private. The password is written into the database on the first start: changing it in `.env` later locks the server out.
 
+## Mail
+
+Guests can play without any mail server. To let them keep their player with an address and a password, the game has to send e-mails. Create an account at any mail provider that offers SMTP, then fill in `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`. Set `SMTP_PORT` only when the provider does not use 465. The connection is always encrypted.
+
+Apply the change with `docker compose up -d --wait`. If a player receives nothing, look for `mail not sent` in the logs.
+
 ## Update
 
 Make a backup first, then:

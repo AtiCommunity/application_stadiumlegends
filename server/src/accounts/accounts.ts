@@ -1,5 +1,6 @@
 import type pg from "pg";
 import type { Player } from "../api.ts";
+import { constraintOf } from "../db/errors.ts";
 import { transaction } from "../db/pool.ts";
 import type { Look, Position } from "../look.ts";
 import { createSession } from "./sessions.ts";
@@ -45,9 +46,6 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
   }
 }
 
-const constraintOf = (error: unknown) =>
-  error instanceof Error && "constraint" in error ? error.constraint : undefined;
-
 export async function updatePlayer(
   pool: pg.Pool,
   accountId: number,
@@ -62,7 +60,7 @@ export async function updatePlayer(
 
 /** Deletes the guests who have not come back for 30 days, with everything they own. Answers how many. */
 export async function deleteStaleGuests(pool: pg.Pool, now: Date): Promise<number> {
-  const { rowCount } = await pool.query("DELETE FROM accounts WHERE last_seen_at < $1",
+  const { rowCount } = await pool.query("DELETE FROM accounts WHERE email IS NULL AND last_seen_at < $1",
     [new Date(now.getTime() - GUEST_DAYS * 86_400_000)]);
   return rowCount ?? 0;
 }

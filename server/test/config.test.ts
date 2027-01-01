@@ -30,3 +30,19 @@ test("a wrong database address is refused without being repeated", () => {
   expect(load).toThrow("DATABASE_URL");
   expect(load).not.toThrow("private-host");
 });
+
+const mail = { SMTP_HOST: "smtp.game.example", SMTP_USER: "game", SMTP_PASSWORD: "x", MAIL_FROM: "Stadium Legends <game@game.example>" };
+
+test("without mail settings, the game has no mail", () => {
+  expect(loadConfig(valid).mail).toBeNull();
+});
+
+test("mail settings are read, with TLS from the start by default", () => {
+  expect(loadConfig({ ...valid, ...mail }).mail)
+    .toEqual({ host: "smtp.game.example", port: 465, user: "game", password: "x", from: mail.MAIL_FROM });
+  expect(loadConfig({ ...valid, ...mail, SMTP_PORT: "587" }).mail?.port).toBe(587);
+});
+
+test.each(Object.keys(mail))("mail settings go together: without %s, the error names it", (name) => {
+  expect(() => loadConfig({ ...valid, ...mail, [name]: "" })).toThrow(name);
+});

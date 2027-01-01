@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Deps } from "../app.ts";
-import { readSession, SESSION_SECONDS } from "../accounts/sessions.ts";
+import { endSession, readSession, SESSION_SECONDS } from "../accounts/sessions.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -38,6 +38,14 @@ export function sessionCookie({ config, pool, now }: Deps) {
     return session?.accountId ?? null;
   }
 
+  /** Forgets the session, on the server and in the browser. */
+  async function end(request: FastifyRequest, reply: FastifyReply): Promise<void> {
+    const token = request.cookies[name];
+    if (!token) return;
+    await endSession(pool, token);
+    reply.clearCookie(name, options);
+  }
+
   /** Hook of the routes that need an account: sets `request.accountId`, or answers 401. */
   async function require(request: FastifyRequest, reply: FastifyReply) {
     const accountId = await read(request, reply);
@@ -45,5 +53,5 @@ export function sessionCookie({ config, pool, now }: Deps) {
     request.accountId = accountId;
   }
 
-  return { write, read, require };
+  return { write, read, end, require };
 }

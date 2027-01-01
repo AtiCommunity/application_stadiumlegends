@@ -1,10 +1,12 @@
 /** Server startup: settings, database, then listening. */
 import { deleteStaleGuests } from "./accounts/accounts.ts";
 import { deleteOldSessions } from "./accounts/sessions.ts";
+import { deleteOldTokens } from "./accounts/tokens.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+import { smtpMailer } from "./mail/mailer.ts";
 
 const HOUR = 3_600_000;
 
@@ -12,13 +14,15 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
-  const app = await buildApp({ config, pool, now: () => new Date() });
+  const app = await buildApp({ config, pool, now: () => new Date(), ...(config.mail ? { mailer: smtpMailer(config.mail) } : {}) });
+  if (!config.mail) app.log.warn("no mail server is set: guests cannot make their account permanent");
   await app.listen({ host: "0.0.0.0", port: config.port });
 
   const clean = async () => {
     try {
       const guests = await deleteStaleGuests(pool, new Date());
       await deleteOldSessions(pool, new Date());
+      await deleteOldTokens(pool, new Date());
       if (guests > 0) app.log.info({ guests }, "stale guests deleted");
     } catch (error) {
       app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");

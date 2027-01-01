@@ -1,26 +1,44 @@
 import type pg from "pg";
 import { buildApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import type { Mail } from "../../src/mail/mailer.ts";
 import { FEATURES, type Look } from "../../src/look.ts";
 
 export const ORIGIN = "https://game.example";
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 1])) as Look;
 
 /** A server on an empty database, with a clock the test can move. */
-export async function startGame(pool: pg.Pool) {
+export async function startGame(pool: pg.Pool, { mail = true } = {}) {
   await migrate(pool);
   const clock = { now: new Date("2027-01-04T12:00:00Z") };
   const lines: string[] = [];
+  const mails: Mail[] = [];
+  let mailFailure: string | null = null;
   const app = await buildApp({
-    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000 },
+    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000, mail: null },
     pool,
     now: () => clock.now,
+    ...(mail ? {
+      mailer: {
+        send: async (message: Mail) => {
+          if (mailFailure !== null) throw new Error(mailFailure);
+          mails.push(message);
+        },
+      },
+    } : {}),
     webRoot: "/nowhere",
     logStream: { write: (line) => void lines.push(line) },
   });
   return {
     app,
     clock,
+    /** Everything sent, oldest first. */
+    mails,
+    /** The token of the last link sent. */
+    lastToken: () => /#token=([\w-]+)/.exec(mails.at(-1)?.text ?? "")?.[1] ?? "no link",
+    breakMail: (message: string) => {
+      mailFailure = message;
+    },
     log: () => lines.join(""),
     wait: (days: number) => {
       clock.now = new Date(clock.now.getTime() + days * 86_400_000);

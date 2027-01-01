@@ -3,13 +3,25 @@ export class ConfigError extends Error {
   override name = "ConfigError";
 }
 
+export interface MailConfig {
+  host: string;
+  port: number;
+  user: string;
+  password: string;
+  /** Sender, as "Name <address>". */
+  from: string;
+}
+
 export interface Config {
   databaseUrl: string;
   /** Public address of the site, without a trailing slash. */
   baseUrl: string;
   port: number;
+  /** Null: the game runs without sending any mail. */
+  mail: MailConfig | null;
 }
 
+const MAIL_SETTINGS = ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"];
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -29,8 +41,23 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw invalid("BASE_URL", "https://domain-name without a path (http is accepted for localhost)");
   }
 
-  const port = Number((env["PORT"] ?? "").trim() || "3000");
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw invalid("PORT", "a port number");
+  const portOf = (name: string, usual: string) => {
+    const port = Number((env[name] ?? "").trim() || usual);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw invalid(name, "a port number");
+    return port;
+  };
 
-  return { databaseUrl, baseUrl: base.origin, port };
+  // All the mail settings or none: a half-filled file is a mistake, not a choice.
+  const wantsMail = MAIL_SETTINGS.some((name) => (env[name] ?? "").trim() !== "");
+  const mail = wantsMail
+    ? {
+      host: required("SMTP_HOST"),
+      port: portOf("SMTP_PORT", "465"),
+      user: required("SMTP_USER"),
+      password: required("SMTP_PASSWORD"),
+      from: required("MAIL_FROM"),
+    }
+    : null;
+
+  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail };
 }

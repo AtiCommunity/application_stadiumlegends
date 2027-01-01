@@ -9,6 +9,8 @@ import type pg from "pg";
 import type { Health } from "./api.ts";
 import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
+import type { Mailer } from "./mail/mailer.ts";
+import { accountRoutes } from "./routes/account.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
 
@@ -16,6 +18,8 @@ export interface Deps {
   config: Config;
   pool: pg.Pool;
   now(): Date;
+  /** Absent: no mail server is set, and accounts stay guests. */
+  mailer?: Mailer;
   /** Folder of the built site. */
   webRoot?: string;
   logStream?: { write(line: string): void };
@@ -113,7 +117,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     return reply.code(ok ? 200 : 503).send(health);
   });
 
-  playerRoutes(app, deps, sessionCookie(deps));
+  const session = sessionCookie(deps);
+  playerRoutes(app, deps, session);
+  accountRoutes(app, deps, session);
 
   return app;
 }
