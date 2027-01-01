@@ -16,11 +16,19 @@ export function gameDay(now: Date): string {
   return new Date(Date.UTC(year, month - 1, hour < CHANGE_HOUR ? day - 1 : day)).toISOString().slice(0, 10);
 }
 
-/** When the next game day starts. */
-export function nextDayAt(now: Date): Date {
-  const tomorrow = new Date(`${gameDay(now)}T00:00:00Z`);
-  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
-  // Paris is one hour ahead of UTC in winter, two in summer.
-  const [summer, winter] = [2, 1].map((ahead) => new Date(tomorrow.getTime() + (CHANGE_HOUR - ahead) * 3_600_000));
-  return parisClock(summer!).hour === CHANGE_HOUR ? summer! : winter!;
+/** The day that comes so many days after this one. */
+export function dayAfter(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
 }
+
+/** A whole hour of a day on the clock of Paris, from 04:00 on: every one of them exists once. */
+export function parisTime(day: string, hour: number): Date {
+  // Paris is one hour ahead of UTC in winter, two in summer.
+  const [summer, winter] = [2, 1].map((ahead) => new Date(Date.parse(`${day}T00:00:00Z`) + (hour - ahead) * 3_600_000));
+  return parisClock(summer!).hour === hour ? summer! : winter!;
+}
+
+/** When the next game day starts. */
+export const nextDayAt = (now: Date): Date => parisTime(dayAfter(gameDay(now), 1), CHANGE_HOUR);
