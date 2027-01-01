@@ -2217,6 +2217,417 @@ html:has(.bottom) {
   height: 4rem;
 }
 
+/* The live scene. Times are in beats: see `web/src/matches/passages.ts`. */
+.match-stage {
+  display: grid;
+  flex: none;
+  gap: 0.25rem;
+}
+
+.stage-view,
+.stage-field {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+}
+
+.stage-view {
+  container-type: size;
+  height: clamp(5rem, 60dvh - 18.5rem, 10.5rem);
+}
+
+.stage-crowd {
+  position: absolute;
+  inset: 0 auto 0 0;
+  /* From one goal to the other. */
+  transform: translateX(calc((100cqw - 100%) * var(--ball) / 100));
+}
+
+.stage-crowd svg {
+  display: block;
+  width: auto;
+  min-width: 100cqw;
+  height: 100%;
+}
+
+.fighter {
+  position: absolute;
+  top: 4%;
+  bottom: 0;
+  --out: -130%;
+  --lunge: 18%;
+}
+
+.fighter.home {
+  left: 1%;
+}
+
+.fighter.away {
+  right: 1%;
+  --out: 130%;
+  --lunge: -18%;
+}
+
+.fighter svg {
+  display: block;
+  width: 81cqh;
+  height: 96cqh;
+}
+
+.fighter span {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  max-width: 44cqw;
+  overflow: hidden;
+  padding: 0 0.4rem;
+  border-radius: 0.3rem;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Long names grow towards the middle. */
+.fighter.home span {
+  left: 0;
+}
+
+.fighter.away span {
+  right: 0;
+  left: auto;
+}
+
+.fighter .me {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.stage-ball {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--way) * -14cqw));
+}
+
+.stage-ball svg {
+  position: absolute;
+  bottom: 6%;
+  left: calc(50% - 15cqh);
+  height: 30cqh;
+}
+
+.stage-shout {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--card);
+  font-size: min(44cqh, 15cqw);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+}
+
+.match-stage:not(.goal) .stage-shout {
+  color: #fff;
+  font-size: min(34cqh, 11cqw);
+}
+
+.stage-field svg {
+  display: block;
+  width: 100%;
+  height: 1rem;
+}
+
+.stage-field i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  transform: translateX(calc(var(--ball) * 1%));
+}
+
+.stage-field i svg {
+  width: 1rem;
+  margin-left: -0.5rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .stage-crowd,
+  .stage-field i {
+    transition: transform var(--beat) ease-in-out;
+  }
+
+  .fighter {
+    animation: fighter-in calc(var(--beat) * 0.6) ease-out backwards;
+  }
+
+  .fighter.rival {
+    animation-delay: var(--beat);
+  }
+
+  /* The loser leaves as soon as the duel is over, the others make room for the next ones. */
+  .leaving {
+    animation: fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.5) forwards;
+  }
+
+  .lost .rival .leaving {
+    animation: none;
+  }
+
+  :is(.lost, .block) .carrier .leaving,
+  .kept .rival .leaving {
+    animation-delay: calc(var(--beat) * 3);
+  }
+
+  :is(.goal, .save, .miss, .woodwork) .leaving,
+  .block .rival .leaving {
+    animation-delay: calc(var(--beat) * 4.5);
+  }
+
+  .match-stage:not(.pass) .lunging {
+    animation: lunge calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 2) 2;
+  }
+
+  .stage-ball {
+    --start: 0cqw;
+    --own: calc(var(--way) * -14cqw);
+    --other: calc(var(--way) * 14cqw);
+    animation: ball-pass calc(var(--beat) * 4) ease-in-out both;
+  }
+
+  .held .stage-ball {
+    --start: var(--own);
+  }
+
+  .lost .stage-ball {
+    animation-name: ball-lost;
+  }
+
+  :is(.goal, .save, .miss, .woodwork, .block) .stage-ball {
+    animation-duration: calc(var(--beat) * 5);
+  }
+
+  .goal .stage-ball {
+    animation-name: ball-goal;
+  }
+
+  .save .stage-ball {
+    animation-name: ball-save;
+  }
+
+  .miss .stage-ball {
+    animation-name: ball-miss;
+  }
+
+  .woodwork .stage-ball {
+    animation-name: ball-woodwork;
+  }
+
+  .block .stage-ball {
+    animation-name: ball-block;
+  }
+
+  .stage-ball svg {
+    animation: ball-roll calc(var(--beat) * 1.5) linear infinite;
+  }
+
+  .stage-shout {
+    animation: shout calc(var(--beat) * 0.35) ease-out;
+  }
+
+  .goal.revealed .fans {
+    animation: cheer calc(var(--beat) * 0.2) ease-in-out 8 alternate;
+  }
+
+  .goal.revealed .fans + .fans {
+    animation-delay: calc(var(--beat) * 0.1);
+  }
+
+  @keyframes fighter-in {
+    from {
+      transform: translateX(var(--out));
+    }
+  }
+
+  @keyframes fighter-out {
+    to {
+      transform: translateX(var(--out));
+    }
+  }
+
+  @keyframes lunge {
+    50% {
+      transform: translateX(var(--lunge)) rotate(4deg);
+    }
+  }
+
+  @keyframes ball-roll {
+    to {
+      transform: rotate(calc(var(--way) * 360deg));
+    }
+  }
+
+  @keyframes ball-pass {
+    0% {
+      transform: translateX(var(--start));
+    }
+
+    15%,
+    85% {
+      transform: translateX(var(--own));
+    }
+
+    35%,
+    60% {
+      transform: translate(var(--own), -8cqh);
+    }
+
+    48% {
+      transform: translateX(var(--own));
+    }
+
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes ball-lost {
+    0% {
+      transform: translateX(var(--start));
+    }
+
+    15%,
+    58% {
+      transform: translateX(var(--own));
+    }
+
+    66% {
+      transform: translateY(-34cqh);
+    }
+
+    76%,
+    100% {
+      transform: translateX(var(--other));
+    }
+  }
+
+  @keyframes ball-block {
+    0% {
+      transform: none;
+    }
+
+    12%,
+    48% {
+      transform: translateX(var(--own));
+    }
+
+    54% {
+      transform: translateY(-34cqh);
+    }
+
+    60%,
+    100% {
+      transform: translateX(var(--other));
+    }
+  }
+
+  @keyframes ball-goal {
+    0% {
+      transform: none;
+    }
+
+    12%,
+    50% {
+      transform: translateX(var(--own));
+    }
+
+    60%,
+    100% {
+      transform: translate(calc(var(--way) * 62cqw), -45cqh);
+    }
+  }
+
+  @keyframes ball-save {
+    0% {
+      transform: none;
+    }
+
+    12%,
+    50% {
+      transform: translateX(var(--own));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 24cqw), -30cqh);
+    }
+
+    68%,
+    100% {
+      transform: translateX(var(--other));
+    }
+  }
+
+  @keyframes ball-miss {
+    0% {
+      transform: none;
+    }
+
+    12%,
+    50% {
+      transform: translateX(var(--own));
+    }
+
+    62%,
+    100% {
+      transform: translate(calc(var(--way) * 34cqw), -130cqh);
+    }
+  }
+
+  @keyframes ball-woodwork {
+    0% {
+      transform: none;
+    }
+
+    12%,
+    50% {
+      transform: translateX(var(--own));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 44cqw), -50cqh);
+    }
+
+    75%,
+    100% {
+      transform: translate(calc(var(--way) * -62cqw), 0);
+    }
+  }
+
+  @keyframes shout {
+    from {
+      transform: scale(0.2) rotate(-12deg);
+    }
+
+    70% {
+      transform: scale(1.15) rotate(3deg);
+    }
+  }
+
+  @keyframes cheer {
+    to {
+      transform: translateY(-14px);
+    }
+  }
+}
+
 .yourMatch {
   display: flex;
   flex-wrap: wrap;

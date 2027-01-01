@@ -12,6 +12,8 @@ const NOTHING: Outfit = {};
 interface CharacterProps {
   look: Look;
   outfit?: Outfit;
+  /** The colours of the shirt every player starts with. */
+  shirt?: readonly [string, string];
   label: string;
   /** Clothes that no player can buy, over the body and under the head. */
   costume?: ReactNode;
@@ -29,10 +31,15 @@ export function Portrait(drawn: Omit<CharacterProps, "label">) {
   return <svg className="portrait" viewBox="20 0 280 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Drawing {...drawn} /></svg>;
 }
 
-function Drawing({ look, outfit = NOTHING, costume, children }: Omit<CharacterProps, "label">) {
+/** From the hat to the shirt. Decorative. */
+export function Bust(drawn: Omit<CharacterProps, "label">) {
+  return <svg viewBox="0 -16 320 380" aria-hidden="true"><Drawing {...drawn} /></svg>;
+}
+
+function Drawing({ look, outfit = NOTHING, shirt, costume, children }: Omit<CharacterProps, "label">) {
   const choices = repairLook(look);
   return (
-    <Palette skin={choices.skin} hairColor={choices.hairColor}>
+    <Palette skin={choices.skin} hairColor={choices.hairColor} shirt={shirt}>
       <Group x={160} y={314} scale={0.68}>
         <Body outfit={outfit} />
         {costume}

@@ -1,5 +1,6 @@
 /** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
 import { expect, test, type Page } from "@playwright/test";
+import { MATCH } from "../test/helpers/match.ts";
 import { serveProgress } from "./progress.ts";
 import { open, PLAYER, serveAll } from "./screens.ts";
 
@@ -20,6 +21,10 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
       await open(page, path);
       expect.soft(await hidden(page), path).toEqual([0, 0]);
     }
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
+    await open(page, "/match/7");
+    await expect(page.locator(".match-stage")).toBeVisible();
+    expect.soft(await hidden(page), "live match").toEqual([0, 0]);
     await open(page, "/shop");
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();

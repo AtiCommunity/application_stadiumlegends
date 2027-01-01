@@ -23,7 +23,13 @@ const CLOTH = {
 type Paint = "skin" | "nose" | "hair" | keyof typeof CLOTH;
 
 /** Gives its gradients to one character. */
-export function Palette({ skin, hairColor, children }: { skin: number; hairColor: number; children: ReactNode }) {
+export function Palette({ skin, hairColor, shirt = CLOTH.shirt, children }: {
+  skin: number;
+  hairColor: number;
+  /** Light and dark ends. */
+  shirt?: readonly [string, string] | undefined;
+  children: ReactNode;
+}) {
   const prefix = useId();
   const tone = SKIN_TONES[skin]!;
   const hair = HAIR_COLORS[hairColor]!;
@@ -44,7 +50,7 @@ export function Palette({ skin, hairColor, children }: { skin: number; hairColor
           <stop offset="0" stopColor={hair[0]} />
           <stop offset="1" stopColor={hair[1]} />
         </linearGradient>
-        {Object.entries(CLOTH).map(([name, [light, dark]]) => (
+        {Object.entries({ ...CLOTH, shirt }).map(([name, [light, dark]]) => (
           <linearGradient key={name} id={`${prefix}${name}`}>
             <stop offset="0" stopColor={light} />
             <stop offset="1" stopColor={dark} />
