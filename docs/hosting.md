@@ -87,16 +87,18 @@ A second copy of the game, to try `main` or a branch without touching the real o
    sed "s/^POSTGRES_PASSWORD=$/&$(openssl rand -hex 32)/" .env.example >> .env)
    ```
 
-4. Open `.env` and fill in `SITE_ADDRESS` (`machine.tailnet.ts.net`) and `BASE_URL` (`https://machine.tailnet.ts.net:8444`, with the port).
+4. Open `.env` and fill in `SITE_ADDRESS` (`machine.tailnet.ts.net`) and `BASE_URL` (`https://machine.tailnet.ts.net`).
 5. Check that `docker compose config --images` shows `stadium-legends-server-test`. Without `-test`, stop: the first two lines are missing.
 6. Start it, then open it to your devices:
 
    ```sh
    docker compose up -d --build --wait
-   sudo tailscale serve --bg --https=8444 http://127.0.0.1:3002
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:3002
    ```
 
-The game answers at `https://machine.tailnet.ts.net:8444` on any device connected to Tailscale, and nowhere else. The first certificate can take a minute.
+The game answers at `https://machine.tailnet.ts.net` on any device connected to Tailscale, and nowhere else. The first certificate can take a minute.
+
+If port 443 is already taken on the machine, use another one: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:3002`, then add `:8443` at the end of `BASE_URL` and run `docker compose up -d --wait`.
 
 ### Shortcuts of the test mode
 
@@ -117,7 +119,7 @@ docker compose up -d --build --wait
 
 A branch may leave a database that other versions refuse. To start again from nothing, **in the test folder only**, run `docker compose down --volumes`, then start it again: this deletes every player of the test.
 
-To remove it: `sudo tailscale serve --https=8444 off`, then `docker compose down --volumes`.
+To remove it: `sudo tailscale serve --https=443 off`, then `docker compose down --volumes`.
 
 ## Logs
 
