@@ -84,6 +84,11 @@ export const SETTINGS = {
     coins: { win: 30, draw: 25, loss: 20 },
     winPopularity: 3,
   },
+  moderation: {
+    reportsPerDay: 10,
+    /** Once closed. */
+    keptDays: 90,
+  },
   club: {
     places: 18,
     /** In a club run by the game, everyone plays: no more real members than places in the side. */

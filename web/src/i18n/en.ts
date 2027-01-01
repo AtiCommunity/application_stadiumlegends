@@ -825,6 +825,16 @@ export const en = {
   "error.last_level": "Nothing left to improve there. The architect is retiring.",
   "error.request_gone": "Too late: this player has already signed somewhere, or changed their mind.",
   "error.not_a_member": "This player has already left the club.",
+  "report.player": "Report this nickname",
+  "report.club": "Report this club name",
+  "report.title": "What is wrong with this name?",
+  "report.offensive": "It is offensive",
+  "report.real": "It is a real person or a brand",
+  "report.pretends": "It pretends to be someone else",
+  "report.thanks": "Thank you. The referee will look at it, and nobody will know it was you.",
+  "error.too_many_reports": "Ten reports in a day: even the referee needs a break. Come back tomorrow.",
+  "error.not_reportable": "There is nothing to report here.",
+
   "notFound.title": "This page was sent off.",
   "notFound.home": "Back to the pitch",
 } as const;

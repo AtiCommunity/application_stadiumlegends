@@ -75,7 +75,7 @@ function Screen() {
     if (matchId) return <Match key={matchId} id={matchId} />;
     if (clubId) return <Club key={clubId} id={Number(clubId)} player={player} guest={guest} />;
     if (league) return <League key={path} level={Number(league[1])} division={Number(league[2])} player={player} />;
-    if (nickname !== null) return <Profile key={path} nickname={nickname} />;
+    if (nickname !== null) return <Profile key={path} nickname={nickname} me={player.nickname} />;
     if (ranking) return <Rankings kind={ranking} player={player} />;
     switch (path) {
       case "/training": return <Training player={player} />;

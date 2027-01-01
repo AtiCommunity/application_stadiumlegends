@@ -827,6 +827,16 @@ export const fr: Record<MessageKey, string> = {
   "error.last_level": "Plus rien à améliorer de ce côté. L'architecte prend sa retraite.",
   "error.request_gone": "Trop tard : signature ailleurs, ou changement d'avis.",
   "error.not_a_member": "Ce joueur a déjà quitté le club.",
+  "report.player": "Signaler ce pseudo",
+  "report.club": "Signaler ce nom de club",
+  "report.title": "Quel est le problème avec ce nom ?",
+  "report.offensive": "Il est insultant",
+  "report.real": "C'est une vraie personne ou une marque",
+  "report.pretends": "Il se fait passer pour quelqu'un d'autre",
+  "report.thanks": "Merci. L'arbitre va regarder, et personne ne saura que ça vient de toi.",
+  "error.too_many_reports": "Dix signalements en un jour : même l'arbitre a besoin d'une pause. Reviens demain.",
+  "error.not_reportable": "Il n'y a rien à signaler ici.",
+
   "notFound.title": "Cette page a pris un carton rouge.",
   "notFound.home": "Retour sur le terrain",
 };

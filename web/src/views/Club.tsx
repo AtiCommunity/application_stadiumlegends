@@ -15,6 +15,7 @@ import { useClub, type Acting } from "../clubs/useClub.tsx";
 import { may } from "../../../server/src/game/club.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
+import { Report } from "../moderation/Report.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -117,6 +118,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
       {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
       {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
+      {!known.you && known.game === null && <Report target={{ kind: "club", id: known.id }} />}
     </main>
   );
 }
