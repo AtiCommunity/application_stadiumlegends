@@ -1170,50 +1170,83 @@ button.quiet {
   text-align: right;
 }
 
-/* Once it has started, the whole scene is about it. */
+/* Once it has started, the whole scene is about it: as in the original game, only the time and a way out below. */
 .stage.under-way {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
   justify-items: center;
 }
 
 .under-way .cast {
-  width: min(60%, 18rem, 26dvh);
+  width: min(70%, 24rem, 45dvh);
   min-height: 12rem;
 }
 
 .under-way .prop {
   position: absolute;
-  right: -28%;
+  right: -18%;
   bottom: 2%;
-  width: 40%;
+  width: 36%;
 }
 
 .progress-sheet {
   position: relative;
   display: grid;
-  gap: 0.4rem;
-  width: min(100%, 26rem);
-  padding: 0.75rem;
-  border: 3px solid var(--ink);
-  border-radius: 0.75rem;
-  background: rgb(15 30 24 / 88%);
-  box-shadow: inset 0 0 0 2px var(--chalk);
-  text-align: center;
-}
-
-.progress-sheet :is(h2, p) {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.progress-sheet .track {
-  display: block;
+  gap: 0.35rem;
+  justify-items: center;
   width: 100%;
-  height: 0.9rem;
+}
+
+.progress-sheet > .button {
+  background: #0b2117;
+}
+
+.time-bar {
+  position: relative;
+  display: flex;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  overflow: hidden;
   border: 3px solid var(--ink);
-  border-radius: 0.4rem;
-  background: #0b1a2c;
+  border-radius: 0.5rem;
+  background: #0b2117;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+
+.time-bar svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.time-bar :is(h2, .countdown) {
+  position: relative;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  width: 100%;
+  padding: 0.5rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: rgb(15 30 24 / 88%);
+}
+
+.question p {
+  flex: 1 0 100%;
+  margin: 0;
+  line-height: 1.25;
+  text-align: center;
 }
 
 @media (min-width: 40rem) {

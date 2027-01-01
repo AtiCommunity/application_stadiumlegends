@@ -44,12 +44,12 @@ function Cancel({ kind }: { kind: Activity["kind"] }) {
   const { t } = useLocale();
   const { cancel } = useProgress();
   const [asking, setAsking] = useState(false);
-  if (!asking) return <button type="button" className="quiet" onClick={() => setAsking(true)}>{t("activity.cancel")}</button>;
+  if (!asking) return <button type="button" className="button plain" onClick={() => setAsking(true)}>{t("activity.cancel")}</button>;
   return (
-    <div role="group" aria-label={t("activity.cancel")}>
+    <div className="question" role="group" aria-label={t("activity.cancel")}>
       <p role="status">{t(`activity.cancel.${kind}`)}</p>
       <button type="button" className="button" onClick={() => void cancel()}>{t("activity.cancel.yes")}</button>
-      <button type="button" className="quiet" onClick={() => setAsking(false)}>{t("activity.cancel.no")}</button>
+      <button type="button" className="button plain" onClick={() => setAsking(false)}>{t("activity.cancel.no")}</button>
     </div>
   );
 }
@@ -62,13 +62,15 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
   const done = Math.min(1, Math.max(0, (Date.now() + ahead - start) / (end - start)));
   return (
     <>
+      <div className="cast">{children}</div>
       <div className="progress-sheet">
-        <h2>{t(`activity.${activity.kind}`, { subject: subject(activity) })}</h2>
-        <svg className="track" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width={100 * done} height="1" fill="#3f8bff" /></svg>
-        <p><Countdown end={activity.endsAt} ahead={ahead} /></p>
+        <div className="time-bar">
+          <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width={100 * done} height="1" fill="#2f6fb5" /></svg>
+          <h2>{t(`activity.${activity.kind}`, { subject: subject(activity) })}</h2>
+          <Countdown end={activity.endsAt} ahead={ahead} />
+        </div>
         <Cancel kind={activity.kind} />
       </div>
-      <div className="cast">{children}</div>
     </>
   );
 }
