@@ -68,6 +68,6 @@ test("the player's sheet shows the skills with the gear, what is worn, and leads
   await vi.waitFor(() => expect(within(sheet).getByText("Stamina").closest("li")!.textContent).toBe("Stamina 12"));
   expect(within(sheet).getByText("Shooting").closest("li")!.textContent).toBe("Shooting 10");
   expect(within(sheet).getByRole("link", { name: "Head: nothing" })).toBeTruthy();
-  await userEvent.click(within(sheet).getByRole("link", { name: "Top: Bin bag" }));
+  await userEvent.click(within(sheet).getByRole("link", { name: "Shirt: Bin bag" }));
   expect(location.pathname).toBe("/wardrobe");
 });
