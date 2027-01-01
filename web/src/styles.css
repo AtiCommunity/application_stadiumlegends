@@ -373,6 +373,8 @@ button.quiet {
 }
 
 .notebook dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-weight: 700;
 }
 
@@ -1240,9 +1242,143 @@ html:has(.bottom) {
   justify-items: center;
 }
 
-.clubs .intro .crest {
-  width: 8rem;
-  height: 8rem;
+/* The ground, the members next to it, the log below, as in the original game. */
+.one-club {
+  gap: 0.75rem;
+  max-width: 64rem;
+  padding: 0 0.75rem 1rem;
+}
+
+.one-club h1 {
+  font-size: clamp(1.5rem, 7vw, 2.5rem);
+}
+
+.club-house {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.ground {
+  position: relative;
+  height: clamp(15rem, 38dvh, 26rem);
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+  background: #1767d8;
+}
+
+.ground .stand {
+  position: absolute;
+  bottom: 24%;
+  left: 15%;
+  width: 70%;
+}
+
+.ground .staff {
+  position: absolute;
+  inset: auto 0 2.25rem;
+  display: flex;
+  gap: 2%;
+  align-items: end;
+  justify-content: center;
+  height: 62%;
+}
+
+.ground .character {
+  flex: 0 1 auto;
+  height: 100%;
+  min-width: 0;
+}
+
+.ground .crest {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  width: clamp(3.5rem, 18vw, 6rem);
+  height: clamp(3.5rem, 18vw, 6rem);
+}
+
+.spots {
+  position: absolute;
+  inset: auto 0.4rem 0.4rem;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.spots button {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem 0 0.4rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  background: rgb(15 30 24 / 88%);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.spots svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.one-club .members {
+  gap: 0.25rem;
+}
+
+.one-club .members li {
+  padding: 0.25rem 0.6rem;
+}
+
+.log ul {
+  display: grid;
+  gap: 0.15rem;
+  align-content: start;
+  max-height: 8rem;
+  margin: 0;
+  padding: 0.6rem 0.9rem;
+  overflow-y: auto;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+  list-style: none;
+}
+
+.log .soon {
+  color: var(--card);
+  font-weight: 700;
+}
+
+.log .countdown {
+  font-size: inherit;
+}
+
+@media (min-width: 48rem) {
+  .club-house {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .club-house > section:has(#members) {
+    grid-row: 1 / 3;
+    grid-column: 2;
+    align-content: start;
+    max-height: calc(clamp(15rem, 38dvh, 26rem) + 8.6rem);
+    padding: 0.6rem;
+    overflow-y: auto;
+    border: 3px solid var(--ink);
+    border-radius: 0.75rem;
+    background: rgb(0 0 0 / 30%);
+  }
+
+  .one-club ol.members {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .clubs section {
@@ -1390,18 +1526,6 @@ html:has(.bottom) {
 
 .donate .obstacle {
   grid-row: 2;
-}
-
-.clubs summary {
-  min-height: 2.75rem;
-  cursor: pointer;
-}
-
-.movements {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0;
-  padding-left: 1.25rem;
 }
 
 .kick-off {
@@ -1708,5 +1832,210 @@ html:has(.bottom) {
 
   .features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Rankings and tables. */
+.rankings .name a {
+  color: inherit;
+}
+
+.folders {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+  border-bottom: 4px solid var(--ink);
+}
+
+.folders a {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0.25rem clamp(0.5rem, 3vw, 1.25rem);
+  border: 3px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: #2f6fb5;
+  color: var(--chalk);
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.folders a[aria-current] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.rankings .standing {
+  display: grid;
+  padding: 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: #f3e7b4;
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.change {
+  font-weight: 700;
+}
+
+.change.up {
+  color: #1f6b12;
+}
+
+.change.down {
+  color: #a3200f;
+}
+
+.ranking {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking li {
+  display: grid;
+  grid-template-columns: minmax(2rem, auto) auto minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 0.6rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.ranking .you {
+  border-color: var(--card);
+}
+
+.rankings .crest {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+.rank {
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.pages {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.pages p {
+  margin: 0;
+}
+
+.pages .actions {
+  justify-content: center;
+}
+
+.league {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.league :is(td, th) {
+  padding: 0.35rem 0.3rem;
+  text-align: right;
+}
+
+.league :is(td, thead th) {
+  white-space: nowrap;
+}
+
+.league thead {
+  color: var(--chalk-soft);
+  font-size: 0.85rem;
+}
+
+.league tbody tr {
+  border-bottom: 2px solid var(--pitch);
+  background: rgb(0 0 0 / 30%);
+}
+
+.league :is(th:nth-child(2), tbody th) {
+  width: 100%;
+  text-align: left;
+}
+
+.league td:last-child {
+  padding-right: 0.5rem;
+  font-weight: 900;
+}
+
+.league .up .rank {
+  box-shadow: inset 6px 0 0 #8fd14f;
+}
+
+.league .down .rank {
+  box-shadow: inset 6px 0 0 #ff8a7a;
+}
+
+.league .rank {
+  min-width: 2.25rem;
+}
+
+.league tbody .you {
+  outline: 2px solid var(--card);
+  outline-offset: -2px;
+}
+
+.club-cell {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.league .up .zone {
+  color: #b9ec84;
+}
+
+.league .down .zone {
+  color: #ffb3a3;
+}
+
+.notebook a {
+  color: inherit;
+}
+
+.opponent {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.opponent .crest {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+}
+
+.stake {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+
+.stake a {
+  color: inherit;
+}
+
+@media (max-width: 39.99rem) {
+  .league .wide {
+    display: none;
   }
 }

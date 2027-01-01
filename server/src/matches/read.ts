@@ -15,6 +15,10 @@ interface Row {
   home: Lineup;
   away: Lineup;
   result: PlayedMatch;
+  /** Empty for a friendly. */
+  level: number | null;
+  division: number | null;
+  round: number | null;
   /** Empty for those who did not play. */
   side: "home" | "away" | null;
   place: number | null;
@@ -42,6 +46,7 @@ function show(row: Row, now: Date): Match {
     endsAt: row.ends_at.toISOString(),
     home: sideOf(row.home_club, row.home),
     away: sideOf(row.away_club, row.away),
+    league: row.level !== null && row.division !== null && row.round !== null ? { level: row.level, division: row.division, round: row.round + 1 } : null,
     you: row.side !== null && row.place !== null ? { side: row.side, place: row.place } : null,
     score: [goals("home"), goals("away")],
     opening: result.opening,
@@ -59,7 +64,7 @@ function show(row: Row, now: Date): Match {
 /** One match, or the latest one of this player. Null when it does not exist, has not started or is too old. */
 export async function readMatch(pool: pg.Pool, accountId: number, id: number | "latest", now: Date): Promise<Match | null> {
   const { rows: [row] } = await pool.query<Row>(
-    `SELECT m.id, kick_off, ends_at, home_club, away_club, home, away, result, side, place, coins, popularity
+    `SELECT m.id, kick_off, ends_at, home_club, away_club, home, away, result, level, division, round, side, place, coins, popularity
      FROM matches m LEFT JOIN match_players p ON p.match_id = m.id AND p.account_id = $1
      WHERE kick_off <= $2 AND kick_off >= $3 AND ${id === "latest" ? "p.account_id IS NOT NULL" : "m.id = $4"}
      ORDER BY kick_off DESC, m.id DESC LIMIT 1`,

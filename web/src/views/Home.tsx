@@ -7,15 +7,19 @@ import { Link } from "../navigation.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { leagueName, leaguePath } from "../rankings/league.ts";
+import { Change, Rival } from "../rankings/Standing.tsx";
 import { useTitle } from "../useTitle.ts";
 
 /** The player, and what there is to know in a notebook. */
 export function Home({ player, guest }: { player: Player; guest: boolean }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { known } = useProgress();
   useTitle();
   const progress = typeof known === "object" ? known.progress : null;
   const match = progress?.match;
+  const standing = progress?.standing;
+  const league = progress?.league;
   return (
     <main className="home">
       <h1>{player.nickname}</h1>
@@ -25,10 +29,29 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
         <dl>
           <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
           <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
+          {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
+          {standing && (
+            <>
+              <div>
+                <dt>{t("home.rank")}</dt>
+                <dd>
+                  <Link href="/rankings">{t(standing.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(standing.rank) })}</Link>{" "}
+                  <Change change={standing.change} />
+                </dd>
+              </div>
+              <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>
+            </>
+          )}
         </dl>
         <div className="next">
           {typeof known === "object" && match?.settled !== false && (
             <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
+          )}
+          {progress && match?.settled !== false && (
+            <p className="opponent">
+              {progress.nextMatch.opponent && <><Crest design={progress.nextMatch.opponent.crest} /> {t("home.opponent", { club: clubName(t, progress.nextMatch.opponent) })}</>}
+              {!progress.nextMatch.league && t("home.friendly")}
+            </p>
           )}
           {match && <Link className="button" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
         </div>

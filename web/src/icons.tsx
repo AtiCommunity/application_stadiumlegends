@@ -41,6 +41,15 @@ const Ball = () => (
   </Shape>
 );
 
+/** The board where the line-up is drawn. */
+export const BoardIcon = () => (
+  <Icon>
+    <path d="M-14 18L-20 30M14 18L20 30" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    <Shape d="M-25-26H25V20H-25Z" fill="#fff" width={5} />
+    <path d="M-16-16L-8-8M-8-16L-16-8M6 4L14 12M14 4L6 12M-10 10Q-2-14 10-12" fill="none" stroke="#e8413a" strokeWidth="4" strokeLinecap="round" />
+  </Icon>
+);
+
 /** A cup, its straw, and a few chips. */
 export const SnacksIcon = () => (
   <Icon>
@@ -82,6 +91,16 @@ export const PhysioIcon = () => (
     <Shape d="M-27-14H27V21H-27Z" fill="#fff" shade="M14-18H32V26H-30V15Q14 17 14-18Z" />
     <Shape d="M-5-9H5V-2H12V8H5V15H-5V8H-12V-2H-5Z" fill="#ff5a4d" width={4} />
     <Group x={20} y={-13} rotate={38} scale={0.8}><Shape d="M-13-5H13Q17 0 13 5H-13Q-17 0-13-5Z" fill="#f0c08a" width={3.5}><path d="M-5-6H5V6H-5Z" fill="#fff6dc" /></Shape></Group>
+  </Icon>
+);
+
+/** A cup with a bite taken out of it. */
+export const CupIcon = () => (
+  <Icon>
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke={INK} strokeWidth="9" />
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke="#ffcf33" strokeWidth="3.5" />
+    <Shape d="M-17-27H2Q3-21 8-22Q9-17 17-19Q17 6 4 9V17H13V28H-13V17H-4V9Q-17 6-17-27Z" fill="#ffcf33" shade="M6-30H22V32H2Q10 0 6-30Z" />
+    <path d="M-10-20V-9" stroke="#fff6c9" strokeWidth="4" strokeLinecap="round" />
   </Icon>
 );
 
