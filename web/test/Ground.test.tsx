@@ -21,12 +21,11 @@ const drawn = (upgrade: string) => {
   return drawing.outerHTML.replace(/(id="|url\(#)[^")]*/g, "$1").replace(/aria-label="[^"]*"/, "");
 };
 
-test("an upgrade has six looks, the last one for the last level", () => {
+test("an upgrade changes its look ten times, at regular levels, the last one for the last level", () => {
   const stages = Array.from({ length: LAST + 1 }, (_, level) => stageOf(level));
-  expect(stages[0]).toBe(0);
-  expect(stages[1]).toBe(1);
-  expect([...new Set(stages)]).toEqual([0, 1, 2, 3, 4, 5]);
-  expect(stages.indexOf(5)).toBe(LAST);
+  const changes = Array.from({ length: 11 }, (_, stage) => stages.indexOf(stage));
+  expect(changes).toEqual(Array.from({ length: 11 }, (_, stage) => (stage * LAST) / 10));
+  expect(Math.max(...stages)).toBe(10);
 });
 
 test("the ground shows the coach, the manager and the stadium, and no player", () => {

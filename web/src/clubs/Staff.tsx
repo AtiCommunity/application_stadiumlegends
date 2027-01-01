@@ -201,26 +201,36 @@ const Fur = () => (
 /** One per look, from level 0 to the last one. */
 const COACHES: readonly Appearance[] = [
   { outfit: { head: "colander", shirt: "bin-bag", shorts: "curtain-shorts", boots: "rabbit-slippers" }, holds: <Ladle /> },
+  { outfit: { head: "traffic-cone", shirt: "pyjama-top", shorts: "cardboard-shorts", boots: "flippers" }, holds: <Ladle /> },
   { outfit: { head: "bobble-hat", shirt: "pyjama-top", shorts: "chewed-jeans", boots: "rain-boots" }, costume: <Whistle fill="#c9803f" /> },
+  { outfit: { head: "propeller-cap", shirt: "holiday-shirt", shorts: "chewed-jeans", socks: "odd-socks" }, costume: <Whistle fill="#c9803f" />, holds: <Clipboard /> },
   { outfit: { shirt: "itchy-jumper", shorts: "chewed-jeans" }, costume: <Whistle fill="#c4ccd8" />, holds: <><Cap fill="#3f9a28" peak="#2c7a1c" /><Clipboard /></> },
+  { costume: <><Tracksuit fill="#8a93a3" stripe="#8be04a" /><Whistle fill="#c4ccd8" /></>, holds: <><Cap fill="#8be04a" peak="#4c9a24" /><Clipboard /></> },
   { costume: <><Tracksuit fill="#2f6fe0" stripe="#ffffff" /><Whistle fill="#c4ccd8" /></>, holds: <><Cap fill="#2f6fe0" peak="#1747b0" /><Clipboard /></> },
   { costume: <><Tracksuit fill="#d8322c" stripe="#ffcf33" /><Whistle fill="#ffcf33" /></>, holds: <><Headset /><Clipboard /></> },
+  { costume: <Jacket fill="#2b2f3b" lapel="#454b5c" tie="#e8413a" />, holds: <><Headset /><Megaphone /></> },
+  { costume: <><Tracksuit fill="#eef2f8" stripe="#3fb6e8" /><Whistle fill="#ffcf33" /></>, holds: <><Headset /><DarkGlasses /><Megaphone /></> },
   { costume: <><Tracksuit fill="#ffc21f" stripe="#8a2be0" /><Whistle fill="#ffffff" /></>, holds: <><Crown /><DarkGlasses /><Megaphone /></> },
 ];
 
 const MANAGERS: readonly Appearance[] = [
   { outfit: { shirt: "printed-tuxedo", shorts: "heart-boxers", socks: "holey-socks", boots: "rabbit-slippers" }, holds: <TinPhone /> },
+  { outfit: { head: "paper-hat", shirt: "printed-tuxedo", shorts: "cardboard-shorts", socks: "odd-socks", boots: "wooden-clogs" }, holds: <TinPhone /> },
   { outfit: { shirt: "printed-tuxedo", shorts: "chewed-jeans", boots: "wooden-clogs", accessory: "office-tie" }, holds: <Phone fill="#8a8f9c" /> },
+  { outfit: { shirt: "holiday-shirt", shorts: "chewed-jeans", accessory: "office-tie" }, holds: <Briefcase /> },
   { costume: <Jacket fill="#a9743c" trousers="#6d7a4a" lapel="#c48d50" tie="#3f9a28" />, holds: <Briefcase /> },
+  { costume: <Jacket fill="#3f7d5a" trousers="#54606e" lapel="#56996f" tie="#ffcf33" />, holds: <Briefcase /> },
   { costume: <Jacket fill="#2c3f78" lapel="#3d55a0" tie="#e8413a" />, holds: <Briefcase /> },
+  { costume: <Jacket fill="#3a3f4c" lapel="#596072" tie="#b06be0" />, holds: <><DarkGlasses /><Phone fill="#c4ccd8" /></> },
   { costume: <><Jacket fill="#f4f1e6" lapel="#ffffff" tie="#23202e" /><Chain /></>, holds: <><DarkGlasses /><Phone fill="#ffcf33" /></> },
+  { costume: <><Jacket fill="#c81e5a" lapel="#23202e" tie="#ffcf33" /><Chain /></>, holds: <><TopHat /><Phone fill="#ffcf33" /></> },
   { costume: <><Jacket fill="#7a3fc4" lapel="#ffcf33" tie="#e8413a" /><Fur /><Chain /></>, holds: <><TopHat /><DarkGlasses /><Cane /></> },
 ];
 
 /** Full at the last level. */
 const pileOf = (level: number) => (towardsNext(level) === 1 ? 10 : sinceLook(level));
 
-const CONES = ["#b98a5a", "#ff9a5c", "#ff7a1f", "#ff5a1f", "#e8413a", "#ffcf33"];
+const CONES = ["#b98a5a", "#c9803f", "#d98a4a", "#ffb27a", "#ff9a5c", "#ff7a1f", "#ff5a1f", "#e8413a", "#b06be0", "#3fb6e8", "#ffcf33"];
 
 /** One more cone per level, on the right of the coach. A new look starts a new pile, of better cones. */
 const Cones = ({ level }: { level: number }) => (

@@ -68,7 +68,29 @@ const Field = ({ taken }: { taken: number }) => (
   </>
 );
 
-/** Planks on crates, kitchen chairs, and one umbrella for everybody. */
+/** Two garden benches, a caravan for changing room, and the washing of the last match. */
+const Garden = ({ taken }: { taken: number }) => (
+  <>
+    <path d="M-370 0V-112M-214 0V-112M-370 -106Q-292 -86 -214 -106" fill="none" stroke={INK} strokeWidth="6" />
+    {[[-346, "#ff5a4d"], [-302, "#3f8bff"], [-258, "#ffcf33"]].map(([x, fill]) => (
+      <Shape key={x} d={`M${x} -96H${Number(x) + 28}L${Number(x) + 36} -82L${Number(x) + 26} -76V-46H${Number(x) + 2}V-76L${Number(x) - 8} -82Z`} fill={String(fill)} width={4} />
+    ))}
+    <Shape d="M232 -18V-88Q234 -118 268 -118H352Q384 -118 388 -84V-18Z" fill="#f4f1e6" shade="M232 -44H390V-14H232Z">
+      <path d="M226 -62H394V-50H226Z" fill="#ff8a3d" />
+    </Shape>
+    <path d="M254 -102H296V-72H254ZM334 -102H370V-18H334Z" fill="#8ecbff" stroke={INK} strokeWidth="4" />
+    <circle cx="294" cy="-14" r="15" fill="#3a4152" stroke={INK} strokeWidth="5" />
+    <Shape d="M-178 -54H178V-42H-178Z" fill="#b9793f" width={4} />
+    <Shape d="M-160 -42H-140V0H-160ZM140 -42H160V0H140Z" fill="#8a5a30" width={4} />
+    <Crowd seats={GARDEN_SEATS.slice(10)} taken={Math.max(0, taken - 10)} />
+    <Shape d="M-196 -18H196V-6H-196Z" fill="#c9803f" width={4} />
+    <Shape d="M-180 -6H-160V4H-180ZM160 -6H180V4H160Z" fill="#8a5a30" width={4} />
+    <Crowd seats={GARDEN_SEATS.slice(0, 10)} taken={Math.min(10, taken)} />
+  </>
+);
+const GARDEN_SEATS: readonly Place[] = rows(2, 10, 166, -18, 36);
+
+/** Planks on crates, and one umbrella for everybody. */
 const Planks = ({ taken }: { taken: number }) => (
   <>
     <g transform="translate(-150 -34)">
@@ -80,7 +102,7 @@ const Planks = ({ taken }: { taken: number }) => (
     <Shape d="M-210 -66H210V-52H-210Z" fill="#b9793f" width={4} />
     <Shape d="M-190 -52H-150V0H-190ZM150 -52H190V0H150ZM-20 -52H20V0H-20Z" fill="#8a5a30" width={4} />
     <Shape d="M-240 -28H240V-14H-240Z" fill="#c9803f" width={4} />
-    <Crowd seats={rows(3, 8, 190, -28, 38)} taken={taken} />
+    <Crowd seats={rows(3, 11, 184, -28, 38)} taken={taken} />
     <Shape d="M-226 -14H-196V0H-226ZM196 -14H226V0H196Z" fill="#8a5a30" width={4} />
   </>
 );
@@ -99,8 +121,8 @@ const Boards = ({ halfWidth, colours }: { halfWidth: number; colours: readonly s
 /** Concrete at last, under sheets of metal that do not match. */
 const Shed = ({ taken }: { taken: number }) => (
   <>
-    <Stand halfWidth={250} height={104} />
-    <Crowd seats={rows(2, 18, 230, -26, 36)} taken={taken} seat="#c4ccd8" />
+    <Stand halfWidth={250} height={118} />
+    <Crowd seats={rows(3, 15, 226, -24, 31)} taken={taken} seat="#c4ccd8" />
     {[-240, 0, 240].map((x) => <path key={x} d={`M${x} -20V-150`} stroke={INK} strokeWidth="7" />)}
     <Shape d="M-270 -142L-256 -174H256L270 -142Z" fill="#a8b2c2" width={4}>
       <path d="M-150 -180H-70V-130H-150Z" fill="#c9803f" /><path d="M90 -180H150V-130H90Z" fill="#3fb6a8" />
@@ -110,12 +132,28 @@ const Shed = ({ taken }: { taken: number }) => (
   </>
 );
 
+/** Bricks, and a clock that has always shown ten past ten. */
+const Bricks = ({ taken }: { taken: number }) => (
+  <>
+    <Stand halfWidth={276} height={136} fill="#b5533c">
+      {Array.from({ length: 9 }, (_, row) => <path key={row} d={`M-280 ${-row * 16 - 4}H280`} stroke="#7d3323" strokeWidth="2.5" />)}
+    </Stand>
+    <Crowd seats={rows(3, 19, 250, -26, 35)} taken={taken} seat="#f0d9a8" />
+    {[-264, -90, 90, 264].map((x) => <path key={x} d={`M${x} -120V-172`} stroke={INK} strokeWidth="8" />)}
+    <Shape d="M-300 -164L-270 -196H-70L0 -250L70 -196H270L300 -164Z" fill="#54606e" shade="M-304 -178H304V-160H-304Z" />
+    <circle cy="-208" r="21" fill="#fff6dc" stroke={INK} strokeWidth="5" />
+    <path d="M-10 -214L0 -208L12 -216" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />
+    <Flag x={-180} y={-196} fill="#ff5a4d" /><Flag x={150} y={-196} fill="#ffcf33" />
+    <Boards halfWidth={276} colours={["#fff", "#ffcf33", "#fff", "#e8413a", "#fff"]} />
+  </>
+);
+
 /** A real stand, its roof and its lights. */
 const Arena = ({ taken }: { taken: number }) => (
   <>
     <Floodlight x={-330} height={200} /><Floodlight x={330} height={200} />
-    <Stand halfWidth={290} height={142} />
-    <Crowd seats={rows(3, 19, 268, -26, 36)} taken={taken} seat="#3f8bff" />
+    <Stand halfWidth={290} height={146} />
+    <Crowd seats={rows(4, 17, 264, -24, 29)} taken={taken} seat="#3f8bff" />
     {[-280, -94, 94, 280].map((x) => <path key={x} d={`M${x} -130V-184`} stroke={INK} strokeWidth="7" />)}
     <Shape d="M-316 -176L-290 -214H290L316 -176Z" fill="#2f6fe0" shade="M-320 -190H320V-170H-320Z" />
     <Flag x={-200} y={-214} fill="#ffcf33" /><Flag x={160} y={-214} fill="#ff5a4d" />
@@ -131,13 +169,26 @@ const Wing = ({ fill }: { fill: string }) => (
 
 const Sides = ({ children }: { children: ReactNode }) => <>{children}<g transform="scale(-1 1)">{children}</g></>;
 
+/** The same on three sides, under one green roof. */
+const Horseshoe = ({ taken }: { taken: number }) => (
+  <>
+    <Floodlight x={-352} height={226} /><Floodlight x={352} height={226} />
+    <Wing fill="#8f9bb0" />
+    <Stand halfWidth={292} height={164} />
+    <Crowd seats={rows(4, 20, 270, -26, 33)} taken={taken} seat="#3f9a28" />
+    <Shape d="M-392 -214L-300 -182H300L392 -214L340 -240H-340Z" fill="#2c841c" shade="M-396 -214L-300 -194H300L396 -214L300 -178H-300Z" light="M-320 -234H-60V-226H-330Z" />
+    <Flag x={-240} y={-240} fill="#ffcf33" /><Flag x={-20} y={-240} fill="#fff" /><Flag x={200} y={-240} fill="#ffcf33" />
+    <Boards halfWidth={292} colours={["#8be04a", "#fff", "#3f9a28", "#ffcf33", "#3f9a28", "#fff", "#8be04a"]} />
+  </>
+);
+
 /** Stands all round, and a screen that shows the score when it feels like it. */
 const Bowl = ({ taken }: { taken: number }) => (
   <>
     <Floodlight x={-350} height={246} /><Floodlight x={350} height={246} />
     <Wing fill="#7f8ca5" />
     <Stand halfWidth={292} height={176} />
-    <Crowd seats={rows(4, 19, 270, -26, 35)} taken={taken} seat="#e8413a" />
+    <Crowd seats={rows(5, 19, 270, -24, 30)} taken={taken} seat="#e8413a" />
     <Shape d="M-312 -206Q0 -262 312 -206L300 -184Q0 -234 -300 -184Z" fill="#f4f1e6" />
     <Shape d="M-84 -310H84V-226H-84Z" fill="#3a4152" />
     <path d="M-72 -298H72V-238H-72Z" fill="#0b2117" stroke={INK} strokeWidth="3" />
@@ -154,43 +205,94 @@ const Firework = ({ x, y, fill }: { x: number; y: number; fill: string }) => (
   </g>
 );
 
-const Cup = ({ scale }: { scale: number }) => (
+const Cup = ({ scale, fill }: { scale: number; fill: string }) => (
   <Group scale={scale}>
     <path d={HANDLES} fill="none" stroke={INK} strokeWidth="14" />
-    <path d={HANDLES} fill="none" stroke="#ffcf33" strokeWidth="6" />
-    <Shape d="M-38 -74H38Q38 -24 10 -12V0H26V12H-26V0H-10V-12Q-38 -24 -38 -74Z" fill="#ffcf33" shade="M10 -80H44V16H14Z" light="M-28 -66H-18Q-18 -44 -10 -32Q-26 -42 -28 -66Z" />
+    <path d={HANDLES} fill="none" stroke={fill} strokeWidth="6" />
+    <Shape d="M-38 -74H38Q38 -24 10 -12V0H26V12H-26V0H-10V-12Q-38 -24 -38 -74Z" fill={fill} shade="M10 -80H44V16H14Z" light="M-28 -66H-18Q-18 -44 -10 -32Q-26 -42 -28 -66Z" />
   </Group>
 );
 const HANDLES = "M-34 -62Q-66 -62 -58 -38Q-50 -20 -26 -24M34 -62Q66 -62 58 -38Q50 -20 26 -24";
 
-/** Two tiers of gold, boxes for the very important, towers, and a cup that can be seen from the next town. */
-const Palace = ({ taken }: { taken: number }) => (
+/** Glass, light, and two screens in case one of them tells the truth. */
+const Glass = ({ taken }: { taken: number }) => (
   <>
-    {[-64, -42, -20, 20, 42, 64].map((angle) => <path key={angle} d="M-12 0L-64 -720H64L12 0Z" transform={`translate(0 -150) rotate(${angle})`} fill="#fff3a0" opacity=".45" />)}
-    <Firework x={-250} y={-284} fill="#ff5a4d" /><Firework x={-118} y={-298} fill="#fff" />
-    <Firework x={128} y={-296} fill="#ff8fd0" /><Firework x={256} y={-282} fill="#fff" />
-    <Stand halfWidth={336} height={232} fill="#f2c230" />
-    <Crowd seats={PALACE_SEATS} taken={taken} seat="#c8203c" scale={0.74} />
-    <Shape d="M-340 -96H340V-130H-340Z" fill="#ffdf6b" shade="M-340 -106H340V-94H-340Z" width={4}>
+    <Sides>
+      <Shape d="M-392 0V-196Q-388 -232 -322 -236V0Z" fill="#8ed8ff" shade="M-346 4V-240H-318V4Z">
+        {[-50, -100, -150, -200].map((y) => <path key={y} d={`M-396 ${y}H-318`} stroke="#fff" strokeWidth="5" />)}
+      </Shape>
+    </Sides>
+    <Stand halfWidth={326} height={212} fill="#dfe9f5" />
+    <Crowd seats={GLASS_SEATS} taken={taken} seat="#3fb6e8" scale={0.8} />
+    <Shape d="M-330 -94H330V-122H-330Z" fill="#8ed8ff" shade="M-330 -102H330V-92H-330Z" width={4}>
+      {Array.from({ length: 14 }, (_, pane) => <path key={pane} d={`M${-308 + pane * 47} -124L${-320 + pane * 47} -92`} stroke="#fff" strokeWidth="5" />)}
+    </Shape>
+    <Shape d="M-392 -206Q0 -330 392 -206L372 -188Q0 -286 -372 -188Z" fill="#bfeaff" shade="M-392 -194Q0 -300 392 -194V-180H-392Z">
+      {[-300, -200, -100, 0, 100, 200, 300].map((x) => <path key={x} d={`M${x} -310L${x * 0.94} -180`} stroke="#5aa9d6" strokeWidth="5" />)}
+    </Shape>
+    <Sides>
+      <Shape d="M-236 -300H-136V-246H-236Z" fill="#3a4152" />
+      <path d="M-226 -290H-146V-256H-226Z" fill="#0b2117" stroke={INK} strokeWidth="3" />
+      <path d="M-208 -272L-194 -262L-166 -284" fill="none" stroke="#8be04a" strokeWidth="6" />
+    </Sides>
+    <Boards halfWidth={326} colours={["#3fb6e8", "#fff", "#3fb6e8", "#fff", "#3fb6e8", "#fff", "#3fb6e8"]} />
+  </>
+);
+const GLASS_SEATS: readonly Place[] = [...rows(3, 22, 306, -24, 25), ...rows(2, 22, 306, -128, 30)];
+
+interface Metal {
+  wall: string;
+  trim: string;
+  roof: string;
+  dome: string;
+  seat: string;
+  pale: string;
+}
+const SILVER: Metal = { wall: "#aeb9ca", trim: "#dfe6f0", roof: "#c9d3e2", dome: "#3f6fd0", seat: "#3f6fd0", pale: "#ffffff" };
+const GOLD: Metal = { wall: "#f2c230", trim: "#ffdf6b", roof: "#ffcf33", dome: "#ffb400", seat: "#c8203c", pale: "#fff1c4" };
+
+/** Two tiers, boxes for the very important, towers, and a cup that can be seen from the next town. */
+const Palace = ({ taken, metal, seats, children }: { taken: number; metal: Metal; seats: readonly Place[]; children?: ReactNode }) => (
+  <>
+    {children}
+    <Stand halfWidth={336} height={232} fill={metal.wall} />
+    <Crowd seats={seats} taken={taken} seat={metal.seat} scale={0.74} />
+    <Shape d="M-340 -96H340V-130H-340Z" fill={metal.trim} shade="M-340 -106H340V-94H-340Z" width={4}>
       {Array.from({ length: 16 }, (_, box) => <path key={box} d={`M${-328 + box * 42} -100V-114Q${-315 + box * 42} -128 ${-302 + box * 42} -114V-100Z`} fill="#5b1830" stroke={INK} strokeWidth="2.5" />)}
     </Shape>
-    <Shape d="M-352 -214Q0 -272 352 -214V-240Q0 -302 -352 -240Z" fill="#ffcf33" shade="M-352 -222Q0 -280 352 -222V-210H-352Z" light="M-310 -240Q-180 -262 -60 -267V-263Q-180 -257 -310 -234Z">
+    <Shape d="M-352 -214Q0 -272 352 -214V-240Q0 -302 -352 -240Z" fill={metal.roof} shade="M-352 -222Q0 -280 352 -222V-210H-352Z" light="M-310 -240Q-180 -262 -60 -267V-263Q-180 -257 -310 -234Z">
       {Array.from({ length: 13 }, (_, gem) => {
         const x = -300 + gem * 50;
         return <circle key={gem} cx={x} cy={-256 + 30 * (x / 352) ** 2} r="5" fill={gem % 2 ? "#e8413a" : "#3f8bff"} stroke={INK} strokeWidth="2" />;
       })}
     </Shape>
-    <g transform="translate(0 -276)"><Cup scale={0.62} /></g>
+    <g transform="translate(0 -276)"><Cup scale={0.62} fill={metal.roof} /></g>
     <Sides>
-      <Shape d="M-394 0V-206H-330V0Z" fill="#ffdf6b" shade="M-352 4V-212H-326V4Z" />
-      <Shape d="M-400 -204Q-404 -262 -362 -294Q-320 -262 -324 -204Z" fill="#ffb400" shade="M-354 -300H-312V-198H-348Z" light="M-386 -220Q-386 -250 -368 -270L-364 -262Q-376 -248 -376 -220Z" />
+      <Shape d="M-394 0V-206H-330V0Z" fill={metal.trim} shade="M-352 4V-212H-326V4Z" />
+      <Shape d="M-400 -204Q-404 -262 -362 -294Q-320 -262 -324 -204Z" fill={metal.dome} shade="M-354 -300H-312V-198H-348Z" light="M-386 -220Q-386 -250 -368 -270L-364 -262Q-376 -248 -376 -220Z" />
       <circle cx="-362" cy="-298" r="8" fill="#e8413a" stroke={INK} strokeWidth="4" />
       {[-60, -140].map((y) => <Shape key={y} d={`M-376 ${y}V${y - 34}Q-362 ${y - 52} -348 ${y - 34}V${y}Z`} fill="#5b1830" width={4} />)}
     </Sides>
-    <Boards halfWidth={330} colours={["#ffcf33", "#fff1c4", "#ffcf33", "#fff1c4", "#ffcf33", "#fff1c4", "#ffcf33"]} />
+    <Boards halfWidth={330} colours={Array.from({ length: 7 }, (_, board) => (board % 2 ? metal.pale : metal.roof))} />
   </>
 );
-const PALACE_SEATS: readonly Place[] = [...rows(3, 25, 316, -24, 26), ...rows(3, 25, 316, -136, 26)];
+
+const Silver = ({ taken }: { taken: number }) => (
+  <Palace taken={taken} metal={SILVER} seats={SILVER_SEATS}>
+    <Flag x={-230} y={-262} fill="#3f8bff" /><Flag x={-130} y={-274} fill="#fff" /><Flag x={90} y={-276} fill="#fff" /><Flag x={190} y={-266} fill="#3f8bff" />
+  </Palace>
+);
+
+/** Nothing is too much. */
+const Gold = ({ taken }: { taken: number }) => (
+  <Palace taken={taken} metal={GOLD} seats={GOLD_SEATS}>
+    {[-64, -42, -20, 20, 42, 64].map((angle) => <path key={angle} d="M-12 0L-64 -720H64L12 0Z" transform={`translate(0 -150) rotate(${angle})`} fill="#fff3a0" opacity=".45" />)}
+    <Firework x={-250} y={-284} fill="#ff5a4d" /><Firework x={-118} y={-298} fill="#fff" />
+    <Firework x={128} y={-296} fill="#ff8fd0" /><Firework x={256} y={-282} fill="#fff" />
+  </Palace>
+);
+const SILVER_SEATS: readonly Place[] = [...rows(3, 21, 312, -24, 26), ...rows(3, 21, 312, -136, 26)];
+const GOLD_SEATS: readonly Place[] = [...rows(3, 25, 316, -24, 26), ...rows(3, 25, 316, -136, 26)];
 
 /** Standing in the mud, round the goalposts. */
 const IN_THE_MUD: readonly Place[] = [-370, -325, -280, -235, -110, 110, 235, 280, 325, 370].map((x, index) => [x, index % 2 ? 2 : -4]);
@@ -198,11 +300,16 @@ const IN_THE_MUD: readonly Place[] = [-370, -325, -280, -235, -110, 110, 235, 28
 /** One per look, with the number of seats. */
 const LOOKS = [
   { Look: Field, seats: IN_THE_MUD.length },
-  { Look: Planks, seats: 24 },
-  { Look: Shed, seats: 36 },
-  { Look: Arena, seats: 57 },
-  { Look: Bowl, seats: 76 },
-  { Look: Palace, seats: PALACE_SEATS.length },
+  { Look: Garden, seats: GARDEN_SEATS.length },
+  { Look: Planks, seats: 33 },
+  { Look: Shed, seats: 45 },
+  { Look: Bricks, seats: 57 },
+  { Look: Arena, seats: 68 },
+  { Look: Horseshoe, seats: 80 },
+  { Look: Bowl, seats: 95 },
+  { Look: Glass, seats: GLASS_SEATS.length },
+  { Look: Silver, seats: SILVER_SEATS.length },
+  { Look: Gold, seats: GOLD_SEATS.length },
 ] as const;
 
 /** They fill the stadium level after level. All of them move to the next one. */
