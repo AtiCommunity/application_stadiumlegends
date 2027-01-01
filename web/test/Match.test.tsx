@@ -1,0 +1,163 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Match, Progress } from "../../server/src/api.ts";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { GOAL, MATCH, OVER } from "./helpers/match.ts";
+import { PROGRESS } from "./helpers/progress.ts";
+import { serve, VISITOR, ZOE } from "./helpers/server.ts";
+
+const SECOND = 1000;
+const LATEST = "GET /api/matches/latest";
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.useFakeTimers();
+  // This phone is an hour late.
+  vi.setSystemTime("2027-01-04T11:00:10Z");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const ok = (body: Match | Progress | null) => ({ status: 200, body });
+const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+const playing = (settled: boolean): Progress => ({ ...PROGRESS, now: MATCH.now, match: { id: 7, endsAt: MATCH.endsAt, settled } });
+
+async function open(path: string, routes: Parameters<typeof serve>[0]) {
+  const server = serve({ "GET /api/me": { status: 200, body: ZOE }, "GET /api/progress": ok(playing(true)), ...routes });
+  history.replaceState(null, "", path);
+  render(<App />);
+  await settle();
+  return server;
+}
+
+const lines = () => within(screen.getByRole("list", { name: "Commentary" })).getAllByRole("listitem");
+const score = () => screen.getByLabelText(/^Score/).textContent;
+const SAVE = "Away 9 shoots straight at Home 0, who says thank you.";
+const SCORED = "Zoé slips. The ball doesn't. Goal!";
+
+test("a new player is hired, then taken to the match that has just started", async () => {
+  const server = serve({
+    "GET /api/me": { status: 200, body: VISITOR }, "POST /api/player": { status: 201, body: ZOE.player },
+    "GET /api/progress": ok(playing(false)), [LATEST]: ok(MATCH),
+  });
+  history.replaceState(null, "", "/");
+  render(<App />);
+  await settle();
+  fireEvent.change(screen.getByLabelText("Nickname"), { target: { value: "Zoé" } });
+  fireEvent.click(screen.getByRole("button", { name: "Walk onto the pitch" }));
+  await settle();
+  expect(location.pathname).toBe("/hired");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("Zoé");
+  expect(document.body.textContent).toContain("Sunday Nap Albion");
+  expect(document.body.textContent).toContain(en["club.nap.line"]);
+  fireEvent.click(screen.getByRole("link", { name: "Run onto the pitch" }));
+  await settle();
+  expect(location.pathname).toBe("/match/latest");
+  expect(server.sent(LATEST)).toHaveLength(1);
+  expect(screen.getByText(SAVE, { selector: "li *" })).toBeTruthy();
+});
+
+test("a moment appears by itself at its time, the score with it, and is announced once", async () => {
+  const server = await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/Sunday Nap Albion.*Mudbath Borough/);
+  expect(score()).toBe("0 - 0");
+  expect(lines()).toHaveLength(2);
+  // What was already there on arrival is read on demand, not announced.
+  expect(screen.getByRole("status", { name: "Live" }).textContent).toBe("");
+  await settle(9.9 * SECOND);
+  expect(server.sent("GET /api/matches/7")).toHaveLength(1);
+  await settle(SECOND);
+  expect(server.sent("GET /api/matches/7")).toHaveLength(2);
+  expect(score()).toBe("1 - 0");
+  // The latest line comes first.
+  expect(lines()[0]!.textContent).toContain(SCORED);
+  expect(screen.getByRole("status", { name: "Live" }).textContent).toBe(`30' ${SCORED} 1 - 0`);
+  // Zoé's own moment stands out.
+  expect(lines()[0]!.className).toContain("yours");
+  expect(lines()[1]!.className).not.toContain("yours");
+});
+
+test("back on the page after the phone slept, the match catches up at once", async () => {
+  const server = await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(OVER)] });
+  vi.setSystemTime("2027-01-04T11:30:00Z");
+  document.dispatchEvent(new Event("visibilitychange"));
+  await settle();
+  expect(server.sent("GET /api/matches/7")).toHaveLength(2);
+  expect(screen.getByText("Full time")).toBeTruthy();
+});
+
+test("a lost connection is retried, and what is on screen stays", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), "unreachable", ok(GOAL)] });
+  await settle(11 * SECOND);
+  expect(lines()).toHaveLength(2);
+  await settle(10 * SECOND);
+  expect(score()).toBe("1 - 0");
+});
+
+test("the end shows the result, the grades, the coins and the popularity", async () => {
+  const server = await open("/match/7", { "GET /api/matches/7": ok(OVER) });
+  expect(document.body.textContent).toContain(en["match.final.win.5"]);
+  expect(document.body.textContent).toContain(en["match.halfTime.1"]);
+  const end = screen.getByRole("region", { name: "Your match" });
+  expect(end.textContent).toMatch(/8\.5/);
+  expect(end.textContent).toMatch(/\+30/);
+  expect(end.textContent).toMatch(/\+12/);
+  const own = screen.getAllByRole("listitem").find((item) => item.textContent!.startsWith("Zoé") && item.textContent!.includes("8.5"))!;
+  expect(own.className).toContain("yours");
+  // Nothing more to wait for.
+  await settle(300 * SECOND);
+  expect(server.sent("GET /api/matches/7")).toHaveLength(1);
+});
+
+test("half-time is told between the two halves", async () => {
+  const late: Match = { ...OVER, moments: [...OVER.moments, { minute: 60, side: "away", action: "miss", line: 0, actor: 9, rival: 0 }] };
+  await open("/match/7", { "GET /api/matches/7": ok(late) });
+  const told = lines().map((line) => line.textContent!);
+  const at = (text: string) => told.findIndex((line) => line.includes(text));
+  expect(at(en["match.halfTime.1"])).toBe(at("In the back row") + 1);
+  expect(at(SCORED)).toBe(at(en["match.halfTime.1"]) + 1);
+  expect(told[0]).toContain(en["match.final.win.5"]);
+  expect(told.at(-1)).toContain(en["match.opening.1"]);
+});
+
+test("someone else's match has no reward, and is told from the home side", async () => {
+  await open("/match/7", { "GET /api/matches/7": ok({ ...OVER, you: null, end: { ...OVER.end!, reward: null } }) });
+  expect(screen.queryByRole("region", { name: "Your match" })).toBeNull();
+  expect(document.body.textContent).toContain(en["match.final.win.5"]);
+});
+
+test.each([["/match/99", "GET /api/matches/99", { status: 404, body: { error: "not_found" } }], ["/match/latest", LATEST, ok(null)]])(
+  "%s says that there is no such match", async (path, route, answer) => {
+    await open(path, { [route]: answer });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(en["match.missing"]);
+    expect(screen.getByRole("link", { name: en["notFound.home"] })).toBeTruthy();
+  },
+);
+
+test("the final whistle credits the reward by itself, on any screen", async () => {
+  const server = await open("/training", {
+    "GET /api/progress": ok(playing(false)), "POST /api/progress/collect": ok({ ...playing(true), coins: 130 }),
+  });
+  await settle(49 * SECOND);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
+  await settle(2 * SECOND);
+  expect(screen.getByText("130")).toBeTruthy();
+  await settle(600 * SECOND);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+});
+
+test.each([[false, "Watch the match live"], [true, "Read the last match report"]])(
+  "the home screen shows the club and leads to the match (settled: %s)", async (settled, label) => {
+    await open("/", { "GET /api/progress": ok(playing(settled)) });
+    expect(document.body.textContent).toContain("Sunday Nap Albion");
+    expect(screen.getByRole("link", { name: label }).getAttribute("href")).toBe("/match/7");
+  },
+);
+
+test("without a match, the home screen does not mention one", async () => {
+  await open("/", { "GET /api/progress": ok(PROGRESS) });
+  expect(screen.queryByRole("link", { name: /match/i })).toBeNull();
+});
