@@ -45,6 +45,30 @@ The game has a legal notice (`/legal`) and a privacy page (`/privacy`). Before y
 
 Written in French law and never read by a lawyer, the privacy page describes this installation as it is: no tracker, logs as set in `compose.yaml`. It is your job to keep it true if you add something, such as visitor statistics or a host or mail provider outside the European Union, which the page would have to mention. Delete old backups: the page says that newer ones replace them.
 
+## Moderation
+
+Players can report an offensive nickname or club name, or one that is a real person, club or brand. Decisions are taken on the server, in the folder of the game:
+
+```sh
+docker compose exec server node src/admin.ts reports
+```
+
+| Command | What it does |
+| --- | --- |
+| `reports` | Open reports, the most frequent first, each with a number. |
+| `dismiss 12` | Closes the reports about the same name as report 12. The name stays. |
+| `rename-player "Old name" "New name"` | Also in past matches. |
+| `rename-club "Old name" "New name"` | Clubs run by players only. Also in past matches, seasons and trophies. |
+| `suspend "Name" 7` | For 7 days, the player with an account can only log out or delete it, and leaves the rankings. |
+| `restore "Name"` | Ends a suspension early. |
+| `delete-guest "Name"` | Deletes a player without an account, **for good**: suspending a guest would be useless. |
+
+Without a command, `admin.ts` lists them. Renaming, suspending and deleting close the reports about the player or the club.
+
+With `SMTP_HOST` and `CONTACT_EMAIL` filled in, the server writes to `CONTACT_EMAIL` when there are new reports, once a day at most.
+
+Decisions are kept for a year in the table `admin_log`.
+
 ## Update
 
 Make a backup first, then:

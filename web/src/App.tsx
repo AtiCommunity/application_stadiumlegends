@@ -29,6 +29,7 @@ import { Settings } from "./views/Settings.tsx";
 import { Shop } from "./views/Shop.tsx";
 import { SignUp } from "./views/SignUp.tsx";
 import { Snacks } from "./views/Snacks.tsx";
+import { Suspended } from "./views/Suspended.tsx";
 import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
 import { Wardrobe } from "./views/Wardrobe.tsx";
@@ -72,6 +73,7 @@ function Screen() {
   if (Open) return alone(<Open />);
   const { player } = me;
   if (!player) return alone(<Create />);
+  if (me.suspendedUntil) return alone(<Suspended me={me} player={player} until={me.suspendedUntil} />);
   const guest = me.account === "guest";
   const screen = () => {
     if (matchId) return <Match key={matchId} id={matchId} />;

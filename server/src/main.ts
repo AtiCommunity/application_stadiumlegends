@@ -14,6 +14,8 @@ import { countFinished, turnSeason } from "./leagues/seasons.ts";
 import { playKickOff } from "./matches/kickoff.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
+import { deleteOldDecisions } from "./moderation/admin.ts";
+import { mailReports } from "./moderation/digest.ts";
 import { deleteOldReports } from "./moderation/reports.ts";
 import { startDay } from "./rankings/daily.ts";
 import { checkTestMode } from "./test-mode.ts";
@@ -27,7 +29,8 @@ async function main(): Promise<void> {
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
   await checkTestMode(pool, config.testMode);
-  const app = await buildApp({ config, pool, now: () => new Date(), ...(config.mail ? { mailer: smtpMailer(config.mail) } : {}) });
+  const mailer = config.mail && smtpMailer(config.mail);
+  const app = await buildApp({ config, pool, now: () => new Date(), ...(mailer ? { mailer } : {}) });
   if (!config.mail) app.log.warn("no mail server is set: guests cannot make their account permanent");
   if (!config.legal.host || !config.legal.contact) app.log.warn("the legal pages are incomplete: LEGAL_HOST or CONTACT_EMAIL is empty");
   if (config.testMode) app.log.warn("test mode: every player can use the shortcuts");
@@ -40,6 +43,7 @@ async function main(): Promise<void> {
       await deleteOldTokens(pool, new Date());
       await deleteOldMatches(pool, new Date());
       await deleteOldReports(pool, new Date());
+      await deleteOldDecisions(pool, new Date());
       await closeEmptyClubs(pool, new Date());
       await appointSuccessors(pool, new Date());
       await transaction(pool, arrangePlaces);
@@ -49,7 +53,19 @@ async function main(): Promise<void> {
     }
   };
   void clean();
-  const cleaning = setInterval(() => void clean(), HOUR);
+
+  const tell = async () => {
+    try {
+      if (mailer && config.legal.contact) await mailReports(pool, mailer, config.legal.contact, new Date());
+    } catch (error) {
+      app.log.error({ errorName: describe(error) }, "the message about the reports did not leave, next try in an hour");
+    }
+  };
+  void tell();
+  const cleaning = setInterval(() => {
+    void clean();
+    void tell();
+  }, HOUR);
 
   let played = 0;
   let started = "";

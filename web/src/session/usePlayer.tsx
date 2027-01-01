@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { ClubCard, Me, NewPlayer, Player } from "../../../server/src/api.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import { navigate } from "../navigation.tsx";
-import { ApiError, call } from "./api.ts";
+import { ApiError, call, SUSPENDED } from "./api.ts";
 
 interface PlayerValue {
   me: Me | "loading" | "unreachable";
@@ -31,6 +31,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void refresh();
+    const ask = () => void refresh();
+    window.addEventListener(SUSPENDED, ask);
+    return () => window.removeEventListener(SUSPENDED, ask);
   }, [refresh]);
 
   const enter = useCallback(({ id, game, side, name, crest, members, open, league }: ClubCard) => {

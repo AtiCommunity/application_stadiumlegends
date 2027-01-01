@@ -49,6 +49,8 @@ export interface Me {
   account: "none" | "guest" | "permanent";
   /** Permanent accounts only. */
   email?: string;
+  /** Until then, they cannot play. */
+  suspendedUntil?: string;
   /** Only on a private test instance: the site offers the shortcuts. */
   testMode?: true;
 }

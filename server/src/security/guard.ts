@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Deps } from "../app.ts";
-import { endSession, readSession, SESSION_SECONDS } from "../accounts/sessions.ts";
+import { endSession, readSession, SESSION_SECONDS, type Session } from "../accounts/sessions.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -28,14 +28,14 @@ export function sessionCookie({ config, pool, now }: Deps) {
 
   const write = (reply: FastifyReply, token: string) => reply.setCookie(name, token, { ...options, maxAge: SESSION_SECONDS });
 
-  /** The account of this browser, or null. */
-  async function read(request: FastifyRequest, reply: FastifyReply): Promise<number | null> {
+  /** The session of this browser, or null. */
+  async function read(request: FastifyRequest, reply: FastifyReply): Promise<Session | null> {
     const token = request.cookies[name];
     if (!token) return null;
     const session = await readSession(pool, token, now());
     if (!session) reply.clearCookie(name, options);
     else if (session.renewed) write(reply, token);
-    return session?.accountId ?? null;
+    return session;
   }
 
   /** Forgets the session, on the server and in the browser. */
@@ -46,12 +46,20 @@ export function sessionCookie({ config, pool, now }: Deps) {
     reply.clearCookie(name, options);
   }
 
-  /** Hook of the routes that need an account: sets `request.accountId`, or answers 401. */
-  async function require(request: FastifyRequest, reply: FastifyReply) {
-    const accountId = await read(request, reply);
-    if (accountId === null) return reply.code(401).send({ error: "no_session" });
-    request.accountId = accountId;
-  }
+  const requireWhen = (suspendedToo: boolean) => async (request: FastifyRequest, reply: FastifyReply) => {
+    const session = await read(request, reply);
+    if (!session) return reply.code(401).send({ error: "no_session" });
+    if (session.suspendedUntil && !suspendedToo) return reply.code(403).send({ error: "suspended" });
+    request.accountId = session.accountId;
+  };
 
-  return { write, read, end, require };
+  return {
+    write,
+    read,
+    end,
+    /** Hook of the routes that need an account: sets `request.accountId`, or answers 401, or 403 during a suspension. */
+    require: requireWhen(false),
+    /** The same, for what nobody can be kept from. */
+    requireEvenSuspended: requireWhen(true),
+  };
 }
