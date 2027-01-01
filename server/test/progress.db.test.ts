@@ -78,9 +78,9 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
   let last: Skill | null = null;
   for (let time = 0; time < 5; time++) {
     // A forward, as every player of these tests.
-    const skill = nextInCombo("forward", last) ?? "shooting";
+    const skill: Skill = nextInCombo("forward", last) ?? "shooting";
     // Always offered, without drawing again.
-    expect((await read(zoe)).trainings.map((offer) => offer.skill)).toContain(last ? skill : expect.any(String));
+    if (last) expect((await read(zoe)).trainings.map((offer) => offer.skill)).toContain(skill);
     await train(pool, zoe, skill);
     last = skill;
     game.wait(5 * MINUTE);
@@ -188,12 +188,7 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   await refused(work(zoe, (await read(zoe)).jobs[1]!.job), "no_energy");
   game.wait(1);
   for (let spent = 0; spent < 3; spent++) {
-    // A forward, as every player of these tests.
-    const skill = nextInCombo("forward", last) ?? "shooting";
-    // Always offered, without drawing again.
-    expect((await read(zoe)).trainings.map((offer) => offer.skill)).toContain(last ? skill : expect.any(String));
-    await train(pool, zoe, skill);
-    last = skill;
+    await train(pool, zoe, "stamina");
     game.wait(5 * MINUTE);
   }
   await refused(train(pool, zoe, "stamina"), "no_coins");
