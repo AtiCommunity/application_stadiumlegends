@@ -41,6 +41,20 @@ const Ball = () => (
   </Shape>
 );
 
+/** A cup, its straw, and a few chips. */
+export const SnacksIcon = () => (
+  <Icon>
+    <path d="M-2-18L4-30L13-28" fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+    <path d="M-2-18L4-30L13-28" fill="none" stroke="#ff5a4d" strokeWidth="2.5" />
+    <Shape d="M-24-12H10L6 28H-20Z" fill="#fff" shade="M-2-14H14V30H-6Z">
+      <path d="M-26 0H12L10 14H-24Z" fill="#ff5a4d" />
+    </Shape>
+    <Shape d="M-27-19H13V-11H-27Z" fill="#dfe5ee" width={4} />
+    <Shape d="M9 2L14-6L18 2L23-8L27 2V28H11Z" fill="#ffcf33" width={4} />
+    <Shape d="M8 10H29L26 29H11Z" fill="#3f9a28" width={4} />
+  </Icon>
+);
+
 export const BallIcon = () => <Icon><Group scale={1.6}><Ball /></Group></Icon>;
 
 export const TrainingIcon = () => (

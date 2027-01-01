@@ -53,20 +53,31 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
   );
 }
 
-function Choosing({ progress, heading, action, choices, host }: Pick<PlaceProps, "heading" | "action" | "choices" | "host"> & { progress: Progress }) {
-  const { t } = useLocale();
+interface ChoosingProps {
+  heading: string;
+  action: string;
+  choices: Choice[];
+  host: ReactNode;
+  /** What keeps every choice from starting. */
+  blocked?: string | null;
+  busy?: boolean;
+  /** Takes the place of the button, for a question. */
+  question?: ReactNode;
+}
+
+/** The list, and the sheet of the chosen one. */
+export function Choosing({ heading, action, choices, host, blocked = null, busy = false, question }: ChoosingProps) {
   const [wanted, setWanted] = useState<string | null>(null);
-  const all = choices(progress);
-  const chosen = all.find(({ id }) => id === wanted) ?? all[0];
+  const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
   return (
     <>
       <div className="cast">{host}</div>
       <section className="offers">
         <h2>{heading}</h2>
         <ul>
-          {all.map(({ id, name, note }) => (
+          {choices.map(({ id, name, note }) => (
             <li key={id}>
-              <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
+              <button type="button" aria-pressed={id === chosen?.id} aria-disabled={Boolean(question)} onClick={() => !question && setWanted(id)}>
                 <span>{name}</span>{note && <> <span>{note}</span></>}
               </button>
             </li>
@@ -78,13 +89,9 @@ function Choosing({ progress, heading, action, choices, host }: Pick<PlaceProps,
           <h3 id="chosen">{chosen.name}</h3>
           <p>{chosen.text}</p>
           <dl>{chosen.facts.map(([name, value]) => <div key={name} className="fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
-          <Action
-            about="chosen"
-            obstacle={progress.activity ? t("error.busy") : chosen.obstacle}
-            onPress={chosen.onStart}
-          >
-            {action}
-          </Action>
+          {question || (
+            <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{action}</Action>
+          )}
         </section>
       )}
     </>
@@ -99,7 +106,7 @@ function Tired({ progress }: { progress: Progress }) {
   return <p className="tired">{t("training.tired", { time })}</p>;
 }
 
-export function Place({ title, kind, backdrop, busy, ...choosing }: PlaceProps) {
+export function Place({ title, kind, backdrop, busy, choices, ...choosing }: PlaceProps) {
   const { t } = useLocale();
   const { known, failure } = useProgress();
   useTitle(title);
@@ -115,7 +122,7 @@ export function Place({ title, kind, backdrop, busy, ...choosing }: PlaceProps) 
         {backdrop}
         {typeof known === "object" && (activity
           ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
-          : <Choosing progress={known.progress} {...choosing} />)}
+          : <Choosing {...choosing} choices={choices(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />)}
       </div>
     </main>
   );

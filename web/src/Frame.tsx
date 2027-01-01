@@ -5,7 +5,7 @@ import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { CoinIcon, JobsIcon, ShopIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { CoinIcon, JobsIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
@@ -88,6 +88,7 @@ export function Tabs({ player }: { player: Player }) {
   const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
     ["/", "tab.home", <Portrait look={player.look} outfit={player.outfit} />],
+    ["/snacks", "snacks.title", <SnacksIcon />],
     ["/shop", "shop.title", <ShopIcon />],
     ["/club", "tab.club", <Crest design={player.club.crest} />],
     ["/training", "tab.training", <TrainingIcon />],
