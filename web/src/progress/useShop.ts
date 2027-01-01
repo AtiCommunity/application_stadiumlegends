@@ -11,8 +11,9 @@ import { useProgress } from "./useProgress.tsx";
 type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }];
 
 /** This page may be older than the server: what it cannot draw is left out. */
-const known = ({ items, owned, food }: Shop): Shop => ({
+const known = ({ items, legendary, owned, food }: Shop): Shop => ({
   items: items.filter((id) => Object.hasOwn(ITEMS, id)),
+  legendary,
   owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
   food: food && Object.hasOwn(FOODS, food.id) ? food : null,
 });

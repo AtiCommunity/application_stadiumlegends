@@ -5,6 +5,7 @@ import { FOODS } from "../content/foods.ts";
 import { ITEMS } from "../content/items.ts";
 import { foodEffect } from "../game/food.ts";
 import { itemPrice, resalePrice } from "../game/gear.ts";
+import { legendaryOf } from "../game/weekly.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { move, type PlayerState } from "./player.ts";
@@ -12,8 +13,10 @@ import { Refusal } from "./refusal.ts";
 
 const HOUR = 3_600_000;
 
-export const showShop = ({ shopItems, owned, food }: PlayerState): Shop =>
-  ({ items: shopItems, owned, food: food && { id: food.id, until: food.until.toISOString() } });
+export function showShop({ shopItems, owned, food }: PlayerState, now: Date): Shop {
+  const { item, until } = legendaryOf(now);
+  return { items: shopItems, legendary: { item, until: until.toISOString() }, owned, food: food && { id: food.id, until: food.until.toISOString() } };
+}
 
 async function pay(client: pg.PoolClient, state: PlayerState, price: number, reason: string, now: Date): Promise<void> {
   if (state.coins < price) throw new Refusal("no_coins");
@@ -27,9 +30,16 @@ function ownedItem(state: PlayerState, item: string) {
 }
 
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
-  if (!state.shopItems.includes(item)) throw new Refusal("not_for_sale");
+  const legendary = item === legendaryOf(now).item;
+  if (legendary ? ITEMS[item]!.level > popularityLevel(state.popularity) : !state.shopItems.includes(item)) throw new Refusal("not_for_sale");
   if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
-  await pay(client, state, itemPrice(ITEMS[item]!)!, "item", now);
+  if (legendary) {
+    const price = SETTINGS.gear.legendaryStars;
+    if (state.stars < price) throw new Refusal("no_stars");
+    await move(client, state, { currency: "stars", amount: -price, reason: "item" }, now);
+  } else {
+    await pay(client, state, itemPrice(ITEMS[item]!)!, "item", now);
+  }
   state.owned.push({ item, worn: false });
   await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
 }

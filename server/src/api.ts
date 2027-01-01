@@ -91,6 +91,8 @@ export interface NextMatch {
 export interface Shop {
   /** The items of the day, including those bought since. */
   items: string[];
+  /** The one of the week, paid in stars. */
+  legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
   /** The food whose effect lasts. */
   food: { id: string; until: string } | null;

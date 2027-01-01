@@ -177,3 +177,29 @@ test("the shop needs a session", () => withSchema(async (pool) => {
     expect([answer.statusCode, answer.json()]).toEqual([401, { error: "no_session" }]);
   }
 }));
+
+test("the legendary item of the week is paid in stars, and only once", () => withSchema(async (pool) => {
+  const { game, shop, post, done, refused, give } = await richGuest(pool);
+  const { legendary } = await shop();
+  expect(legendary.until).toBe("2027-01-11T03:00:00.000Z");
+  const { item } = legendary;
+  expect(ITEMS[item]!.rarity).toBe("legendary");
+  await pool.query("UPDATE players SET stars = 8");
+  await refused("buy", { item }, "not_for_sale");
+  await pool.query("UPDATE players SET popularity = 850, stars = 7");
+  await refused("buy", { item }, "no_stars");
+  await pool.query("UPDATE players SET stars = 20");
+  const answers = await Promise.all([post("buy", { item }), post("buy", { item })]);
+  expect(answers.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
+  expect((await pool.query("SELECT coins, stars FROM players")).rows).toEqual([{ coins: 10_000, stars: 12 }]);
+  expect((await pool.query("SELECT amount FROM ledger WHERE currency = 'stars'")).rows).toEqual([{ amount: -8 }]);
+  await refused("buy", { item }, "already_owned");
+  expect((await done("wear", { item, worn: true })).shop.owned).toEqual([{ item, worn: true }]);
+  // The week is over while the shop is still on the screen: last week's item is gone, and nothing is paid.
+  await pool.query("DELETE FROM owned_items");
+  game.wait(7);
+  await refused("buy", { item }, "not_for_sale");
+  await give(item);
+  expect((await shop()).legendary.item).not.toBe(item);
+  expect((await pool.query("SELECT stars FROM players")).rows).toEqual([{ stars: 12 }]);
+}));

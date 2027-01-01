@@ -37,6 +37,7 @@ export const TRAINING: Progress = {
 /** Six items of a beginner, and an empty wardrobe. */
 export const SHOP: Shop = {
   items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts"],
+  legendary: { item: "wire-halo", until: "2027-01-11T03:00:00.000Z" },
   owned: [],
   food: null,
 };

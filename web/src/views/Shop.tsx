@@ -5,6 +5,7 @@ import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
+import { Legendary } from "../progress/Legendary.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
@@ -71,6 +72,16 @@ export function Shop({ player }: { player: Player }) {
                   );
                 }}
               </Shelves>
+              <Legendary
+                shop={shop}
+                player={player}
+                progress={progress}
+                sending={sending}
+                tried={Object.values(tried).includes(shop.legendary.item)}
+                onTry={tryOn}
+                onWear={(item) => void wear(item)}
+                onBuy={(item) => deal("buy", { item })}
+              />
             </>
           )}
         </ShopGate>
