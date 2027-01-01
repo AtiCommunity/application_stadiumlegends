@@ -1,0 +1,103 @@
+:root {
+  --pitch: #0f3d2e;
+  --pitch-light: #14503c;
+  --chalk: #f6f4ea;
+  --chalk-soft: #c9d6c8;
+  --card: #ffcf33;
+  --ink: #14211b;
+
+  color-scheme: dark;
+  background: var(--pitch);
+  color: var(--chalk);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: repeating-linear-gradient(180deg, var(--pitch) 0 6rem, var(--pitch-light) 6rem 12rem);
+}
+
+:focus-visible {
+  outline: 3px solid var(--card);
+  outline-offset: 2px;
+}
+
+.top {
+  display: flex;
+  justify-content: flex-end;
+  padding: 1rem;
+}
+
+.languages {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.languages button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.languages button[aria-pressed="true"] {
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+.page {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+  min-width: 0;
+  padding: 1rem 1rem 6rem;
+  text-align: center;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2.25rem, 11vw, 5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--chalk-soft);
+  font-size: 1.25rem;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
