@@ -65,10 +65,10 @@ for (const width of [320, 390, 768, 1280]) {
       await fits(name);
       await page.keyboard.press("Escape");
     }
-    await folder(/^Composition/);
+    await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await fits("the line-up");
-    await folder(/^Terrain/);
+    await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     if (width < 768) await folder(/^Effectif/);
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Club } from "../../../server/src/api.ts";
+import type { Position } from "../../../server/src/look.ts";
 import { may } from "../../../server/src/game/club.ts";
 import { FORMATION } from "../../../server/src/game/formation.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -7,8 +8,19 @@ import type { Acting } from "./useClub.tsx";
 
 type Places = NonNullable<Club["inside"]>["lineup"];
 
-/** Who would play now. The president and the captains may open a list per place: the places they leave are for the assistant. */
-export function Lineup({ club, lineup, act, sending }: Acting & { club: Club; lineup: Places }) {
+const LINES: readonly Position[] = ["goalkeeper", "defender", "midfielder", "forward"];
+
+/** Half a pitch seen from above, the goal at the bottom. */
+const Lines = () => (
+  <svg className="scenery" viewBox="0 0 400 400" preserveAspectRatio="none" aria-hidden="true">
+    <rect width="400" height="400" fill="#3f9a28" />
+    {[0, 2, 4, 6].map((stripe) => <path key={stripe} d={`M0 ${stripe * 50}H400V${stripe * 50 + 50}H0Z`} fill="#378a22" />)}
+    <path d="M10 -20V390H390V-20M10 0H390M150 0Q150 60 200 60T250 0M90 390V300H310V390M150 390V345H250V390" fill="none" stroke="#fff" strokeWidth="3" opacity=".75" />
+  </svg>
+);
+
+/** Who would play now, on the pitch, in place of the ground. The president and the captains may open a list per place: the places they leave are for the assistant. */
+export function Lineup({ club, lineup, act, sending, onClose }: Acting & { club: Club; lineup: Places; onClose(): void }) {
   const { t } = useLocale();
   const saved = lineup.map(({ id, wished }) => (wished ? id : null));
   const [editing, setEditing] = useState(false);
@@ -24,43 +36,50 @@ export function Lineup({ club, lineup, act, sending }: Acting & { club: Club; li
     setEditing(false);
   };
 
+  // One player and the number of the place.
+  const spot = (place: number) => {
+    const position = FORMATION[place]!;
+    const kept = wishes[place] === saved[place];
+    // A new wish has not been measured yet: only who and where can be said of it.
+    const same = kept && lineup[place]!.id !== null;
+    const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
+    return (
+      <li key={place}>
+        <span className="shirt" aria-hidden="true">{place + 1}</span>
+        <small className="unseen">{t(`position.${position}`)}</small>
+        {editing ? (
+          <select
+            aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
+            value={wishes[place] ?? ""}
+            onChange={(event) => give(place, event.target.value === "" ? null : Number(event.target.value))}
+          >
+            <option value="">{t("lineup.auto")}</option>
+            {club.people.map(({ id, nickname, position }) => <option key={id} value={id}>{`${nickname} · ${t(`position.${position}`)}`}</option>)}
+          </select>
+        ) : <strong>{person?.nickname ?? t(kept ? "lineup.substitute" : "lineup.auto")}</strong>}
+        {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
+        {kept && !editing && <small>{t("lineup.strength", { strength: lineup[place]!.strength })}</small>}
+      </li>
+    );
+  };
+
   return (
-    <section aria-labelledby="lineup">
-      <h2 id="lineup">{t("lineup.title")}</h2>
+    <section className="tactics" aria-labelledby="lineup">
+      <header>
+        <h2 id="lineup">{t("lineup.title")}</h2>
+        <button type="button" className="button plain" onClick={onClose}>{t("popup.close")}</button>
+      </header>
+      <div className="field-board">
+        <Lines />
+        {LINES.map((line) => <ol key={line} className={line}>{FORMATION.flatMap((position, place) => (position === line ? [spot(place)] : []))}</ol>)}
+      </div>
       <p className="hint">{t("lineup.text")}</p>
-      <ol className="members">
-        {FORMATION.map((position, place) => {
-          // A new wish has not been measured yet: only who and where can be said of it.
-          const same = wishes[place] === saved[place] && lineup[place]!.id !== null;
-          const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
-          return (
-            <li key={place}>
-              <span className="name">
-                <small>{t(`position.${position}`)}</small>
-                <strong>{person?.nickname ?? t(wishes[place] === saved[place] ? "lineup.substitute" : "lineup.auto")}</strong>
-                {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
-              </span>
-              {wishes[place] === saved[place] && <span className="talent">{t("lineup.strength", { strength: lineup[place]!.strength })}</span>}
-              {editing && (
-                <select
-                  aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
-                  value={wishes[place] ?? ""}
-                  onChange={(event) => give(place, event.target.value === "" ? null : Number(event.target.value))}
-                >
-                  <option value="">{t("lineup.auto")}</option>
-                  {club.people.map(({ id, nickname, position }) => <option key={id} value={id}>{`${nickname} · ${t(`position.${position}`)}`}</option>)}
-                </select>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-      {chooses && !editing && <button type="button" className="button plain" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
+      {chooses && !editing && <button type="button" className="button" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
       {editing && (
-        <>
+        <div className="actions">
           <button type="button" className="button" aria-disabled={sending} onClick={() => void save()}>{t("lineup.save")}</button>
-          <button type="button" className="quiet" onClick={cancel}>{t("confirmation.cancel")}</button>
-        </>
+          <button type="button" className="button plain" onClick={cancel}>{t("confirmation.cancel")}</button>
+        </div>
       )}
     </section>
   );
