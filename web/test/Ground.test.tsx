@@ -50,14 +50,29 @@ test.each(UPGRADES)("every level of the %s changes its drawing, and only its own
   expect(rest.size).toBe(1);
 });
 
-test("supporters keep coming, up to a full house", () => {
+test("supporters come at every level, up to a full house", () => {
   const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => {
     const { unmount } = show(at({ stadium }));
     const people = document.querySelectorAll("[data-supporter]").length;
     unmount();
     return people;
   });
-  expect(crowd).toEqual(crowd.map((_, level) => level * 4));
+  expect(crowd[0]).toBe(0);
+  for (const [level, people] of crowd.slice(1).entries()) expect(people, `level ${level + 1}`).toBeGreaterThan(crowd[level]!);
+  expect(crowd[LAST]).toBe(150);
+});
+
+test("the pitch is mud at first, and only the pitch of the last level has golden lines", () => {
+  const scenery = (stadium: number) => {
+    const { unmount } = show(at({ stadium }));
+    const { innerHTML } = document.querySelector(".scenery")!;
+    unmount();
+    return innerHTML;
+  };
+  const golden = Array.from({ length: LAST + 1 }, (_, level) => scenery(level).includes("#ffcf33"));
+  expect(golden.indexOf(true)).toBe(LAST);
+  expect(scenery(0)).toContain("#6e4520");
+  expect(scenery(LAST)).not.toContain("#6e4520");
 });
 
 test("a visitor, who does not know the levels, sees no staff", () => {

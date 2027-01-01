@@ -1767,6 +1767,7 @@ html:has(.bottom) {
 
 .ground .stand {
   position: absolute;
+  overflow: visible;
   bottom: 22%;
   left: 0;
   width: 100%;

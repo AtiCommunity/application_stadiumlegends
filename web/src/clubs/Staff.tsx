@@ -4,7 +4,7 @@ import type { Outfit } from "../../../server/src/game/gear.ts";
 import type { Look } from "../../../server/src/look.ts";
 import { Character } from "../character/Character.tsx";
 import { Group, INK, Ink, Shape } from "../character/ink.tsx";
-import { stageOf } from "./stage.ts";
+import { sinceLook, stageOf, towardsNext } from "./stage.ts";
 
 const COACH: Look = { skin: 4, head: 2, eyes: 3, nose: 2, mouth: 0, ears: 2, hair: 0, hairColor: 0, facialHair: 1 };
 const MANAGER: Look = { skin: 1, head: 3, eyes: 1, nose: 5, mouth: 5, ears: 1, hair: 7, hairColor: 5, facialHair: 0 };
@@ -217,14 +217,17 @@ const MANAGERS: readonly Appearance[] = [
   { costume: <><Jacket fill="#7a3fc4" lapel="#ffcf33" tie="#e8413a" /><Fur /><Chain /></>, holds: <><TopHat /><DarkGlasses /><Cane /></> },
 ];
 
+/** Full at the last level. */
+const pileOf = (level: number) => (towardsNext(level) === 1 ? 10 : sinceLook(level));
+
 const CONES = ["#b98a5a", "#ff9a5c", "#ff7a1f", "#ff5a1f", "#e8413a", "#ffcf33"];
 
-/** One more cone per level, on the right of the coach. */
+/** One more cone per level, on the right of the coach. A new look starts a new pile, of better cones. */
 const Cones = ({ level }: { level: number }) => (
   <Group x={278} y={500}>
-    {Array.from({ length: level }, (_, index) => (
+    {Array.from({ length: pileOf(level) }, (_, index) => (
       <g key={index} transform={`translate(${((index * 5) % 7) - 3} ${-index * 11})`}>
-        <Shape d="M-30 0V-8H-20L-6 -46H6L20 -8H30V0Z" fill={CONES[stageOf(index + 1)]!} shade="M6 -50H40V4H12Z" width={4}>
+        <Shape d="M-30 0V-8H-20L-6 -46H6L20 -8H30V0Z" fill={CONES[stageOf(level)]!} shade="M6 -50H40V4H12Z" width={4}>
           <path d="M-20 -26H20V-16H-20Z" fill="#fff" />
         </Shape>
       </g>
@@ -232,10 +235,10 @@ const Cones = ({ level }: { level: number }) => (
   </Group>
 );
 
-/** One more newspaper per level, on the left of the manager. */
+/** One more newspaper per level, on the left of the manager, until the next look. */
 const Newspapers = ({ level }: { level: number }) => (
   <Group x={42} y={500}>
-    {Array.from({ length: level }, (_, index) => (
+    {Array.from({ length: pileOf(level) }, (_, index) => (
       <g key={index} transform={`translate(${((index * 5) % 9) - 4} ${-index * 11})`}>
         <Shape d="M-36 0V-11H36V0Z" fill={index % 3 ? "#f6f4ea" : "#ffd9c2"} shade="M14 -12H40V2H14Z" width={4} />
         <Ink strokes={[[-28, -5, -10, -7, 10, -5]]} width={2} />
