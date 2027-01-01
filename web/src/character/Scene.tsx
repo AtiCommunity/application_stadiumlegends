@@ -12,8 +12,8 @@ const GRASS = Array.from({ length: 60 }, (_, index) => {
   return { d: `M${x - 4} 522Q${x + lean * 0.2} ${522 - height * 0.6} ${x + lean} ${516 - height}Q${x + 5} ${522 - height * 0.5} ${x + 5} 522Z`, light: index % 3 !== 0 };
 });
 
-/** The village pitch. */
-export function Pitch() {
+/** The village pitch. `flag`: the one of the corner. */
+export function Pitch({ flag = true }: { flag?: boolean }) {
   return (
     <svg className="scenery" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>
@@ -29,8 +29,12 @@ export function Pitch() {
       <path d="M-10 410Q400 372 810 410L810 530L-10 530Z" fill="#3f9a28" stroke={INK} strokeWidth="3" />
       <path d="M-10 440Q400 402 810 440L810 448Q400 410 -10 448Z" fill="#fff" opacity=".85" />
       <path d="M-10 484Q400 446 810 484L810 530L-10 530Z" fill="#2c7a1c" />
-      <path d="M252 462L248 340L254 339L259 462Z" fill="#f2e6c8" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
-      <path d="M253 342C270 332 280 352 298 340C294 356 298 362 302 372C284 382 272 362 255 374Z" fill="#ffce1f" stroke={INK} strokeWidth="3.4" strokeLinejoin="round" />
+      {flag && (
+        <>
+          <path d="M252 462L248 340L254 339L259 462Z" fill="#f2e6c8" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+          <path d="M253 342C270 332 280 352 298 340C294 356 298 362 302 372C284 382 272 362 255 374Z" fill="#ffce1f" stroke={INK} strokeWidth="3.4" strokeLinejoin="round" />
+        </>
+      )}
       {GRASS.map(({ d, light }) => <path key={d} d={d} fill={light ? "#3fae22" : "#237016"} stroke={INK} strokeWidth="1.5" />)}
     </svg>
   );

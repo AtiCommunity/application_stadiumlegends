@@ -116,7 +116,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       )}
       <div className="club-house">
         <div className="plot">
-          <Ground club={known} player={player} onOpen={setPage} />
+          <Ground club={known} onOpen={setPage} />
           {inside && <Log club={known} movements={inside.movements} />}
         </div>
         <div className="people">
