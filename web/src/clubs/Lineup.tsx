@@ -7,15 +7,22 @@ import type { Acting } from "./useClub.tsx";
 
 type Places = NonNullable<Club["inside"]>["lineup"];
 
-/** Who would play now. The president and the captains have a list per place: the places they leave are for the assistant. */
+/** Who would play now. The president and the captains may open a list per place: the places they leave are for the assistant. */
 export function Lineup({ club, lineup, act, sending }: Acting & { club: Club; lineup: Places }) {
   const { t } = useLocale();
   const saved = lineup.map(({ id, wished }) => (wished ? id : null));
+  const [editing, setEditing] = useState(false);
   const [wishes, setWishes] = useState(saved);
   const chooses = club.game === null && club.you !== null && may(club.you.role, "lineUp");
-  const changed = wishes.some((wish, place) => wish !== saved[place]);
   const give = (place: number, member: number | null) =>
     setWishes((before) => before.map((wish, other) => (other === place ? member : wish === member ? null : wish)));
+  const save = async () => {
+    if (await act("PUT", "/api/club/lineup", { places: wishes })) setEditing(false);
+  };
+  const cancel = () => {
+    setWishes(saved);
+    setEditing(false);
+  };
 
   return (
     <section aria-labelledby="lineup">
@@ -34,7 +41,7 @@ export function Lineup({ club, lineup, act, sending }: Acting & { club: Club; li
                 {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
               </span>
               {wishes[place] === saved[place] && <span className="talent">{t("lineup.strength", { strength: lineup[place]!.strength })}</span>}
-              {chooses && (
+              {editing && (
                 <select
                   aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
                   value={wishes[place] ?? ""}
@@ -48,17 +55,12 @@ export function Lineup({ club, lineup, act, sending }: Acting & { club: Club; li
           );
         })}
       </ol>
-      {chooses && (
-        <button
-          type="button"
-          className="button"
-          aria-disabled={sending || !changed}
-          onClick={() => {
-            if (changed) void act("PUT", "/api/club/lineup", { places: wishes });
-          }}
-        >
-          {t("lineup.save")}
-        </button>
+      {chooses && !editing && <button type="button" className="button plain" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
+      {editing && (
+        <>
+          <button type="button" className="button" aria-disabled={sending} onClick={() => void save()}>{t("lineup.save")}</button>
+          <button type="button" className="quiet" onClick={cancel}>{t("confirmation.cancel")}</button>
+        </>
       )}
     </section>
   );

@@ -650,6 +650,7 @@ export const en = {
   "lineup.substitute": "Substitute from the snack bar",
   "lineup.lost": "Out of position",
   "lineup.strength": "Strength {strength}",
+  "lineup.edit": "Change the line-up",
   "lineup.save": "Pin it to the door",
   "requests.title": "Applications",
   "requests.accept": "Sign",

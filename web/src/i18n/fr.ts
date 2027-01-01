@@ -652,6 +652,7 @@ export const fr: Record<MessageKey, string> = {
   "lineup.substitute": "Remplaçant de la buvette",
   "lineup.lost": "Pas à son poste",
   "lineup.strength": "Force {strength}",
+  "lineup.edit": "Changer la composition",
   "lineup.save": "L'afficher sur la porte",
   "requests.title": "Candidatures",
   "requests.accept": "Engager",

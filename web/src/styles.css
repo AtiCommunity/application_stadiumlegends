@@ -831,7 +831,7 @@ html:has(.tabs) {
   justify-content: center;
 }
 
-.clubs .lost {
+.clubs .name .lost {
   color: #ffb3a3;
 }
 

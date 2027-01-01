@@ -49,7 +49,7 @@ test.each([
 ] as const)("a %s only sees what the role allows", async (role, requests, lineup, presides) => {
   await open(desk(role));
   expect(screen.queryByRole("region", { name: en["requests.title"] }) !== null).toBe(requests);
-  expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(lineup ? 11 : 0);
+  expect(region(en["lineup.title"]).queryByRole("button", { name: en["lineup.edit"] }) !== null).toBe(lineup);
   expect(region(en["money.title"]).queryAllByRole("button", { name: en["upgrade.buy"] })).toHaveLength(presides ? 3 : 0);
   expect(region(/Members/).queryAllByRole("button", { name: en["manage.open"] })).toHaveLength(presides ? 2 : 0);
   expect(screen.queryByRole("button", { name: en["edit.open"] }) !== null).toBe(presides);
@@ -71,6 +71,8 @@ test("the line-up says who plays, how well, and who is out of position", async (
 
 test("a place is given from a list, and nobody holds two of them", async () => {
   const server = await open(desk("captain"), { "PUT /api/club/lineup": ok(desk("captain")) });
+  expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(0);
+  await click(region(en["lineup.title"]).getByRole("button", { name: en["lineup.edit"] }));
   const lists = region(en["lineup.title"]).getAllByRole<HTMLSelectElement>("combobox");
   expect(lists[0]!.value).toBe("");
   expect(lists[9]!.value).toBe("2");
@@ -79,6 +81,7 @@ test("a place is given from a list, and nobody holds two of them", async () => {
   await userEvent.selectOptions(lists[10]!, "9");
   await click(region(en["lineup.title"]).getByRole("button", { name: en["lineup.save"] }));
   expect(server.sent("PUT /api/club/lineup")).toEqual([{ places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
+  await waitFor(() => expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(0));
 });
 
 test("a donation moves coins from the player to the club", async () => {

@@ -58,6 +58,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Couper le ruban" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG.name!);
     await fits("the desk");
+    await page.getByRole("button", { name: "Changer la composition" }).click();
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
     await page.getByText("Derniers mouvements").click();
