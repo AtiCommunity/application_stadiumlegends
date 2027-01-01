@@ -1,11 +1,18 @@
+import type { ComponentType } from "react";
 import { LOCALES, type Locale } from "./i18n/index.ts";
 import { LocaleProvider, useLocale } from "./i18n/useLocale.tsx";
 import { usePath } from "./navigation.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
 import { Appearance } from "./views/Appearance.tsx";
+import { Confirm } from "./views/Confirm.tsx";
 import { Create } from "./views/Create.tsx";
+import { Forgot } from "./views/Forgot.tsx";
 import { Home } from "./views/Home.tsx";
+import { Login } from "./views/Login.tsx";
 import { NotFound } from "./views/NotFound.tsx";
+import { Reset } from "./views/Reset.tsx";
+import { Settings } from "./views/Settings.tsx";
+import { SignUp } from "./views/SignUp.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
 
 function LanguageSwitch() {
@@ -21,14 +28,26 @@ function LanguageSwitch() {
   );
 }
 
+/** Screens that also work without a player. */
+const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm };
+const PLAYER_ONLY = ["/", "/look", "/sign-up", "/settings"];
+
 function Screen() {
   const path = usePath();
   const { me } = usePlayer();
-  if (path !== "/" && path !== "/look") return <NotFound />;
+  const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
+  if (!Open && !PLAYER_ONLY.includes(path)) return <NotFound />;
   if (me === "loading") return <main aria-busy="true" />;
   if (me === "unreachable") return <Unreachable />;
-  if (!me.player) return <Create />;
-  return path === "/look" ? <Appearance player={me.player} /> : <Home player={me.player} />;
+  if (Open) return <Open />;
+  const { player } = me;
+  if (!player) return <Create />;
+  switch (path) {
+    case "/look": return <Appearance player={player} />;
+    case "/sign-up": return <SignUp />;
+    case "/settings": return <Settings me={me} player={player} />;
+    default: return <Home player={player} guest={me.account === "guest"} />;
+  }
 }
 
 export function App() {

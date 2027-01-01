@@ -9,7 +9,7 @@ export function useSend() {
   const [failure, setFailure] = useState<MessageKey | null>(null);
 
   /** Answers true when the request succeeded. */
-  const send = async (request: () => Promise<void>): Promise<boolean> => {
+  const send = async (request: () => Promise<unknown>): Promise<boolean> => {
     if (running.current) return false;
     running.current = true;
     setSending(true);

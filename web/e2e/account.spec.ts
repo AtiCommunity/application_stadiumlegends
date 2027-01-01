@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look };
+const email = `${"w".repeat(60)}@example.org`;
+
+test("no account screen scrolls sideways on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const fits = async (screen: string) =>
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), screen).toBeLessThanOrEqual(0);
+
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Français" }).click();
+  await expect(page.getByText("Ton joueur n'existe que dans ce navigateur.")).toBeVisible();
+  await fits("invitation");
+  for (const path of ["/sign-up", "/login", "/forgot", "/reset", "/confirm", "/settings"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await fits(path);
+  }
+  await page.getByRole("button", { name: "Se déconnecter" }).click();
+  await expect(page.getByRole("group", { name: "Partir sans contrat ?" })).toBeFocused();
+  await fits("guest logout");
+
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "permanent", email } }));
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Supprimer mon compte" }).click();
+  await expect(page.getByLabel("Mot de passe", { exact: true })).toBeVisible();
+  await fits("deletion");
+});

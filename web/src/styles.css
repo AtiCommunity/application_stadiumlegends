@@ -125,6 +125,20 @@ button.button {
   color: inherit;
 }
 
+button.quiet {
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.button.plain {
+  justify-content: center;
+  background: rgb(0 0 0 / 30%);
+  color: inherit;
+}
+
 /* Home and the two drawing screens. */
 .home,
 .studio {
@@ -293,7 +307,7 @@ button.button {
   display: grid;
 }
 
-.field input {
+.field input:not([type="checkbox"]) {
   width: 100%;
   min-height: 3rem;
   padding: 0 0.9rem;
@@ -321,6 +335,89 @@ button.button {
 .failure {
   color: #ffb3a3;
   font-weight: 700;
+}
+
+.field .check {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+  margin: 0;
+  font-weight: 400;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--card);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+}
+
+.invitation,
+.confirmation {
+  padding: 1rem;
+  border: 2px solid var(--card);
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.invitation {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: center;
+  max-width: 32rem;
+  text-align: center;
+}
+
+.invitation p {
+  margin: 0 0 0.5rem;
+}
+
+.confirmation {
+  gap: 0.75rem;
+}
+
+.confirmation .button {
+  justify-content: center;
+}
+
+.confirmation :is(h2, p) {
+  margin: 0;
+}
+
+/* Forms of the account. Addresses and nicknames can be one long word. */
+.account {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 30rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+  overflow-wrap: anywhere;
+}
+
+.account h1 {
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  text-align: center;
+  outline: none;
+}
+
+.account > p {
+  margin: 0;
+  text-align: center;
+}
+
+.account > .button {
+  justify-content: center;
 }
 
 @media (min-width: 48rem) {

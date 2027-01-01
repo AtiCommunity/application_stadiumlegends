@@ -5,6 +5,7 @@ import { Editor } from "../character/Editor.tsx";
 import { PositionChoice } from "../character/PositionChoice.tsx";
 import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Link } from "../navigation.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 import { useTitle } from "../useTitle.ts";
@@ -62,6 +63,7 @@ export function Create() {
           </div>
         </div>
         <button type="submit" className="button big" aria-disabled={sending}>{t("create.submit")}</button>
+        <Link className="quiet" href="/login">{t("create.login")}</Link>
       </form>
     </main>
   );
