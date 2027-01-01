@@ -68,6 +68,8 @@ export interface Progress {
   /** Collected by this very request. */
   reward: Reward | null;
   nextMatch: NextMatch;
+  /** In the overall ranking. Null when the account has just been deleted. */
+  standing: PlayerStanding | null;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
@@ -185,6 +187,25 @@ export interface ClubRanking {
   total: number;
   yours: number | null;
   clubs: (ClubCard & { rank: number; points: number })[];
+}
+
+export interface PlayerStanding {
+  /** For a guest, who is not in the ranking: the rank they would have. */
+  rank: number;
+  /** How many ranks were gained since the start of the day. Null for those who were not ranked then. */
+  change: number | null;
+  /** The player just above. Null for the first. `gap`: 0 when only popularity makes the difference. */
+  rival: { nickname: string; talent: number; gap: number } | null;
+  guest: boolean;
+}
+
+/** A page of the players, from the rank `from`. */
+export interface PlayerRanking {
+  from: number;
+  total: number;
+  you: PlayerStanding | null;
+  /** `fictional`: a player of the game, who wins nothing. */
+  players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
 }
 
 /** `clubs` are run by players: those that were searched, otherwise open ones with room. */
