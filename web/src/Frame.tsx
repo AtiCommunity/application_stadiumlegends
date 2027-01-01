@@ -49,7 +49,7 @@ export function Top({ purse = false }: { purse?: boolean }) {
           <WrenchIcon />
         </Link>
       )}
-      {purse && <p className="brand">Stadium<br />Legends</p>}
+      {purse && <img className="brand" src="/logo-small.svg" width="876" height="354" alt={t("app.name")} />}
       {purse ? <Purse /> : <LanguageSwitch />}
     </header>
   );

@@ -15,7 +15,7 @@ beforeEach(() => {
 const CREATE = "POST /api/player";
 const nickname = () => screen.findByLabelText<HTMLInputElement>("Nickname");
 const button = (name: string) => screen.getByRole("button", { name });
-const drawing = () => screen.getByRole("img").innerHTML.replace(/_r_\w+?_/g, "");
+const drawing = () => screen.getByRole("img", { name: en["create.drawing"] }).innerHTML.replace(/_r_\w+?_/g, "");
 
 test("a visitor draws a player, names it and signs with a club", async () => {
   const server = serve({ "GET /api/me": { status: 200, body: VISITOR }, [CREATE]: { status: 201, body: ZOE.player } });
@@ -26,6 +26,12 @@ test("a visitor draws a player, names it and signs with a club", async () => {
   await userEvent.click(button("Walk onto the pitch"));
   expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
   expect(server.sent(CREATE)).toEqual([{ nickname: "Zoé", position: "goalkeeper", look: { ...ZOE.player!.look, nose: 1 } }]);
+});
+
+test("the logo is the title of the first screen", async () => {
+  serve({ "GET /api/me": { status: 200, body: VISITOR } });
+  render(<App />);
+  expect(await screen.findByRole("heading", { level: 1, name: "Stadium Legends" })).toBeTruthy();
 });
 
 test("the arrows redraw the player and go round in circles", async () => {
