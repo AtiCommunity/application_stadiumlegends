@@ -786,7 +786,8 @@ button.quiet {
 .stage {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  /* When the text is large, the list takes the place of the host. */
+  grid-template-columns: minmax(0, 2fr) minmax(min(9.5rem, 100% - 0.5rem), 3fr);
   gap: 0.5rem;
   min-height: min(30rem, 62dvh);
   padding: 0.5rem;
