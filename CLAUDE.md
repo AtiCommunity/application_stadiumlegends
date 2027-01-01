@@ -31,7 +31,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 
 ## Releases
 
-`release.yml` runs release-please on each merge into `main`. It keeps a release PR up to date with the next version and `CHANGELOG.md`; merging that PR creates the tag and the GitHub release. Never change a version by hand. It requires the repository setting "Allow GitHub Actions to create and approve pull requests".
+`release.yml` runs release-please on each merge into `main`. It keeps a release PR up to date with the next version and `CHANGELOG.md`; merging that PR creates the tag and the GitHub release. Never change a version by hand. The CI of that PR only starts once Antoine clicks "Approve workflows to run" on it. release-please requires the repository setting "Allow GitHub Actions to create and approve pull requests".
 
 ## Known traps
 
