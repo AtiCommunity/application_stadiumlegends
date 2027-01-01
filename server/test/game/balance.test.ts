@@ -15,7 +15,7 @@ import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
 import { SKILLS, STARTING_SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
-import { trainingPrice } from "../../src/game/training.ts";
+import { drawTrainings, trainingPrice } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
@@ -27,7 +27,7 @@ const MATCHES_PER_DAY = 4;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. Every visit brings the gift of the day. The player trains what helps most for its price, and works to pay for it.
+ * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player takes the one that helps most for its price, and works to pay for it.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, counting the pay lost
  * while training, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
@@ -47,6 +47,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let arrived = false;
   let streak = 0;
   let lastVisit = "";
+  let trainings = drawTrainings(random);
   const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items)), position);
   for (let day = 1; day <= DAYS; day++) {
     let energy = comes(day) ? SETTINGS.energyPerDay : 0;
@@ -63,7 +64,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     while (energy > 0) {
       const gain = (skill: (typeof SKILLS)[number]) =>
         (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
-      const best = SKILLS.toSorted((a, b) => gain(b) - gain(a))[0]!;
+      const best = trainings.toSorted((a, b) => gain(b) - gain(a))[0]!;
       const price = trainingPrice(skills[best], false);
       const lostPay = SETTINGS.training.energy * SETTINGS.jobs.coinsPerEnergy;
       const bargains = shop.map((id) => {
@@ -86,6 +87,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         extra += coachHundredths(levels.coach);
         skills[best] += 1 + Math.floor(extra / 100);
         extra %= 100;
+        trainings = drawTrainings(random);
       } else {
         const offer = drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).findLast((job) => job.energy <= energy);
         if (!offer) break;

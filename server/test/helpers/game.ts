@@ -1,6 +1,8 @@
 import type pg from "pg";
+import type { Progress } from "../../src/api.ts";
 import { buildApp } from "../../src/app.ts";
 import { migrate } from "../../src/db/migrate.ts";
+import type { Skill } from "../../src/game/skills.ts";
 import type { Mail } from "../../src/mail/mailer.ts";
 import { FEATURES, type Look } from "../../src/look.ts";
 
@@ -68,3 +70,12 @@ export async function startGame(pool: pg.Pool, { mail = true, testMode = false }
 }
 
 export const player = (nickname: string) => ({ nickname, position: "forward", look: LOOK });
+
+type Browser = ReturnType<Awaited<ReturnType<typeof startGame>>["browser"]>;
+
+/** Starts a training, after moving to a draw that offers this skill. */
+export async function train(pool: pg.Pool, browser: Browser, skill: Skill) {
+  const offered = async () => (await browser.send("GET", "/api/progress")).json<Progress>().trainings.some((offer) => offer.skill === skill);
+  while (!await offered()) await pool.query("UPDATE players SET training_draw = training_draw + 1");
+  return browser.send("POST", "/api/training", { skill });
+}

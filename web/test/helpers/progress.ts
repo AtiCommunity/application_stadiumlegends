@@ -27,7 +27,7 @@ export const PROGRESS: Progress = {
     { job: "mole-negotiator", minutes: 5, energy: 10, coins: 42 },
     { job: "pie-taster", minutes: 10, energy: 20, coins: 85 },
   ],
-  prices: EVERYWHERE(30),
+  trainings: [{ skill: "shooting", price: 30 }, { skill: "reflexes", price: 30 }, { skill: "stamina", price: 30 }],
 };
 
 /** One minute into a training of five. */

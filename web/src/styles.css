@@ -1653,6 +1653,38 @@ html:has(.bottom) {
 .tabs a[aria-current] {
   background: var(--card);
   box-shadow: inset 0 0 0 2px var(--chalk), 0 0 0 3px var(--card);
+
+  /* Its name is wider than the button. */
+  z-index: 1;
+  overflow: visible;
+}
+
+.tabs .here {
+  position: absolute;
+  bottom: -0.45rem;
+  left: 50%;
+  padding: 0 0.4rem;
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.25;
+  white-space: nowrap;
+
+  /* It lies over its neighbours, which must still answer. */
+  pointer-events: none;
+}
+
+/* The last name would leave a narrow phone. */
+@media (max-width: 30rem) {
+  .tabs a:last-child .here {
+    right: -0.4rem;
+    left: auto;
+    transform: none;
+  }
 }
 
 .tabs svg {
@@ -1663,6 +1695,7 @@ html:has(.bottom) {
 .tabs .portrait {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
 }
 
 .tabs .left {
@@ -1675,6 +1708,11 @@ html:has(.bottom) {
   font-variant-numeric: tabular-nums;
   line-height: 1.3;
   text-align: center;
+}
+
+/* Above the name of the screen. */
+.tabs a[aria-current] .left {
+  bottom: 30%;
 }
 
 .crest {
