@@ -6,6 +6,7 @@ import { nextDayAt } from "../game/day.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { talent } from "../game/skills.ts";
+import { comboHundredths } from "../game/training.ts";
 import { collect, offersOf, trainingsOf } from "./activity.ts";
 import { settleMatches } from "../matches/settle.ts";
 import { readCard } from "../clubs/read.ts";
@@ -58,6 +59,7 @@ export function createActions(deps: Deps) {
       standing,
       jobs: offersOf(state),
       trainings: trainingsOf(state, behind),
+      combo: { count: state.trainingCombo, nextPercent: comboHundredths(state.trainingCombo + 1) },
     };
   }
 

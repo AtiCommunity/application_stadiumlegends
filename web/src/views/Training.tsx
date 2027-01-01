@@ -22,6 +22,9 @@ export function Training({ player }: { player: Player }) {
       backdrop={<Pitch />}
       host={drawn}
       busy={<>{drawn}<div className="prop"><BallIcon /></div></>}
+      remark={({ combo }) => (combo.nextPercent > 0
+        ? t("combo.next", { count: combo.count + 1, percent: combo.nextPercent })
+        : t("combo.start"))}
       choices={(progress) => progress.trainings.map(({ skill, price }) => {
         const missing = price - progress.coins;
         const points = progress.skills[skill];

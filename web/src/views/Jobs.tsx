@@ -23,6 +23,7 @@ export function Jobs({ player }: { player: Player }) {
       backdrop={working ? <Pitch /> : <Office />}
       host={<Clerk />}
       busy={<><Character look={player.look} outfit={player.outfit} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
+      remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
       choices={(progress) => progress.jobs.map(({ job, minutes, energy, coins }) => {
         const title = jobTitle(job);
         const line = `${title}.line`;

@@ -26,7 +26,7 @@ const president = joined(own, "president");
 
 export async function serveAll(page: Page, known: boolean) {
   await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org" } : { player: null, account: "none" } }));
-  await serveProgress(page, { coins: 5000 });
+  await serveProgress(page, { coins: 5000, combo: { count: 5, nextPercent: 50 } });
   const answers: [address: RegExp, body: object][] = [
     [/\/api\/shop$/, { ...SHOP, owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],
     [/\/api\/clubs(\?.*)?$/, { clubs: [SQUIRRELS], gameRun: [card("nap", 7), card("mud", 8)] }],

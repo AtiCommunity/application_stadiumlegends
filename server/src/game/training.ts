@@ -19,3 +19,9 @@ export function drawTrainings(random: () => number): Skill[] {
   while (left.length > SETTINGS.training.offers) left.splice(Math.floor(random() * left.length), 1);
   return left;
 }
+
+/** What a training adds when it is the `count`th in a row, in hundredths of a point. */
+export function comboHundredths(count: number): number {
+  const { percent, maxPercent } = SETTINGS.training.combo;
+  return Math.min(Math.max(0, count - 1) * percent, maxPercent);
+}
