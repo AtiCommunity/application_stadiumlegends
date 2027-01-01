@@ -1,0 +1,85 @@
+/** What the president and the captains decide. Every change answers the number of the club. */
+import type pg from "pg";
+import { transaction } from "../db/pool.ts";
+import type { CrestDesign } from "../content/clubs.ts";
+import { may, type ClubAction, type Levels, type Role } from "../game/club.ts";
+import { Refusal } from "../progress/refusal.ts";
+import { dismiss, enter, isFull } from "./members.ts";
+
+interface OwnClub extends Levels {
+  id: number;
+  game: string | null;
+  coins: number;
+  role: Role;
+}
+
+/** One's own club, locked until the end of the transaction, once sure that the role allows this action. */
+export async function lockOwnClub(client: pg.PoolClient, accountId: number, action?: ClubAction): Promise<OwnClub> {
+  await client.query("SELECT 1 FROM clubs WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1) FOR UPDATE", [accountId]);
+  // Read again under the lock: meanwhile, they may have been excluded or have handed over.
+  const { rows: [club] } = await client.query<OwnClub>(
+    "SELECT c.id, game, coins, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
+  if (!club || (action && !may(club.role, action))) throw new Refusal("not_allowed");
+  return club;
+}
+
+export async function answerRequest(pool: pg.Pool, accountId: number, asker: number, accept: boolean, now: Date): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "accept");
+    const { rowCount } = await client.query("SELECT 1 FROM club_requests WHERE club_id = $1 AND account_id = $2", [id, asker]);
+    if (!rowCount) throw new Refusal("request_gone");
+    if (!accept) await client.query("DELETE FROM club_requests WHERE club_id = $1 AND account_id = $2", [id, asker]);
+    else if (await isFull(client, id)) throw new Refusal("club_full");
+    else if (!await enter(client, asker, id, "member", now)) throw new Refusal("request_gone");
+    return id;
+  });
+}
+
+/** Someone else of this club, or a refusal. */
+async function checkMember(client: pg.PoolClient, clubId: number, accountId: number, other: number): Promise<void> {
+  if (other === accountId) throw new Refusal("not_allowed");
+  const { rowCount } = await client.query("SELECT 1 FROM club_members WHERE club_id = $1 AND account_id = $2", [clubId, other]);
+  if (!rowCount) throw new Refusal("not_a_member");
+}
+
+/** Appointing a president hands the club over: the former one becomes captain. */
+export async function appoint(pool: pg.Pool, accountId: number, other: number, role: Role): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "appoint");
+    await checkMember(client, id, accountId, other);
+    if (role === "president") await client.query("UPDATE club_members SET role = 'captain' WHERE account_id = $1", [accountId]);
+    await client.query("UPDATE club_members SET role = $2 WHERE account_id = $1", [other, role]);
+    return id;
+  });
+}
+
+export async function exclude(pool: pg.Pool, accountId: number, other: number, now: Date): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "exclude");
+    await checkMember(client, id, accountId, other);
+    await dismiss(client, other, id, now);
+    return id;
+  });
+}
+
+export async function editClub(pool: pg.Pool, accountId: number, { crest, open }: { crest?: CrestDesign; open?: boolean }): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "edit");
+    await client.query("UPDATE clubs SET crest = coalesce($2, crest), open = coalesce($3, open) WHERE id = $1", [id, crest ?? null, open ?? null]);
+    return id;
+  });
+}
+
+/** `places` holds 11 members or nulls, in the order of `FORMATION`. */
+export async function setLineup(pool: pg.Pool, accountId: number, places: (number | null)[]): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "lineUp");
+    await client.query("UPDATE club_members SET place = NULL WHERE club_id = $1 AND place IS NOT NULL", [id]);
+    const wished = places.filter((member) => member !== null);
+    const { rowCount } = await client.query(
+      `UPDATE club_members m SET place = wish.place - 1 FROM unnest($2::bigint[]) WITH ORDINALITY AS wish (account_id, place)
+       WHERE m.account_id = wish.account_id AND club_id = $1`, [id, places]);
+    if (rowCount !== wished.length) throw new Refusal("not_a_member");
+    return id;
+  });
+}

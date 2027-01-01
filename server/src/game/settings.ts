@@ -86,6 +86,7 @@ export const SETTINGS = {
     /** Without a visit for this long, a member is no longer active. */
     activeDays: 14,
     nameLength: 24,
+    minDonation: 10,
     upgrades: { maxLevel: 20, basePrice: 500, priceGrowth: 1.12, percentPerLevel: 2 },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],

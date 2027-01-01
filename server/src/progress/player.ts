@@ -3,6 +3,7 @@ import type pg from "pg";
 import { FOODS } from "../content/foods.ts";
 import { ITEMS } from "../content/items.ts";
 import { transaction } from "../db/pool.ts";
+import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
 import { energyLeft } from "../game/energy.ts";
 import { outfitOf, totalSkills } from "../game/gear.ts";
@@ -24,6 +25,10 @@ export interface PlayerState {
   /** What is left today. */
   energy: number;
   jobDraw: number;
+  /** What the coaches added to trainings so far, in hundredths of a point. */
+  trainingExtra: number;
+  /** The upgrades of the club. */
+  levels: Levels;
   activity: { kind: "job"; subject: string; coins: number; startedAt: Date; endsAt: Date }
     | { kind: "training"; subject: Skill; coins: number; startedAt: Date; endsAt: Date }
     | null;
@@ -38,13 +43,13 @@ export interface PlayerState {
 
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
-  energy: number; energy_day: string; job_draw: number;
+  energy: number; energy_day: string; job_draw: number; training_extra: number;
   shop_day: string; shop_items: string[]; food: string | null; food_until: Date | null;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
-    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_day, job_draw,
+    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_day, job_draw, training_extra,
        shop_day, shop_items, food, food_until
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
@@ -52,6 +57,8 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     `SELECT kind, subject, coins, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
   const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
     "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
+  const { rows: [levels] } = await db.query<Levels>(
+    "SELECT stadium, coach, manager FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
   const { rows: [match] } = await db.query<NonNullable<PlayerState["match"]>>(
     `SELECT m.id, ends_at AS "endsAt", settled_at IS NOT NULL AS settled FROM match_players p JOIN matches m ON m.id = p.match_id
      WHERE p.account_id = $1 AND kick_off <= $2 AND kick_off >= $3 ORDER BY kick_off DESC, m.id DESC LIMIT 1`, [accountId, now, oldestKept(now)]);
@@ -68,6 +75,8 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     stars: row.stars,
     energy: energyLeft({ energy: row.energy, day: row.energy_day }, today),
     jobDraw: row.job_draw,
+    trainingExtra: row.training_extra,
+    levels: levels!,
     activity: activity ?? null,
     owned,
     // Drawn on the first visit of the day, then kept: see changeState.
@@ -101,12 +110,12 @@ export async function changeState<T>(
     const result = await change(state, client);
     state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
     await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 13}`).join(", ")},
+      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 14}`).join(", ")},
          position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_day = $8, job_draw = $9,
-         shop_day = $8, shop_items = $10, food = $11, food_until = $12
+         shop_day = $8, shop_items = $10, food = $11, food_until = $12, training_extra = $13
        WHERE account_id = $1`,
       [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
-        state.shopItems, state.food?.id ?? null, state.food?.until ?? null,
+        state.shopItems, state.food?.id ?? null, state.food?.until ?? null, state.trainingExtra,
         ...SKILLS.map((skill) => state.skills[skill])],
     );
     return { state, result };

@@ -32,3 +32,21 @@ export async function guest(game: Game, nickname: string): Promise<Browser> {
 export const found = (browser: Browser, name: string, open = true) => browser.send("POST", "/api/clubs", { name, crest: CREST, open });
 export const join = (browser: Browser, id: number) => browser.send("POST", `/api/clubs/${id}/join`);
 export const leave = (browser: Browser) => browser.send("POST", "/api/club/leave");
+
+/** Players added straight into the database, as members of a club. */
+export async function crowd(pool: pg.Pool, clubId: number, size: number): Promise<void> {
+  for (let index = 0; index < size; index++) {
+    await pool.query(
+      `WITH account AS (INSERT INTO accounts (created_at, last_seen_at) VALUES ('2027-01-04', '2027-01-04') RETURNING id),
+         player AS (INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
+           SELECT id, 'Fan ' || id, 'fan' || id, 'defender', '{}', '2027-01-04', 1000, 0, 100, '2027-01-04', 10, 10, 10, 10, 10 FROM account RETURNING account_id)
+       INSERT INTO club_members (account_id, club_id, role, hired, joined_at) SELECT account_id, $1, 'member', false, '2027-01-04' FROM player`, [clubId]);
+  }
+}
+
+/** Coins that the ledger knows about. */
+export async function give(pool: pg.Pool, nickname: string, coins: number): Promise<void> {
+  await pool.query(
+    `WITH rich AS (UPDATE players SET coins = coins + $2 WHERE nickname = $1 RETURNING account_id)
+     INSERT INTO ledger (account_id, currency, amount, reason, created_at) SELECT account_id, 'coins', $2, 'test', now() FROM rich`, [nickname, coins]);
+}

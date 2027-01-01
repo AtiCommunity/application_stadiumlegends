@@ -63,7 +63,7 @@ test("a job starts, and the countdown follows the server's clock", async () => {
 });
 
 test("the reward arrives by itself when the time is up", async () => {
-  const done: Progress = { ...PROGRESS, skills: { ...PROGRESS.skills, shooting: 11 }, talent: 52, reward: { kind: "training", skill: "shooting" } };
+  const done: Progress = { ...PROGRESS, skills: { ...PROGRESS.skills, shooting: 11 }, talent: 52, reward: { kind: "training", skill: "shooting", points: 1 } };
   const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
   await settle(3.9 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
@@ -71,6 +71,13 @@ test("the reward arrives by itself when the time is up", async () => {
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
   expect(screen.getByRole("status").textContent).toContain("Shooting");
   expect(screen.getByText("52")).toBeTruthy();
+});
+
+test("two points at once are the coach's doing", async () => {
+  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2 } };
+  await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
+  await settle(4.1 * MINUTE);
+  expect(screen.getByRole("status").textContent).toContain("2 points. The coach insisted.");
 });
 
 test("coming back to the tab collects what ended meanwhile, and only once", async () => {

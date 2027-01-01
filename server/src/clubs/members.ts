@@ -48,12 +48,27 @@ async function checkFree(client: pg.PoolClient, accountId: number, now: Date): P
   return member;
 }
 
-/** Moves someone who is free to a club they chose. Two simultaneous moves cannot both succeed. */
-async function enter(client: pg.PoolClient, accountId: number, clubId: number, role: "president" | "member", now: Date): Promise<void> {
+/** Moves someone who is free to a club they chose. False when they are not: two simultaneous moves cannot both succeed. */
+export async function enter(client: pg.PoolClient, accountId: number, clubId: number, role: "president" | "member", now: Date): Promise<boolean> {
   const { rowCount } = await client.query(
-    "UPDATE club_members SET club_id = $2, role = $3, hired = false, joined_at = $4 WHERE account_id = $1 AND hired", [accountId, clubId, role, now]);
-  if (!rowCount) throw new Refusal("in_club");
+    "UPDATE club_members SET club_id = $2, role = $3, hired = false, joined_at = $4, place = NULL WHERE account_id = $1 AND hired", [accountId, clubId, role, now]);
+  if (!rowCount) return false;
   await client.query("DELETE FROM club_requests WHERE account_id = $1", [accountId]);
+  return true;
+}
+
+/** The members of a locked club cannot become more numerous meanwhile. */
+export async function isFull(client: pg.PoolClient, clubId: number): Promise<boolean> {
+  const { rows: [club] } = await client.query<{ members: number; game: string | null }>(`SELECT ${SIZE} AS members, game FROM clubs c WHERE id = $1`, [clubId]);
+  return club!.members >= (club!.game === null ? places : gamePlaces);
+}
+
+/** A club run by the game hires a member of this one, which is locked. They did not choose to leave: no wait. */
+export async function dismiss(client: pg.PoolClient, accountId: number, clubId: number, now: Date): Promise<boolean> {
+  const { rowCount } = await client.query(
+    `UPDATE club_members SET club_id = $3, role = 'member', hired = true, joined_at = $4, place = NULL
+     WHERE account_id = $1 AND club_id = $2`, [accountId, clubId, await findJob(client, clubId), now]);
+  return rowCount === 1;
 }
 
 /** Founds a club and answers its number. Null when the account has just been deleted. */
@@ -73,7 +88,7 @@ export async function foundClub(
         if (state.coins < price) throw new Refusal("no_coins");
         await move(client, state, { currency: "coins", amount: -price, reason: "club" }, now);
       }
-      await enter(client, accountId, club!.id, "president", now);
+      if (!await enter(client, accountId, club!.id, "president", now)) throw new Refusal("in_club");
       return club!.id;
     });
     return done?.result ?? null;
@@ -94,10 +109,10 @@ export async function joinClub(pool: pg.Pool, accountId: number, clubId: number,
     }
     const { guest } = await checkFree(client, accountId, now);
     if (guest && club) throw new Refusal("guest");
-    const { rows: [size] } = await client.query<{ members: number }>(`SELECT ${SIZE} AS members FROM clubs c WHERE id = $1`, [clubId]);
-    if (size!.members >= (club ? places : gamePlaces)) throw new Refusal("club_full");
-    if (!club || club.open) await enter(client, accountId, clubId, "member", now);
-    else await client.query("INSERT INTO club_requests (club_id, account_id, asked_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [clubId, accountId, now]);
+    if (await isFull(client, clubId)) throw new Refusal("club_full");
+    if (!club || club.open) {
+      if (!await enter(client, accountId, clubId, "member", now)) throw new Refusal("in_club");
+    } else await client.query("INSERT INTO club_requests (club_id, account_id, asked_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [clubId, accountId, now]);
     return true;
   });
 }
@@ -105,18 +120,15 @@ export async function joinClub(pool: pg.Pool, accountId: number, clubId: number,
 export const withdrawRequest = (pool: pg.Pool, accountId: number, clubId: number) =>
   pool.query("DELETE FROM club_requests WHERE account_id = $1 AND club_id = $2", [accountId, clubId]);
 
-/** Leaves a club that was chosen, and answers the number of the one that hires them. */
-export async function leaveClub(pool: pg.Pool, accountId: number, now: Date): Promise<number> {
-  return transaction(pool, async (client) => {
+/** Leaves a club that was chosen. */
+export async function leaveClub(pool: pg.Pool, accountId: number, now: Date): Promise<void> {
+  await transaction(pool, async (client) => {
     const { rows: [member] } = await client.query<{ club_id: number; hired: boolean }>(
       "SELECT club_id, hired FROM club_members WHERE account_id = $1", [accountId]);
     if (!member || member.hired) throw new Refusal("hired");
     await client.query("SELECT 1 FROM clubs WHERE id = $1 AND game IS NULL FOR UPDATE", [member.club_id]);
-    const next = await findJob(client, member.club_id);
-    const { rowCount } = await client.query(
-      `UPDATE club_members SET club_id = $3, role = 'member', hired = true, joined_at = $4, left_at = $4
-       WHERE account_id = $1 AND club_id = $2 AND NOT hired`, [accountId, member.club_id, next, now]);
-    if (!rowCount) throw new Refusal("hired");
-    return next;
+    // Excluded or already gone meanwhile.
+    if (!await dismiss(client, accountId, member.club_id, now)) throw new Refusal("hired");
+    await client.query("UPDATE club_members SET left_at = $2 WHERE account_id = $1", [accountId, now]);
   });
 }

@@ -168,7 +168,7 @@ test("changing clothes and shopping are allowed during an activity, and collect 
   await zoe.send("POST", "/api/training", { skill: "shooting" });
   expect((await done("wear", { item: "bin-bag", worn: true })).progress.activity).toMatchObject({ kind: "training" });
   game.wait(1 / 24);
-  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting" } });
+  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting", points: 1 } });
 }));
 
 test("the shop needs a session", () => withSchema(async (pool) => {

@@ -111,6 +111,7 @@ export const en = {
   "activity.training": "In training: {subject}",
   "reward.job": "Job done: {subject}. {coins} coins in your pocket.",
   "reward.training": "Training over: {subject} gains one point.",
+  "reward.coached": "Training over: {subject} gains {points} points. The coach insisted.",
   "skill.shooting": "Shooting",
   "skill.passing": "Passing",
   "skill.tackling": "Tackling",

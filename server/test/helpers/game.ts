@@ -48,7 +48,7 @@ export async function startGame(pool: pg.Pool, { mail = true, testMode = false }
       const jar = new Map<string, string>();
       return {
         jar,
-        async send(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: object, headers: Record<string, string> = {}) {
+        async send(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: object, headers: Record<string, string> = {}) {
           const response = await app.inject({
             method,
             url,
