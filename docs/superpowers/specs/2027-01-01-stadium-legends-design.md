@@ -137,7 +137,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 Home (character, energy, activity, rival, next match), Progress (jobs, training, physio), Shop and wardrobe, Club, Match report, Rankings, Public profile, Settings. Designed for phones first (320 px), then widened up to desktop.
 
-**Visual style: Antoine chooses.** An early PR shows three original drawing directions on the same character; the catalogue is only drawn after that choice. Drawings are layered SVG made for this game.
+**Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
 
 ## Languages
 
