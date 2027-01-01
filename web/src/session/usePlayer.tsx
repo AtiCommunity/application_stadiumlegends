@@ -33,8 +33,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  const enter = useCallback(({ id, game, side, name, crest, members, open }: ClubCard) => {
-    const club = { id, game, side, name, crest, members, open };
+  const enter = useCallback(({ id, game, side, name, crest, members, open, league }: ClubCard) => {
+    const club = { id, game, side, name, crest, members, open, league };
     setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, club } }));
   }, []);
 

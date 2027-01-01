@@ -1,0 +1,74 @@
+/** The sides of the clubs at a kick-off. */
+import type pg from "pg";
+import type { ClubBadge } from "../api.ts";
+import { readSquads } from "../clubs/lineup.ts";
+import { activeSince } from "../clubs/read.ts";
+import { CLUBS } from "../content/clubs.ts";
+import type { Levels } from "../game/club.ts";
+import { fictionalLevel } from "../game/fiction.ts";
+import { FORMATION } from "../game/formation.ts";
+import { pickLineup } from "../game/lineup.ts";
+import { SETTINGS } from "../game/settings.ts";
+import { STARTING_SKILLS } from "../game/skills.ts";
+import { strength } from "../game/strength.ts";
+import type { Position } from "../look.ts";
+import type { Team } from "./create.ts";
+
+const { fictionalSpread } = SETTINGS.match;
+
+export const BEGINNER = strength(STARTING_SKILLS, "forward", null);
+
+const pick = <T>(values: readonly T[]): T => values[Math.floor(Math.random() * values.length)]!;
+
+/** A fictional player is worth this, give or take the spread. */
+export const around = (level: number) => (random: () => number) => level * (1 - fictionalSpread + 2 * fictionalSpread * random());
+
+/** An opponent out of nowhere, other than those. */
+export function fictionalTeam(except: (string | null)[], level: number): Team {
+  const game = pick(Object.keys(CLUBS).filter((id) => !except.includes(id)));
+  return { club: { game, side: 1, name: null, crest: null }, players: [], substitute: around(level) };
+}
+
+export interface Sides {
+  teams: Map<number, Team>;
+  /** The clubs with an active member. */
+  active: number[];
+  /** What a usual player is worth: half of the active ones are stronger. */
+  level: number;
+}
+
+/** The sides of these clubs, or of all those that could play, as they are now. */
+export async function readSides(client: pg.PoolClient, clubIds: number[] | "all", now: Date): Promise<Sides> {
+  const only = clubIds === "all" ? null : clubIds;
+  // Locked first, one by one: whoever deletes their account meanwhile waits, or is not selected.
+  const { rows: active } = await client.query<{ account_id: number; club_id: number }>(
+    `SELECT account_id, club_id FROM players p JOIN club_members USING (account_id) JOIN accounts a ON a.id = p.account_id
+     WHERE last_seen_at >= $1 AND ($2::bigint[] IS NULL OR club_id = ANY ($2)) ORDER BY account_id FOR KEY SHARE OF p`, [activeSince(now), only]);
+  const there = new Set(active.map((row) => row.account_id));
+  const ids = [...new Set(active.map((row) => row.club_id))];
+  const squads = await readSquads(client, ids, now);
+  const { rows: clubs } = await client.query<ClubBadge & Levels & { id: number }>(
+    `SELECT id, game, side, name, crest, stadium, coach, manager FROM clubs c
+     WHERE id = ANY ($1) OR CASE WHEN $2::bigint[] IS NULL THEN EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ELSE id = ANY ($2) END
+     ORDER BY id`, [ids, only]);
+  const { rows: fictional } = await client.query<{ club_id: number; place: number; name: string; form: number; level: number; levels: number }>(
+    `SELECT f.club_id, place, f.name, form, level, (SELECT max(level) FROM league_places) AS levels
+     FROM fictional_players f JOIN league_places p USING (club_id) WHERE club_id = ANY ($1)`, [clubs.map(({ id }) => id)]);
+
+  const all = [...squads.values()].flatMap(({ candidates }) => candidates.map(({ skills, position }) => strength(skills, position, null))).toSorted((a, b) => a - b);
+  const level = Math.max(BEGINNER, all[Math.floor(all.length / 2)] ?? 0);
+  const teams = new Map(clubs.map((club): [number, Team] => {
+    const squad = squads.get(club.id);
+    const candidates = squad?.candidates.filter(({ accountId }) => there.has(accountId)) ?? [];
+    const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes) : [];
+    const players: Team["players"] = FORMATION.map((position, place) => {
+      const player = candidates.find(({ accountId }) => accountId === lineup[place]);
+      return player ? { accountId: player.accountId, name: player.name, strength: strength(player.skills, position as Position, player.food) } : null;
+    });
+    return [club.id, { club, levels: club, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
+  }));
+  for (const { club_id: id, place, name, form, level: of, levels } of fictional) {
+    teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.round(level * fictionalLevel(of, levels, form)) };
+  }
+  return { teams, active: ids.filter((id) => teams.has(id)), level };
+}

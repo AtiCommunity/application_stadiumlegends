@@ -606,6 +606,8 @@ export const fr: Record<MessageKey, string> = {
   "match.final.loss.5": "Défaite. Le plan pour la prochaine fois : avoir un plan.",
   "test.title": "Mode test",
   "test.match": "Jouer un match",
+  "test.round": "Jouer une journée",
+  "test.season": "Finir la saison",
   "test.finish": "Finir l'activité",
   "test.day": "Nouveau jour",
   "test.coins": "1 000 pièces",

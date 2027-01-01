@@ -6,9 +6,11 @@ import { appointSuccessors, closeEmptyClubs } from "./clubs/succession.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
-import { createPool } from "./db/pool.ts";
+import { createPool, transaction } from "./db/pool.ts";
 import { lastKickOff } from "./game/kickoffs.ts";
-import { playKickOff } from "./matches/friendlies.ts";
+import { arrangePlaces } from "./leagues/places.ts";
+import { countFinished, turnSeason } from "./leagues/seasons.ts";
+import { playKickOff } from "./matches/kickoff.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
 import { checkTestMode } from "./test-mode.ts";
@@ -35,6 +37,7 @@ async function main(): Promise<void> {
       await deleteOldMatches(pool, new Date());
       await closeEmptyClubs(pool, new Date());
       await appointSuccessors(pool, new Date());
+      await transaction(pool, arrangePlaces);
       if (guests > 0) app.log.info({ guests }, "stale guests deleted");
     } catch (error) {
       app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");
@@ -48,9 +51,14 @@ async function main(): Promise<void> {
   const play = async () => {
     const now = new Date();
     const kickOff = lastKickOff(now).getTime();
-    if (playing || played === kickOff) return;
+    if (playing) return;
     playing = true;
     try {
+      await countFinished(pool, now);
+      if (await turnSeason(pool, now)) app.log.info("a new season starts");
+      if (played === kickOff) return;
+      // Nobody plays against an empty place, and every fictional player has a name.
+      await transaction(pool, arrangePlaces);
       const matches = await playKickOff(pool, now);
       played = kickOff;
       if (matches > 0) app.log.info({ matches }, "kick-off");

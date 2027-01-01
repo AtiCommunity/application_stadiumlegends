@@ -54,7 +54,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const ends = [progress?.activity?.endsAt, progress?.match?.settled === false ? progress.match.endsAt : undefined].filter((end) => end !== undefined);
   const collecting = ends.length > 0;
   const due = typeof known === "object"
-    ? Math.min(...(collecting ? ends.map((end) => Date.parse(end)) : [Date.parse(known.progress.nextDayAt), Date.parse(known.progress.nextKickOff) + KICK_OFF_MS])) - known.ahead
+    ? Math.min(...(collecting ? ends.map((end) => Date.parse(end)) : [Date.parse(known.progress.nextDayAt), Date.parse(known.progress.nextMatch.at) + KICK_OFF_MS])) - known.ahead
     : null;
   const wake = useCallback(
     () => (collecting ? ask("POST", "/api/progress/collect") : ask("GET", "/api/progress")),

@@ -3,10 +3,10 @@ import { CLUBS } from "../../../server/src/content/clubs.ts";
 
 /** A club run by the game. */
 export const badge = (game: string, side = 1): ClubBadge => ({ game, side, name: null, crest: CLUBS[game]! });
-export const card = (game: string, id = 1): ClubCard => ({ ...badge(game), id, members: 1, open: true });
+export const card = (game: string, id = 1): ClubCard => ({ ...badge(game), id, members: 1, open: true, league: { level: 2, division: 1, rank: 5 } });
 
 /** A club run by players. */
-export const SQUIRRELS: ClubCard = { id: 50, game: null, side: 1, name: "Squirrel Rovers", crest: { shape: 1, colours: 2, symbol: "anchor" }, members: 3, open: true };
+export const SQUIRRELS: ClubCard = { id: 50, game: null, side: 1, name: "Squirrel Rovers", crest: { shape: 1, colours: 2, symbol: "anchor" }, members: 3, open: true, league: { level: 2, division: 1, rank: 5 } };
 
 const person = (id: number, nickname: string, role: Club["people"][number]["role"] = "member"): Club["people"][number] =>
   ({ id, nickname, position: "defender", talent: 60 + id, role, active: true });
