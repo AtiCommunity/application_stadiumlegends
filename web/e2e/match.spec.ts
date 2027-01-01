@@ -1,0 +1,41 @@
+import { expect, test } from "@playwright/test";
+import { GOAL, MATCH, OVER } from "../test/helpers/match.ts";
+import { serveProgress } from "./progress.ts";
+
+const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: "odd-socks" };
+const LONGEST = { name: player.nickname, position: "midfielder" };
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`a match is followed live, then read, in ${width} px`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") errors.push(message.text());
+    });
+    await page.setViewportSize({ width, height: 700 });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page);
+    // The clock of these answers runs faster: one second between two moments.
+    const clubs = {
+      home: { club: "odd-socks", players: MATCH.home.players.map(() => LONGEST) },
+      away: { club: "cheese", players: MATCH.away.players.map(() => LONGEST) },
+    };
+    const soon = (match: typeof MATCH) => ({ ...match, ...clubs, nextAt: match.nextAt && new Date(Date.parse(match.now) + 1000).toISOString() });
+    const answers = [MATCH, GOAL, OVER].map(soon);
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: answers.length > 1 ? answers.shift() : answers[0] }));
+    await page.goto("/match/7");
+    await page.getByRole("button", { name: "Français" }).click();
+    const fits = async (state: string) =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
+    await expect(page.getByText("En direct", { exact: true })).toBeVisible();
+    await fits("live");
+    await expect(page.getByRole("group", { name: "Score" })).toHaveText("1 - 0");
+    await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Ton match" })).toContainText("8,5");
+    await fits("over");
+    // The score stays in sight at the bottom of the page.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(page.getByRole("group", { name: "Score" })).toBeInViewport();
+    expect(errors).toEqual([]);
+  });
+}

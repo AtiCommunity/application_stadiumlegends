@@ -3,10 +3,7 @@ import type { Progress } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
-
-/** Left to the server so that an activity is really over when we ask. */
-const MARGIN_MS = 250;
-const RETRY_MS = 10_000;
+import { useWake } from "../useWake.ts";
 
 interface Known {
   progress: Progress;
@@ -49,43 +46,18 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // Wakes up at the next thing to happen: the end of the activity, otherwise the new day.
-  useEffect(() => {
-    if (typeof known === "string") return;
-    const { progress: { activity, nextDayAt }, ahead } = known;
-    const due = Date.parse(activity?.endsAt ?? nextDayAt) - ahead + MARGIN_MS;
-    let timer: number | undefined;
-    let asking = false;
-
-    const check = async () => {
-      if (asking) return;
-      clearTimeout(timer);
-      const wait = due - Date.now();
-      if (wait > 0) {
-        timer = window.setTimeout(check, wait);
-        return;
-      }
-      asking = true;
-      try {
-        await (activity ? ask("POST", "/api/progress/collect") : ask("GET", "/api/progress"));
-      } catch {
-        timer = window.setTimeout(check, RETRY_MS);
-      } finally {
-        asking = false;
-      }
-    };
-    void check();
-
-    // Timers stop while a phone sleeps.
-    const wake = () => {
-      if (document.visibilityState === "visible") void check();
-    };
-    document.addEventListener("visibilitychange", wake);
-    return () => {
-      clearTimeout(timer);
-      document.removeEventListener("visibilitychange", wake);
-    };
-  }, [known, ask]);
+  // Wakes up at the next thing to happen: the end of the activity or of the match, otherwise the new day.
+  const progress = typeof known === "object" ? known.progress : null;
+  const ends = [progress?.activity?.endsAt, progress?.match?.settled === false ? progress.match.endsAt : undefined].filter((end) => end !== undefined);
+  const collecting = ends.length > 0;
+  const due = typeof known === "object"
+    ? Math.min(...(collecting ? ends : [known.progress.nextDayAt]).map((end) => Date.parse(end))) - known.ahead
+    : null;
+  const wake = useCallback(
+    () => (collecting ? ask("POST", "/api/progress/collect") : ask("GET", "/api/progress")),
+    [collecting, ask],
+  );
+  useWake(known, due, wake);
 
   const value = useMemo<ProgressValue>(() => {
     const start = async (path: string, body: object) => {

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Me, NewPlayer, Player } from "../../../server/src/api.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
+import { navigate } from "../navigation.tsx";
 import { ApiError, call } from "./api.ts";
 
 interface PlayerValue {
@@ -37,6 +38,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       try {
         const created = await call<Player>("POST", "/api/player", player);
         setMe((before) => ({ ...(typeof before === "string" ? {} : before), player: created, account: "guest" }));
+        navigate("/hired");
       } catch (error) {
         // Created from another tab, or the first answer was lost on the way.
         if (!(error instanceof ApiError) || error.code !== "player_exists") throw error;
