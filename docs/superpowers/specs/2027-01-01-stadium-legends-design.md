@@ -61,7 +61,7 @@ Game time is Paris time. The day changes at 04:00.
 - **Odd jobs**: three ridiculous offers, each with its pay per hour. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy: it is what to do once tired, or for the night. They pay more with popularity and the club's manager.
 - **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach adds a percentage, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
-- One activity at a time. It finishes even if the page is closed; the reward is credited on return.
+- One activity at a time. It finishes even if the page is closed; the reward is credited on return. As in the original, it can be cancelled: it then gives nothing, a training also loses its energy and the combo.
 - **Popularity**: earned by playing well in club matches, never lost. Its levels unlock better jobs and new items. It is separate from talent.
 - **Catch-up**: low skills grow much faster than high ones, which is enough for late players to close the gap.
 
