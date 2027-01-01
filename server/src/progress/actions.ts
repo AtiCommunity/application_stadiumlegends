@@ -3,13 +3,13 @@ import type pg from "pg";
 import type { Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
-import { nextKickOff } from "../game/kickoffs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, talent, type Skills } from "../game/skills.ts";
 import { trainingPrice } from "../game/training.ts";
 import { collect, offersOf } from "./activity.ts";
 import { settleMatches } from "../matches/settle.ts";
+import { readNextMatch } from "../leagues/read.ts";
 import { createMedian } from "./median.ts";
 import { changeState, type PlayerState } from "./player.ts";
 
@@ -40,7 +40,7 @@ export function createActions(deps: Deps) {
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
-      nextKickOff: nextKickOff(now).toISOString(),
+      nextMatch: await readNextMatch(pool, state.accountId, now),
       jobs: offersOf(state),
       prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
     };
