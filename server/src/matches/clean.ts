@@ -15,7 +15,7 @@ export async function deleteOldMatches(pool: pg.Pool, now: Date): Promise<number
     await changeState(pool, accountId, now, (state, client) => settleMatches(client, state, now));
   }
   const { rowCount } = await pool.query(
-    `DELETE FROM matches m WHERE kick_off < $1
+    `DELETE FROM matches m WHERE kick_off < $1 AND (counted OR kind <> 'league')
        AND NOT EXISTS (SELECT 1 FROM match_players p WHERE p.match_id = m.id AND p.settled_at IS NULL)`, [before]);
   await pool.query("DELETE FROM kick_offs WHERE at < $1", [before]);
   return rowCount ?? 0;
