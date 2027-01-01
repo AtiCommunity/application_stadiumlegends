@@ -49,7 +49,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   await checkLedger(pool);
 }));
 
-test("a job lasts the hours chosen, takes no energy and pays once, after its time", () => withSchema(async (pool) => {
+test("a job lasts the hours chosen, takes no energy, and brings coins and fame once, after its time", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   const offer = (await read(zoe)).jobs[1]!;
   const started = (await work(zoe, offer.job, 3)).json<Progress>();
@@ -58,7 +58,7 @@ test("a job lasts the hours chosen, takes no energy and pays once, after its tim
   game.wait(2.9 * HOUR);
   expect(await collect(zoe)).toMatchObject({ coins: 100, reward: null, activity: { kind: "job" } });
   game.wait(0.1 * HOUR);
-  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins } });
+  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins, popularity: 3 }, popularity: { points: 3 } });
   expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, reward: null });
   await checkLedger(pool);
 }));
@@ -174,6 +174,28 @@ test("energy comes back with rest, not with the new day", () => withSchema(async
   expect((await collect(zoe)).energy).toBe(94);
   game.wait(1);
   expect(await read(zoe)).toMatchObject({ energy: 100, nextEnergyAt: null });
+}));
+
+test("a cancelled job pays nothing, and a cancelled training gives no energy back", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  const cancel = async () => (await zoe.send("POST", "/api/progress/cancel")).json<Progress>();
+  await work(zoe, (await read(zoe)).jobs[0]!.job, 10);
+  game.wait(9 * HOUR);
+  expect(await cancel()).toMatchObject({ activity: null, reward: null, coins: 100 });
+  await train(pool, zoe, "shooting");
+  expect(await cancel()).toMatchObject({ activity: null, reward: null, coins: 100, energy: 90, skills: { shooting: 10 }, combo: { count: 0, nextPercent: 0 } });
+  game.wait(1);
+  expect(await collect(zoe)).toMatchObject({ reward: null, coins: 100, skills: { shooting: 10 } });
+}));
+
+test("cancelling what has just ended gives its reward, and breaks no combo", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  await train(pool, zoe, "shooting");
+  game.wait(10 * MINUTE);
+  for (const reward of [{ points: 5 }, null]) {
+    const answer = (await zoe.send("POST", "/api/progress/cancel")).json<Progress>();
+    expect(answer).toMatchObject({ reward, skills: { shooting: 15 }, combo: { count: 1 } });
+  }
 }));
 
 test("offers stay the same until a job starts", () => withSchema(async (pool) => {

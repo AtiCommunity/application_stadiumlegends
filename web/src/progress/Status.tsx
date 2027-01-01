@@ -23,7 +23,7 @@ export function News({ reward }: { reward: Reward | null }) {
       {reward && (
         <p className="reward">
           {reward.kind === "job"
-            ? t("reward.job", { subject: subject(reward), coins: reward.coins })
+            ? t("reward.job", { subject: subject(reward), coins: reward.coins, popularity: reward.popularity })
             : t("reward.training", {
               subject: subject(reward), coins: reward.coins,
               points: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(reward.points),

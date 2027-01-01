@@ -186,7 +186,7 @@ test("the legendary item of the week is paid in stars, and only once", () => wit
   expect(ITEMS[item]!.rarity).toBe("legendary");
   await pool.query("UPDATE players SET stars = 8");
   await refused("buy", { item }, "not_for_sale");
-  await pool.query("UPDATE players SET popularity = 850, stars = 7");
+  await pool.query("UPDATE players SET popularity = 1100, stars = 7");
   await refused("buy", { item }, "no_stars");
   await pool.query("UPDATE players SET stars = 20");
   const answers = await Promise.all([post("buy", { item }), post("buy", { item })]);

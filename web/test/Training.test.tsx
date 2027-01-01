@@ -66,7 +66,7 @@ test("the player chooses how many hours to work, and sees the pay", async () => 
   const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: /Duration/ });
   expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
   fireEvent.change(slider, { target: { value: "8" } });
-  expect(mole.textContent).toMatch(/200 coins.*8 h/);
+  expect(mole.textContent).toMatch(/200 coins.*\+8.*8 h/);
   // Another job keeps the hours chosen. Working takes no energy.
   await click(await button(en["job.pie-taster"]));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);
@@ -140,6 +140,18 @@ test("the screen of what goes on shows only that", async () => {
   await open({ "GET /api/progress": answer(TRAINING) });
   expect(screen.getByRole("heading", { name: "In training: Shooting" })).toBeTruthy();
   expect(screen.queryByRole("button", { name: "Train" })).toBeNull();
+});
+
+test("what goes on can be cancelled, after a question", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/cancel": answer(PROGRESS) });
+  await click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText(en["activity.cancel.training"])).toBeTruthy();
+  await click(screen.getByRole("button", { name: "Carry on" }));
+  expect(server.sent("POST /api/progress/cancel")).toHaveLength(0);
+  await click(screen.getByRole("button", { name: "Cancel" }));
+  await click(screen.getByRole("button", { name: "Stop anyway" }));
+  expect(server.sent("POST /api/progress/cancel")).toHaveLength(1);
+  expect(screen.queryByRole("timer")).toBeNull();
 });
 
 test("what is out of reach says why", async () => {
