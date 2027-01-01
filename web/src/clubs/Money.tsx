@@ -42,9 +42,9 @@ function Donate({ act, sending }: Acting) {
 }
 
 function Upgrades({ club, inside, act, sending }: MoneyProps) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const spends = club.game === null && club.you !== null && may(club.you.role, "spend");
-  const percent = (level: number) => Math.round(clubBonus(level) * 100);
+  const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(level) * 100);
   return (
     <ul className="choices">
       {UPGRADES.map((upgrade) => {

@@ -120,22 +120,22 @@ test("an upgrade shows its effect and its price before it is bought", async () =
     "POST /api/club/upgrade": ok(desk("president", { coins: 20, levels: { stadium: 1, coach: 1, manager: 0 } })),
   });
   const coach = within(screen.getByRole("heading", { name: en["upgrade.coach"] }).closest("li")!);
-  coach.getByText("0% → 2%");
+  coach.getByText("0% → 0.5%");
   coach.getByText(/500/);
   const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
-  stadium.getByText("2% → 4%");
+  stadium.getByText("0.5% → 1%");
   // 560 coins, and the club has 520.
   expect(stadium.getByRole("button").getAttribute("aria-disabled")).toBe("true");
   stadium.getByText(/40/);
   await click(coach.getByRole("button"));
-  await coach.findByText("2% → 4%");
+  await coach.findByText("0.5% → 1%");
   expect(server.sent("POST /api/club/upgrade")).toEqual([{ upgrade: "coach" }]);
 });
 
 test("the last level has nothing left to buy", async () => {
-  await open(desk("president", { levels: { stadium: 20, coach: 0, manager: 0 }, prices: { stadium: null, coach: 500, manager: 500 } }));
+  await open(desk("president", { levels: { stadium: 100, coach: 0, manager: 0 }, prices: { stadium: null, coach: 500, manager: 500 } }));
   const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
-  stadium.getByText("40%");
+  stadium.getByText("50%");
   expect(stadium.queryByRole("button")).toBeNull();
 });
 
