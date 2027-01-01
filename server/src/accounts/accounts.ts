@@ -2,10 +2,15 @@ import type pg from "pg";
 import type { Player } from "../api.ts";
 import { constraintOf } from "../db/errors.ts";
 import { transaction } from "../db/pool.ts";
+import { gameDay } from "../game/day.ts";
+import { SETTINGS } from "../game/settings.ts";
+import { SKILLS, STARTING_SKILLS, talentPoints } from "../game/skills.ts";
 import type { Look, Position } from "../look.ts";
+import { changeState } from "../progress/player.ts";
 import { createSession } from "./sessions.ts";
 
 const GUEST_DAYS = 30;
+const { startingCoins, energyPerDay } = SETTINGS;
 
 export interface NewPlayer {
   nickname: string;
@@ -33,10 +38,14 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
         "INSERT INTO accounts (created_at, last_seen_at) VALUES ($1, $1) RETURNING id", [now]);
       const accountId = rows[0]!.id;
       const created = await client.query<Player>(
-        `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${COLUMNS}`,
-        [accountId, player.nickname, player.key, player.position, player.look, now],
+        `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at,
+           talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
+        [accountId, player.nickname, player.key, player.position, player.look, now,
+          talentPoints(STARTING_SKILLS, player.position), startingCoins, energyPerDay, gameDay(now), ...SKILLS.map((skill) => STARTING_SKILLS[skill])],
       );
+      await client.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) VALUES ($1, 'coins', $2, 'start', $3)",
+        [accountId, startingCoins, now]);
       return { token: await createSession(client, accountId, now), player: created.rows[0]! };
     });
   } catch (error) {
@@ -46,16 +55,20 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
   }
 }
 
+/** The talent follows the position. Null when the account has just been deleted. */
 export async function updatePlayer(
   pool: pg.Pool,
   accountId: number,
   changes: { look?: Look; position?: Position },
+  now: Date,
 ): Promise<Player | null> {
-  const { rows } = await pool.query<Player>(
-    `UPDATE players SET look = coalesce($2, look), position = coalesce($3, position) WHERE account_id = $1 RETURNING ${COLUMNS}`,
-    [accountId, changes.look ?? null, changes.position ?? null],
-  );
-  return rows[0] ?? null;
+  const done = await changeState(pool, accountId, now, async (state, client) => {
+    state.position = changes.position ?? state.position;
+    const { rows } = await client.query<{ nickname: string; look: Look }>(
+      "UPDATE players SET look = coalesce($2, look) WHERE account_id = $1 RETURNING nickname, look", [accountId, changes.look ?? null]);
+    return { nickname: rows[0]!.nickname, position: state.position, look: rows[0]!.look };
+  });
+  return done?.result ?? null;
 }
 
 /** Deletes the guests who have not come back for 30 days, with everything they own. Answers how many. */

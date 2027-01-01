@@ -1,4 +1,6 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
+import type { JobOffer } from "./game/jobs.ts";
+import type { Skill, Skills } from "./game/skills.ts";
 import type { Look, Position } from "./look.ts";
 
 export interface Health {
@@ -21,4 +23,34 @@ export interface Me {
   account: "none" | "guest" | "permanent";
   /** Permanent accounts only. */
   email?: string;
+}
+
+/** Dates are ISO texts. */
+interface Times {
+  startedAt: string;
+  endsAt: string;
+}
+
+export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
+
+/** What a finished activity gave. A training always gives one point. */
+export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill };
+
+export interface Progress {
+  /** The server's clock: the one of the device may be wrong. */
+  now: string;
+  nextDayAt: string;
+  coins: number;
+  stars: number;
+  energy: number;
+  skills: Skills;
+  talent: number;
+  popularity: { level: number; points: number; next: number | null };
+  /** Stays here once over, until it is collected. */
+  activity: Activity | null;
+  /** Collected by this very request. */
+  reward: Reward | null;
+  jobs: JobOffer[];
+  /** Coins for one more point in each skill. */
+  prices: Skills;
 }

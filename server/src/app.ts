@@ -11,7 +11,9 @@ import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
 import type { Mailer } from "./mail/mailer.ts";
 import { accountRoutes } from "./routes/account.ts";
+import { Refusal } from "./progress/refusal.ts";
 import { playerRoutes } from "./routes/player.ts";
+import { progressRoutes } from "./routes/progress.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
 
 export interface Deps {
@@ -78,6 +80,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   });
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error instanceof Refusal) return reply.code(409).send({ error: error.code });
     const status = error.statusCode ?? 500;
     if (status === 429) return reply.code(429).send({ error: "too_many_requests" });
     if (error.validation || status < 500) {
@@ -120,6 +123,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const session = sessionCookie(deps);
   playerRoutes(app, deps, session);
   accountRoutes(app, deps, session);
+  progressRoutes(app, deps, session);
 
   return app;
 }
