@@ -16,11 +16,17 @@ export const SETTINGS = {
   training: {
     /** How many skills are offered at a time. */
     offers: 3,
-    minutes: 5,
-    energy: 10,
-    basePrice: 10,
-    pricePerPoint: 2,
-    catchUpDiscount: 0.3,
+    /** How long an offer can last, and what it pays: ten minutes pay the most for the energy they take. */
+    sessions: [{ minutes: 5, coins: 2 }, { minutes: 10, coins: 6 }, { minutes: 15, coins: 7 }, { minutes: 20, coins: 8 }],
+    energyPerMinute: 1,
+    /** Stamina tires twice as much. */
+    staminaEnergy: 2,
+    /** The points that ten minutes give, as long as the skill is below `below`. Training goes no further than the last one. */
+    gains: [
+      { below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 },
+      { below: 34, points: 2 }, { below: 40, points: 1.5 }, { below: 50, points: 1 }, { below: 60, points: 0.5 },
+      { below: 75, points: 0.25 }, { below: 90, points: 0.2 }, { below: 100, points: 0.15 },
+    ],
     /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
   },

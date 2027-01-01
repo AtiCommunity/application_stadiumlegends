@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 import { JOBS } from "../../src/content/jobs.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { createRandom } from "../../src/game/random.ts";
-import { trainingPrice } from "../../src/game/training.ts";
 
 const draw = (seed: string, level = 1, managerBonus = 0) => drawJobs(createRandom(seed), { level, managerBonus });
 const seeds = Array.from({ length: 200 }, (_, index) => `seed ${index}`);
@@ -36,10 +35,4 @@ test("a better popularity level or manager never pays less", () => {
       expect(pay(1, 0.4)).toBeGreaterThan(pay(1));
     }
   }
-});
-
-test("the price of a training grows with the skill and drops by 30% when catching up", () => {
-  expect(trainingPrice(10, false)).toBe(30);
-  expect(trainingPrice(11, false)).toBe(32);
-  expect(trainingPrice(10, true)).toBe(21);
 });
