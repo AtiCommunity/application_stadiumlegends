@@ -1,7 +1,7 @@
 /** Odd jobs and training: started, then collected once their time is over. */
 import type pg from "pg";
 import type { Reward } from "../api.ts";
-import { clubBonus, coachHundredths } from "../game/club.ts";
+import { clubBonus, coachThousandths } from "../game/club.ts";
 import { drawJobs, type JobOffer } from "../game/jobs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
@@ -29,9 +29,9 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
   state.activity = null;
   if (activity.kind === "training") {
-    const extra = state.trainingExtra + coachHundredths(state.levels.coach) + comboHundredths(state.trainingCombo);
-    const points = 1 + Math.floor(extra / 100);
-    state.trainingExtra = extra % 100;
+    const extra = state.trainingExtra + coachThousandths(state.levels.coach) + 10 * comboHundredths(state.trainingCombo);
+    const points = 1 + Math.floor(extra / 1000);
+    state.trainingExtra = extra % 1000;
     state.skills[activity.subject] += points;
     return { kind: "training", skill: activity.subject, points };
   }

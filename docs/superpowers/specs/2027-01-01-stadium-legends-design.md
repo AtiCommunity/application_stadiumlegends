@@ -107,7 +107,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
-- **Three upgrades**, levels 0 to 20, 2% bonus per level: stadium (coins earned in matches), coach (training points, fractions accumulate), manager (popularity and job pay).
+- **Three upgrades**, levels 0 to 100, 0.5% bonus per level, a new look every 10 levels: stadium (coins earned in matches), coach (training points, fractions accumulate), manager (popularity and job pay).
 - **Line-up**: 1 goalkeeper, 4 defenders, 3 midfielders, 3 forwards. Automatic (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
 - **Empty places** are filled by substitutes with a beginner's strength. Recruiting anyone, even a beginner, never weakens a club.
 - **Game-run clubs** are clearly marked and always open. A player who joins takes the place of a fictional player, is always selected, earns the same as anywhere else and can donate. A fictional president sets the line-up and buys the cheapest upgrade when the account allows it.
@@ -141,6 +141,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 **Laid out like the original game, asked by Antoine**: tools, the name of the game and the purse at the top; one scene in the middle; the energy and a row of round illustrated buttons at the bottom, without words, the running one carrying its time left. Each place has its own button: player, snack bar, shop, club, training, job agency, rankings.
 
 **As little scrolling as possible, asked by Antoine**: the top and the buttons stay in place, and a player's screen fits between them, on a phone (390 x 664) as on a laptop (1366 x 650); `web/e2e/fit.spec.ts` checks it. What is long by nature (rankings, members, commentary, a full wardrobe) scrolls in its own panel. A very low window, such as a phone on its side, scrolls as a whole.
+
+**The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 
 **Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
 

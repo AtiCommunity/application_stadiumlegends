@@ -1,4 +1,4 @@
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
 import { ConfigError } from "../src/config.ts";
@@ -7,6 +7,7 @@ import { transaction } from "../src/db/pool.ts";
 import { withSchema } from "./helpers/db.ts";
 
 const files = readdirSync(new URL("../src/db/migrations/", import.meta.url)).sort();
+const sql = (file: string) => readFileSync(new URL(`../src/db/migrations/${file}`, import.meta.url), "utf8");
 const applied = async (pool: pg.Pool) =>
   (await pool.query<{ name: string }>("SELECT name FROM schema_migrations ORDER BY name")).rows.map((row) => row.name);
 
@@ -25,6 +26,17 @@ test("two simultaneous starts apply each file once", () =>
   withSchema(async (pool) => {
     await Promise.all([migrate(pool), migrate(pool)]);
     expect(await applied(pool)).toEqual(files);
+  }));
+
+test("clubs keep their bonus when upgrades go from 20 levels to 100", () =>
+  withSchema(async (pool) => {
+    const name = "020_hundred_levels.sql";
+    for (const file of files.filter((other) => other < name)) await pool.query(sql(file));
+    await pool.query("UPDATE clubs SET stadium = 20, coach = 3 WHERE id = 1");
+    await pool.query(sql(name));
+    expect((await pool.query("SELECT stadium, coach, manager FROM clubs WHERE id = 1")).rows).toEqual([{ stadium: 80, coach: 12, manager: 0 }]);
+    await pool.query("UPDATE clubs SET stadium = 100");
+    await expect(pool.query("UPDATE clubs SET stadium = 101")).rejects.toThrow("clubs_stadium_check");
   }));
 
 test("an unknown applied migration is refused", () =>

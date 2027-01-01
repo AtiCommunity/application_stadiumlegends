@@ -5,11 +5,13 @@ import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Popup } from "../Popup.tsx";
 import { Action } from "../progress/Action.tsx";
 import { Legendary } from "../progress/Legendary.tsx";
+import { Locker } from "../progress/Locker.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { PlayerSheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet, Sheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
@@ -25,18 +27,24 @@ function useShort() {
 export function Shop({ player }: { player: Player }) {
   const { t } = useLocale();
   const { known } = useProgress();
-  const { shop, load, deal, sending, failure } = useShop();
+  const { shop, load, deal: ask, sending, failure } = useShop();
   const short = useShort();
   const [tried, setTried] = useState<Outfit>({});
+  const [open, setOpen] = useState(false);
   useTitle(t("shop.title"));
 
   const tryOn = (item: string) => {
     const { slot } = ITEMS[item]!;
     setTried(({ [slot]: before, ...rest }) => (before === item ? rest : { ...rest, [slot]: item }));
   };
-  const wear = async (item: string) => {
-    if (await deal("wear", { item, worn: true })) setTried(({ [ITEMS[item]!.slot]: _, ...rest }) => rest);
+  /** What is put on replaces what is tried on in the same place, in the shop as in the locker. */
+  const deal: typeof ask = async (...what) => {
+    const agreed = await ask(...what);
+    if (agreed && what[0] === "wear") setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
+    return agreed;
   };
+  const wear = (item: string) => deal("wear", { item, worn: true });
+  const refusal = failure && <p className="failure" role="alert">{t(failure)}</p>;
 
   return (
     <main className="closet shop">
@@ -44,9 +52,9 @@ export function Shop({ player }: { player: Player }) {
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
       </div>
-      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} />
+      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} onLocker={() => setOpen(true)} />
       <div className="panel">
-        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {!open && refusal}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {(shop, progress) => (
             <>
@@ -94,6 +102,19 @@ export function Shop({ player }: { player: Player }) {
           )}
         </ShopGate>
       </div>
+      {open && (
+        <Popup title={t("look.title")} onClose={() => setOpen(false)}>
+          <Sheet player={player} slots={false} />
+          <div className="panel">
+            {refusal}
+            <ShopGate shop={shop} known={known} onRetry={load}>
+              {({ owned }, progress) => (
+                <Locker owned={owned} player={player} progress={progress} deal={deal} sending={sending} empty={<p>{t("wardrobe.empty")}</p>} />
+              )}
+            </ShopGate>
+          </div>
+        </Popup>
+      )}
     </main>
   );
 }

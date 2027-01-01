@@ -194,6 +194,55 @@ test("the dressing room has two sides: gear and looks", async () => {
   expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });
 
+/** Opens the locker above the shop. */
+const locker = async () => {
+  await userEvent.click(screen.getByRole("button", { name: en["look.title"] }));
+  return screen.getByRole("dialog", { name: en["look.title"] });
+};
+
+test("the locker opens above the shop, which stays as it was", async () => {
+  const owned = (worn: boolean) => ({ owned: [{ item: "flippers", worn }] });
+  const server = await open("/shop", { "GET /api/shop": ok({ ...SHOP, ...owned(false) }), "POST /api/shop/wear": answer(owned(true)) });
+  const bag = await card(en["item.bin-bag"]);
+  await press(bag, /^Try on/);
+  const shirt = layer("shirt");
+  const boots = layer("boots");
+  const open_ = await locker();
+  await press(within(open_).getByRole("region", { name: en["item.flippers"] }), /^Wear/);
+  expect(await within(open_).findByRole("button", { name: /^Take off/ })).toBeTruthy();
+  await press(open_, en["popup.close"]);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(location.pathname).toBe("/shop");
+  // Worn in the shop too, and what was tried on in another place is still on.
+  expect(layer("boots")).not.toBe(boots);
+  expect(layer("shirt")).toBe(shirt);
+  expect(screen.getByRole("region", { name: en["item.bin-bag"] })).toBe(bag);
+  expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "flippers", worn: true }]);
+  expect(server.sent("GET /api/shop")).toHaveLength(1);
+});
+
+test("what is put on in the locker replaces what was tried on", async () => {
+  const owned = (worn: boolean) => ({ owned: [{ item: "chainmail", worn }] });
+  await open("/shop", { "GET /api/shop": ok({ ...SHOP, ...owned(false) }), "POST /api/shop/wear": answer(owned(true)) });
+  const bag = await card(en["item.bin-bag"]);
+  await press(bag, /^Try on/);
+  await press(await locker(), /^Wear/);
+  await waitFor(() => expect(within(bag).getByRole("button", { name: /^Try on/, hidden: true }).getAttribute("aria-pressed")).toBe("false"));
+});
+
+test("an empty locker, and a refusal shown where it happened", async () => {
+  await open("/shop", {
+    "GET /api/shop": [ok({ ...SHOP, owned: [{ item: "flippers", worn: false }] }), ok(SHOP)],
+    "POST /api/shop/sell": { status: 409, body: { error: "not_owned" } },
+  });
+  await card(en["item.bin-bag"]);
+  const open_ = await locker();
+  await press(open_, /^Sell/);
+  expect(await within(open_).findByRole("alert")).toBeTruthy();
+  expect(screen.getAllByRole("alert")).toHaveLength(1);
+  expect(await within(open_).findByText(en["wardrobe.empty"])).toBeTruthy();
+});
+
 /** It stands on the counter. */
 const week = async () => {
   await userEvent.click(await screen.findByRole("button", { name: en["item.wire-halo"] }));
