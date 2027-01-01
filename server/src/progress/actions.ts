@@ -10,6 +10,7 @@ import { trainingPrice } from "../game/training.ts";
 import { collect, offersOf } from "./activity.ts";
 import { settleMatches } from "../matches/settle.ts";
 import { readNextMatch } from "../leagues/read.ts";
+import { readStanding } from "../rankings/read.ts";
 import { createMedian } from "./median.ts";
 import { changeState, type PlayerState } from "./player.ts";
 
@@ -22,7 +23,10 @@ export function createActions(deps: Deps) {
   const isBehind = (state: PlayerState, median: number | null) => median !== null && state.talentPoints < median;
 
   async function show(state: PlayerState, reward: Reward | null, now: Date): Promise<Progress> {
-    const behind = isBehind(state, await medianAt(now));
+    const [median, nextMatch, standing] = await Promise.all([
+      medianAt(now), readNextMatch(pool, state.accountId, now), readStanding(pool, state.accountId, "all", now),
+    ]);
+    const behind = isBehind(state, median);
     const level = popularityLevel(state.popularity);
     const { activity } = state;
     const times = activity && { startedAt: activity.startedAt.toISOString(), endsAt: activity.endsAt.toISOString() };
@@ -40,7 +44,8 @@ export function createActions(deps: Deps) {
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
-      nextMatch: await readNextMatch(pool, state.accountId, now),
+      nextMatch,
+      standing,
       jobs: offersOf(state),
       prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
     };

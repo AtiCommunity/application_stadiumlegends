@@ -16,6 +16,7 @@ export const PROGRESS: Progress = {
   reward: null,
   match: null,
   nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: null },
+  standing: { rank: 12, change: null, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false },
   jobs: [
     { job: "bench-warmer", minutes: 2, energy: 5, coins: 19 },
     { job: "mole-negotiator", minutes: 5, energy: 10, coins: 42 },
