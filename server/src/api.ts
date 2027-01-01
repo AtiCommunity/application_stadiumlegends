@@ -67,8 +67,8 @@ interface Times {
 
 export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
 
-/** What a finished activity gave. A training gives one point, sometimes two thanks to a combo or to the coach of the club. */
-export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number };
+/** What a finished activity gave. The points of a training can have a fraction, which the skill keeps for later. */
+export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number; coins: number };
 
 /** What a season brought to a player. */
 export interface Trophy {

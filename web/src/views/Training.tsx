@@ -1,5 +1,4 @@
 import type { Player } from "../../../server/src/api.ts";
-import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { WEIGHTS } from "../../../server/src/game/skills.ts";
 import { Character } from "../character/Character.tsx";
 import { Pitch } from "../character/Scene.tsx";
@@ -9,9 +8,9 @@ import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
 export function Training({ player }: { player: Player }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const { startTraining } = useProgress();
-  const { energy, minutes } = SETTINGS.training;
+  const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
   const drawn = <Character look={player.look} outfit={player.outfit} label={player.nickname} />;
   return (
     <Place
@@ -25,23 +24,20 @@ export function Training({ player }: { player: Player }) {
       remark={({ combo }) => (combo.nextPercent > 0
         ? t("combo.next", { count: combo.count, percent: combo.nextPercent })
         : t("combo.start"))}
-      choices={(progress) => progress.trainings.map(({ skill, price }) => {
-        const missing = price - progress.coins;
-        const points = progress.skills[skill];
-        return {
-          id: skill,
-          name: t(`skill.${skill}`),
-          note: String(points),
-          text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points, percent: WEIGHTS[player.position][skill] })}`,
-          facts: [
-            [t("sheet.minutes"), t("sheet.time", { minutes })],
-            [t("sheet.energy"), `−${energy}`],
-            [t("sheet.price"), t("sheet.coins", { coins: price })],
-          ],
-          obstacle: progress.energy < energy ? t("obstacle.energy") : missing > 0 ? t("obstacle.coins", { coins: missing }) : null,
-          onStart: () => void startTraining(skill),
-        };
-      })}
+      choices={(progress) => progress.trainings.map(({ skill, minutes, energy, coins, level, points }) => ({
+        id: skill,
+        name: t(`skill.${skill}`),
+        note: number(level),
+        text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points: number(level), percent: WEIGHTS[player.position][skill] })}`,
+        facts: [
+          [t("sheet.minutes"), t("sheet.time", { minutes })],
+          [t("sheet.energy"), `−${energy}`],
+          [t("sheet.pay"), t("sheet.coins", { coins })],
+          [t("sheet.gain"), t("sheet.points", { points: number(points) })],
+        ],
+        obstacle: progress.energy < energy ? t("obstacle.energy") : null,
+        onStart: () => void startTraining(skill),
+      }))}
     />
   );
 }

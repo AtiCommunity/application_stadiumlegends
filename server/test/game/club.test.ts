@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { clubBonus, coachThousandths, may, upgradePrice, type ClubAction, type Role } from "../../src/game/club.ts";
+import { clubBonus, may, upgradePrice, type ClubAction, type Role } from "../../src/game/club.ts";
 import { matchReward } from "../../src/game/grades.ts";
 
 test("an upgrade costs 110 coins, then 3% more each time, up to level 100", () => {
@@ -9,7 +9,6 @@ test("an upgrade costs 110 coins, then 3% more each time, up to level 100", () =
 
 test("a level brings 0.5%", () => {
   expect([0, 1, 100].map(clubBonus)).toEqual([0, 0.005, 0.5]);
-  expect([0, 1, 100].map(coachThousandths)).toEqual([0, 5, 500]);
 });
 
 test("only the president appoints, excludes, changes the club and spends; captains accept and set the line-up", () => {

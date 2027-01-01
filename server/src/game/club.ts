@@ -14,11 +14,8 @@ export function upgradePrice(level: number): number | null {
   return level >= maxLevel ? null : Math.round(basePrice * priceGrowth ** level);
 }
 
-/** What a level of the stadium or of the manager adds: 0.1 is 10% more. */
-export const clubBonus = (level: number): number => coachThousandths(level) / 1000;
-
-/** What a level of the coach adds to every training, in thousandths of a point: a whole number, whatever the level. */
-export const coachThousandths = (level: number): number => Math.round(level * SETTINGS.club.upgrades.percentPerLevel * 10);
+/** What a level of an upgrade adds: 0.1 is 10% more. */
+export const clubBonus = (level: number): number => Math.round(level * SETTINGS.club.upgrades.percentPerLevel * 10) / 1000;
 
 const CAPTAINS: readonly ClubAction[] = ["accept", "lineUp"];
 

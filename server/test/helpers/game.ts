@@ -73,9 +73,9 @@ export const player = (nickname: string) => ({ nickname, position: "forward", lo
 
 type Browser = ReturnType<Awaited<ReturnType<typeof startGame>>["browser"]>;
 
-/** Starts a training, after moving to a draw that offers this skill. */
+/** Starts a training of ten minutes, after moving to a draw that offers it. */
 export async function train(pool: pg.Pool, browser: Browser, skill: Skill) {
-  const offered = async () => (await browser.send("GET", "/api/progress")).json<Progress>().trainings.some((offer) => offer.skill === skill);
+  const offered = async () => (await browser.send("GET", "/api/progress")).json<Progress>().trainings.some((offer) => offer.skill === skill && offer.minutes === 10);
   while (!await offered()) await pool.query("UPDATE players SET training_draw = training_draw + 1");
   return browser.send("POST", "/api/training", { skill });
 }

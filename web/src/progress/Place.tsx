@@ -1,7 +1,6 @@
 /** A place where the player spends energy: a scene, a list of choices, and the sheet of the chosen one. */
 import { useState, type ReactNode } from "react";
 import type { Activity, Progress } from "../../../server/src/api.ts";
-import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Action } from "./Action.tsx";
@@ -109,7 +108,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
 /** Says when the energy comes back, once there is not enough left to train. */
 function Tired({ progress }: { progress: Progress }) {
   const { t, locale } = useLocale();
-  if (progress.energy >= SETTINGS.training.energy) return null;
+  if (progress.trainings.some(({ energy }) => energy <= progress.energy)) return null;
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(progress.nextDayAt));
   return <p className="tired">{t("training.tired", { time })}</p>;
 }

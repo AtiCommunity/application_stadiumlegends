@@ -39,8 +39,8 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
     "/api/training",
     { ...options, schema: body({ skill: { type: "string", enum: SKILLS } }) },
     async (request, reply) =>
-      (await act(request.accountId!, (client, state, now, behind) =>
-        startTraining(client, state, request.body.skill, behind, now)))?.progress
+      (await act(request.accountId!, (client, state, now) =>
+        startTraining(client, state, request.body.skill, now)))?.progress
         ?? reply.code(401).send({ error: "no_session" }),
   );
 

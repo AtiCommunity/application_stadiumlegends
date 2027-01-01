@@ -4,15 +4,32 @@ import { SKILLS, type Skill } from "./skills.ts";
 
 export interface TrainingOffer {
   skill: Skill;
-  /** Coins for one more point. */
-  price: number;
+  minutes: number;
+  energy: number;
+  /** Training pays a little. */
+  coins: number;
+  /** The skill as it is, with the part of the next point already earned. */
+  level: number;
+  /** What it gives, without the combo. */
+  points: number;
 }
 
-/** The price of one more point. `catchUp`: the player is below the median talent. */
-export function trainingPrice(skill: number, catchUp: boolean): number {
-  const { basePrice, pricePerPoint, catchUpDiscount } = SETTINGS.training;
-  return Math.round((basePrice + pricePerPoint * skill) * (catchUp ? 1 - catchUpDiscount : 1));
+/** What `minutes` of training add to a skill, in thousandths of a point. `bonus`: 0.1 gives 10% more. */
+export function trainingThousandths(level: number, minutes: number, bonus = 0): number {
+  const { gains } = SETTINGS.training;
+  const points = gains.find(({ below }) => level < below)?.points ?? 0;
+  const most = Math.round((gains.at(-1)!.below - level) * 1000);
+  return Math.max(0, Math.min(Math.round(points * 100 * minutes * (1 + bonus)), most));
 }
+
+export const trainingEnergy = (skill: Skill, minutes: number): number =>
+  minutes * SETTINGS.training.energyPerMinute * (skill === "stamina" ? SETTINGS.training.staminaEnergy : 1);
+
+/** How long a training lasts, and what it pays. */
+export const drawSession = (random: () => number): { minutes: number; coins: number } => {
+  const { sessions } = SETTINGS.training;
+  return sessions[Math.floor(random() * sessions.length)]!;
+};
 
 /** The skills that can be trained now: different ones, in their usual order, `wanted` always among them. */
 export function drawTrainings(random: () => number, wanted: Skill | null = null): Skill[] {
