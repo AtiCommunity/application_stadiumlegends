@@ -28,6 +28,16 @@ export function itemPrice({ level, rarity }: Item): number | null {
   return rarity === "legendary" ? null : Math.round(basePrice * priceGrowth ** (level - 1) / 10) * 10;
 }
 
+/** What the shop gives back, in coins. Null for a legendary item. */
+export function resalePrice(item: Item): number | null {
+  const price = itemPrice(item);
+  return price === null ? null : Math.floor(price * SETTINGS.gear.resale);
+}
+
+/** What is worn among these items. Those that left the game are skipped. */
+export const outfitOf = (worn: readonly string[]): Outfit =>
+  Object.fromEntries(worn.flatMap((id) => (Object.hasOwn(ITEMS, id) ? [[ITEMS[id]!.slot, id]] : [])));
+
 /** Skills with the bonuses of what is worn. */
 export function totalSkills(skills: Skills, outfit: Outfit): Skills {
   const total = { ...skills };

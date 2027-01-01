@@ -1,8 +1,14 @@
 /** The player's progress in the database. */
 import type pg from "pg";
+import { FOODS } from "../content/foods.ts";
+import { ITEMS } from "../content/items.ts";
 import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
 import { energyLeft } from "../game/energy.ts";
+import { outfitOf, totalSkills } from "../game/gear.ts";
+import { popularityLevel } from "../game/popularity.ts";
+import { createRandom } from "../game/random.ts";
+import { drawShop } from "../game/shop.ts";
 import { SKILLS, talentPoints, type Skill, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
 
@@ -20,20 +26,32 @@ export interface PlayerState {
   activity: { kind: "job"; subject: string; coins: number; startedAt: Date; endsAt: Date }
     | { kind: "training"; subject: Skill; coins: number; startedAt: Date; endsAt: Date }
     | null;
+  /** The wardrobe, oldest first. */
+  owned: { item: string; worn: boolean }[];
+  /** The items of the day. */
+  shopItems: string[];
+  food: { id: string; until: Date } | null;
 }
 
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
   energy: number; energy_day: string; job_draw: number;
+  shop_day: string; shop_items: string[]; food: string | null; food_until: Date | null;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
-    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_day, job_draw
+    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_day, job_draw,
+       shop_day, shop_items, food, food_until
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
     `SELECT kind, subject, coins, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
+  const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
+    "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
+  const owned = wardrobe.filter(({ item }) => Object.hasOwn(ITEMS, item));
+  const today = gameDay(now);
+  const level = popularityLevel(row.popularity);
   return {
     accountId,
     position: row.position,
@@ -42,11 +60,20 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     popularity: row.popularity,
     coins: row.coins,
     stars: row.stars,
-    energy: energyLeft({ energy: row.energy, day: row.energy_day }, gameDay(now)),
+    energy: energyLeft({ energy: row.energy, day: row.energy_day }, today),
     jobDraw: row.job_draw,
     activity: activity ?? null,
+    owned,
+    // Drawn on the first visit of the day, then kept: see changeState.
+    shopItems: row.shop_day === today
+      ? row.shop_items.filter((item) => Object.hasOwn(ITEMS, item))
+      : drawShop(createRandom(`${accountId}:${today}`), { level, owned: owned.map(({ item }) => item) }),
+    food: row.food !== null && Object.hasOwn(FOODS, row.food) && row.food_until! > now ? { id: row.food, until: row.food_until! } : null,
   };
 }
+
+/** The gear worn. */
+export const outfitIn = (state: PlayerState) => outfitOf(state.owned.filter(({ worn }) => worn).map(({ item }) => item));
 
 /** The player as they are now. Null when the account has just been deleted. */
 export const readState = (pool: pg.Pool, accountId: number, now: Date) => read(pool, accountId, now, "");
@@ -65,12 +92,14 @@ export async function changeState<T>(
     const state = await read(client, accountId, now, "FOR UPDATE");
     if (!state) return null;
     const result = await change(state, client);
-    state.talentPoints = talentPoints(state.skills, state.position);
+    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
     await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 10}`).join(", ")},
-         position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_day = $8, job_draw = $9
+      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 13}`).join(", ")},
+         position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_day = $8, job_draw = $9,
+         shop_day = $8, shop_items = $10, food = $11, food_until = $12
        WHERE account_id = $1`,
       [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
+        state.shopItems, state.food?.id ?? null, state.food?.until ?? null,
         ...SKILLS.map((skill) => state.skills[skill])],
     );
     return { state, result };

@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Me, Player } from "../../../server/src/api.ts";
+import type { Me, NewPlayer, Player } from "../../../server/src/api.ts";
 import { ApiError, call } from "./api.ts";
 
 interface PlayerValue {
   me: Me | "loading" | "unreachable";
   /** Asks the server again who plays on this browser. */
   refresh(): Promise<void>;
-  create(player: Player): Promise<void>;
+  create(player: NewPlayer): Promise<void>;
   update(changes: Partial<Pick<Player, "look" | "position">>): Promise<void>;
 }
 

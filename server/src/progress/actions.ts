@@ -1,0 +1,59 @@
+/** Runs what a player does, and shows the result. */
+import type pg from "pg";
+import type { Progress, Reward } from "../api.ts";
+import type { Deps } from "../app.ts";
+import { nextDayAt } from "../game/day.ts";
+import { popularityLevel } from "../game/popularity.ts";
+import { SETTINGS } from "../game/settings.ts";
+import { SKILLS, talent, type Skills } from "../game/skills.ts";
+import { trainingPrice } from "../game/training.ts";
+import { collect, offersOf } from "./activity.ts";
+import { createMedian } from "./median.ts";
+import { changeState, type PlayerState } from "./player.ts";
+
+export type Actions = ReturnType<typeof createActions>;
+
+export function createActions(deps: Deps) {
+  const { pool } = deps;
+  const medianAt = createMedian(pool);
+
+  const isBehind = (state: PlayerState, median: number | null) => median !== null && state.talentPoints < median;
+
+  async function show(state: PlayerState, reward: Reward | null, now: Date): Promise<Progress> {
+    const behind = isBehind(state, await medianAt(now));
+    const level = popularityLevel(state.popularity);
+    const { activity } = state;
+    const times = activity && { startedAt: activity.startedAt.toISOString(), endsAt: activity.endsAt.toISOString() };
+    return {
+      now: now.toISOString(),
+      nextDayAt: nextDayAt(now).toISOString(),
+      coins: state.coins,
+      stars: state.stars,
+      energy: state.energy,
+      skills: state.skills,
+      talent: talent(state.talentPoints),
+      popularity: { level, points: state.popularity, next: SETTINGS.popularity[level] ?? null },
+      activity: activity && times && (activity.kind === "job"
+        ? { kind: "job", job: activity.subject, coins: activity.coins, ...times }
+        : { kind: "training", skill: activity.subject, ...times }),
+      reward,
+      jobs: offersOf(state),
+      prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
+    };
+  }
+
+  /** Collects what is finished, runs `action`, and answers the new progress. A refusal undoes both. */
+  async function act(accountId: number, action?: (client: pg.PoolClient, state: PlayerState, now: Date, behind: boolean) => Promise<void>) {
+    const now = deps.now();
+    // Read before the transaction: asking for a second connection inside it could wait for ever.
+    const median = await medianAt(now);
+    const done = await changeState(pool, accountId, now, async (state, client) => {
+      const reward = await collect(client, state, now);
+      await action?.(client, state, now, isBehind(state, median));
+      return reward;
+    });
+    return done && { state: done.state, progress: await show(done.state, done.result, now) };
+  }
+
+  return { show, act };
+}

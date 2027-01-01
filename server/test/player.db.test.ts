@@ -19,7 +19,7 @@ test("creating a player opens a guest account on this browser", () => withSchema
   const guest = game.browser();
   const created = await guest.send("POST", "/api/player", player("  Zoé "));
   expect(created.statusCode).toBe(201);
-  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK });
+  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK, outfit: {} });
   expect(created.cookies).toMatchObject([{ name: "__Host-stadium", httpOnly: true, secure: true, sameSite: "Lax", path: "/" }]);
   expect((await guest.send("GET", "/api/me")).json()).toEqual({ player: created.json(), account: "guest" });
   expect((await game.browser().send("GET", "/api/me")).json()).toEqual({ player: null, account: "none" });
@@ -79,14 +79,14 @@ test("look and position can change, the nickname cannot", () => withSchema(async
   const guest = (await startGame(pool)).browser();
   await guest.send("POST", "/api/player", player("Zoé"));
   const look = { ...LOOK, hair: 3 };
-  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look });
+  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look, outfit: {} });
   expect((await guest.send("PATCH", "/api/player", { position: "goalkeeper" })).json())
-    .toEqual({ nickname: "Zoé", position: "goalkeeper", look });
+    .toEqual({ nickname: "Zoé", position: "goalkeeper", look, outfit: {} });
   for (const body of [{ nickname: "Léa" }, { look: { ...LOOK, nose: -1 } }, { position: "coach" }, {}]) {
     const answer = await guest.send("PATCH", "/api/player", body);
     expect([answer.statusCode, answer.json()]).toEqual([400, { error: "invalid_request" }]);
   }
-  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look });
+  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look, outfit: {} });
 }));
 
 test("changing a player needs a session", () => withSchema(async (pool) => {
