@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { Match as MatchData } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
+import { Folders } from "../Folders.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { momentText } from "../matches/commentary.ts";
@@ -71,12 +72,13 @@ function Report({ match }: { match: MatchData }) {
   const lines = useLines(match);
   // A screen reader hears what happens from now on, once. The rest is there to be read.
   const [already] = useState(lines.length);
+  const [page, setPage] = useState<"told" | "lineups">("told");
   const last = lines.at(-1)!;
   const { you, end } = match;
   const number = new Intl.NumberFormat(locale);
   useTitle(`${clubName(t, match.home.club)} – ${clubName(t, match.away.club)}`);
   return (
-    <main className="match">
+    <main className="match" data-page={page}>
       <Scoreboard match={match} />
       <p className="unseen" role="status" aria-label={t("match.live")}>
         {lines.length > already ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
@@ -89,20 +91,27 @@ function Report({ match }: { match: MatchData }) {
             <div><dt>{t("status.coins")}</dt><dd>+{end.reward.coins}</dd></div>
             <div><dt>{t("match.popularity")}</dt><dd>+{end.reward.popularity}</dd></div>
           </dl>
-          <Link className="button big" href="/training">{t("home.train")}</Link>
+          <Link className="button" href="/training">{t("home.train")}</Link>
         </section>
       )}
-      <ol className="commentary" reversed aria-label={t("match.commentary")}>
-        {lines.map((line, index) => (
-          <li key={index} className={[line.goal && "goal", line.yours && "yours"].filter(Boolean).join(" ")}>
-            <span className="minute">{line.minute}'</span> <span>{line.goal && <b className="running">{line.goal} </b>}{line.text}</span>
-          </li>
-        )).reverse()}
-      </ol>
-      <h2>{t("match.lineups")}</h2>
-      <div className="lineups">
-        <Lineup match={match} side="home" />
-        <Lineup match={match} side="away" />
+      <Folders<"told" | "lineups">
+        label={t("match.report")}
+        current={page}
+        onOpen={setPage}
+        folders={[["told", t("match.commentary")], ["lineups", t("match.lineups")]]}
+      />
+      <div className="report-pages">
+        <ol className="commentary" tabIndex={0} reversed aria-label={t("match.commentary")}>
+          {lines.map((line, index) => (
+            <li key={index} className={[line.goal && "goal", line.yours && "yours"].filter(Boolean).join(" ")}>
+              <span className="minute">{line.minute}'</span> <span>{line.goal && <b className="running">{line.goal} </b>}{line.text}</span>
+            </li>
+          )).reverse()}
+        </ol>
+        <section className="lineups" aria-label={t("match.lineups")}>
+          <Lineup match={match} side="home" />
+          <Lineup match={match} side="away" />
+        </section>
       </div>
     </main>
   );

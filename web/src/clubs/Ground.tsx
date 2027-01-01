@@ -31,10 +31,7 @@ function Stand({ rows }: { rows: number }) {
   );
 }
 
-/** The sheets are further down the page. */
-const goTo = (id: string) => document.getElementById(id)?.scrollIntoView?.({ block: "start" });
-
-export function Ground({ club, player }: { club: Club; player: Player }) {
+export function Ground({ club, player, onOpen }: { club: Club; player: Player; onOpen(page: "lineup" | "money"): void }) {
   const { t, locale } = useLocale();
   const { inside } = club;
   return (
@@ -49,8 +46,8 @@ export function Ground({ club, player }: { club: Club; player: Player }) {
       <Crest design={club.crest} />
       {inside && (
         <div className="spots">
-          <button type="button" onClick={() => goTo("lineup")}><BoardIcon /> {t("lineup.title")}</button>
-          <button type="button" onClick={() => goTo("money")}><CoinIcon /> {new Intl.NumberFormat(locale).format(inside.coins)} <span className="unseen">{t("money.title")}</span></button>
+          <button type="button" onClick={() => onOpen("lineup")}><BoardIcon /> {t("lineup.title")}</button>
+          <button type="button" onClick={() => onOpen("money")}><CoinIcon /> {new Intl.NumberFormat(locale).format(inside.coins)} <span className="unseen">{t("money.title")}</span></button>
         </div>
       )}
     </div>

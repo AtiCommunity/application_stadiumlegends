@@ -194,7 +194,11 @@ test("the dressing room has two sides: gear and looks", async () => {
   expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });
 
-const week = () => screen.findByRole("region", { name: en["legendary.title"] });
+/** It stands on the counter. */
+const week = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: en["item.wire-halo"] }));
+  return screen.findByRole("region", { name: en["legendary.title"] });
+};
 const FAMOUS = { ...PROGRESS, popularity: { level: 3, points: 60, next: 110 }, stars: 9 };
 
 test("the item of the week is bought with stars, after a second question", async () => {

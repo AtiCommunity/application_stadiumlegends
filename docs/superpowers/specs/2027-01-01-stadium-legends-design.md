@@ -139,6 +139,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 
 **Laid out like the original game, asked by Antoine**: tools, the name of the game and the purse at the top; one scene in the middle; the energy and a row of round illustrated buttons at the bottom, without words, the running one carrying its time left. Each place has its own button: player, snack bar, shop, club, training, job agency, rankings.
 
+**As little scrolling as possible, asked by Antoine**: the top and the buttons stay in place, and a player's screen fits between them, on a phone (390 x 664) as on a laptop (1366 x 650); `web/e2e/fit.spec.ts` checks it. What is long by nature (rankings, members, commentary, a full wardrobe) scrolls in its own panel. A very low window, such as a phone on its side, scrolls as a whole.
+
 **Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
 
 ## Languages

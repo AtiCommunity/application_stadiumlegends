@@ -214,6 +214,21 @@ test("the home screen counts down to the next kick-off", async () => {
   expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
 });
 
+test("the parts of the club are folders, and the ground leads to two of them", async () => {
+  await open(desk("captain"));
+  const folders = within(screen.getByRole("group", { name: "Squirrel Rovers" }));
+  const current = () => folders.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
+  expect(current()).toEqual(["Ground"]);
+  // Somebody asks to join: it can be seen from the ground.
+  await click(folders.getByRole("button", { name: "Members (+1)" }));
+  expect(current()).toEqual(["Members (+1)"]);
+  const spots = within(document.querySelector<HTMLElement>(".spots")!);
+  await click(spots.getByRole("button", { name: en["lineup.title"] }));
+  expect(current()).toEqual([en["lineup.title"]]);
+  await click(spots.getByRole("button", { name: /320/ }));
+  expect(current()).toEqual([en["club.money"]]);
+});
+
 test("the ground shows the staff once there is one, and the log tells the next match", async () => {
   await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
   screen.getByRole("img", { name: en["upgrade.coach"] });

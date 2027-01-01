@@ -39,8 +39,10 @@ export function Appearance({ player }: { player: Player }) {
         <Editor look={look} onChange={setLook} />
         <PositionChoice position={position} onChange={setPosition} />
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
-        <button type="submit" className="button big" aria-disabled={sending}>{t("look.save")}</button>
-        <Link className="quiet" href="/">{t("look.cancel")}</Link>
+        <div className="last">
+          <button type="submit" className="button" aria-disabled={sending}>{t("look.save")}</button>
+          <Link className="quiet" href="/">{t("look.cancel")}</Link>
+        </div>
       </form>
     </main>
   );

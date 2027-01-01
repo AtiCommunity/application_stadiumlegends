@@ -25,8 +25,14 @@ const missed = (page: Page) => page.evaluate((thumb) => {
     .filter((element) => !element.closest("label") || element.matches("label"))
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0);
+  // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
+  const cut = (element: Element, box: DOMRect) => {
+    const panel = element.closest("main :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
+    return panel !== undefined && (box.top < panel.top || box.bottom > panel.bottom);
+  };
   const fixed = (element: Element) => element.closest(".bottom") !== null;
   return all.filter(({ element, box }) => {
+    if (cut(element, box)) return false;
     // Eight pictures in a row, as in the original game: as large as the smallest phone allows.
     const least = element.matches(".tabs a, .slots a") ? 33 : thumb - 0.5;
     if (box.width >= least && box.height >= least) return false;
@@ -81,7 +87,8 @@ test("the field being filled stays in sight above the keyboard", async ({ page }
     await page.setViewportSize(SCREENS.phone);
     await open(page, path);
     await page.setViewportSize(TYPING);
-    const all = page.locator("main :is(input:not([type=checkbox], [type=radio]), select)");
+    if (path === "/club") await page.locator(".folders").getByRole("button", { name: "Tirelire" }).click();
+    const all = page.locator("main :is(input:not([type=checkbox], [type=radio]), select)").filter({ visible: true });
     expect(await all.count(), path).toBeGreaterThan(0);
     for (const field of await all.all()) {
       await field.focus();

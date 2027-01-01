@@ -38,8 +38,8 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       {progress && <Popularity {...progress.popularity} />}
       <section className="notebook" aria-label={t("home.notebook")}>
         <dl>
-          <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
           <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
+          <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
           {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
           {standing && (
             <>
@@ -50,7 +50,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
                   <Change change={standing.change} />
                 </dd>
               </div>
-              <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>
+              <div className="rival"><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>
             </>
           )}
         </dl>
