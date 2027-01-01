@@ -1,0 +1,168 @@
+import type pg from "pg";
+import { expect, test } from "vitest";
+import type { PlayerRanking, Progress } from "../src/api.ts";
+import { transaction } from "../src/db/pool.ts";
+import { arrangePlaces } from "../src/leagues/places.ts";
+import { turnSeason } from "../src/leagues/seasons.ts";
+import { startDay } from "../src/rankings/daily.ts";
+import { type Browser, guest, member } from "./helpers/clubs.ts";
+import { withSchema } from "./helpers/db.ts";
+import { startGame } from "./helpers/game.ts";
+
+const ranking = async (browser: Browser, query = "scope=all") => (await browser.send("GET", `/api/rankings/players?${query}`)).json<PlayerRanking>();
+const progress = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>();
+const standing = async (browser: Browser) => (await progress(browser)).standing!;
+const names = ({ players }: PlayerRanking) => players.map(({ nickname }) => nickname);
+/** So many talent points: 20 make one of talent. */
+const worth = (pool: pg.Pool, nickname: string, talent: number, popularity = 0) =>
+  pool.query("UPDATE players SET talent_points = $2 * 20, popularity = $3 WHERE nickname = $1", [nickname, talent, popularity]);
+
+/** Three signed players, without the fictional ones. */
+async function ready(pool: pg.Pool) {
+  const game = await startGame(pool, { testMode: true });
+  const [zoe, ada, bob] = [await member(game, pool, "Zoé"), await member(game, pool, "Ada"), await member(game, pool, "Bob")];
+  await worth(pool, "Zoé", 60);
+  await worth(pool, "Ada", 80, 5);
+  await worth(pool, "Bob", 80, 9);
+  return { game, zoe, ada, bob };
+}
+
+test("players are ranked by talent, then popularity, as soon as a training ends", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  const first = await ranking(zoe);
+  expect(first).toMatchObject({ from: 1, total: 3, you: { rank: 3 } });
+  expect(first.players.map(({ rank, nickname, talent, you }) => [rank, nickname, talent, you])).toEqual([[1, "Bob", 80, false], [2, "Ada", 80, false], [3, "Zoé", 60, true]]);
+  expect(first.players[0]).toMatchObject({ position: "forward", fictional: false, club: { side: 1, name: null, crest: { symbol: expect.any(String) } } });
+  expect(JSON.stringify(first)).not.toMatch(/account|mail|seen|popularity/i);
+
+  await pool.query("UPDATE players SET shooting = 30, passing = 20, tackling = 20, reflexes = 20, stamina = 20 WHERE nickname = 'Zoé'");
+  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await worth(pool, "Ada", (await progress(zoe)).talent, 1);
+  await worth(pool, "Bob", 0);
+  expect((await standing(zoe)).rank).toBe(2);
+  game.wait(1);
+  await zoe.send("POST", "/api/progress/collect");
+  expect((await standing(zoe)).rank).toBe(1);
+}));
+
+test("guests and players absent for 8 days are not ranked; coming back or signing is enough", () => withSchema(async (pool) => {
+  const { game, zoe, ada } = await ready(pool);
+  await guest(game, "Gus");
+  await worth(pool, "Gus", 500);
+  game.wait(8);
+  expect(names(await ranking(zoe))).toEqual(["Zoé"]);
+  await ada.send("GET", "/api/me");
+  expect(names(await ranking(zoe))).toEqual(["Ada", "Zoé"]);
+  await pool.query("UPDATE accounts SET email = 'gus@mail.example', password_hash = 'none', last_seen_at = $1 WHERE email IS NULL", [game.clock.now]);
+  expect(names(await ranking(zoe))).toEqual(["Gus", "Ada", "Zoé"]);
+}));
+
+test("the rival is the one just above, with the gap to close; the first has none", () => withSchema(async (pool) => {
+  const { zoe, ada, bob } = await ready(pool);
+  expect(await standing(zoe)).toEqual({ rank: 3, change: null, rival: { nickname: "Ada", talent: 80, gap: 20 }, guest: false });
+  // The same talent: popularity makes the difference.
+  expect((await standing(ada)).rival).toEqual({ nickname: "Bob", talent: 80, gap: 0 });
+  expect(await standing(bob)).toMatchObject({ rank: 1, rival: null });
+}));
+
+test("the change is counted since the start of the day; someone new has none", () => withSchema(async (pool) => {
+  const { game, zoe, ada } = await ready(pool);
+  expect((await Promise.all([1, 2, 3].map(() => startDay(pool, game.clock.now)))).toSorted()).toEqual([false, false, true]);
+  await worth(pool, "Zoé", 90);
+  expect((await standing(zoe)).change).toBe(2);
+  expect((await standing(ada)).change).toBe(-1);
+  const neo = await member(game, pool, "Neo");
+  expect((await standing(neo)).change).toBeNull();
+  game.wait(1);
+  expect(await startDay(pool, game.clock.now)).toBe(true);
+  expect([(await standing(zoe)).change, (await standing(neo)).change]).toEqual([0, 0]);
+  expect((await pool.query("SELECT day::text FROM game_days")).rows).toEqual([{ day: "2027-01-05" }]);
+}));
+
+test("the ranking of the season only holds players who arrived during the same one", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  await turnSeason(pool, game.clock.now);
+  game.wait(28);
+  await turnSeason(pool, game.clock.now);
+  const [neo, max] = [await member(game, pool, "Neo"), await member(game, pool, "Max")];
+  await worth(pool, "Max", 51);
+  await zoe.send("GET", "/api/me");
+  expect(names(await ranking(neo, "scope=season"))).toEqual(["Max", "Neo"]);
+  expect((await ranking(neo, "scope=season")).you).toMatchObject({ rank: 2, rival: { nickname: "Max", gap: 1 }, change: null });
+  expect(names(await ranking(max))).toEqual(["Zoé", "Max", "Neo"]);
+  expect(names(await ranking(zoe, "scope=season"))).toEqual(["Zoé"]);
+}));
+
+test("fictional players are marked, follow the median every day, and are not in the ranking of the season", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  expect((await ranking(zoe)).total).toBe(3);
+  await startDay(pool, game.clock.now);
+  const first = await ranking(zoe);
+  expect(first.total).toBe(3 + 48 * 11);
+  const range = async () => (await pool.query("SELECT min(talent_points) / 20 AS low, max(talent_points) / 20 AS high FROM fictional_players")).rows[0];
+  // The median is 80: from 40% to 120%.
+  const { low, high } = await range();
+  expect(low).toBeGreaterThanOrEqual(32);
+  expect(high).toBeLessThanOrEqual(96);
+  const fictional = (await ranking(zoe, "from=1")).players.find((player) => player.fictional)!;
+  expect(fictional).toMatchObject({ you: false, nickname: expect.any(String), position: expect.any(String), club: { name: null, game: expect.any(String) } });
+  expect((await ranking(zoe, "scope=season")).players.some((player) => player.fictional)).toBe(false);
+
+  await pool.query("UPDATE players SET talent_points = talent_points * 2");
+  expect(await range()).toEqual({ low, high });
+  game.wait(1);
+  await startDay(pool, game.clock.now);
+  expect((await range()).high).toBeGreaterThan(high * 1.9);
+}));
+
+test("changing position changes the rank at once", () => withSchema(async (pool) => {
+  const { zoe } = await ready(pool);
+  await pool.query("UPDATE players SET shooting = 10, passing = 10, tackling = 10, reflexes = 200, stamina = 10 WHERE nickname = 'Zoé'");
+  expect((await standing(zoe)).rank).toBe(3);
+  await zoe.send("PATCH", "/api/player", { position: "goalkeeper" });
+  expect((await standing(zoe)).rank).toBe(1);
+}));
+
+test("a guest gets the rank they would have, and nobody sees them", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  const gus = await guest(game, "Gus");
+  await worth(pool, "Gus", 70);
+  expect(await standing(gus)).toEqual({ rank: 3, change: null, rival: { nickname: "Ada", talent: 80, gap: 10 }, guest: true });
+  const seen = await ranking(gus);
+  expect([names(seen), seen.total, seen.you!.rank]).toEqual([["Bob", "Ada", "Zoé"], 3, 3]);
+  expect((await standing(zoe)).rank).toBe(3);
+}));
+
+test("5,000 players: a page, and the rank on the home screen, in less than 100 ms", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await pool.query("INSERT INTO accounts (created_at, last_seen_at, email, password_hash) SELECT '2027-01-04', '2027-01-04', 'x' || n || '@mail.example', 'none' FROM generate_series(1, 5000) n");
+  await pool.query(
+    `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
+     SELECT id, 'Fan ' || id, 'fan' || id, 'defender', '{}', created_at, 1000 + id * 7 % 3000, 0, 100, '2027-01-04', 10, 10, 10, 10, 10 FROM accounts WHERE email LIKE 'x%'`);
+  await pool.query(`INSERT INTO club_members (account_id, club_id, hired, joined_at) SELECT account_id, 1 + account_id % 48, true, created_at FROM players WHERE nickname LIKE 'Fan %'`);
+  await pool.query("ANALYZE");
+  await startDay(pool, game.clock.now);
+  const spent = async (action: () => Promise<unknown>) => {
+    const times = [];
+    for (let time = 0; time < 5; time++) {
+      const start = performance.now();
+      await action();
+      times.push(performance.now() - start);
+    }
+    return times.toSorted((a, b) => a - b)[2]!;
+  };
+  const middle = await ranking(zoe);
+  expect(middle.players).toHaveLength(50);
+  expect(middle.players.some(({ you }) => you)).toBe(true);
+  const times = [await spent(() => ranking(zoe)), await spent(() => ranking(zoe, "scope=season&from=2000")), await spent(() => progress(zoe))];
+  console.info("page, page of the season, progress, in ms:", times.map(Math.round).join(" "));
+  for (const time of times) expect(time).toBeLessThan(100);
+}), 60_000);
+
+test("a strange page or scope is refused, and a page after the last one is empty", () => withSchema(async (pool) => {
+  const { zoe } = await ready(pool);
+  for (const query of ["scope=friends", "from=0", "from=-1", "from=x"]) expect((await zoe.send("GET", `/api/rankings/players?${query}`)).statusCode, query).toBe(400);
+  expect((await ranking(zoe, "from=900")).players).toEqual([]);
+}));
