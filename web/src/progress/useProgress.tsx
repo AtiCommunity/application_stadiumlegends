@@ -16,7 +16,7 @@ interface ProgressValue {
   refresh(): Promise<void>;
   /** Takes the progress that came with the answer of another request. */
   accept(progress: Progress): void;
-  startJob(job: string): Promise<void>;
+  startJob(job: string, hours: number): Promise<void>;
   startTraining(skill: string): Promise<void>;
   seePhysio(): Promise<void>;
   /** The gift of the day, until the player has seen it. */
@@ -90,7 +90,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       trophies,
       closeTrophies: () => setTrophies([]),
       failure,
-      startJob: (job) => start("/api/jobs", { job }),
+      startJob: (job, hours) => start("/api/jobs", { job, hours }),
       startTraining: (skill) => start("/api/training", { skill }),
       seePhysio: () => start("/api/physio"),
     };

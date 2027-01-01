@@ -1076,6 +1076,28 @@ button.quiet {
   justify-content: center;
 }
 
+.sheet .hours {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.sheet .hours input {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0;
+  accent-color: var(--card);
+  cursor: pointer;
+}
+
+.sheet .hours output {
+  min-width: 2.5rem;
+  font-weight: 700;
+  text-align: right;
+}
+
 /* Once it has started, the whole scene is about it. */
 .stage.under-way {
   grid-template-columns: minmax(0, 1fr);

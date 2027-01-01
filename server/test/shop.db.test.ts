@@ -60,7 +60,7 @@ test("buying, selling and starting a job leave the shop of the day unchanged", (
   const { zoe, shop, done, progress, game } = await richGuest(pool);
   const { items } = await shop();
   await done("buy", { item: items[0]! });
-  await zoe.send("POST", "/api/jobs", { job: (await progress()).jobs[0]!.job });
+  await zoe.send("POST", "/api/jobs", { job: (await progress()).jobs[0]!.job, hours: 1 });
   await done("sell", { item: items[0]! });
   expect((await shop()).items).toEqual(items);
   await done("buy", { item: items[0]! });

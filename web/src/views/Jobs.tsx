@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Player } from "../../../server/src/api.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Character } from "../character/Character.tsx";
 import { Clerk, Office } from "../character/Office.tsx";
 import { Pitch } from "../character/Scene.tsx";
@@ -13,6 +15,7 @@ import { useProgress } from "../progress/useProgress.tsx";
 export function Jobs({ player }: { player: Player }) {
   const { t } = useLocale();
   const { known, startJob } = useProgress();
+  const [hours, setHours] = useState(1);
   const working = typeof known === "object" && known.progress.activity?.kind === "job";
   return (
     <Place
@@ -24,7 +27,7 @@ export function Jobs({ player }: { player: Player }) {
       host={<Clerk />}
       busy={<><Character look={player.look} outfit={player.outfit} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
       remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
-      choices={(progress) => progress.jobs.map(({ job, minutes, energy, coins }) => {
+      choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);
         const line = `${title}.line`;
         return {
@@ -32,12 +35,19 @@ export function Jobs({ player }: { player: Player }) {
           name: t(title),
           text: Object.hasOwn(en, line) ? t(line as MessageKey) : "",
           facts: [
-            [t("sheet.minutes"), t("sheet.time", { minutes })],
-            [t("sheet.energy"), `−${energy}`],
-            [t("sheet.pay"), t("sheet.coins", { coins })],
+            [t("sheet.hourly"), t("sheet.coins", { coins: coinsPerHour })],
+            [t("sheet.pay"), t("sheet.coins", { coins: coinsPerHour * hours })],
           ],
-          obstacle: progress.energy < energy ? t("obstacle.energy") : null,
-          onStart: () => void startJob(job),
+          setting: (
+            <label className="hours">
+              <span>{t("sheet.minutes")}</span>
+              <input type="range" min={1} max={SETTINGS.jobs.maxHours} value={hours} aria-valuetext={t("sheet.hours", { hours })}
+                onChange={(event) => setHours(Number(event.target.value))} />
+              <output>{t("sheet.hours", { hours })}</output>
+            </label>
+          ),
+          obstacle: null,
+          onStart: () => void startJob(job, hours),
         };
       })}
     />

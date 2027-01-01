@@ -1,6 +1,7 @@
 /** A place where the player spends energy: a scene, a list of choices, and the sheet of the chosen one. */
 import { useState, type ReactNode } from "react";
 import type { Activity, Progress } from "../../../server/src/api.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Action } from "./Action.tsx";
@@ -15,6 +16,8 @@ export interface Choice {
   note?: string;
   text: string;
   facts: [name: string, value: string][];
+  /** What is left to choose about it. */
+  setting?: ReactNode;
   /** Why it cannot start, apart from being busy. */
   obstacle: string | null;
   onStart(): void;
@@ -93,6 +96,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
           <h3 id="chosen">{chosen.name}</h3>
           <p>{chosen.text}</p>
           <dl>{chosen.facts.map(([name, value]) => <div key={name} className="fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          {chosen.setting}
           {question || (
             <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{action}</Action>
           )}
@@ -102,10 +106,10 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
   );
 }
 
-/** Says when the energy comes back, once there is not enough left for anything. */
+/** Says when the energy comes back, once there is not enough left to train. */
 function Tired({ progress }: { progress: Progress }) {
   const { t, locale } = useLocale();
-  if (progress.energy >= Math.min(...progress.jobs.map((offer) => offer.energy))) return null;
+  if (progress.energy >= SETTINGS.training.energy) return null;
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(progress.nextDayAt));
   return <p className="tired">{t("training.tired", { time })}</p>;
 }
@@ -121,7 +125,7 @@ export function Place({ title, kind, backdrop, busy, choices, remark, ...choosin
       {known === "unreachable" && <OutOfReach />}
       {typeof known === "object" && <News reward={known.progress.reward} />}
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
-      {typeof known === "object" && <Tired progress={known.progress} />}
+      {kind === "training" && typeof known === "object" && <Tired progress={known.progress} />}
       <div className={activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
         {backdrop}
         {typeof known === "object" && (activity

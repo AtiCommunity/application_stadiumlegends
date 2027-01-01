@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Deps } from "../app.ts";
+import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, type Skill } from "../game/skills.ts";
 import type { Actions } from "../progress/actions.ts";
 import { startJob, startTraining } from "../progress/activity.ts";
@@ -26,11 +27,11 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
   app.post("/api/progress/visit", options, async (request, reply) =>
     await visit(request.accountId!) ?? reply.code(401).send({ error: "no_session" }));
 
-  app.post<{ Body: { job: string } }>(
+  app.post<{ Body: { job: string; hours: number } }>(
     "/api/jobs",
-    { ...options, schema: body({ job: { type: "string", maxLength: 100 } }) },
+    { ...options, schema: body({ job: { type: "string", maxLength: 100 }, hours: { type: "integer", minimum: 1, maximum: SETTINGS.jobs.maxHours } }) },
     async (request, reply) =>
-      (await act(request.accountId!, (client, state, now) => startJob(client, state, request.body.job, now)))?.progress
+      (await act(request.accountId!, (client, state, now) => startJob(client, state, request.body.job, request.body.hours, now)))?.progress
         ?? reply.code(401).send({ error: "no_session" }),
   );
 
