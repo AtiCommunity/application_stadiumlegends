@@ -471,6 +471,11 @@ export const fr: Record<MessageKey, string> = {
   "match.final.loss.3": "Défaite. Dans le car, personne ne réclame de musique.",
   "match.final.loss.4": "{club} perd avec dignité, d'après {club}.",
   "match.final.loss.5": "Défaite. Le plan pour la prochaine fois : avoir un plan.",
+  "test.title": "Mode test",
+  "test.finish": "Finir l'activité",
+  "test.day": "Nouveau jour",
+  "test.coins": "1 000 pièces",
+  "test.popularity": "Popularité +1",
   "notFound.title": "Cette page a pris un carton rouge.",
   "notFound.home": "Retour sur le terrain",
 };

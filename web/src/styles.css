@@ -578,6 +578,29 @@ html:has(.training) {
   grid-template-rows: auto 1fr auto;
 }
 
+#root:has(.test-tools) {
+  grid-template-rows: auto auto 1fr auto;
+}
+
+.test-tools {
+  width: min(100% - 2rem, 32rem);
+  margin: 0 auto 1rem;
+  padding: 0 1rem;
+  border: 2px dashed var(--card);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.test-tools summary {
+  padding: 0.6rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.test-tools .actions {
+  margin-bottom: 1rem;
+}
+
 html:has(.tabs) {
   scroll-padding-bottom: 5rem;
 }
