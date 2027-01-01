@@ -76,6 +76,11 @@ export const SETTINGS = {
     coins: { win: 30, draw: 25, loss: 20 },
     winPopularity: 3,
   },
+  club: {
+    upgrades: { maxLevel: 20, basePrice: 500, priceGrowth: 1.12, percentPerLevel: 2 },
+    /** On the clock of Paris. */
+    kickOffHours: [10, 14, 18, 22],
+  },
   /** Popularity points needed for each level, from level 1. */
   popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
 } as const;
