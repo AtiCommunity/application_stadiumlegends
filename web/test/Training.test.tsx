@@ -142,6 +142,18 @@ test("the screen of what goes on shows only that", async () => {
   expect(screen.queryByRole("button", { name: "Train" })).toBeNull();
 });
 
+test("what goes on can be cancelled, after a question", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/cancel": answer(PROGRESS) });
+  await click(screen.getByRole("button", { name: "Cancel" }));
+  expect(screen.getByText(en["activity.cancel.training"])).toBeTruthy();
+  await click(screen.getByRole("button", { name: "Carry on" }));
+  expect(server.sent("POST /api/progress/cancel")).toHaveLength(0);
+  await click(screen.getByRole("button", { name: "Cancel" }));
+  await click(screen.getByRole("button", { name: "Stop anyway" }));
+  expect(server.sent("POST /api/progress/cancel")).toHaveLength(1);
+  expect(screen.queryByRole("timer")).toBeNull();
+});
+
 test("what is out of reach says why", async () => {
   const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5 }) });
   expect((await sheet("Shooting")).textContent).toContain("Not enough energy");

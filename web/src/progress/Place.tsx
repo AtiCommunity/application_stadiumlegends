@@ -39,6 +39,21 @@ interface PlaceProps {
   remark?(progress: Progress): string | null;
 }
 
+/** Asks once more: nothing is given back. */
+function Cancel({ kind }: { kind: Activity["kind"] }) {
+  const { t } = useLocale();
+  const { cancel } = useProgress();
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <button type="button" className="quiet" onClick={() => setAsking(true)}>{t("activity.cancel")}</button>;
+  return (
+    <div role="group" aria-label={t("activity.cancel")}>
+      <p role="status">{t(`activity.cancel.${kind}`)}</p>
+      <button type="button" className="button" onClick={() => void cancel()}>{t("activity.cancel.yes")}</button>
+      <button type="button" className="quiet" onClick={() => setAsking(false)}>{t("activity.cancel.no")}</button>
+    </div>
+  );
+}
+
 function Running({ activity, ahead, children }: { activity: Activity; ahead: number; children: ReactNode }) {
   const { t } = useLocale();
   const subject = useSubject();
@@ -51,6 +66,7 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
         <h2>{t(`activity.${activity.kind}`, { subject: subject(activity) })}</h2>
         <svg className="track" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width={100 * done} height="1" fill="#3f8bff" /></svg>
         <p><Countdown end={activity.endsAt} ahead={ahead} /></p>
+        <Cancel kind={activity.kind} />
       </div>
       <div className="cast">{children}</div>
     </>
