@@ -1,0 +1,55 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Me, Player } from "../../../server/src/api.ts";
+import { ApiError, call } from "./api.ts";
+
+interface PlayerValue {
+  me: Me | "loading" | "unreachable";
+  /** Asks the server again who plays on this browser. */
+  refresh(): Promise<void>;
+  create(player: Player): Promise<void>;
+  update(changes: Partial<Pick<Player, "look" | "position">>): Promise<void>;
+}
+
+const PlayerContext = createContext<PlayerValue | null>(null);
+
+export function PlayerProvider({ children }: { children: ReactNode }) {
+  const [me, setMe] = useState<PlayerValue["me"]>("loading");
+
+  const refresh = useCallback(async () => {
+    try {
+      setMe(await call<Me>("GET", "/api/me"));
+    } catch {
+      setMe("unreachable");
+    }
+  }, []);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+
+  const value = useMemo<PlayerValue>(() => ({
+    me,
+    refresh,
+    create: async (player) => {
+      try {
+        setMe({ player: await call<Player>("POST", "/api/player", player), account: "guest" });
+      } catch (error) {
+        // Created from another tab, or the first answer was lost on the way.
+        if (!(error instanceof ApiError) || error.code !== "player_exists") throw error;
+        await refresh();
+      }
+    },
+    update: async (changes) => {
+      const player = await call<Player>("PATCH", "/api/player", changes);
+      setMe((before) => (typeof before === "string" ? before : { ...before, player }));
+    },
+  }), [me, refresh]);
+
+  return <PlayerContext value={value}>{children}</PlayerContext>;
+}
+
+export function usePlayer(): PlayerValue {
+  const value = useContext(PlayerContext);
+  if (!value) throw new Error("usePlayer needs a PlayerProvider");
+  return value;
+}
