@@ -43,7 +43,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
     expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
     await open(page, "/club");
-    for (const folder of ["Composition", "Tirelire", "Terrain"]) {
+    for (const folder of ["Composition", "Terrain"]) {
       await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();
       expect.soft(await hidden(page), folder).toEqual([0, 0]);
     }

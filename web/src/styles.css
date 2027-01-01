@@ -1582,6 +1582,35 @@ button.quiet {
   color: inherit;
 }
 
+/* A few lines above the screen. */
+.popup.small {
+  width: min(100% - 2rem, 26rem);
+  height: fit-content;
+  max-height: calc(100dvh - 1rem);
+}
+
+.popup.small .popup-content {
+  display: grid;
+  grid-template-rows: none;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 0;
+}
+
+.upgrade {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.upgrade p {
+  margin: 0;
+}
+
+.upgrade .button {
+  justify-content: center;
+  text-align: center;
+}
+
 .popup::backdrop {
   background: rgb(0 0 0 / 65%);
 }
@@ -1978,9 +2007,8 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club:is([data-page="lineup"], [data-page="money"]) > :is(.club-house, .office),
+.one-club[data-page="lineup"] > :is(.club-house, .office),
 .one-club:not([data-page="lineup"]) > .lineup-leaf,
-.one-club:not([data-page="money"]) > .money-leaf,
 .one-club:has(> .office :is(form, .confirmation)) > .club-house {
   display: none;
 }
@@ -2011,15 +2039,33 @@ html:has(.bottom) {
 
 .ground .stand {
   position: absolute;
-  overflow: visible;
   bottom: 22%;
   left: 0;
   width: 100%;
   height: 76%;
 }
 
+.ground .stand svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The stadium and the staff are pressed, and light up under a mouse. */
+.ground :is(button.stand, .staff button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ground :is(button.stand, .staff button):is(:hover, :focus-visible) > svg {
+  filter: drop-shadow(0 0 0.35rem #fff) brightness(1.08);
+}
+
 .ground .staff {
   position: absolute;
+  pointer-events: none;
 
   /* Above the buttons. */
   inset: auto 0 3.2rem;
@@ -2029,7 +2075,8 @@ html:has(.bottom) {
   height: 58%;
 }
 
-.ground .staff > div {
+.ground .staff > button {
+  pointer-events: auto;
   height: 100%;
   min-width: 0;
 }
@@ -2272,6 +2319,11 @@ html:has(.bottom) {
   align-items: end;
 }
 
+.donate .balance {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .donate .button {
   min-height: 3rem;
 }
@@ -2282,7 +2334,7 @@ html:has(.bottom) {
 }
 
 .donate .obstacle {
-  grid-row: 2;
+  grid-row: 3;
 }
 
 .kick-off {

@@ -2,7 +2,8 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useLocale } from "./i18n/useLocale.tsx";
 
-export function Popup({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+/** `small`: only as high as what it says. */
+export function Popup({ title, small = false, onClose, children }: { title: string; small?: boolean; onClose(): void; children: ReactNode }) {
   const { t } = useLocale();
   const id = useId();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -11,8 +12,8 @@ export function Popup({ title, onClose, children }: { title: string; onClose(): 
   }, []);
   // The browser closes it with the Escape key, or with the back button of a phone; outside of it, a press does.
   return (
-    <dialog ref={dialog} className="popup" aria-labelledby={id} onClose={onClose} onClick={(event) => event.target === event.currentTarget && dialog.current!.close()}>
-      <div className="popup-content closet">
+    <dialog ref={dialog} className={small ? "popup small" : "popup"} aria-labelledby={id} onClose={onClose} onClick={(event) => event.target === event.currentTarget && dialog.current!.close()}>
+      <div className={small ? "popup-content" : "popup-content closet"}>
         <header>
           <h2 id={id}>{title}</h2>
           <button type="button" className="button plain" onClick={() => dialog.current!.close()}>{t("popup.close")}</button>
