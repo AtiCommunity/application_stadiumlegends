@@ -1,4 +1,5 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
+import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Skill, Skills } from "./game/skills.ts";
 import type { Look, Position } from "./look.ts";
@@ -15,7 +16,12 @@ export interface Player {
   nickname: string;
   position: Position;
   look: Look;
+  /** The gear worn. */
+  outfit: Outfit;
 }
+
+/** What someone chooses to start playing. */
+export type NewPlayer = Omit<Player, "outfit">;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {
@@ -53,4 +59,18 @@ export interface Progress {
   jobs: JobOffer[];
   /** Coins for one more point in each skill. */
   prices: Skills;
+}
+
+export interface Shop {
+  /** The items of the day, including those bought since. */
+  items: string[];
+  owned: { item: string; worn: boolean }[];
+  /** The food whose effect lasts. */
+  food: { id: string; until: string } | null;
+}
+
+/** Shopping and changing clothes also move coins and talent. */
+export interface ShopAnswer {
+  shop: Shop;
+  progress: Progress;
 }

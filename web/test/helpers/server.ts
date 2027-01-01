@@ -5,7 +5,7 @@ import { PROGRESS } from "./progress.ts";
 
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 0])) as Look;
 export const VISITOR: Me = { player: null, account: "none" };
-export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK }, account: "guest" };
+export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK, outfit: {} }, account: "guest" };
 
 type Answer = { status: number; body?: unknown } | "unreachable";
 

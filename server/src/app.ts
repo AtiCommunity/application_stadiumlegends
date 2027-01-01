@@ -11,9 +11,11 @@ import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
 import type { Mailer } from "./mail/mailer.ts";
 import { accountRoutes } from "./routes/account.ts";
+import { createActions } from "./progress/actions.ts";
 import { Refusal } from "./progress/refusal.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { progressRoutes } from "./routes/progress.ts";
+import { shopRoutes } from "./routes/shop.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
 
 export interface Deps {
@@ -123,7 +125,9 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const session = sessionCookie(deps);
   playerRoutes(app, deps, session);
   accountRoutes(app, deps, session);
-  progressRoutes(app, deps, session);
+  const actions = createActions(deps);
+  progressRoutes(app, deps, session, actions);
+  shopRoutes(app, deps, session, actions);
 
   return app;
 }

@@ -20,10 +20,20 @@ export const SETTINGS = {
   gear: {
     basePrice: 150,
     /** Each level costs this many times the one before. */
-    priceGrowth: 1.4,
+    priceGrowth: 1.3,
     /** Points shared between the skills of the item. */
     bonusPerLevel: 2,
     dodgyBonus: 0.25,
+    resale: 0.3,
+  },
+  shop: {
+    itemsPerDay: 6,
+    /** They are drawn among this many, the best that the player may buy. */
+    choice: 14,
+  },
+  food: {
+    hours: 24,
+    byLevel: { 1: { price: 60, bonus: 0.1 }, 4: { price: 120, bonus: 0.15 } },
   },
   /** Popularity points needed for each level, from level 1. */
   popularity: [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000],

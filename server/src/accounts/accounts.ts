@@ -3,10 +3,11 @@ import type { Player } from "../api.ts";
 import { constraintOf } from "../db/errors.ts";
 import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
+import { outfitOf } from "../game/gear.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, STARTING_SKILLS, talentPoints } from "../game/skills.ts";
 import type { Look, Position } from "../look.ts";
-import { changeState } from "../progress/player.ts";
+import { changeState, outfitIn } from "../progress/player.ts";
 import { createSession } from "./sessions.ts";
 
 const GUEST_DAYS = 30;
@@ -22,8 +23,12 @@ export interface NewPlayer {
 const COLUMNS = "nickname, position, look";
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
-  const { rows } = await pool.query<Player>(`SELECT ${COLUMNS} FROM players WHERE account_id = $1`, [accountId]);
-  return rows[0] ?? null;
+  const { rows: [row] } = await pool.query<Omit<Player, "outfit"> & { worn: string[] }>(
+    `SELECT ${COLUMNS}, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
+     FROM players p WHERE account_id = $1`, [accountId]);
+  if (!row) return null;
+  const { worn, ...player } = row;
+  return { ...player, outfit: outfitOf(worn) };
 }
 
 export async function nicknameIsFree(pool: pg.Pool, key: string): Promise<boolean> {
@@ -37,7 +42,7 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
       const { rows } = await client.query<{ id: number }>(
         "INSERT INTO accounts (created_at, last_seen_at) VALUES ($1, $1) RETURNING id", [now]);
       const accountId = rows[0]!.id;
-      const created = await client.query<Player>(
+      const created = await client.query<Omit<Player, "outfit">>(
         `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at,
            talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
@@ -46,7 +51,7 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
       );
       await client.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) VALUES ($1, 'coins', $2, 'start', $3)",
         [accountId, startingCoins, now]);
-      return { token: await createSession(client, accountId, now), player: created.rows[0]! };
+      return { token: await createSession(client, accountId, now), player: { ...created.rows[0]!, outfit: {} } };
     });
   } catch (error) {
     // Someone took the nickname between the check and the insertion.
@@ -66,7 +71,7 @@ export async function updatePlayer(
     state.position = changes.position ?? state.position;
     const { rows } = await client.query<{ nickname: string; look: Look }>(
       "UPDATE players SET look = coalesce($2, look) WHERE account_id = $1 RETURNING nickname, look", [accountId, changes.look ?? null]);
-    return { nickname: rows[0]!.nickname, position: state.position, look: rows[0]!.look };
+    return { nickname: rows[0]!.nickname, position: state.position, look: rows[0]!.look, outfit: outfitIn(state) };
   });
   return done?.result ?? null;
 }
