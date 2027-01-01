@@ -1,0 +1,179 @@
+import type pg from "pg";
+import { expect, test } from "vitest";
+import type { Me, Progress, Shop, ShopAnswer } from "../src/api.ts";
+import { ITEMS } from "../src/content/items.ts";
+import { itemBonus, itemPrice, type Slot } from "../src/game/gear.ts";
+import { talent, talentPoints, STARTING_SKILLS } from "../src/game/skills.ts";
+import { withSchema } from "./helpers/db.ts";
+import { LOOK, player, startGame } from "./helpers/game.ts";
+
+/** A guest with enough coins for the whole shop. The ledger knows where they come from. */
+async function richGuest(pool: pg.Pool, coins = 10_000) {
+  const game = await startGame(pool);
+  const zoe = game.browser();
+  await zoe.send("POST", "/api/player", player("Zoé"));
+  await pool.query("UPDATE players SET coins = $1", [coins]);
+  await pool.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) SELECT account_id, 'coins', $1, 'test', now() FROM players", [coins - 100]);
+  const post = (action: string, body: object) => zoe.send("POST", `/api/shop/${action}`, body);
+  return {
+    game, zoe, post,
+    shop: async () => (await zoe.send("GET", "/api/shop")).json<Shop>(),
+    progress: async () => (await zoe.send("GET", "/api/progress")).json<Progress>(),
+    outfit: async () => (await zoe.send("GET", "/api/me")).json<Me>().player!.outfit,
+    done: async (action: string, body: object) => {
+      const answer = await post(action, body);
+      expect([answer.statusCode, answer.body]).toEqual([200, expect.any(String)]);
+      return answer.json<ShopAnswer>();
+    },
+    refused: async (action: string, body: object, error: string) => {
+      const answer = await post(action, body);
+      expect([answer.statusCode, answer.json()]).toEqual([409, { error }]);
+    },
+    give: (item: string, worn = false) => pool.query(
+      "INSERT INTO owned_items (account_id, item, worn, bought_at) SELECT account_id, $1, $2, now() FROM players", [item, worn]),
+    ledger: async () => {
+      const { rows: [row] } = await pool.query("SELECT coins, (SELECT sum(amount)::int FROM ledger) AS moved FROM players");
+      expect(row.moved).toBe(row.coins);
+    },
+  };
+}
+
+const priceOf = (id: string) => itemPrice(ITEMS[id]!)!;
+const talentWith = (...items: string[]) => {
+  const skills = { ...STARTING_SKILLS };
+  for (const id of items) for (const [skill, points] of Object.entries(itemBonus(ITEMS[id]!))) skills[skill as keyof typeof skills] += points;
+  return talent(talentPoints(skills, "forward"));
+};
+
+test("six items a day, the same all day, others the next day", () => withSchema(async (pool) => {
+  const { game, shop } = await richGuest(pool);
+  const first = await shop();
+  expect(first).toMatchObject({ owned: [], food: null });
+  expect(first.items).toHaveLength(6);
+  game.wait(0.5);
+  expect((await shop()).items).toEqual(first.items);
+  game.wait(0.5);
+  expect((await shop()).items).not.toEqual(first.items);
+}));
+
+test("buying, selling and starting a job leave the shop of the day unchanged", () => withSchema(async (pool) => {
+  const { zoe, shop, done, progress, game } = await richGuest(pool);
+  const { items } = await shop();
+  await done("buy", { item: items[0]! });
+  await zoe.send("POST", "/api/jobs", { job: (await progress()).jobs[0]!.job });
+  await done("sell", { item: items[0]! });
+  expect((await shop()).items).toEqual(items);
+  await done("buy", { item: items[0]! });
+  for (let day = 0; day < 5; day++) {
+    game.wait(1);
+    expect((await shop()).items).not.toContain(items[0]);
+  }
+}));
+
+test("an item is paid once and goes to the wardrobe", () => withSchema(async (pool) => {
+  const { shop, done, refused, ledger, outfit } = await richGuest(pool);
+  const [item] = (await shop()).items as [string];
+  const answer = await done("buy", { item });
+  expect(answer.progress).toMatchObject({ coins: 10_000 - priceOf(item), talent: 50 });
+  expect(answer.shop.owned).toEqual([{ item, worn: false }]);
+  expect(await outfit()).toEqual({});
+  await refused("buy", { item }, "already_owned");
+  await ledger();
+}));
+
+test("simultaneous purchases of the same item are paid once", () => withSchema(async (pool) => {
+  const { shop, post, progress, ledger } = await richGuest(pool);
+  const [item] = (await shop()).items as [string];
+  const answers = await Promise.all([1, 2, 3].map(() => post("buy", { item })));
+  expect(answers.map((answer) => answer.statusCode).toSorted()).toEqual([200, 409, 409]);
+  expect((await progress()).coins).toBe(10_000 - priceOf(item));
+  await ledger();
+}));
+
+test("what is not in the shop, too expensive, legendary or unknown is refused", () => withSchema(async (pool) => {
+  const { shop, refused, progress } = await richGuest(pool, 101);
+  const { items } = await shop();
+  await refused("buy", { item: items[0]! }, "no_coins");
+  const absent = Object.keys(ITEMS).find((id) => ITEMS[id]!.level === 1 && !items.includes(id))!;
+  for (const item of [absent, "horned-helmet", "wire-halo", "no-such-item", "constructor"]) await refused("buy", { item }, "not_for_sale");
+  await refused("sell", { item: items[0]! }, "not_owned");
+  await refused("wear", { item: items[0]!, worn: true }, "not_owned");
+  expect((await progress()).coins).toBe(101);
+}));
+
+test("talent and appearance follow what is worn, one item per slot", () => withSchema(async (pool) => {
+  const { zoe, give, done, outfit, progress } = await richGuest(pool);
+  for (const item of ["flippers", "rabbit-slippers", "bin-bag"]) await give(item);
+  expect((await done("wear", { item: "rabbit-slippers", worn: true })).progress.talent).toBe(talentWith("rabbit-slippers"));
+  const both = await done("wear", { item: "bin-bag", worn: true });
+  expect(both.progress.talent).toBe(talentWith("rabbit-slippers", "bin-bag"));
+  expect(both.progress.skills).toEqual(STARTING_SKILLS);
+  const changed = await done("wear", { item: "flippers", worn: true });
+  expect(changed.progress.talent).toBe(talentWith("flippers", "bin-bag"));
+  expect(changed.shop.owned.filter(({ worn }) => worn).map(({ item }) => item).toSorted()).toEqual(["bin-bag", "flippers"]);
+  expect(await outfit()).toEqual({ boots: "flippers", shirt: "bin-bag" } satisfies Partial<Record<Slot, string>>);
+  // A restyled player keeps their clothes.
+  expect((await zoe.send("PATCH", "/api/player", { look: LOOK })).json().outfit).toEqual({ boots: "flippers", shirt: "bin-bag" });
+  expect((await done("wear", { item: "flippers", worn: false })).progress.talent).toBe(talentWith("bin-bag"));
+  expect(await outfit()).toEqual({ shirt: "bin-bag" });
+  expect((await progress()).talent).toBe(talentWith("bin-bag"));
+}));
+
+test("selling gives 30% back and undresses the player", () => withSchema(async (pool) => {
+  const { give, done, outfit, ledger } = await richGuest(pool);
+  await give("bin-bag", true);
+  const sold = await done("sell", { item: "bin-bag" });
+  expect(sold.progress).toMatchObject({ coins: 10_045, talent: 50 });
+  expect(sold.shop.owned).toEqual([]);
+  expect(await outfit()).toEqual({});
+  await ledger();
+}));
+
+test("a legendary item can be worn, not sold", () => withSchema(async (pool) => {
+  const { give, done, refused } = await richGuest(pool);
+  await give("wire-halo");
+  expect((await done("wear", { item: "wire-halo", worn: true })).progress.talent).toBe(talentWith("wire-halo"));
+  await refused("sell", { item: "wire-halo" }, "not_for_sale");
+}));
+
+test("food lasts 24 hours, replaces the previous one and does not change the talent", () => withSchema(async (pool) => {
+  const { game, shop, done, refused, ledger } = await richGuest(pool);
+  const eaten = await done("eat", { food: "cold-chips" });
+  expect(eaten.shop.food).toEqual({ id: "cold-chips", until: "2027-01-05T12:00:00.000Z" });
+  expect(eaten.progress).toMatchObject({ coins: 9_940, talent: 50 });
+  game.wait(0.25);
+  expect((await done("eat", { food: "stale-bread" })).shop.food).toEqual({ id: "stale-bread", until: "2027-01-05T18:00:00.000Z" });
+  await refused("eat", { food: "volcano-curry" }, "not_for_sale");
+  await refused("eat", { food: "no-such-food" }, "not_for_sale");
+  game.wait(1);
+  expect((await shop()).food).toBeNull();
+  await ledger();
+}));
+
+test("an item or a food that left the game is ignored", () => withSchema(async (pool) => {
+  const { give, shop, outfit, done, refused, post } = await richGuest(pool);
+  await give("gone", true);
+  await post("eat", { food: "cold-chips" });
+  await pool.query("UPDATE players SET food = 'gone', shop_items = ARRAY['gone'] || shop_items[2:]");
+  expect(await shop()).toMatchObject({ owned: [], food: null });
+  expect((await shop()).items).toHaveLength(5);
+  expect(await outfit()).toEqual({});
+  await refused("sell", { item: "gone" }, "not_owned");
+  expect((await done("eat", { food: "cold-chips" })).progress.talent).toBe(50);
+}));
+
+test("changing clothes and shopping are allowed during an activity, and collect a finished one", () => withSchema(async (pool) => {
+  const { game, zoe, give, done } = await richGuest(pool);
+  await give("bin-bag");
+  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  expect((await done("wear", { item: "bin-bag", worn: true })).progress.activity).toMatchObject({ kind: "training" });
+  game.wait(1 / 24);
+  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting" } });
+}));
+
+test("the shop needs a session", () => withSchema(async (pool) => {
+  const visitor = (await startGame(pool)).browser();
+  for (const answer of [await visitor.send("GET", "/api/shop"), await visitor.send("POST", "/api/shop/buy", { item: "bin-bag" })]) {
+    expect([answer.statusCode, answer.json()]).toEqual([401, { error: "no_session" }]);
+  }
+}));
