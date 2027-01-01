@@ -1,0 +1,43 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { PROGRESS, TRAINING } from "./helpers/progress.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.stubGlobal("scrollTo", () => {});
+});
+
+const ok = (body: unknown) => ({ status: 200, body });
+
+async function open(progress: object, after: object = {}) {
+  const server = serve({ "GET /api/me": ok(ZOE), "GET /api/progress": ok({ ...PROGRESS, ...progress }), "POST /api/physio": ok({ ...PROGRESS, ...progress, ...after }) });
+  history.replaceState(null, "", "/");
+  render(<App />);
+  await userEvent.click(await screen.findByRole("link", { name: "Physio" }));
+  return { server, lie: await screen.findByRole("button", { name: /Lie down/ }) };
+}
+
+test("a star gives energy back, even during a training", async () => {
+  const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { energy: 65, stars: 1, physioVisits: 1 });
+  expect(screen.getByText("2 / 2")).toBeTruthy();
+  await userEvent.click(lie);
+  expect(await screen.findByText("Energy: 65 / 100")).toBeTruthy();
+  expect(screen.getByText("1 / 2")).toBeTruthy();
+  expect(server.sent("POST /api/physio")).toHaveLength(1);
+});
+
+test.each([
+  ["no star", { energy: 40, stars: 0 }, en["error.no_stars"]],
+  ["enough energy", { energy: 76, stars: 1 }, en["error.too_fresh"]],
+  ["twice already", { energy: 40, stars: 1, physioVisits: 2 }, en["error.physio_closed"]],
+])("out of reach, it says why: %s", async (_name, progress, reason) => {
+  const { server, lie } = await open(progress);
+  expect(screen.getByText(reason)).toBeTruthy();
+  expect(lie.getAttribute("aria-disabled")).toBe("true");
+  await userEvent.click(lie);
+  expect(server.sent("POST /api/physio")).toHaveLength(0);
+});

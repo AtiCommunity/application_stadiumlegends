@@ -36,6 +36,7 @@ export function createActions(deps: Deps) {
       coins: state.coins,
       stars: state.stars,
       energy: state.energy,
+      physioVisits: state.physioVisits,
       skills: state.skills,
       talent: talent(state.talentPoints),
       popularity: { level, points: state.popularity, next: SETTINGS.popularity[level] ?? null },

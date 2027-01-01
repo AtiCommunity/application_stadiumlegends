@@ -5,7 +5,7 @@ import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { CoinIcon, JobsIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { CoinIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
@@ -93,6 +93,7 @@ export function Tabs({ player }: { player: Player }) {
     ["/club", "tab.club", <Crest design={player.club.crest} />],
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
+    ["/physio", "physio.title", <PhysioIcon />],
   ];
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
