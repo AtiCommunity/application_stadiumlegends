@@ -1,0 +1,66 @@
+import { render, screen } from "@testing-library/react";
+import { expect, test } from "vitest";
+import type { Club } from "../../server/src/api.ts";
+import { UPGRADES, type Levels } from "../../server/src/game/club.ts";
+import { SETTINGS } from "../../server/src/game/settings.ts";
+import { Ground } from "../src/clubs/Ground.tsx";
+import { stageOf } from "../src/clubs/stage.ts";
+import { LocaleProvider } from "../src/i18n/useLocale.tsx";
+import { joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
+
+const LAST = SETTINGS.club.upgrades.maxLevel;
+const NONE: Levels = { stadium: 0, coach: 0, manager: 0 };
+const at = (levels: Partial<Levels>): Club => {
+  const club = joined(SQUIRRELS);
+  return { ...club, inside: { ...club.inside!, levels: { ...NONE, ...levels } } };
+};
+const show = (club: Club) => render(<LocaleProvider><Ground club={club} /></LocaleProvider>);
+/** The drawing of one upgrade, without the generated names of its gradients and its label. */
+const drawn = (upgrade: string) => {
+  const drawing = document.querySelector(`[data-upgrade="${upgrade}"]`)!;
+  return drawing.outerHTML.replace(/(id="|url\(#)[^")]*/g, "$1").replace(/aria-label="[^"]*"/, "");
+};
+
+test("an upgrade has six looks, the last one for the last level", () => {
+  const stages = Array.from({ length: LAST + 1 }, (_, level) => stageOf(level));
+  expect(stages[0]).toBe(0);
+  expect(stages[1]).toBe(1);
+  expect([...new Set(stages)]).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(stages.indexOf(5)).toBe(LAST);
+});
+
+test("the ground shows the coach, the manager and the stadium, and no player", () => {
+  show(at({ coach: 3, manager: 12, stadium: 20 }));
+  expect(screen.getAllByRole("img").map((image) => image.getAttribute("aria-label"))).toEqual([
+    "The stadium, level 20", "The coach, training centre at level 3", "The manager, press office at level 12",
+  ]);
+});
+
+test.each(UPGRADES)("every level of the %s changes its drawing, and only its own", (upgrade) => {
+  const others = UPGRADES.filter((other) => other !== upgrade);
+  const seen = new Set<string>();
+  const rest = new Set<string>();
+  for (let level = 0; level <= LAST; level++) {
+    const { unmount } = show(at({ [upgrade]: level }));
+    seen.add(drawn(upgrade));
+    rest.add(others.map(drawn).join(""));
+    unmount();
+  }
+  expect(seen.size).toBe(LAST + 1);
+  expect(rest.size).toBe(1);
+});
+
+test("supporters keep coming, up to a full house", () => {
+  const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => {
+    const { unmount } = show(at({ stadium }));
+    const people = document.querySelectorAll("[data-supporter]").length;
+    unmount();
+    return people;
+  });
+  expect(crowd).toEqual(crowd.map((_, level) => level * 4));
+});
+
+test("a visitor, who does not know the levels, sees no staff", () => {
+  show(visited(SQUIRRELS));
+  expect(screen.queryAllByRole("img")).toHaveLength(0);
+});
