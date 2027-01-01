@@ -14,6 +14,7 @@ import { countFinished, turnSeason } from "./leagues/seasons.ts";
 import { playKickOff } from "./matches/kickoff.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
+import { deleteOldReports } from "./moderation/reports.ts";
 import { startDay } from "./rankings/daily.ts";
 import { checkTestMode } from "./test-mode.ts";
 
@@ -38,6 +39,7 @@ async function main(): Promise<void> {
       await deleteOldSessions(pool, new Date());
       await deleteOldTokens(pool, new Date());
       await deleteOldMatches(pool, new Date());
+      await deleteOldReports(pool, new Date());
       await closeEmptyClubs(pool, new Date());
       await appointSuccessors(pool, new Date());
       await transaction(pool, arrangePlaces);

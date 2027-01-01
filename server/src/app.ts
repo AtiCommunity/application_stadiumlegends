@@ -20,6 +20,7 @@ import { rankingRoutes } from "./routes/rankings.ts";
 import { matchRoutes } from "./routes/matches.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { progressRoutes } from "./routes/progress.ts";
+import { reportRoutes } from "./routes/reports.ts";
 import { shopRoutes } from "./routes/shop.ts";
 import { testRoutes } from "./routes/test.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
@@ -139,6 +140,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   clubRoutes(app, deps, session);
   rankingRoutes(app, deps, session);
   profileRoutes(app, deps, session);
+  reportRoutes(app, deps, session);
   if (deps.config.testMode) testRoutes(app, deps, session);
 
   return app;

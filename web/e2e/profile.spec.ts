@@ -30,6 +30,9 @@ for (const locale of ["fr-FR", "en-GB"]) {
       await expect(page.getByRole("heading", { level: 1, name: WIDE })).toBeVisible();
       await expect(page.locator(".trophies li")).toHaveCount(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await page.getByRole("button", { name: locale === "fr-FR" ? "Signaler ce pseudo" : "Report this nickname" }).click();
+      await expect(page.getByRole("group").last().getByRole("button")).toHaveCount(4);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
       await page.goBack();
       await expect(page.getByRole("link", { name: WIDE })).toBeVisible();
     });

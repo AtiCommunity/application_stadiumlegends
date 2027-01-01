@@ -84,6 +84,11 @@ export const SETTINGS = {
     coins: { win: 30, draw: 25, loss: 20 },
     winPopularity: 3,
   },
+  moderation: {
+    reportsPerDay: 10,
+    /** Once closed. */
+    keptDays: 90,
+  },
   /** How long the server remembers people. The privacy page shows these numbers. */
   kept: {
     /** Without a visit, a guest disappears with their player. */

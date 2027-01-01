@@ -5,6 +5,7 @@ import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
+import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { Trophies } from "../rankings/Trophies.tsx";
@@ -12,7 +13,7 @@ import { useLoad } from "../useLoad.ts";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
 
-export function Profile({ nickname }: { nickname: string }) {
+export function Profile({ nickname, me }: { nickname: string; me: string }) {
   const { t } = useLocale();
   const { data, load } = useLoad<ProfileData>(`/api/players/${encodeURIComponent(nickname)}`);
   if (data === "missing") return <NotFound />;
@@ -25,10 +26,10 @@ export function Profile({ nickname }: { nickname: string }) {
       </main>
     );
   }
-  return <Sheet profile={data} />;
+  return <Sheet profile={data} own={data.nickname === me} />;
 }
 
-function Sheet({ profile: { nickname, look, outfit, position, talent, rank, level, club, trophies } }: { profile: ProfileData }) {
+function Sheet({ profile: { nickname, look, outfit, position, talent, rank, level, club, trophies }, own }: { profile: ProfileData; own: boolean }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   useTitle(nickname);
@@ -56,6 +57,7 @@ function Sheet({ profile: { nickname, look, outfit, position, talent, rank, leve
           ? <p>{t("profile.none")}</p>
           : <Trophies trophies={trophies}>{({ season }) => t("profile.season", { season })}</Trophies>}
       </section>
+      {!own && <Report target={{ kind: "player", name: nickname }} />}
     </main>
   );
 }
