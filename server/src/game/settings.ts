@@ -52,6 +52,12 @@ export const SETTINGS = {
     goal: 0.4,
     /** How often a forward ends the attack rather than a midfielder. */
     forwards: 0.75,
+    /** The least time to read a line, as a share of the match. */
+    readingTime: 1 / 24,
+    welcomeSeconds: 60,
+    /** Fictional players of a welcome match are worth this much more or less than a beginner. */
+    welcomeSpread: 0.2,
+    daysKept: 14,
   },
   grade: {
     ordinary: 6,

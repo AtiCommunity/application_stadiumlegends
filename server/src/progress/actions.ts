@@ -8,6 +8,7 @@ import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, talent, type Skills } from "../game/skills.ts";
 import { trainingPrice } from "../game/training.ts";
 import { collect, offersOf } from "./activity.ts";
+import { settleMatches } from "../matches/settle.ts";
 import { createMedian } from "./median.ts";
 import { changeState, type PlayerState } from "./player.ts";
 
@@ -37,6 +38,7 @@ export function createActions(deps: Deps) {
         ? { kind: "job", job: activity.subject, coins: activity.coins, ...times }
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
+      match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
       jobs: offersOf(state),
       prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
     };
@@ -49,6 +51,7 @@ export function createActions(deps: Deps) {
     const median = await medianAt(now);
     const done = await changeState(pool, accountId, now, async (state, client) => {
       const reward = await collect(client, state, now);
+      await settleMatches(client, state, now);
       await action?.(client, state, now, isBehind(state, median));
       return reward;
     });

@@ -11,6 +11,7 @@ import { createRandom } from "../game/random.ts";
 import { drawShop } from "../game/shop.ts";
 import { SKILLS, talentPoints, type Skill, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
+import { oldestKept } from "../matches/clean.ts";
 
 export interface PlayerState {
   accountId: number;
@@ -31,6 +32,8 @@ export interface PlayerState {
   /** The items of the day. */
   shopItems: string[];
   food: { id: string; until: Date } | null;
+  /** The latest one. `settled` once its reward is credited. */
+  match: { id: number; endsAt: Date; settled: boolean } | null;
 }
 
 type Row = Skills & {
@@ -49,6 +52,9 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     `SELECT kind, subject, coins, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
   const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
     "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
+  const { rows: [match] } = await db.query<NonNullable<PlayerState["match"]>>(
+    `SELECT m.id, ends_at AS "endsAt", settled_at IS NOT NULL AS settled FROM match_players p JOIN matches m ON m.id = p.match_id
+     WHERE p.account_id = $1 AND kick_off <= $2 AND kick_off >= $3 ORDER BY kick_off DESC, m.id DESC LIMIT 1`, [accountId, now, oldestKept(now)]);
   const owned = wardrobe.filter(({ item }) => Object.hasOwn(ITEMS, item));
   const today = gameDay(now);
   const level = popularityLevel(row.popularity);
@@ -69,6 +75,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
       ? row.shop_items.filter((item) => Object.hasOwn(ITEMS, item))
       : drawShop(createRandom(`${accountId}:${today}`), { level, owned: owned.map(({ item }) => item) }),
     food: row.food !== null && Object.hasOwn(FOODS, row.food) && row.food_until! > now ? { id: row.food, until: row.food_until! } : null,
+    match: match ?? null,
   };
 }
 

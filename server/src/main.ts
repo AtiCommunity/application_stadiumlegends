@@ -6,6 +6,7 @@ import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
 import { checkTestMode } from "./test-mode.ts";
 
@@ -26,6 +27,7 @@ async function main(): Promise<void> {
       const guests = await deleteStaleGuests(pool, new Date());
       await deleteOldSessions(pool, new Date());
       await deleteOldTokens(pool, new Date());
+      await deleteOldMatches(pool, new Date());
       if (guests > 0) app.log.info({ guests }, "stale guests deleted");
     } catch (error) {
       app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");
