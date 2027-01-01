@@ -391,6 +391,80 @@ button.quiet {
   justify-items: center;
 }
 
+/* The gift of the day, on a tray above the player. */
+.daily {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: #7a2f8f;
+  text-align: center;
+}
+
+.daily :is(h2, p) {
+  margin: 0;
+}
+
+.daily h2 {
+  font-size: 1.15rem;
+}
+
+.daily ol {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  aspect-ratio: 3 / 4;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  background: #4d1a5c;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
+.daily li svg {
+  width: min(80%, 2.5rem);
+}
+
+.daily li b::before {
+  content: attr(data-amount);
+}
+
+.daily li[data-received] svg {
+  opacity: 0.35;
+}
+
+.daily li[data-received]::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  width: 32%;
+  height: 16%;
+  border: solid #8fe08a;
+  border-width: 0 0 4px 4px;
+  transform: rotate(-45deg);
+}
+
+.daily li[aria-current] {
+  background: var(--card);
+  color: var(--ink);
+  transform: scale(1.1);
+}
+
 .intro {
   min-width: 0;
   text-align: center;

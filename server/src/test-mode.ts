@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { ConfigError } from "./config.ts";
+import { dayAfter, gameDay } from "./game/day.ts";
 import { popularityLevel } from "./game/popularity.ts";
 import { createRandom } from "./game/random.ts";
 import { SETTINGS } from "./game/settings.ts";
@@ -43,6 +44,7 @@ export const SHORTCUTS = {
     await client.query("UPDATE club_members SET left_at = NULL WHERE account_id = $1", [state.accountId]);
     state.energy = SETTINGS.energyPerDay;
     state.physioVisits = 0;
+    state.visit.day = dayAfter(gameDay(now), -1);
     state.food = null;
     state.shopItems = drawShop(createRandom(randomUUID()), {
       level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item),

@@ -53,6 +53,16 @@ export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "t
 /** What a finished activity gave. A training gives one point, sometimes two thanks to the coach of the club. */
 export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number };
 
+/** The gift of the day: one of the three. */
+export interface DailyReward {
+  /** How many days in a row, from 1 to 7. */
+  day: number;
+  coins?: number;
+  stars?: number;
+  /** Eaten at once, or the one under way, which then lasts a day longer. */
+  food?: string;
+}
+
 export interface Progress {
   /** The server's clock: the one of the device may be wrong. */
   now: string;
@@ -69,6 +79,10 @@ export interface Progress {
   activity: Activity | null;
   /** Collected by this very request. */
   reward: Reward | null;
+  /** Something is waiting for the player: a visit gives it. */
+  waiting: boolean;
+  /** Given by this very visit. */
+  daily: DailyReward | null;
   nextMatch: NextMatch;
   /** Where the club is in its league. */
   league: ClubCard["league"];
