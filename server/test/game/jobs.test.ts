@@ -12,12 +12,8 @@ test("there are 20 different jobs, and all of them come up", () => {
   expect(new Set(seeds.flatMap((seed) => draw(seed).map(({ job }) => job)))).toEqual(new Set(JOBS));
 });
 
-test("the three offers are three different jobs of 2, 5 and 10 minutes", () => {
-  for (const seed of seeds) {
-    const offers = draw(seed);
-    expect(offers.map(({ minutes, energy }) => [minutes, energy])).toEqual([[2, 5], [5, 10], [10, 20]]);
-    expect(new Set(offers.map(({ job }) => job)).size).toBe(3);
-  }
+test("the three offers are three different jobs", () => {
+  for (const seed of seeds) expect(new Set(draw(seed).map(({ job }) => job)).size).toBe(3);
 });
 
 test("the same seed draws the same offers, another seed draws others", () => {
@@ -25,17 +21,17 @@ test("the same seed draws the same offers, another seed draws others", () => {
   expect(draw("a")).not.toEqual(draw("b"));
 });
 
-test("the pay stays within 15% of 4 coins per energy point", () => {
-  for (const { energy, coins } of seeds.flatMap((seed) => draw(seed))) {
-    expect(Number.isInteger(coins)).toBe(true);
-    expect(Math.abs(coins - energy * 4)).toBeLessThanOrEqual(energy * 4 * 0.15 + 0.5);
+test("the pay stays within 15% of 25 coins an hour", () => {
+  for (const { coinsPerHour } of seeds.flatMap((seed) => draw(seed))) {
+    expect(Number.isInteger(coinsPerHour)).toBe(true);
+    expect(Math.abs(coinsPerHour - 25)).toBeLessThanOrEqual(25 * 0.15 + 0.5);
   }
 });
 
 test("a better popularity level or manager never pays less", () => {
   for (const seed of seeds) {
     for (const index of [0, 1, 2]) {
-      const pay = (level: number, bonus = 0) => draw(seed, level, bonus)[index]!.coins;
+      const pay = (level: number, bonus = 0) => draw(seed, level, bonus)[index]!.coinsPerHour;
       for (let level = 2; level <= 10; level++) expect(pay(level)).toBeGreaterThanOrEqual(pay(level - 1));
       expect(pay(1, 0.4)).toBeGreaterThan(pay(1));
     }

@@ -4,8 +4,11 @@ export const SETTINGS = {
   startingCoins: 100,
   energyPerDay: 100,
   jobs: {
-    shifts: [{ minutes: 2, energy: 5 }, { minutes: 5, energy: 10 }, { minutes: 10, energy: 20 }],
-    coinsPerEnergy: 4,
+    /** How many jobs are offered at a time. */
+    offers: 3,
+    /** The player chooses how long to work, from one hour up to this many. */
+    maxHours: 10,
+    coinsPerHour: 25,
     /** The pay varies by this much either way. */
     spread: 0.15,
     bonusPerLevel: 0.05,

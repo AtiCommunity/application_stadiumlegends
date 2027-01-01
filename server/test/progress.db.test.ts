@@ -7,6 +7,7 @@ import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame, train } from "./helpers/game.ts";
 
 const MINUTE = 1 / 1440;
+const HOUR = 1 / 24;
 type Game = Awaited<ReturnType<typeof startGame>>;
 type Browser = ReturnType<Game["browser"]>;
 
@@ -23,7 +24,7 @@ const read = async (browser: Browser) => (await browser.send("GET", "/api/progre
 const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
 const ask = (browser: Browser, skill: string) => browser.send("POST", "/api/training", { skill });
 const pricesOf = ({ trainings }: Progress) => trainings.map(({ price }) => price);
-const work = (browser: Browser, job: string) => browser.send("POST", "/api/jobs", { job });
+const work = (browser: Browser, job: string, hours = 1) => browser.send("POST", "/api/jobs", { job, hours });
 
 async function checkLedger(pool: pg.Pool) {
   const { rows } = await pool.query(`SELECT coins, stars,
@@ -47,17 +48,26 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   await checkLedger(pool);
 }));
 
-test("a job takes the energy at once and pays once, after its time", () => withSchema(async (pool) => {
+test("a job lasts the hours chosen, takes no energy and pays once, after its time", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   const offer = (await read(zoe)).jobs[1]!;
-  const started = (await work(zoe, offer.job)).json<Progress>();
-  expect(started).toMatchObject({ energy: 90, coins: 100, activity: { kind: "job", job: offer.job, coins: offer.coins, endsAt: "2027-01-04T12:05:00.000Z" } });
-  game.wait(4.9 * MINUTE);
+  const started = (await work(zoe, offer.job, 3)).json<Progress>();
+  const coins = 3 * offer.coinsPerHour;
+  expect(started).toMatchObject({ energy: 100, coins: 100, activity: { kind: "job", job: offer.job, coins, endsAt: "2027-01-04T15:00:00.000Z" } });
+  game.wait(2.9 * HOUR);
   expect(await collect(zoe)).toMatchObject({ coins: 100, reward: null, activity: { kind: "job" } });
-  game.wait(0.1 * MINUTE);
-  expect(await collect(zoe)).toMatchObject({ coins: 100 + offer.coins, activity: null, reward: { kind: "job", job: offer.job, coins: offer.coins } });
-  expect(await collect(zoe)).toMatchObject({ coins: 100 + offer.coins, reward: null });
+  game.wait(0.1 * HOUR);
+  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins } });
+  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, reward: null });
   await checkLedger(pool);
+}));
+
+test("a job lasts from 1 to 10 whole hours", () => withSchema(async (pool) => {
+  const { zoe } = await guest(pool);
+  const { job } = (await read(zoe)).jobs[0]!;
+  for (const hours of [0, 11, 1.5, -1]) expect((await work(zoe, job, hours)).statusCode, String(hours)).toBe(400);
+  expect((await zoe.send("POST", "/api/jobs", { job })).statusCode).toBe(400);
+  expect((await work(zoe, job, 10)).json<Progress>().activity?.endsAt).toBe("2027-01-04T22:00:00.000Z");
 }));
 
 test("training takes coins and energy, then gives exactly one point", () => withSchema(async (pool) => {
@@ -111,7 +121,7 @@ test("simultaneous collects pay once", () => withSchema(async (pool) => {
   game.wait(1);
   const answers = await Promise.all([collect(zoe), collect(zoe), collect(zoe)]);
   expect(answers.filter((answer) => answer.reward !== null)).toHaveLength(1);
-  expect((await read(zoe)).coins).toBe(100 + offer.coins);
+  expect((await read(zoe)).coins).toBe(100 + offer.coinsPerHour);
   await checkLedger(pool);
 }));
 
@@ -170,8 +180,12 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   await refused(work(zoe, "no-such-job"), "offer_gone");
   await pool.query("UPDATE players SET energy = 5, energy_day = '2027-01-04'");
   await refused(train(pool, zoe, "shooting"), "no_energy");
-  await refused(work(zoe, (await read(zoe)).jobs[1]!.job), "no_energy");
+  // Tired legs can still work.
+  expect((await work(zoe, (await read(zoe)).jobs[1]!.job)).statusCode).toBe(200);
   game.wait(1);
+  await collect(zoe);
+  await pool.query("UPDATE players SET coins = 100");
+  await pool.query("DELETE FROM ledger WHERE reason = 'job'");
   for (let spent = 0; spent < 3; spent++) {
     await train(pool, zoe, "stamina");
     game.wait(5 * MINUTE);

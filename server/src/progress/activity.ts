@@ -50,11 +50,12 @@ async function start(client: pg.PoolClient, state: PlayerState, activity: NonNul
 
 const after = (now: Date, minutes: number) => ({ startedAt: now, endsAt: new Date(now.getTime() + minutes * MINUTE) });
 
-export async function startJob(client: pg.PoolClient, state: PlayerState, job: string, now: Date): Promise<void> {
+/** Working takes time but no energy: it is what a tired player can still do. */
+export async function startJob(client: pg.PoolClient, state: PlayerState, job: string, hours: number, now: Date): Promise<void> {
   if (state.activity) throw new Refusal("busy");
   const offer = offersOf(state).find((candidate) => candidate.job === job);
   if (!offer) throw new Refusal("offer_gone");
-  await start(client, state, { kind: "job", subject: job, coins: offer.coins, ...after(now, offer.minutes) }, offer.energy);
+  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, ...after(now, hours * 60) }, 0);
   state.jobDraw++;
   state.trainingCombo = 0;
 }
