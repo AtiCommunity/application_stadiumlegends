@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { Me } from "../../../server/src/api.ts";
 import { FEATURES, type Look } from "../../../server/src/look.ts";
+import { PROGRESS } from "./progress.ts";
 
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 0])) as Look;
 export const VISITOR: Me = { player: null, account: "none" };
@@ -10,7 +11,8 @@ type Answer = { status: number; body?: unknown } | "unreachable";
 
 /** Replaces the network. Each address gives its answers in order, the last one again and again. */
 export function serve(routes: Record<string, Answer | Answer[]>) {
-  const waiting = new Map(Object.entries(routes).map(([route, answers]) => [route, [answers].flat()]));
+  const all = { "GET /api/progress": { status: 200, body: PROGRESS }, ...routes };
+  const waiting = new Map(Object.entries(all).map(([route, answers]) => [route, [answers].flat()]));
   const calls: { route: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const route = `${init.method ?? "GET"} ${url}`;

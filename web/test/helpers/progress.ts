@@ -1,0 +1,31 @@
+import type { Progress } from "../../../server/src/api.ts";
+
+const EVERYWHERE = (value: number) => ({ shooting: value, passing: value, tackling: value, reflexes: value, stamina: value });
+
+/** A new player, at noon on the server's clock. */
+export const PROGRESS: Progress = {
+  now: "2027-01-04T12:00:00.000Z",
+  nextDayAt: "2027-01-05T03:00:00.000Z",
+  coins: 100,
+  stars: 0,
+  energy: 100,
+  skills: EVERYWHERE(10),
+  talent: 50,
+  popularity: { level: 1, points: 0, next: 50 },
+  activity: null,
+  reward: null,
+  jobs: [
+    { job: "bench-warmer", minutes: 2, energy: 5, coins: 19 },
+    { job: "mole-negotiator", minutes: 5, energy: 10, coins: 42 },
+    { job: "pie-taster", minutes: 10, energy: 20, coins: 85 },
+  ],
+  prices: EVERYWHERE(30),
+};
+
+/** One minute into a training of five. */
+export const TRAINING: Progress = {
+  ...PROGRESS,
+  coins: 70,
+  energy: 90,
+  activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z" },
+};

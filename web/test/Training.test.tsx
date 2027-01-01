@@ -1,0 +1,160 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import type { Progress } from "../../server/src/api.ts";
+import { JOBS } from "../../server/src/content/jobs.ts";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { PROGRESS, TRAINING } from "./helpers/progress.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+const MINUTE = 60_000;
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.useFakeTimers();
+  // This phone is an hour late.
+  vi.setSystemTime("2027-01-04T11:00:00Z");
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const answer = (body: Progress) => ({ status: 200, body });
+const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+async function open(routes: Parameters<typeof serve>[0], path = "/training") {
+  const server = serve({ "GET /api/me": { status: 200, body: ZOE }, ...routes });
+  history.replaceState(null, "", path);
+  render(<App />);
+  await settle();
+  return server;
+}
+
+const row = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
+const button = (name: string) => within(row(name)).getByRole<HTMLButtonElement>("button");
+
+async function click(element: HTMLElement) {
+  fireEvent.click(element);
+  await settle();
+}
+
+test("the training ground shows the energy, the coins, the talent and what can be done", async () => {
+  await open({});
+  expect(screen.getByText("100 / 100")).toBeTruthy();
+  expect(row(en["job.mole-negotiator"]).textContent).toMatch(/5 min.*10.*42/);
+  expect(row("Shooting").textContent).toMatch(/10.*30/);
+  expect(screen.getByRole("link", { name: "Training" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("a job starts, and the countdown follows the server's clock", async () => {
+  const working: Progress = {
+    ...PROGRESS, energy: 90,
+    activity: { kind: "job", job: "mole-negotiator", coins: 42, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:05:00.000Z" },
+  };
+  const server = await open({ "POST /api/jobs": answer(working) });
+  await click(button(en["job.mole-negotiator"]));
+  expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator" }]);
+  expect(screen.getByRole("timer").textContent).toBe("5:00");
+  await settle(61_000);
+  expect(screen.getByRole("timer").textContent).toBe("3:59");
+  // A timer is not announced, unlike a status.
+  expect(screen.getByRole("timer").closest("[aria-live], [role=status]")).toBeNull();
+});
+
+test("the reward arrives by itself when the time is up", async () => {
+  const done: Progress = { ...PROGRESS, skills: { ...PROGRESS.skills, shooting: 11 }, talent: 52, reward: { kind: "training", skill: "shooting" } };
+  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
+  await settle(3.9 * MINUTE);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
+  await settle(0.2 * MINUTE);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+  expect(screen.getByRole("status").textContent).toContain("Shooting");
+  expect(screen.getByText("52")).toBeTruthy();
+});
+
+test("coming back to the tab collects what ended meanwhile, and only once", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(PROGRESS) });
+  // The phone slept: time went by, no timer ran.
+  vi.setSystemTime("2027-01-04T12:00:00Z");
+  fireEvent(document, new Event("visibilitychange"));
+  await settle();
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+});
+
+test("an activity already over when the page opens is collected at once", async () => {
+  const server = await open({
+    "GET /api/progress": answer({ ...TRAINING, now: "2027-01-04T18:00:00.000Z" }),
+    "POST /api/progress/collect": answer(PROGRESS),
+  });
+  await settle(1000);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+});
+
+test("a collect that fails is tried again", async () => {
+  const server = await open({
+    "GET /api/progress": answer({ ...TRAINING, now: "2027-01-04T18:00:00.000Z" }),
+    "POST /api/progress/collect": ["unreachable", answer(PROGRESS)],
+  });
+  await settle(30_000);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(2);
+  expect(screen.queryByRole("timer")).toBeNull();
+});
+
+test("while busy, nothing else can start", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING) });
+  await click(button("Passing"));
+  await click(button(en["job.pie-taster"]));
+  expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
+  expect(button("Passing").getAttribute("aria-disabled")).toBe("true");
+});
+
+test("what is out of reach says why", async () => {
+  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 12 }) });
+  expect(row(en["job.pie-taster"]).textContent).toContain("Not enough energy");
+  expect(row("Shooting").textContent).toContain("Not enough energy");
+  await click(button(en["job.pie-taster"]));
+  expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
+});
+
+test("too expensive a training says how much is missing", async () => {
+  await open({ "GET /api/progress": answer({ ...PROGRESS, coins: 12 }) });
+  expect(row("Shooting").textContent).toContain("18 coins short");
+});
+
+test("without energy, the screen tells when the next day starts, then wakes up", async () => {
+  const server = await open({ "GET /api/progress": [answer({ ...PROGRESS, energy: 0, now: "2027-01-05T02:30:00.000Z" }), answer(PROGRESS)] });
+  const hour = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(new Date("2027-01-05T03:00:00Z"));
+  expect(screen.getByText(new RegExp(hour))).toBeTruthy();
+  await settle(31 * MINUTE);
+  expect(server.sent("GET /api/progress")).toHaveLength(2);
+  expect(screen.getByText("100 / 100")).toBeTruthy();
+});
+
+test("a refusal is explained and the progress read again", async () => {
+  const server = await open({ "POST /api/training": { status: 409, body: { error: "busy" } } });
+  await click(button("Shooting"));
+  expect(screen.getByRole("alert").textContent).toBe(en["error.busy"]);
+  expect(server.sent("GET /api/progress")).toHaveLength(2);
+});
+
+test("a server that does not answer leaves the home screen usable", async () => {
+  await open({ "GET /api/progress": ["unreachable", answer(PROGRESS)] }, "/");
+  expect(screen.getByRole("heading", { name: "Zoé" })).toBeTruthy();
+  await click(screen.getByRole("button", { name: "Try again" }));
+  expect(screen.getByText("100 / 100")).toBeTruthy();
+});
+
+test("a job that left the game still shows its countdown", async () => {
+  await open({
+    "GET /api/progress": answer({ ...TRAINING, activity: { kind: "job", job: "gone", coins: 3, startedAt: TRAINING.activity!.startedAt, endsAt: TRAINING.activity!.endsAt } }),
+  });
+  expect(screen.getByRole("timer").textContent).toBe("4:00");
+});
+
+test("every job has a title and a line", () => {
+  for (const job of JOBS) {
+    expect(Object.hasOwn(en, `job.${job}`), job).toBe(true);
+    expect(Object.hasOwn(en, `job.${job}.line`), job).toBe(true);
+  }
+});
