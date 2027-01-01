@@ -71,7 +71,7 @@ test("HEAD answers like GET, for link checkers", async () => {
 test("only a page request gets the page", async () => {
   const app = await start();
   expect((await app.inject({ url: "/club", headers: { accept: "application/json" } })).statusCode).toBe(404);
-  expect((await app.inject({ method: "POST", url: "/club", headers: html })).statusCode).toBe(404);
+  expect((await app.inject({ method: "POST", url: "/club", headers: { ...html, origin: "https://game.example" } })).statusCode).toBe(404);
 });
 
 test("a server without the built site answers 404 and keeps running", async () => {

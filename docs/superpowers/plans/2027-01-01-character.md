@@ -129,7 +129,7 @@ test("two simultaneous creations with the same nickname: one 201, one 409 nickna
 test("a second creation in the same session is a 409 player_exists");
 test("look and position can change, the nickname cannot");
 test("a write coming from another site is refused");           // Sec-Fetch-Site: cross-site or a foreign Origin -> 403
-test("the 11th creation within an hour from one address is a 429");
+test("the 31st creation within an hour from one address is a 429");
 
 // sessions.db.test.ts
 test("a session ends 90 days after the last visit");

@@ -8,7 +8,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 
 - `server/`: Fastify API, PostgreSQL through `pg` and plain SQL, serves the built site. Migrations in `server/src/db/migrations/` run at startup.
 - `server/src/game/` (to come): the rules of the game, as functions without database or network access.
-- `web/`: React site built by Vite. It shares `server/src/api.ts` with the server; that file imports nothing.
+- `web/`: React site built by Vite. It shares `server/src/api.ts` and `look.ts` with the server; they import nothing else.
 - `compose.yaml`: PostgreSQL, the server and Caddy.
 
 ## Commands

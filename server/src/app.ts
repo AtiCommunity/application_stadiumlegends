@@ -1,12 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
 import staticFiles from "@fastify/static";
 import Fastify, { type FastifyError, type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Health } from "./api.ts";
 import type { Config } from "./config.ts";
 import { CONTENT_POLICY } from "./content-policy.ts";
+import { playerRoutes } from "./routes/player.ts";
+import { sameOrigin, sessionCookie } from "./security/guard.ts";
 
 export interface Deps {
   config: Config;
@@ -71,6 +75,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     const status = error.statusCode ?? 500;
+    if (status === 429) return reply.code(429).send({ error: "too_many_requests" });
     if (error.validation || status < 500) {
       return reply.code(error.validation ? 400 : status).send({ error: "invalid_request" });
     }
@@ -93,6 +98,10 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
       reply.header("cache-control", "public, max-age=31536000, immutable");
     } else reply.header("cache-control", "no-cache");
   });
+  app.addHook("onRequest", sameOrigin(deps.config.baseUrl));
+  await app.register(cookie);
+  // Each route sets its own limit.
+  await app.register(rateLimit, { global: false });
   if (siteBuilt) {
     await app.register(staticFiles, { root: webRoot, cacheControl: false, index: false });
     app.get("/", (_request, reply) => reply.sendFile("index.html"));
@@ -103,6 +112,8 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     const health: Health = { status: ok ? "ok" : "unavailable", version };
     return reply.code(ok ? 200 : 503).send(health);
   });
+
+  playerRoutes(app, deps, sessionCookie(deps));
 
   return app;
 }

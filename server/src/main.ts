@@ -1,8 +1,12 @@
 /** Server startup: settings, database, then listening. */
+import { deleteStaleGuests } from "./accounts/accounts.ts";
+import { deleteOldSessions } from "./accounts/sessions.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+
+const HOUR = 3_600_000;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -11,10 +15,23 @@ async function main(): Promise<void> {
   const app = await buildApp({ config, pool, now: () => new Date() });
   await app.listen({ host: "0.0.0.0", port: config.port });
 
+  const clean = async () => {
+    try {
+      const guests = await deleteStaleGuests(pool, new Date());
+      await deleteOldSessions(pool, new Date());
+      if (guests > 0) app.log.info({ guests }, "stale guests deleted");
+    } catch (error) {
+      app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");
+    }
+  };
+  void clean();
+  const cleaning = setInterval(() => void clean(), HOUR);
+
   let stopping = false;
   const shutdown = async () => {
     if (stopping) return;
     stopping = true;
+    clearInterval(cleaning);
     await app.close();
     await pool.end();
     process.exit(0);
