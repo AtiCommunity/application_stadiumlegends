@@ -5,6 +5,7 @@ import { clubBonus } from "../game/club.ts";
 import { drawJobs, type JobOffer } from "../game/jobs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
+import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, type TrainingOffer } from "../game/training.ts";
 import { move, type PlayerState } from "./player.ts";
@@ -48,7 +49,8 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
     return { kind: "training", skill, points: points / 1000, coins };
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
-  return { kind: "job", job: activity.subject, coins: activity.coins };
+  state.popularity += activity.popularity;
+  return { kind: "job", job: activity.subject, coins: activity.coins, popularity: activity.popularity };
 }
 
 async function start(client: pg.PoolClient, state: PlayerState, activity: NonNullable<PlayerState["activity"]>, energy: number): Promise<void> {
@@ -56,8 +58,8 @@ async function start(client: pg.PoolClient, state: PlayerState, activity: NonNul
   if (state.energy < energy) throw new Refusal("no_energy");
   state.energy -= energy;
   state.activity = activity;
-  await client.query("INSERT INTO activities (account_id, kind, subject, coins, points, started_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-    [state.accountId, activity.kind, activity.subject, activity.coins, activity.points, activity.startedAt, activity.endsAt]);
+  await client.query("INSERT INTO activities (account_id, kind, subject, coins, points, popularity, started_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    [state.accountId, activity.kind, activity.subject, activity.coins, activity.points, activity.popularity, activity.startedAt, activity.endsAt]);
 }
 
 const after = (now: Date, minutes: number) => ({ startedAt: now, endsAt: new Date(now.getTime() + minutes * MINUTE) });
@@ -67,7 +69,7 @@ export async function startJob(client: pg.PoolClient, state: PlayerState, job: s
   if (state.activity) throw new Refusal("busy");
   const offer = offersOf(state).find((candidate) => candidate.job === job);
   if (!offer) throw new Refusal("offer_gone");
-  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, points: 0, ...after(now, hours * 60) }, 0);
+  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, points: 0, popularity: SETTINGS.jobs.popularityPerHour * hours, ...after(now, hours * 60) }, 0);
   state.jobDraw++;
   state.trainingLast = null;
   state.trainingCombo = 0;
@@ -79,7 +81,7 @@ export async function startTraining(client: pg.PoolClient, state: PlayerState, s
   if (!offer) throw new Refusal("offer_gone");
   const combo = comboAfter(state.position, { last: state.trainingLast, count: state.trainingCombo }, skill);
   const points = pointsOf(state, skill, offer.minutes, comboHundredths(combo));
-  await start(client, state, { kind: "training", subject: skill, coins: offer.coins, points, ...after(now, offer.minutes) }, offer.energy);
+  await start(client, state, { kind: "training", subject: skill, coins: offer.coins, points, popularity: 0, ...after(now, offer.minutes) }, offer.energy);
   state.trainingDraw++;
   state.trainingCombo = combo;
   state.trainingLast = skill;

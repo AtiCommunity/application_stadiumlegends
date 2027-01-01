@@ -66,7 +66,7 @@ test("the player chooses how many hours to work, and sees the pay", async () => 
   const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: /Duration/ });
   expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
   fireEvent.change(slider, { target: { value: "8" } });
-  expect(mole.textContent).toMatch(/200 coins.*8 h/);
+  expect(mole.textContent).toMatch(/200 coins.*\+8.*8 h/);
   // Another job keeps the hours chosen. Working takes no energy.
   await click(await button(en["job.pie-taster"]));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);

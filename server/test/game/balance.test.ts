@@ -103,6 +103,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       } else {
         if (hoursLeft === 0) break;
         const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
+        popularity += SETTINGS.jobs.popularityPerHour * hoursLeft;
         hoursLeft = 0;
         combo = { last: null, count: 0 };
         const given = members && Math.round(pay * DONATED);

@@ -31,7 +31,7 @@ test("energy is whole again on a new day, without carry-over", () => {
   expect(energyLeft({ energy: 35, day: "2027-01-01" }, "2027-01-02")).toBe(100);
 });
 
-test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [849, 9], [850, 10], [1_000_000, 10]])(
+test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [1099, 9], [1100, 10], [1_000_000, 10]])(
   "%i popularity points are level %i", (points, level) => {
     expect(popularityLevel(points)).toBe(level);
   });
