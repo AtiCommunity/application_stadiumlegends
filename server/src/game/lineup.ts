@@ -1,0 +1,60 @@
+import type { Food } from "../content/foods.ts";
+import { POSITIONS, type Position } from "../look.ts";
+import { FORMATION } from "./match.ts";
+import type { Skills } from "./skills.ts";
+import { strength } from "./strength.ts";
+
+export interface Candidate {
+  accountId: number;
+  name: string;
+  /** With their gear. */
+  skills: Skills;
+  position: Position;
+  /** The one that is still active. */
+  food: Food | null;
+}
+
+/** Only decides between equals: everyone prefers their own position. */
+const OWN_POSITION = 0.001;
+
+/**
+ * The accounts that play, in the order of `FORMATION`; null leaves the place to a substitute.
+ * Places without a possible wish are shared so that the side is as strong as it can be.
+ */
+export function pickLineup(candidates: readonly Candidate[], wishes: readonly (number | null)[]): (number | null)[] {
+  const left = new Map(candidates.map((candidate) => [candidate.accountId, candidate]));
+  const lineup = FORMATION.map((_, place) => {
+    const wish = wishes[place] ?? null;
+    return wish !== null && left.delete(wish) ? wish : null;
+  });
+
+  const others = [...left.values()];
+  const worth = others.map(({ skills, position, food }) =>
+    POSITIONS.map((place) => strength(skills, place, food) + (place === position ? OWN_POSITION : 0)));
+  const known = new Map<string, { total: number; choice: number }>();
+  /** The best way to place the candidates from `index` on, with so many places free in each position. -1: stays out. */
+  function best(index: number, free: readonly number[]): { total: number; choice: number } {
+    if (index === others.length) return { total: 0, choice: -1 };
+    const key = `${index} ${free.join()}`;
+    let found = known.get(key);
+    if (!found) {
+      found = { total: best(index + 1, free).total, choice: -1 };
+      for (const choice of POSITIONS.keys()) {
+        if (!free[choice]) continue;
+        const total = worth[index]![choice]! + best(index + 1, free.with(choice, free[choice] - 1)).total;
+        if (total > found.total) found = { total, choice };
+      }
+      known.set(key, found);
+    }
+    return found;
+  }
+
+  let free = POSITIONS.map((position) => FORMATION.filter((other, place) => other === position && lineup[place] === null).length);
+  others.forEach(({ accountId }, index) => {
+    const { choice } = best(index, free);
+    if (choice === -1) return;
+    lineup[FORMATION.findIndex((position, place) => position === POSITIONS[choice] && lineup[place] === null)] = accountId;
+    free = free.with(choice, free[choice]! - 1);
+  });
+  return lineup;
+}
