@@ -159,7 +159,7 @@ test("the wardrobe puts items on and takes them off", async () => {
   const before = layer("boots");
   const flippers = await card(en["item.flippers"]);
   await press(flippers, /^Wear/);
-  await press(flippers, await within(flippers).findByRole("button", { name: /^Take off/ }).then(() => /^Take off/));
+  await userEvent.click(await within(flippers).findByRole("button", { name: /^Take off/ }));
   await within(flippers).findByRole("button", { name: /^Wear/ });
   expect(layer("boots")).toBe(before);
   expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "flippers", worn: true }, { item: "flippers", worn: false }]);

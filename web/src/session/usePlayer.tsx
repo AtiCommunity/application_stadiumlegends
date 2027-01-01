@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Me, NewPlayer, Player } from "../../../server/src/api.ts";
+import type { Outfit } from "../../../server/src/game/gear.ts";
 import { ApiError, call } from "./api.ts";
 
 interface PlayerValue {
@@ -8,6 +9,8 @@ interface PlayerValue {
   refresh(): Promise<void>;
   create(player: NewPlayer): Promise<void>;
   update(changes: Partial<Pick<Player, "look" | "position">>): Promise<void>;
+  /** The gear worn, as the server just said. */
+  dress(outfit: Outfit): void;
 }
 
 const PlayerContext = createContext<PlayerValue | null>(null);
@@ -43,6 +46,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const player = await call<Player>("PATCH", "/api/player", changes);
       setMe((before) => (typeof before === "string" ? before : { ...before, player }));
     },
+    dress: (outfit) =>
+      setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, outfit } })),
   }), [me, refresh]);
 
   return <PlayerContext value={value}>{children}</PlayerContext>;

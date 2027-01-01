@@ -36,6 +36,7 @@ test("the dressing room changes look and position, then goes back home", async (
   });
   render(<App />);
   await userEvent.click(await screen.findByRole("link", { name: "Dressing room" }));
+  await userEvent.click(await screen.findByRole("link", { name: "Looks" }));
   expect(location.pathname).toBe("/look");
   await userEvent.click(screen.getByRole("button", { name: "Next: Hair" }));
   await userEvent.click(screen.getByRole("radio", { name: /Defender/ }));

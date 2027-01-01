@@ -11,7 +11,7 @@ async function serve(page: Page) {
   let player: object | null = null;
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: player ? "guest" : "none" } }));
   await page.route("**/api/player", (route) => {
-    player = { look, ...player, ...route.request().postDataJSON() };
+    player = { look, outfit: {}, ...player, ...route.request().postDataJSON() };
     return route.fulfill({ status: route.request().method() === "POST" ? 201 : 200, json: player });
   });
 }
@@ -56,6 +56,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 800]]
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW");
     expect(await overflow(page), "home").toBeLessThanOrEqual(0);
     await page.getByRole("link", { name: "Vestiaire" }).click();
+    await page.getByRole("link", { name: "Apparence" }).click();
     await expect(page.getByRole("button", { name: "Enregistrer" })).toBeVisible();
     expect(await overflow(page), "dressing room").toBeLessThanOrEqual(0);
   });

@@ -3,7 +3,7 @@ import { PROGRESS, TRAINING } from "../test/helpers/progress.ts";
 import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "Zoé", position: "goalkeeper", look };
+const player = { nickname: "Zoé", position: "goalkeeper", look, outfit: {} };
 
 for (const width of [320, 390, 768, 1280]) {
   test(`the training ground fits in ${width} px`, async ({ page }) => {

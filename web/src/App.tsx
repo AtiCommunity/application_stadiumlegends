@@ -14,9 +14,11 @@ import { Login } from "./views/Login.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Reset } from "./views/Reset.tsx";
 import { Settings } from "./views/Settings.tsx";
+import { Shop } from "./views/Shop.tsx";
 import { SignUp } from "./views/SignUp.tsx";
 import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
+import { Wardrobe } from "./views/Wardrobe.tsx";
 
 function LanguageSwitch() {
   const { locale, setLocale, t } = useLocale();
@@ -33,7 +35,7 @@ function LanguageSwitch() {
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm };
-const PLAYER_ONLY = ["/", "/training", "/look", "/sign-up", "/settings"];
+const PLAYER_ONLY = ["/", "/training", "/shop", "/wardrobe", "/look", "/sign-up", "/settings"];
 
 function Screen() {
   const path = usePath();
@@ -48,6 +50,8 @@ function Screen() {
   const screen = () => {
     switch (path) {
       case "/training": return <Training player={player} />;
+      case "/shop": return <Shop player={player} />;
+      case "/wardrobe": return <Wardrobe player={player} />;
       case "/look": return <Appearance player={player} />;
       case "/sign-up": return <SignUp />;
       case "/settings": return <Settings me={me} player={player} />;

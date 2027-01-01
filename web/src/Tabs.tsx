@@ -1,7 +1,10 @@
 import { useLocale } from "./i18n/useLocale.tsx";
 import { Link, usePath } from "./navigation.tsx";
 
-const TABS = [["/", "tab.home"], ["/training", "tab.training"], ["/look", "look.title"], ["/settings", "settings.title"]] as const;
+const TABS = [["/", "tab.home"], ["/training", "tab.training"], ["/shop", "shop.title"], ["/wardrobe", "look.title"], ["/settings", "settings.title"]] as const;
+
+/** Screens reached from another one of the bar. */
+const PARENT: Record<string, string> = { "/look": "/wardrobe" };
 
 /** Moves between the player's screens: at the bottom of a phone, under the thumb. */
 export function Tabs() {
@@ -10,7 +13,7 @@ export function Tabs() {
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
       {TABS.map(([href, name]) => (
-        <Link key={href} href={href} aria-current={path === href ? "page" : undefined}>{t(name)}</Link>
+        <Link key={href} href={href} aria-current={(PARENT[path] ?? path) === href ? "page" : undefined}>{t(name)}</Link>
       ))}
     </nav>
   );
