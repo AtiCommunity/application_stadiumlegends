@@ -4,16 +4,16 @@ import { ITEMS } from "../../src/content/items.ts";
 import { foodEffect } from "../../src/game/food.ts";
 import { itemPrice, resalePrice } from "../../src/game/gear.ts";
 import { createRandom } from "../../src/game/random.ts";
-import { drawShop } from "../../src/game/shop.ts";
+import { drawShop, renewalAfter } from "../../src/game/shop.ts";
 
 const draw = (seed: string, level: number, owned: string[] = []) => drawShop(createRandom(seed), { level, owned });
 const beginners = Object.keys(ITEMS).filter((id) => ITEMS[id]!.level === 1);
 
-test("six different items that the player may buy, the same for the same day", () => {
+test("eight different items that the player may buy, the same for the same draw", () => {
   for (const level of [1, 3, 10]) {
     for (let day = 1; day <= 30; day++) {
       const items = draw(`${day}`, level);
-      expect(new Set(items).size).toBe(6);
+      expect(new Set(items).size).toBe(8);
       for (const id of items) {
         expect(ITEMS[id]!.level).toBeLessThanOrEqual(level);
         expect(ITEMS[id]!.rarity).not.toBe("legendary");
@@ -48,4 +48,25 @@ test("a better food costs more and helps more", () => {
   expect(plain).toEqual({ price: 60, bonus: 0.1 });
   expect(fancy.price).toBeGreaterThan(plain.price);
   expect(fancy.bonus).toBeGreaterThan(plain.bonus);
+});
+
+test("the shop changes every ten hours, at the same hours for a player who comes back late", () => {
+  const until = new Date("2027-01-04T12:00:00Z");
+  const after = (now: string) => renewalAfter(until, new Date(now)).toISOString();
+  expect(after("2027-01-04T12:00:00Z")).toBe("2027-01-04T22:00:00.000Z");
+  expect(after("2027-01-04T21:59:59Z")).toBe("2027-01-04T22:00:00.000Z");
+  expect(after("2027-01-06T12:30:00Z")).toBe("2027-01-06T14:00:00.000Z");
+});
+
+test("other items than those just seen, as long as there are enough", () => {
+  const seen = drawShop(createRandom("first"), { level: 10, owned: [] });
+  const others = drawShop(createRandom("second"), { level: 10, owned: [], seen });
+  expect(others).toHaveLength(8);
+  expect(others.filter((item) => seen.includes(item))).toEqual([]);
+  // Two are left out of ten: six come back.
+  const few = [...seen, ...others.slice(0, 2)];
+  const owned = Object.keys(ITEMS).filter((item) => !few.includes(item));
+  const again = drawShop(createRandom("third"), { level: 10, owned, seen });
+  expect(new Set(again).size).toBe(8);
+  expect(again).toEqual(expect.arrayContaining(others.slice(0, 2)));
 });

@@ -20,11 +20,13 @@ interface ShelvesProps {
   seller?: ReactNode;
   /** On the counter, in front of the seller, with its own sheet. */
   special?: { item: string; tag: string | null; sheet: ReactNode } | null;
+  /** Under what is on the counter. */
+  counter?: ReactNode;
   /** The buttons of the sheet. */
   children(item: string, about: string): ReactNode;
 }
 
-export function Shelves({ items, label, player, progress, tag, facts, seller, special, children }: ShelvesProps) {
+export function Shelves({ items, label, player, progress, tag, facts, seller, special, counter, children }: ShelvesProps) {
   const { t } = useLocale();
   const [wanted, setWanted] = useState<string | null>(null);
   const onCounter = special != null && (wanted === special.item || items.length === 0);
@@ -47,7 +49,12 @@ export function Shelves({ items, label, player, progress, tag, facts, seller, sp
         <ul aria-label={label}>
           {items.map((item) => <li key={item} className={ITEMS[item]!.rarity}>{button(item, tag(item))}</li>)}
         </ul>
-        {special && <div className="counter legendary">{button(special.item, special.tag)}</div>}
+        {(special || counter) && (
+          <div className="counter">
+            {special && <div className="legendary">{button(special.item, special.tag)}</div>}
+            {counter}
+          </div>
+        )}
       </div>
       {chosen !== undefined && (
         <div ref={sheet} className="item-sheet">
