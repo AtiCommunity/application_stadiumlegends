@@ -11,6 +11,11 @@
   color: var(--chalk);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+
+  /* The game is a picture: larger text would hide the rest. Pages can still be zoomed. */
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 * {
@@ -25,6 +30,8 @@ body {
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
+  /* Away from the notch. The bar at the bottom has its own. */
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background: repeating-linear-gradient(180deg, var(--pitch) 0 6rem, var(--pitch-light) 6rem 12rem);
 }
 
@@ -2227,6 +2234,11 @@ html:has(.bottom) {
 
 .notebook a {
   color: inherit;
+}
+
+.notebook dd > a:not(.club) {
+  display: inline-block;
+  padding: 0.6rem 0;
 }
 
 .opponent {
