@@ -452,6 +452,11 @@ export const en = {
   "match.final.loss.3": "Defeat. Nobody asks for music on the bus.",
   "match.final.loss.4": "{club} loses with dignity, according to {club}.",
   "match.final.loss.5": "Defeat. The plan for next time is to have a plan.",
+  "test.title": "Test mode",
+  "test.finish": "Finish the activity",
+  "test.day": "New day",
+  "test.coins": "1,000 coins",
+  "test.popularity": "Popularity +1",
   "notFound.title": "This page was sent off.",
   "notFound.home": "Back to the pitch",
 } as const;
