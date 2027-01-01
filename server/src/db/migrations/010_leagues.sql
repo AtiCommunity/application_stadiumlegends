@@ -11,9 +11,9 @@ CREATE TABLE league_places (
   scored integer NOT NULL DEFAULT 0,
   conceded integer NOT NULL DEFAULT 0,
   points integer NOT NULL GENERATED ALWAYS AS (won * 3 + drawn) STORED,
-  PRIMARY KEY (level, division, slot),
-  -- Checked at the end of each statement: clubs exchange their places in one.
-  CONSTRAINT one_place_per_club UNIQUE (club_id) DEFERRABLE
+  CONSTRAINT one_place_per_club UNIQUE (club_id),
+  -- Checked at the end of each statement: clubs that go up and down exchange their places in one.
+  PRIMARY KEY (level, division, slot) DEFERRABLE
 );
 -- The 48 clubs of the game: one league, and two below it. Those of the players get a place when the server starts.
 INSERT INTO league_places (level, division, slot, club_id)
