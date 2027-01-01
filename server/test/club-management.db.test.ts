@@ -230,7 +230,7 @@ test("the coach's fractions add up to one more point, and survive a change of cl
 
 test("the manager raises the pay of jobs", () => withSchema(async (pool) => {
   const { zoe } = await team(pool);
-  const jobs = async () => (await zoe.send("GET", "/api/progress")).json<Progress>().jobs.map(({ coins }) => coins);
+  const jobs = async () => (await zoe.send("GET", "/api/progress")).json<Progress>().jobs.map(({ coinsPerHour }) => coinsPerHour);
   const before = await jobs();
   await pool.query("UPDATE clubs SET manager = 80 WHERE game IS NULL");
   (await jobs()).forEach((coins, index) => expect(coins / before[index]!).toBeCloseTo(1.4, 0.5));

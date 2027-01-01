@@ -46,7 +46,7 @@ async function click(element: HTMLElement) {
 test("the job agency shows its offers, and nothing else", async () => {
   await open({}, "/jobs");
   expect(screen.getByRole("region", { name: en["job.bench-warmer"] })).toBeTruthy();
-  expect((await sheet(en["job.mole-negotiator"])).textContent).toMatch(/5 min.*10.*42 coins/);
+  expect((await sheet(en["job.mole-negotiator"])).textContent).toMatch(/25 coins.*1 h/);
   expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(3);
   expect(screen.queryByRole("heading", { name: "Shooting" })).toBeNull();
   expect(screen.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
@@ -60,17 +60,30 @@ test("the training ground shows the energy and what can be trained", async () =>
   expect(screen.getByRole("link", { name: "Training" }).getAttribute("aria-current")).toBe("page");
 });
 
+test("the player chooses how many hours to work, and sees the pay", async () => {
+  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 0 }), "POST /api/jobs": answer(PROGRESS) }, "/jobs");
+  const mole = await sheet(en["job.mole-negotiator"]);
+  const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: /Duration/ });
+  expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
+  fireEvent.change(slider, { target: { value: "8" } });
+  expect(mole.textContent).toMatch(/200 coins.*8 h/);
+  // Another job keeps the hours chosen. Working takes no energy.
+  await click(await button(en["job.pie-taster"]));
+  expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);
+  expect(screen.queryByText(/resignation/)).toBeNull();
+});
+
 test("a job starts, and the countdown follows the server's clock", async () => {
   const working: Progress = {
-    ...PROGRESS, energy: 90,
-    activity: { kind: "job", job: "mole-negotiator", coins: 42, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:05:00.000Z" },
+    ...PROGRESS,
+    activity: { kind: "job", job: "mole-negotiator", coins: 25, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T13:00:00.000Z" },
   };
   const server = await open({ "POST /api/jobs": answer(working) }, "/jobs");
   await click(await button(en["job.mole-negotiator"]));
-  expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator" }]);
-  expect(screen.getByRole("timer").textContent).toBe("5:00");
+  expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator", hours: 1 }]);
+  expect(screen.getByRole("timer").textContent).toBe("1:00:00");
   await settle(61_000);
-  expect(screen.getByRole("timer").textContent).toBe("3:59");
+  expect(screen.getByRole("timer").textContent).toBe("58:59");
   // A timer is not announced, unlike a status.
   expect(screen.getByRole("timer").closest("[aria-live], [role=status]")).toBeNull();
 });
@@ -137,9 +150,9 @@ test("the screen of what goes on shows only that", async () => {
 });
 
 test("what is out of reach says why", async () => {
-  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 12 }) }, "/jobs");
-  expect((await sheet(en["job.pie-taster"])).textContent).toContain("Not enough energy");
-  await click(await button(en["job.pie-taster"]));
+  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 50 }) });
+  expect((await sheet("Shooting")).textContent).toContain("Not enough energy");
+  await click(await button("Shooting"));
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
 });
 

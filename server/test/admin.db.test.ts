@@ -117,7 +117,7 @@ test("a suspended player only sees until when, and is out of the rankings", () =
   await run("suspend", "zoe", "3");
   const until = "2027-01-07T12:00:00.000Z";
   // A tab that was already open.
-  expect(code(await zoe.send("POST", "/api/jobs", { job: "bench-warmer" }))).toEqual([403, "suspended"]);
+  expect(code(await zoe.send("POST", "/api/jobs", { job: "bench-warmer", hours: 1 }))).toEqual([403, "suspended"]);
   expect(code(await zoe.send("GET", "/api/progress"))).toEqual([403, "suspended"]);
   expect((await me(zoe)).suspendedUntil).toBe(until);
   expect((await me(ana)).suspendedUntil).toBeUndefined();
