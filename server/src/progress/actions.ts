@@ -1,6 +1,6 @@
 /** Runs what a player does, and shows the result. */
 import type pg from "pg";
-import type { DailyReward, Progress, Reward } from "../api.ts";
+import type { Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
 import { popularityLevel } from "../game/popularity.ts";
@@ -15,6 +15,10 @@ import { readStanding } from "../rankings/read.ts";
 import { giveDaily, isGiftWaiting } from "./daily.ts";
 import { createMedian } from "./median.ts";
 import { changeState, type PlayerState } from "./player.ts";
+import { isTrophyWaiting, payTrophies } from "./trophies.ts";
+
+/** What only a visit gives. */
+type Given = Pick<Progress, "daily" | "trophies">;
 
 export type Actions = ReturnType<typeof createActions>;
 
@@ -24,9 +28,10 @@ export function createActions(deps: Deps) {
 
   const isBehind = (state: PlayerState, median: number | null) => median !== null && state.talentPoints < median;
 
-  async function show(state: PlayerState, reward: Reward | null, now: Date, daily: DailyReward | null = null): Promise<Progress> {
-    const [median, nextMatch, club, standing] = await Promise.all([
+  async function show(state: PlayerState, reward: Reward | null, now: Date, given: Given = { daily: null, trophies: [] }): Promise<Progress> {
+    const [median, nextMatch, club, standing, trophyWaiting] = await Promise.all([
       medianAt(now), readNextMatch(pool, state.accountId, now), readCard(pool, state.accountId), readStanding(pool, state.accountId, "all", now),
+      isTrophyWaiting(pool, state.accountId),
     ]);
     const behind = isBehind(state, median);
     const level = popularityLevel(state.popularity);
@@ -45,8 +50,8 @@ export function createActions(deps: Deps) {
         ? { kind: "job", job: activity.subject, coins: activity.coins, ...times }
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
-      daily,
-      waiting: isGiftWaiting(state, now),
+      ...given,
+      waiting: trophyWaiting || isGiftWaiting(state, now),
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
       nextMatch,
       league: club?.league ?? null,
@@ -79,7 +84,10 @@ export function createActions(deps: Deps) {
 
   /** Gives what was waiting for the player, and answers the new progress. */
   async function visit(accountId: number): Promise<Progress | null> {
-    const done = await run(accountId, giveDaily);
+    const done = await run(accountId, async (client, state, now): Promise<Given> => ({
+      daily: await giveDaily(client, state, now),
+      trophies: await payTrophies(client, state, now),
+    }));
     return done && show(done.state, done.reward, done.now, done.result);
   }
 

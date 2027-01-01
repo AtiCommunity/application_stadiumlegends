@@ -16,6 +16,7 @@ export const PROGRESS: Progress = {
   reward: null,
   waiting: false,
   daily: null,
+  trophies: [],
   match: null,
   nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: null },
   league: { level: 2, division: 1, rank: 5 },

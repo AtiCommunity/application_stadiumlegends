@@ -1,8 +1,8 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Club } from "../src/api.ts";
+import type { Club, Progress } from "../src/api.ts";
 import { turnSeason } from "../src/leagues/seasons.ts";
-import { found, guest, leave, me, member } from "./helpers/clubs.ts";
+import { type Browser, found, guest, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
 
@@ -97,4 +97,34 @@ test("someone who acts or leaves the game never blocks the end of the season", (
   // What was left of the first one goes with the next season.
   await turnSeason(pool, new Date("2027-03-01T03:00:00Z"));
   expect((await pool.query("SELECT DISTINCT nickname FROM trophies LEFT JOIN players USING (account_id)")).rows).toEqual([{ nickname: "R3" }]);
+}));
+
+const visit = async (browser: Browser) => (await browser.send("POST", "/api/progress/visit")).json<Progress>();
+
+test("what two seasons brought is paid at the next visit, once, even with two tabs", () => withSchema(async (pool) => {
+  const game = await ready(pool);
+  const zoe = await member(game, pool, "Zoé");
+  await visit(zoe);
+  expect((await zoe.send("GET", "/api/progress")).json<Progress>()).toMatchObject({ waiting: false, trophies: [] });
+  // Hired by the champion of the first season.
+  await pool.query("UPDATE club_members SET club_id = (SELECT club_id FROM league_places WHERE level = 1 AND slot = 5)");
+  await pool.query("UPDATE league_places SET won = CASE slot WHEN 5 THEN 20 ELSE 0 END");
+  await seen(pool);
+  await turnSeason(pool, END);
+  await seen(pool, "2027-02-27T12:00:00Z");
+  await pool.query("UPDATE league_places SET won = CASE slot WHEN (SELECT slot FROM league_places WHERE club_id = (SELECT club_id FROM club_members)) THEN 0 ELSE 20 END");
+  await turnSeason(pool, new Date("2027-03-01T03:00:00Z"));
+  game.clock.now = new Date("2027-03-01T12:00:00Z");
+
+  const before = (await zoe.send("GET", "/api/progress")).json<Progress>();
+  expect(before).toMatchObject({ waiting: true, stars: 0, trophies: [] });
+  const answers = await Promise.all([visit(zoe), visit(zoe)]);
+  const paid = answers.find(({ trophies }) => trophies.length > 0)!;
+  expect(answers.filter(({ trophies }) => trophies.length > 0)).toHaveLength(1);
+  expect(paid.trophies.map(({ kind, rank, stars }) => [kind, rank, stars])).toEqual([["podium", 1, 5], ["podium", 1, 5], ["champion", null, 5], ["arrivals", 1, 3]]);
+  const { club } = paid.trophies[2]!;
+  expect(club).toMatchObject({ game: expect.any(String), name: null, crest: { symbol: expect.any(String) } });
+  expect((await zoe.send("GET", "/api/progress")).json<Progress>()).toMatchObject({ waiting: false, stars: 18, trophies: [] });
+  const { rows } = await pool.query("SELECT sum(amount)::int AS stars FROM ledger WHERE currency = 'stars' AND reason = 'season'");
+  expect(rows).toEqual([{ stars: 18 }]);
 }));

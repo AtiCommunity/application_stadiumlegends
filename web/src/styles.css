@@ -392,7 +392,7 @@ button.quiet {
 }
 
 /* The gift of the day, on a tray above the player. */
-.daily {
+:is(.daily, .season-end) {
   display: grid;
   justify-items: center;
   gap: 0.6rem;
@@ -404,12 +404,54 @@ button.quiet {
   text-align: center;
 }
 
-.daily :is(h2, p) {
+:is(.daily, .season-end) :is(h2, p) {
   margin: 0;
 }
 
-.daily h2 {
+:is(.daily, .season-end) h2 {
   font-size: 1.15rem;
+}
+
+.season-end {
+  background: #1f5fae;
+}
+
+.season-end ul {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.season-end li {
+  display: grid;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  background: #123c72;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.season-end li > svg {
+  width: 100%;
+}
+
+.season-end b {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--card);
+}
+
+.season-end b svg {
+  width: 1.5rem;
 }
 
 .daily ol {
