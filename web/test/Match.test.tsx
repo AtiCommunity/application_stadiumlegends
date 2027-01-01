@@ -8,6 +8,8 @@ import { PROGRESS } from "./helpers/progress.ts";
 import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const SECOND = 1000;
+/** From the news of a moment to its result, in a match of one minute. */
+const DUEL = 1.5 * SECOND;
 const LATEST = "GET /api/matches/latest";
 
 beforeEach(() => {
@@ -71,6 +73,15 @@ test("a moment appears by itself at its time, the score with it, and is announce
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
   await settle(SECOND);
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
+  // First comes the duel, whose end is still a secret.
+  const stage = document.querySelector(".match-stage")!;
+  expect(stage.querySelector(".carrier")!.textContent).toBe("Zoé");
+  expect(stage.querySelector(".rival")!.textContent).toBe("Away 0");
+  expect(stage.textContent).not.toContain(en["match.shout.goal"]);
+  expect(score()).toBe("0 - 0");
+  expect(lines()).toHaveLength(2);
+  await settle(DUEL);
+  expect(stage.textContent).toContain(en["match.shout.goal"]);
   expect(score()).toBe("1 - 0");
   // The latest line comes first. A goal shows the score it leads to.
   expect(lines()[0]!.textContent).toBe(`30' 1 - 0 ${SCORED}`);
@@ -94,7 +105,29 @@ test("a lost connection is retried, and what is on screen stays", async () => {
   await settle(11 * SECOND);
   expect(lines()).toHaveLength(2);
   await settle(10 * SECOND);
+  await settle(DUEL);
   expect(score()).toBe("1 - 0");
+});
+
+test("between two moments the ball goes from one player to another, until the final whistle", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, nextAt: MATCH.endsAt }), ok({ ...OVER, moments: MATCH.moments, score: [0, 0] })] });
+  const seen = new Set<string>();
+  for (let second = 0; second < 40; second++) {
+    seen.add(document.querySelector(".match-stage .carrier")!.textContent!);
+    await settle(SECOND);
+  }
+  expect(seen.size).toBeGreaterThan(5);
+  expect(lines()).toHaveLength(2);
+  await settle(11 * SECOND);
+  expect(document.querySelector(".match-stage")).toBeNull();
+});
+
+test("the final whistle during a duel tells everything at once", async () => {
+  const soon = { ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 500).toISOString() };
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(soon), ok(OVER)] });
+  await settle(11.5 * SECOND);
+  expect(score()).toBe("1 - 0");
+  expect(screen.getByText("Full time")).toBeTruthy();
 });
 
 test("the end shows the result, the grades, the coins and the popularity", async () => {

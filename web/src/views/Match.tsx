@@ -6,7 +6,9 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { momentText } from "../matches/commentary.ts";
 import { Scoreboard } from "../matches/Scoreboard.tsx";
+import { Stage } from "../matches/Stage.tsx";
 import { useMatch } from "../matches/useMatch.ts";
+import { useStory } from "../matches/useStory.ts";
 import { Link } from "../navigation.tsx";
 import { useTitle } from "../useTitle.ts";
 
@@ -66,8 +68,11 @@ function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
   );
 }
 
-function Report({ match }: { match: MatchData }) {
+function Report({ match: latest }: { match: MatchData }) {
   const { t, locale } = useLocale();
+  const story = useStory(latest);
+  // While a duel is played, the rest of the screen does not know how it ends.
+  const match = story.shown;
   const lines = useLines(match);
   // A screen reader hears what happens from now on, once. The rest is there to be read.
   const [already] = useState(lines.length);
@@ -78,6 +83,7 @@ function Report({ match }: { match: MatchData }) {
   return (
     <main className="match">
       <Scoreboard match={match} />
+      {!match.end && <Stage match={match} story={story} />}
       <p className="unseen" role="status" aria-label={t("match.live")}>
         {lines.length > already ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
       </p>

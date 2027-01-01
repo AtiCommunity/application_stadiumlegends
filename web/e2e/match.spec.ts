@@ -30,10 +30,12 @@ for (const width of [320, 390, 768, 1280]) {
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
     await expect(page.getByText("En direct", { exact: true })).toBeVisible();
+    await expect(page.locator(".match-stage .carrier")).toBeVisible();
     await fits("live");
     await expect(page.getByRole("group", { name: "Score" })).toHaveText("1 - 0");
     await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Ton match" })).toContainText("8,5");
+    await expect(page.locator(".match-stage")).toHaveCount(0);
     await fits("over");
     // The score stays in sight at the bottom of the page.
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));

@@ -34,7 +34,7 @@ const towards = (side: Side, advance: number) => (side === "home" ? advance : 10
 
 export const otherSide = (side: Side): Side => (side === "home" ? "away" : "home");
 
-/** Nobody knows who has the ball between two moments, so it is made up: the same for everybody, and without any effect on the match. */
+/** Nobody knows who has the ball between two moments, so it is made up, without any effect on the match. The same step always gives the same player. */
 function carrierAt(match: number, step: number): Who {
   const random = createRandom(`${match} carrier ${step}`);
   // The goalkeepers stay at home.
