@@ -3,6 +3,7 @@ import type pg from "pg";
 import type { Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
+import { nextKickOff } from "../game/kickoffs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, talent, type Skills } from "../game/skills.ts";
@@ -39,6 +40,7 @@ export function createActions(deps: Deps) {
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
+      nextKickOff: nextKickOff(now).toISOString(),
       jobs: offersOf(state),
       prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
     };

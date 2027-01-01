@@ -69,6 +69,14 @@ test("a new day gives back the energy and fills the shop again", () => withSchem
   expect(days.size).toBeGreaterThan(1);
 }));
 
+test("a match can be played at once, and lasts a minute", () => withSchema(async (pool) => {
+  const { use, read } = await guest(pool);
+  expect((await use("match")).statusCode).toBe(204);
+  const { match } = await read();
+  expect(match).toMatchObject({ endsAt: "2027-01-04T12:01:00.000Z", settled: false });
+  expect((await pool.query("SELECT kind FROM matches WHERE id = $1", [match!.id])).rows).toEqual([{ kind: "friendly" }]);
+}));
+
 test("an unknown shortcut and a visitor without a player are refused", () => withSchema(async (pool) => {
   const game = await startGame(pool, { testMode: true });
   const visitor = game.browser();

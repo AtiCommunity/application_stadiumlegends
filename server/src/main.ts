@@ -7,11 +7,15 @@ import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
+import { lastKickOff } from "./game/kickoffs.ts";
+import { playKickOff } from "./matches/friendlies.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
 import { checkTestMode } from "./test-mode.ts";
 
 const HOUR = 3_600_000;
+/** How late a kick-off may be. */
+const WHISTLE = 2_000;
 
 async function main(): Promise<void> {
   const config = loadConfig(process.env);
@@ -39,11 +43,32 @@ async function main(): Promise<void> {
   void clean();
   const cleaning = setInterval(() => void clean(), HOUR);
 
+  let played = 0;
+  let playing = false;
+  const play = async () => {
+    const now = new Date();
+    const kickOff = lastKickOff(now).getTime();
+    if (playing || played === kickOff) return;
+    playing = true;
+    try {
+      const matches = await playKickOff(pool, now);
+      played = kickOff;
+      if (matches > 0) app.log.info({ matches }, "kick-off");
+    } catch (error) {
+      app.log.error({ errorName: describe(error) }, "the kick-off failed, next try in a moment");
+    } finally {
+      playing = false;
+    }
+  };
+  void play();
+  const whistle = setInterval(() => void play(), WHISTLE);
+
   let stopping = false;
   const shutdown = async () => {
     if (stopping) return;
     stopping = true;
     clearInterval(cleaning);
+    clearInterval(whistle);
     await app.close();
     await pool.end();
     process.exit(0);

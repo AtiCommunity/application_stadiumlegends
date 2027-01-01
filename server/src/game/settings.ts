@@ -55,8 +55,9 @@ export const SETTINGS = {
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
-    /** Fictional players of a welcome match are worth this much more or less than a beginner. */
-    welcomeSpread: 0.2,
+    friendlySeconds: 300,
+    /** Fictional players are worth this much more or less than the usual player. */
+    fictionalSpread: 0.2,
     daysKept: 14,
   },
   grade: {
