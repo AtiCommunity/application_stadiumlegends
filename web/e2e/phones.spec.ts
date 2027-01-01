@@ -63,13 +63,6 @@ const tooWide = (page: Page) => page.evaluate(() => {
   return [`${scrollWidth - clientWidth} px`, ...names.slice(0, 5)];
 });
 
-/** Words that their own box cuts on the right. */
-const cut = (page: Page) => page.evaluate(() => [...document.querySelectorAll<HTMLElement>("main *, header *")]
-  .filter((element) => ["hidden", "clip"].includes(getComputedStyle(element).overflowX) && !element.closest(".unseen"))
-  .flatMap((box) => [...box.querySelectorAll<HTMLElement>("*")]
-    .filter((word) => !word.closest("svg, .unseen") && word.textContent !== "" && word.getBoundingClientRect().right > box.getBoundingClientRect().right + 0.5)
-    .map((word) => `"${word.textContent.slice(0, 30)}" in ${box.tagName}.${box.className}`)));
-
 /** What a thumb would miss: smaller than it, and too close to something else. */
 const missed = (page: Page) => page.evaluate((thumb) => {
   const all = [...document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, label:has(input)")]
@@ -106,20 +99,22 @@ for (const [name, viewport] of Object.entries(SCREENS)) {
   }
 }
 
-for (const [who, paths] of [["a visitor", VISITOR], ["a player", PLAYER]] as const) {
-  test(`text twice as big still fits for ${who}`, async ({ page }) => {
-    await page.setViewportSize(SCREENS.phone);
-    await serveAll(page, who === "a player");
-    for (const path of paths) {
-      await open(page, path);
-      await page.evaluate(() => {
-        document.documentElement.style.fontSize = "200%";
-      });
-      expect.soft(await tooWide(page), path).toEqual([]);
-      expect.soft(await cut(page), path).toEqual([]);
-    }
-  });
-}
+test("the game keeps its size whatever the text size of the browser, and can still be zoomed", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "only Chromium lets a test change this setting");
+  await serveAll(page, true);
+  await page.setViewportSize(SCREENS.phone);
+  const sizes = () => page.evaluate(() => ["h1", ".bars li", ".notebook dd", ".brand"].map((name) => {
+    const element = document.querySelector(name)!;
+    return [name, getComputedStyle(element).fontSize, element.getBoundingClientRect().height];
+  }));
+  await open(page, "/");
+  const normal = await sizes();
+  const setting = await page.context().newCDPSession(page);
+  await setting.send("Page.setFontSizes", { fontSizes: { standard: 32 } });
+  await open(page, "/");
+  expect(await sizes()).toEqual(normal);
+  expect(await page.locator("meta[name=viewport]").getAttribute("content")).not.toMatch(/user-scalable|maximum-scale/);
+});
 
 /** The height left on a phone by its keyboard. */
 const TYPING = { width: 390, height: 330 };
