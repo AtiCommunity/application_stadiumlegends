@@ -68,7 +68,7 @@ function ClubRows({ clubs, yours }: Pick<ClubRanking, "clubs" | "yours">) {
           <span className="name">
             <Link href={`/clubs/${club.id}`}>{clubName(t, club)}</Link>
             <small>
-              {club.league && <Link href={leaguePath(club.league)}>{leagueName(t, club.league)}</Link>}
+              {club.league && <span>{leagueName(t, club.league)}</span>}
               {club.rank === yours && <b className="role">{t("rankings.yourClub")}</b>}
               {club.game !== null && <em>{t("clubs.gameRun")}</em>}
             </small>
