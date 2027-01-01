@@ -695,7 +695,7 @@ button.quiet {
 }
 
 .offers :is(h2, ul),
-.sheet :is(h3, p, dl, dd) {
+.sheet :is(h2, h3, p, dl, dd) {
   margin: 0;
 }
 

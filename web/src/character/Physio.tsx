@@ -3,7 +3,7 @@ import type { Look } from "../../../server/src/look.ts";
 import { Portrait } from "./Character.tsx";
 import { Group, Ink, INK, Shape } from "./ink.tsx";
 
-const MASSEUR: Look = { skin: 4, head: 2, eyes: 1, nose: 2, mouth: 4, ears: 2, hair: 2, hairColor: 1, facialHair: 0 };
+const MASSEUR: Look = { skin: 1, head: 2, eyes: 4, nose: 0, mouth: 2, ears: 2, hair: 2, hairColor: 5, facialHair: 1 };
 
 /** Behind the table, the rolling pin at hand. */
 export function Masseur() {
@@ -32,7 +32,7 @@ export function Infirmary() {
       {Array.from({ length: 14 }, (_, column) => <path key={column} d={`M${column * 60} 0V520`} stroke="#a3cdc6" strokeWidth="3" />)}
       <path d="M0 360H800V520H0Z" fill="#2f7f86" />
       <path d="M0 360H800" stroke={INK} strokeWidth="4" />
-      <g transform="translate(300 50) rotate(2)">
+      <g transform="translate(400 36) rotate(3) scale(.8)">
         <Shape d="M0 0H170V230H0Z" fill="#fff6dc" width={5} />
         <Shape d="M60 44Q60 20 85 20Q110 20 110 44Q110 58 100 62V72H70V62Q60 58 60 44Z" fill="#fff" width={4} />
         <path d="M76 42V46M94 42V46" stroke={INK} strokeWidth="8" strokeLinecap="round" />

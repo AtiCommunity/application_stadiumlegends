@@ -31,7 +31,7 @@ export function Physio() {
             <dl>
               <div className="fact"><dt>{t("physio.gives")}</dt><dd>{t("physio.energy", { energy })}</dd></div>
               <div className="fact"><dt>{t("sheet.price")}</dt><dd>{t("physio.price", { stars })}</dd></div>
-              <div className="fact"><dt>{t("physio.left")}</dt><dd>{`${perDay - progress.physioVisits} / ${perDay}`}</dd></div>
+              <div className="fact"><dt>{t("physio.left")}</dt><dd>{t("physio.visits", { left: perDay - progress.physioVisits, all: perDay })}</dd></div>
             </dl>
             <Action about="massage" obstacle={refusal && t(`error.${refusal}`)} onPress={() => void seePhysio()}>{t("physio.action")}</Action>
           </section>

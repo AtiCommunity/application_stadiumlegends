@@ -23,10 +23,10 @@ async function open(progress: object, after: object = {}) {
 
 test("a star gives energy back, even during a training", async () => {
   const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { energy: 65, stars: 1, physioVisits: 1 });
-  expect(screen.getByText("2 / 2")).toBeTruthy();
+  expect(screen.getByText("2 of 2 today")).toBeTruthy();
   await userEvent.click(lie);
   expect(await screen.findByText("Energy: 65 / 100")).toBeTruthy();
-  expect(screen.getByText("1 / 2")).toBeTruthy();
+  expect(screen.getByText("1 of 2 today")).toBeTruthy();
   expect(server.sent("POST /api/physio")).toHaveLength(1);
 });
 
