@@ -93,12 +93,12 @@ A second copy of the game, to try `main` or a branch without touching the real o
 
    ```sh
    docker compose up -d --build --wait
-   sudo tailscale serve --bg --https=443 http://127.0.0.1:3002
+   sudo tailscale serve --bg --https=443 http://127.0.0.1:3001
    ```
 
 The game answers at `https://machine.tailnet.ts.net` on any device connected to Tailscale, and nowhere else. The first certificate can take a minute.
 
-If port 443 is already taken on the machine, use another one: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:3002`, then add `:8443` at the end of `BASE_URL` and run `docker compose up -d --wait`.
+If port 443 is already taken on the machine, use another one: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:3001`, then add `:8443` at the end of `BASE_URL` and run `docker compose up -d --wait`.
 
 ### Shortcuts of the test mode
 
