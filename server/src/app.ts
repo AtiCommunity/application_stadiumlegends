@@ -15,6 +15,7 @@ import { createActions } from "./progress/actions.ts";
 import { Refusal } from "./progress/refusal.ts";
 import { clubRoutes } from "./routes/clubs.ts";
 import { profileRoutes } from "./routes/profiles.ts";
+import { legalRoutes } from "./routes/legal.ts";
 import { rankingRoutes } from "./routes/rankings.ts";
 import { matchRoutes } from "./routes/matches.ts";
 import { playerRoutes } from "./routes/player.ts";
@@ -127,6 +128,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     return reply.code(ok ? 200 : 503).send(health);
   });
 
+  legalRoutes(app, deps);
   const session = sessionCookie(deps);
   playerRoutes(app, deps, session);
   accountRoutes(app, deps, session);

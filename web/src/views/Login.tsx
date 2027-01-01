@@ -1,6 +1,7 @@
 import { AccountForm, EmailField, PasswordField } from "../account/Form.tsx";
 import { useLeaveGuest } from "../account/useLeaveGuest.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { LegalLinks } from "../LegalLinks.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -31,6 +32,7 @@ export function Login() {
       {warning}
       <Link className="quiet" href="/forgot">{t("forgot.title")}</Link>
       <Link className="quiet" href="/">{t("notFound.home")}</Link>
+      <LegalLinks />
     </main>
   );
 }

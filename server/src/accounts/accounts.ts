@@ -13,7 +13,6 @@ import { startWelcomeMatch } from "../matches/friendlies.ts";
 import { changeState } from "../progress/player.ts";
 import { createSession } from "./sessions.ts";
 
-const GUEST_DAYS = 30;
 const { startingCoins, energyPerDay } = SETTINGS;
 
 export interface NewPlayer {
@@ -81,9 +80,9 @@ export async function updatePlayer(
   return done && readPlayer(pool, accountId);
 }
 
-/** Deletes the guests who have not come back for 30 days, with everything they own. Answers how many. */
+/** Deletes the guests who have not come back in time, with everything they own. Answers how many. */
 export async function deleteStaleGuests(pool: pg.Pool, now: Date): Promise<number> {
   const { rowCount } = await pool.query("DELETE FROM accounts WHERE email IS NULL AND last_seen_at < $1",
-    [new Date(now.getTime() - GUEST_DAYS * 86_400_000)]);
+    [new Date(now.getTime() - SETTINGS.kept.guestDays * 86_400_000)]);
   return rowCount ?? 0;
 }

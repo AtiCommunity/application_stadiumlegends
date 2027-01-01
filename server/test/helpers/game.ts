@@ -15,7 +15,7 @@ export async function startGame(pool: pg.Pool, { mail = true, testMode = false }
   const mails: Mail[] = [];
   let mailFailure: string | null = null;
   const app = await buildApp({
-    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000, mail: null, testMode },
+    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000, mail: null, legal: { host: null, publisher: null, contact: null }, testMode },
     pool,
     now: () => clock.now,
     ...(mail ? {

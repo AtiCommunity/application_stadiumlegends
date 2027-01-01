@@ -50,6 +50,10 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      # Shown on the legal pages, see docs/hosting.md.
+      LEGAL_HOST: ${LEGAL_HOST:-}
+      LEGAL_PUBLISHER: ${LEGAL_PUBLISHER:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
     depends_on:
       db:
         condition: service_healthy
