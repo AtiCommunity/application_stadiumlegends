@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Me, Player } from "../../../server/src/api.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { PasswordField } from "../account/Form.tsx";
+import { LanguageSwitch } from "../Frame.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { call } from "../session/api.ts";
@@ -29,6 +30,7 @@ export function Settings({ me, player }: { me: Me; player: Player }) {
   return (
     <main className="account">
       <h1>{t("settings.title")}</h1>
+      <LanguageSwitch />
       {guest ? (
         <>
           <p>{t("settings.guest", { nickname: player.nickname })}</p>

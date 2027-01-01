@@ -1,6 +1,5 @@
-/** Energy, coins, talent, and what the player is doing. Shown at the top of several screens. */
+/** The talent, and what the player is doing. Coins and energy are around the screen, see Frame. */
 import type { Activity, Progress, Reward } from "../../../server/src/api.ts";
-import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -57,8 +56,6 @@ export function Status() {
   return (
     <section className="status" aria-label={t("status.label")}>
       <dl>
-        <div><dt>{t("status.energy")}</dt><dd>{`${progress.energy} / ${SETTINGS.energyPerDay}`}</dd></div>
-        <div><dt>{t("status.coins")}</dt><dd>{progress.coins}</dd></div>
         <div><dt>{t("status.talent")}</dt><dd>{progress.talent}</dd></div>
       </dl>
       <Now progress={progress} ahead={ahead} />

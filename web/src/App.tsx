@@ -1,10 +1,9 @@
-import { useState, type ComponentType } from "react";
-import { LOCALES, type Locale } from "./i18n/index.ts";
-import { LocaleProvider, useLocale } from "./i18n/useLocale.tsx";
-import { Link, usePath } from "./navigation.tsx";
+import { useState, type ComponentType, type ReactNode } from "react";
+import { LocaleProvider } from "./i18n/useLocale.tsx";
+import { Energy, Tabs, Top } from "./Frame.tsx";
+import { usePath } from "./navigation.tsx";
 import { ProgressProvider } from "./progress/useProgress.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
-import { Tabs } from "./Tabs.tsx";
 import { TestTools } from "./TestTools.tsx";
 import { Appearance } from "./views/Appearance.tsx";
 import { Club } from "./views/Club.tsx";
@@ -22,41 +21,15 @@ import { Reset } from "./views/Reset.tsx";
 import { Settings } from "./views/Settings.tsx";
 import { Shop } from "./views/Shop.tsx";
 import { SignUp } from "./views/SignUp.tsx";
-import { Training } from "./views/Training.tsx";
+import { Jobs, Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
 import { Wardrobe } from "./views/Wardrobe.tsx";
 
-function LanguageSwitch() {
-  const { locale, setLocale, t } = useLocale();
-  return (
-    <fieldset className="languages" aria-label={t("language.label")}>
-      {(Object.keys(LOCALES) as Locale[]).map((code) => (
-        <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => setLocale(code)}>
-          {LOCALES[code]}
-        </button>
-      ))}
-    </fieldset>
-  );
-}
-
-/** Above every screen: the settings, for those who have a player, and the language. */
-function Top() {
-  const { t } = useLocale();
-  const { me } = usePlayer();
-  const path = usePath();
-  return (
-    <header className="top">
-      {typeof me === "object" && me.player && (
-        <Link className="quiet" href="/settings" aria-current={path === "/settings" ? "page" : undefined}>{t("settings.title")}</Link>
-      )}
-      <LanguageSwitch />
-    </header>
-  );
-}
-
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm };
-const PLAYER_ONLY = ["/", "/training", "/shop", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/club", "/clubs", "/clubs/new"];
+const PLAYER_ONLY = ["/", "/training", "/jobs", "/shop", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/club", "/clubs", "/clubs/new"];
+/** Where the energy is worth watching. */
+const SPENDS_ENERGY = ["/training", "/jobs", "/shop"];
 /** The address of a match: its number, or the latest one. */
 const MATCH = /^\/match\/(latest|\d+)$/;
 const CLUB = /^\/clubs\/([1-9]\d{0,14})$/;
@@ -68,18 +41,20 @@ function Screen() {
   const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
   const matchId = MATCH.exec(path)?.[1];
   const clubId = CLUB.exec(path)?.[1];
-  if (!Open && !matchId && !clubId && !PLAYER_ONLY.includes(path)) return <NotFound />;
-  if (me === "loading") return <main aria-busy="true" />;
-  if (me === "unreachable") return <Unreachable />;
-  if (Open) return <Open />;
+  const alone = (content: ReactNode) => <><Top />{content}</>;
+  if (!Open && !matchId && !clubId && !PLAYER_ONLY.includes(path)) return alone(<NotFound />);
+  if (me === "loading") return alone(<main aria-busy="true" />);
+  if (me === "unreachable") return alone(<Unreachable />);
+  if (Open) return alone(<Open />);
   const { player } = me;
-  if (!player) return <Create />;
+  if (!player) return alone(<Create />);
   const guest = me.account === "guest";
   const screen = () => {
     if (matchId) return <Match key={matchId} id={matchId} />;
     if (clubId) return <Club key={clubId} id={Number(clubId)} player={player} guest={guest} />;
     switch (path) {
       case "/training": return <Training player={player} />;
+      case "/jobs": return <Jobs />;
       case "/shop": return <Shop player={player} />;
       case "/wardrobe": return <Wardrobe player={player} />;
       case "/look": return <Appearance player={player} />;
@@ -95,10 +70,11 @@ function Screen() {
   // Another player starts from another progress, and a shortcut changes it behind the back of the screen.
   return (
     <>
-      {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
       <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
+        <Top purse />
+        {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
         {screen()}
-        {path !== "/hired" && <Tabs />}
+        {path !== "/hired" && <footer className="bottom">{SPENDS_ENERGY.includes(path) && <Energy />}<Tabs player={player} /></footer>}
       </ProgressProvider>
     </>
   );
@@ -108,7 +84,6 @@ export function App() {
   return (
     <LocaleProvider>
       <PlayerProvider>
-        <Top />
         <Screen />
       </PlayerProvider>
     </LocaleProvider>

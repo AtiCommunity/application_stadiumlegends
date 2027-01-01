@@ -137,6 +137,8 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 Home (character, energy, activity, rival, next match), Progress (jobs, training, physio), Shop and wardrobe, Club, Match report, Rankings, Public profile, Settings. Designed for phones first (320 px), then widened up to desktop.
 
+**Laid out like the original game, asked by Antoine**: tools, the name of the game and the purse at the top; one scene in the middle; the energy and a row of round illustrated buttons at the bottom, without words, the running one carrying its time left. Each place has its own button: player, shop, club, training, job agency, rankings.
+
 **Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
 
 ## Languages

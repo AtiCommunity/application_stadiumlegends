@@ -3,6 +3,8 @@ import { badge, card } from "../test/helpers/clubs.ts";
 import { GOAL, MATCH, OVER } from "../test/helpers/match.ts";
 import { serveProgress } from "./progress.ts";
 
+test.use({ locale: "fr-FR" });
+
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: card("odd-socks") };
 const LONGEST = { name: player.nickname, position: "midfielder" };
@@ -25,7 +27,6 @@ for (const width of [320, 390, 768, 1280]) {
     const answers = [MATCH, GOAL, OVER].map(soon);
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: answers.length > 1 ? answers.shift() : answers[0] }));
     await page.goto("/match/7");
-    await page.getByRole("button", { name: "Français" }).click();
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
     await expect(page.getByText("En direct", { exact: true })).toBeVisible();

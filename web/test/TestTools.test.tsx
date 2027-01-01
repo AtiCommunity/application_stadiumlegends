@@ -30,7 +30,7 @@ test("a shortcut is sent, then the screen shows the new progress", async () => {
   render(<App />);
   await userEvent.click(await screen.findByText(en["test.title"]));
   await userEvent.click(screen.getByRole("button", { name: en["test.coins"] }));
-  expect(await screen.findByText("1100")).toBeTruthy();
+  expect(await screen.findByText("1,100")).toBeTruthy();
   expect(server.sent("POST /api/test")).toEqual([{ action: "coins" }]);
   // Ready for the next one.
   expect(screen.getByRole("button", { name: en["test.coins"] })).toBeTruthy();

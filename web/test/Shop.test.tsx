@@ -182,9 +182,9 @@ test("selling a worn item asks first, a legendary one cannot be sold", async () 
 
 test("the dressing room has two sides: gear and looks", async () => {
   await open("/wardrobe");
-  const tab = screen.getByRole("link", { name: en["look.title"] });
+  const tab = screen.getByRole("link", { name: en["tab.home"] });
   expect(tab.getAttribute("aria-current")).toBe("page");
   await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
   expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
-  expect(screen.getByRole("link", { name: en["look.title"] }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });

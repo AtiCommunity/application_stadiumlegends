@@ -60,7 +60,7 @@ test("joining an open club makes it one's own", async () => {
   await press(en["club.join"]);
   await screen.findByRole("button", { name: en["club.leave"] });
   expect(server.sent("POST /api/clubs/50/join")).toHaveLength(1);
-  await userEvent.click(within(screen.getByRole("navigation")).getByRole("link", { name: "Pitch" }));
+  await userEvent.click(within(screen.getByRole("navigation")).getByRole("link", { name: "Player" }));
   await screen.findByText("Squirrel Rovers");
 });
 
