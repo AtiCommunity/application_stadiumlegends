@@ -332,6 +332,11 @@ export const fr: Record<MessageKey, string> = {
   "food.bottomless-pasta.line": "Quatre-vingt-dix minutes d'énergie, et autant à mâcher.",
   "food.grandmother-stew": "Ragoût de mamie",
   "food.grandmother-stew.line": "Tu courras tant que l'assiette n'est pas finie.",
+  "test.title": "Mode test",
+  "test.finish": "Finir l'activité",
+  "test.day": "Nouveau jour",
+  "test.coins": "1 000 pièces",
+  "test.popularity": "Popularité +1",
   "notFound.title": "Cette page a pris un carton rouge.",
   "notFound.home": "Retour sur le terrain",
 };

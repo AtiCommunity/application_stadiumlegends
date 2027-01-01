@@ -21,14 +21,17 @@ const change = { type: "object", additionalProperties: false, minProperties: 1, 
 
 export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
   const { pool, now } = deps;
+  const mode = deps.config.testMode ? { testMode: true as const } : {};
   // Mobile networks put many people behind one address: wide enough for them, too narrow for a robot.
   const accountsLeft = app.createRateLimit({ max: 30, timeWindow: "1 hour" });
 
   app.get("/api/me", async (request, reply): Promise<Me> => {
     const accountId = await session.read(request, reply);
-    if (accountId === null) return { player: null, account: "none" };
+    if (accountId === null) return { player: null, account: "none", ...mode };
     const [player, account] = await Promise.all([readPlayer(pool, accountId), findById(pool, accountId)]);
-    return account?.email ? { player, account: "permanent", email: account.email } : { player, account: "guest" };
+    return account?.email
+      ? { player, account: "permanent", email: account.email, ...mode }
+      : { player, account: "guest", ...mode };
   });
 
   app.post<{ Body: { nickname: string; position: Position; look: Look } }>(

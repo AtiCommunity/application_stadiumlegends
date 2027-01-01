@@ -7,6 +7,7 @@ import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool } from "./db/pool.ts";
 import { smtpMailer } from "./mail/mailer.ts";
+import { checkTestMode } from "./test-mode.ts";
 
 const HOUR = 3_600_000;
 
@@ -14,8 +15,10 @@ async function main(): Promise<void> {
   const config = loadConfig(process.env);
   const pool = createPool(config.databaseUrl);
   await migrate(pool);
+  await checkTestMode(pool, config.testMode);
   const app = await buildApp({ config, pool, now: () => new Date(), ...(config.mail ? { mailer: smtpMailer(config.mail) } : {}) });
   if (!config.mail) app.log.warn("no mail server is set: guests cannot make their account permanent");
+  if (config.testMode) app.log.warn("test mode: every player can use the shortcuts");
   await app.listen({ host: "0.0.0.0", port: config.port });
 
   const clean = async () => {

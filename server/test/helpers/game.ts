@@ -8,14 +8,14 @@ export const ORIGIN = "https://game.example";
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 1])) as Look;
 
 /** A server on an empty database, with a clock the test can move. */
-export async function startGame(pool: pg.Pool, { mail = true } = {}) {
+export async function startGame(pool: pg.Pool, { mail = true, testMode = false } = {}) {
   await migrate(pool);
   const clock = { now: new Date("2027-01-04T12:00:00Z") };
   const lines: string[] = [];
   const mails: Mail[] = [];
   let mailFailure: string | null = null;
   const app = await buildApp({
-    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000, mail: null },
+    config: { databaseUrl: "postgres://unused", baseUrl: ORIGIN, port: 3000, mail: null, testMode },
     pool,
     now: () => clock.now,
     ...(mail ? {

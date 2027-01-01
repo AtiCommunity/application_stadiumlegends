@@ -1,10 +1,11 @@
-import type { ComponentType } from "react";
+import { useState, type ComponentType } from "react";
 import { LOCALES, type Locale } from "./i18n/index.ts";
 import { LocaleProvider, useLocale } from "./i18n/useLocale.tsx";
 import { usePath } from "./navigation.tsx";
 import { ProgressProvider } from "./progress/useProgress.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
 import { Tabs } from "./Tabs.tsx";
+import { TestTools } from "./TestTools.tsx";
 import { Appearance } from "./views/Appearance.tsx";
 import { Confirm } from "./views/Confirm.tsx";
 import { Create } from "./views/Create.tsx";
@@ -40,6 +41,7 @@ const PLAYER_ONLY = ["/", "/training", "/shop", "/wardrobe", "/look", "/sign-up"
 function Screen() {
   const path = usePath();
   const { me } = usePlayer();
+  const [shortcuts, setShortcuts] = useState(0);
   const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
   if (!Open && !PLAYER_ONLY.includes(path)) return <NotFound />;
   if (me === "loading") return <main aria-busy="true" />;
@@ -58,12 +60,15 @@ function Screen() {
       default: return <Home player={player} guest={me.account === "guest"} />;
     }
   };
-  // Another player starts from another progress.
+  // Another player starts from another progress, and a shortcut changes it behind the back of the screen.
   return (
-    <ProgressProvider key={player.nickname}>
-      {screen()}
-      <Tabs />
-    </ProgressProvider>
+    <>
+      {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
+      <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
+        {screen()}
+        <Tabs />
+      </ProgressProvider>
+    </>
   );
 }
 
