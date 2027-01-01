@@ -777,6 +777,12 @@ html:has(.tabs) {
   font-weight: 700;
 }
 
+.running {
+  margin-right: 0.25rem;
+  color: var(--card);
+  white-space: nowrap;
+}
+
 .match .yours {
   border-left: 4px solid var(--card);
   background: rgb(0 0 0 / 55%);

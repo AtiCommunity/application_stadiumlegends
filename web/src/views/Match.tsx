@@ -13,8 +13,8 @@ import { useTitle } from "../useTitle.ts";
 interface Line {
   minute: number;
   text: string;
-  /** A goal changes the score, and is written larger. */
-  goal: boolean;
+  /** The score after a goal. */
+  goal: string | null;
   yours: boolean;
 }
 
@@ -24,14 +24,18 @@ function useLines(match: MatchData): Line[] {
   const { you, score, end } = match;
   const side = you?.side ?? "home";
   const plain = (minute: number, key: string, params = {}): Line =>
-    ({ minute, text: t(key as MessageKey, params), goal: false, yours: false });
+    ({ minute, text: t(key as MessageKey, params), goal: null, yours: false });
 
-  const lines = match.moments.map((moment): Line => ({
-    minute: moment.minute,
-    text: momentText(t, moment, match),
-    goal: moment.action === "goal",
-    yours: you !== null && you.place === (moment.side === you.side ? moment.actor : moment.rival),
-  }));
+  const running = { home: 0, away: 0 };
+  const lines = match.moments.map((moment): Line => {
+    if (moment.action === "goal") running[moment.side]++;
+    return {
+      minute: moment.minute,
+      text: momentText(t, moment, match),
+      goal: moment.action === "goal" ? `${running.home} - ${running.away}` : null,
+      yours: you !== null && you.place === (moment.side === you.side ? moment.actor : moment.rival),
+    };
+  });
   if (match.halfTime !== null) {
     lines.splice(match.moments.filter(({ minute }) => minute <= 45).length, 0, plain(45, `match.halfTime.${match.halfTime}`));
   }
@@ -91,7 +95,7 @@ function Report({ match }: { match: MatchData }) {
       <ol className="commentary" reversed aria-label={t("match.commentary")}>
         {lines.map((line, index) => (
           <li key={index} className={[line.goal && "goal", line.yours && "yours"].filter(Boolean).join(" ")}>
-            <span className="minute">{line.minute}'</span> <span>{line.text}</span>
+            <span className="minute">{line.minute}'</span> <span>{line.goal && <b className="running">{line.goal} </b>}{line.text}</span>
           </li>
         )).reverse()}
       </ol>

@@ -72,8 +72,8 @@ test("a moment appears by itself at its time, the score with it, and is announce
   await settle(SECOND);
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
   expect(score()).toBe("1 - 0");
-  // The latest line comes first.
-  expect(lines()[0]!.textContent).toContain(SCORED);
+  // The latest line comes first. A goal shows the score it leads to.
+  expect(lines()[0]!.textContent).toBe(`30' 1 - 0 ${SCORED}`);
   expect(screen.getByRole("status", { name: "Live" }).textContent).toBe(`30' ${SCORED} 1 - 0`);
   // Zoé's own moment stands out.
   expect(lines()[0]!.className).toContain("yours");
