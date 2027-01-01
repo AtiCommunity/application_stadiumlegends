@@ -3,7 +3,9 @@ import type { Club as ClubState, Player } from "../../../server/src/api.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Edit } from "../clubs/Edit.tsx";
+import { Ground } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
+import { Log } from "../clubs/Log.tsx";
 import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
 import { Money } from "../clubs/Money.tsx";
@@ -13,8 +15,8 @@ import { useClub, type Acting } from "../clubs/useClub.tsx";
 import { may } from "../../../server/src/game/club.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
-import { Crest } from "../matches/Crest.tsx";
 import { Link, navigate } from "../navigation.tsx";
+import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -85,14 +87,23 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   if (!known || moved) return <main aria-busy="true" />;
   const { inside } = known;
   return (
-    <main className="clubs">
+    <main className="clubs one-club">
       <div className="intro">
-        <Crest design={known.crest} />
         <h1>{clubName(t, known)}</h1>
         {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
         <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
+        {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
       </div>
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <div className="club-house">
+        <Ground club={known} player={player} />
+        {inside && <Log club={known} movements={inside.movements} />}
+        <Members club={known} nickname={player.nickname}>
+          {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
+            <Manage person={person} act={act} sending={sending} />
+          )}
+        </Members>
+      </div>
       {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
       {known.you?.hired && (
         <>
@@ -102,11 +113,6 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       )}
       {inside?.requests && inside.requests.length > 0 && <Requests requests={inside.requests} act={act} sending={sending} />}
       {inside && <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} />}
-      <Members club={known} nickname={player.nickname}>
-        {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
-          <Manage person={person} act={act} sending={sending} />
-        )}
-      </Members>
       {inside && <Money club={known} inside={inside} act={act} sending={sending} />}
       {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
       {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}

@@ -41,6 +41,29 @@ const Ball = () => (
   </Shape>
 );
 
+/** The board where the line-up is drawn. */
+export const BoardIcon = () => (
+  <Icon>
+    <path d="M-14 18L-20 30M14 18L20 30" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    <Shape d="M-25-26H25V20H-25Z" fill="#fff" width={5} />
+    <path d="M-16-16L-8-8M-8-16L-16-8M6 4L14 12M14 4L6 12M-10 10Q-2-14 10-12" fill="none" stroke="#e8413a" strokeWidth="4" strokeLinecap="round" />
+  </Icon>
+);
+
+/** A cup, its straw, and a few chips. */
+export const SnacksIcon = () => (
+  <Icon>
+    <path d="M-2-18L4-30L13-28" fill="none" stroke={INK} strokeWidth="6" strokeLinejoin="round" />
+    <path d="M-2-18L4-30L13-28" fill="none" stroke="#ff5a4d" strokeWidth="2.5" />
+    <Shape d="M-24-12H10L6 28H-20Z" fill="#fff" shade="M-2-14H14V30H-6Z">
+      <path d="M-26 0H12L10 14H-24Z" fill="#ff5a4d" />
+    </Shape>
+    <Shape d="M-27-19H13V-11H-27Z" fill="#dfe5ee" width={4} />
+    <Shape d="M9 2L14-6L18 2L23-8L27 2V28H11Z" fill="#ffcf33" width={4} />
+    <Shape d="M8 10H29L26 29H11Z" fill="#3f9a28" width={4} />
+  </Icon>
+);
+
 export const BallIcon = () => <Icon><Group scale={1.6}><Ball /></Group></Icon>;
 
 export const TrainingIcon = () => (
@@ -58,6 +81,16 @@ export const JobsIcon = () => (
     <Shape d="M-27-13L27-13L27 20L-27 20Z" fill="#b8703a" shade="M12-16L30-16L30 24L-30 24L-30 13Q12 16 12-16Z" />
     <Ink strokes={[[-26, 0, 0, 7, 26, 0]]} width={4} />
     <Shape d="M-5-1L5-1L5 8L-5 8Z" fill="#ffcf33" width={4} />
+  </Icon>
+);
+
+/** A cup with a bite taken out of it. */
+export const CupIcon = () => (
+  <Icon>
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke={INK} strokeWidth="9" />
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke="#ffcf33" strokeWidth="3.5" />
+    <Shape d="M-17-27H2Q3-21 8-22Q9-17 17-19Q17 6 4 9V17H13V28H-13V17H-4V9Q-17 6-17-27Z" fill="#ffcf33" shade="M6-30H22V32H2Q10 0 6-30Z" />
+    <path d="M-10-20V-9" stroke="#fff6c9" strokeWidth="4" strokeLinecap="round" />
   </Icon>
 );
 

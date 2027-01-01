@@ -31,7 +31,7 @@ async function ready(pool: pg.Pool) {
 }
 
 test("a kick-off plays the next round of every league, and a missed one is not skipped", () => withSchema(async (pool) => {
-  const { zoe } = await ready(pool);
+  const { game, zoe } = await ready(pool);
   expect(await rounds(pool)).toEqual([{ starts_on: "2027-01-04", rounds: 0, ended: false }]);
   const { nextMatch } = await collect(zoe);
   expect(nextMatch).toMatchObject({ at: "2027-01-04T13:00:00.000Z", league: true, opponent: { side: 1 } });
@@ -44,6 +44,9 @@ test("a kick-off plays the next round of every league, and a missed one is not s
   }
   const { rows: [own] } = await pool.query("SELECT home_club, away_club FROM matches m JOIN match_players p ON p.match_id = m.id WHERE kind = 'league'");
   expect([own.home_club, own.away_club].map(({ game, name }) => game ?? name).toSorted()).toEqual([nextMatch.opponent!.game, "Les Bidons"].toSorted());
+  game.clock.now = new Date("2027-01-04T13:01:00Z");
+  expect((await collect(zoe)).league).toMatchObject({ level: 2 });
+  expect((await zoe.send("GET", "/api/matches/latest")).json().league).toMatchObject({ level: 2, round: 1 });
   // The server was off for a whole day.
   expect(await playKickOff(pool, new Date("2027-01-05T17:00:00Z"))).toBe(24);
   expect((await matches(pool)).slice(24).every(({ round }) => round === 1)).toBe(true);

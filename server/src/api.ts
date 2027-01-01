@@ -82,6 +82,8 @@ export interface Progress {
   /** Given by this very visit. */
   daily: DailyReward | null;
   nextMatch: NextMatch;
+  /** Where the club is in its league. */
+  league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */
   standing: PlayerStanding | null;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
@@ -128,6 +130,8 @@ export interface Match {
   endsAt: string;
   home: MatchSide;
   away: MatchSide;
+  /** Where it counts. `round` starts at 1. Null for a friendly. */
+  league: { level: number; division: number; round: number } | null;
   /** Where the reader plays, if they do. */
   you: { side: "home" | "away"; place: number } | null;
   score: [number, number];
