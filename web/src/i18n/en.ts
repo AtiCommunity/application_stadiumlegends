@@ -827,7 +827,7 @@ export const en = {
   "error.not_a_member": "This player has already left the club.",
   "legal.title": "Legal notice",
   "legal.publisher": "Who publishes this game",
-  "legal.publisher.hidden": "An individual, who does not do it for a living and prefers to stay unnamed, as French law allows. The host below knows who it is.",
+  "legal.publisher.hidden": "An individual, who does not do it for a living and prefers to stay unnamed, as French law allows. The host knows who it is.",
   "legal.host": "Who hosts it",
   "legal.contact": "Writing to us",
   "legal.contact.text": "A question, a mistake, a reply to something said here about you? We read everything, even from goalkeepers.",

@@ -829,7 +829,7 @@ export const fr: Record<MessageKey, string> = {
   "error.not_a_member": "Ce joueur a déjà quitté le club.",
   "legal.title": "Mentions légales",
   "legal.publisher": "Qui édite ce jeu",
-  "legal.publisher.hidden": "Une personne dont ce n'est pas le métier et qui préfère rester anonyme, comme la loi le permet. L'hébergeur ci-dessous sait qui c'est.",
+  "legal.publisher.hidden": "Une personne dont ce n'est pas le métier et qui préfère rester anonyme, comme la loi le permet. L'hébergeur sait qui c'est.",
   "legal.host": "Qui l'héberge",
   "legal.contact": "Nous écrire",
   "legal.contact.text": "Une question, une erreur, une réponse à quelque chose qui te concerne ici ? On lit tout, même ce qui vient des gardiens.",
