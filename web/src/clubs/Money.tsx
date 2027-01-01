@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Club } from "../../../server/src/api.ts";
-import { clubBonus, may, UPGRADES } from "../../../server/src/game/club.ts";
+import { clubBonus, may, type Upgrade } from "../../../server/src/game/club.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -15,7 +15,7 @@ interface MoneyProps extends Acting {
 }
 
 /** Everyone may give. */
-function Donate({ act, sending }: Acting) {
+export function Donate({ inside, act, sending }: MoneyProps) {
   const { t } = useLocale();
   const { known, refresh } = useProgress();
   const [typed, setTyped] = useState("50");
@@ -31,6 +31,7 @@ function Donate({ act, sending }: Acting) {
   };
   return (
     <div className="donate">
+      <p className="balance">{t("money.balance", { coins: inside.coins })}</p>
       <div className="field">
         <label htmlFor="donation" id="donate">{t("donate.label")}</label>
         <input id="donation" type="number" inputMode="numeric" min={minDonation} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} />
@@ -41,51 +42,32 @@ function Donate({ act, sending }: Acting) {
   );
 }
 
-function Upgrades({ club, inside, act, sending }: MoneyProps) {
+/** What one part of the club brings, and the next level for those who may spend. */
+export function UpgradeSheet({ club, inside, act, sending, upgrade }: MoneyProps & { upgrade: Upgrade }) {
   const { t, locale } = useLocale();
   const spends = club.game === null && club.you !== null && may(club.you.role, "spend");
   const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(level) * 100);
+  const level = inside.levels[upgrade];
+  const price = inside.prices[upgrade];
   return (
-    <ul className="choices">
-      {UPGRADES.map((upgrade) => {
-        const level = inside.levels[upgrade];
-        const price = inside.prices[upgrade];
-        return (
-          <li className="choice" key={upgrade}>
-            <h3 id={`upgrade-${upgrade}`}>{t(`upgrade.${upgrade}`)}</h3>
-            <p className="hint">{t(`upgrade.${upgrade}.line`)}</p>
-            <p className="facts">
-              <span>{t("upgrade.level", { level, last: upgrades.maxLevel })}</span>
-              <span>{price === null ? t("upgrade.now", { percent: percent(level) }) : t("upgrade.effect", { before: percent(level), after: percent(level + 1) })}</span>
-              {price !== null && <span>{t("fact.price", { coins: price })}</span>}
-            </p>
-            {spends && price !== null && (
-              <Action
-                about={`upgrade-${upgrade}`}
-                obstacle={price > inside.coins ? t("upgrade.missing", { coins: price - inside.coins }) : null}
-                busy={sending}
-                onPress={() => void act("POST", "/api/club/upgrade", { upgrade })}
-              >
-                {t("upgrade.buy")}
-              </Action>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-/** What the club owns and what it buys. */
-export function Money({ club, inside, act, sending }: MoneyProps) {
-  const { t } = useLocale();
-  return (
-    <section aria-labelledby="money">
-      <h2 id="money">{t("money.title")}</h2>
-      <p className="balance">{t("money.balance", { coins: inside.coins })}</p>
-      {club.game !== null && <p className="hint">{t("money.gameRun")}</p>}
-      <Donate act={act} sending={sending} />
-      <Upgrades club={club} inside={inside} act={act} sending={sending} />
-    </section>
+    <div className="upgrade">
+      <p id="upgrade">{t(`upgrade.${upgrade}.line`)}</p>
+      <p className="facts">
+        <span>{t("upgrade.level", { level, last: upgrades.maxLevel })}</span>
+        <span>{price === null ? t("upgrade.now", { percent: percent(level) }) : t("upgrade.effect", { before: percent(level), after: percent(level + 1) })}</span>
+        {price !== null && <span>{t("fact.price", { coins: price })}</span>}
+      </p>
+      <p className="hint">{t(club.game === null ? "money.balance" : "money.gameRun", { coins: inside.coins })}</p>
+      {spends && price !== null && (
+        <Action
+          about="upgrade"
+          obstacle={price > inside.coins ? t("upgrade.missing", { coins: price - inside.coins }) : null}
+          busy={sending}
+          onPress={() => void act("POST", "/api/club/upgrade", { upgrade })}
+        >
+          {t("upgrade.buy")}
+        </Action>
+      )}
+    </div>
   );
 }

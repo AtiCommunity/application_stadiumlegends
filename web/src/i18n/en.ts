@@ -745,7 +745,6 @@ export const en = {
   "club.size": "{members} / {places}",
   "club.ground": "Ground",
   "club.people": "Members{count}",
-  "club.money": "Piggy bank",
   "club.members": "Members ({members} / {places})",
   "club.talent": "Talent {talent}",
   "club.away": "Lost in the car park",

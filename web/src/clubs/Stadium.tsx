@@ -324,7 +324,7 @@ export function Stadium({ level, label }: { level: number; label: string | null 
   const { Look } = LOOKS[stageOf(level)]!;
   return (
     <svg
-      className="stand" viewBox="-400 -324 800 328" preserveAspectRatio="xMidYMax meet" data-upgrade="stadium"
+      viewBox="-400 -324 800 328" preserveAspectRatio="xMidYMax meet" data-upgrade="stadium"
       {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
       <Look taken={supporters(level)} />

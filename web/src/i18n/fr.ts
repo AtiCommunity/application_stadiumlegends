@@ -747,7 +747,6 @@ export const fr: Record<MessageKey, string> = {
   "club.size": "{members} / {places}",
   "club.ground": "Terrain",
   "club.people": "Effectif{count}",
-  "club.money": "Tirelire",
   "club.members": "Effectif ({members} / {places})",
   "club.talent": "Talent {talent}",
   "club.away": "Ne trouve plus le parking",
