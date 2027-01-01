@@ -1,15 +1,24 @@
-import { readFileSync } from "node:fs";
-import Fastify, { type FastifyError, type FastifyInstance } from "fastify";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import staticFiles from "@fastify/static";
+import Fastify, { type FastifyError, type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Health } from "./api.ts";
 import type { Config } from "./config.ts";
+import { CONTENT_POLICY } from "./content-policy.ts";
 
 export interface Deps {
   config: Config;
   pool: pg.Pool;
   now(): Date;
+  /** Folder of the built site. */
+  webRoot?: string;
   logStream?: { write(line: string): void };
 }
+
+// The built site, next to the server (in the image as in the repository).
+const WEB_ROOT = fileURLToPath(new URL("../../web/dist/", import.meta.url));
 
 const HEALTH_TIMEOUT_MS = 2000;
 
@@ -17,6 +26,15 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 
 // A query string may carry secrets: only the path is logged.
 const pathOf = (url: string) => url.split("?")[0]!;
+
+const isUnder = (folder: string, url: string) => pathOf(url) === folder || url.startsWith(`${folder}/`);
+
+/** The site decides what a page address shows, unknown ones included: they all get the same file. */
+const wantsPage = (request: FastifyRequest) =>
+  (request.method === "GET" || request.method === "HEAD")
+  && !isUnder("/api", request.url)
+  && !isUnder("/assets", request.url)
+  && (request.headers.accept ?? "").includes("text/html");
 
 // The first line of a stack repeats the message, which may hold private data.
 const frames = (error: Error) => (error.stack ?? "").split("\n").filter((line) => line.startsWith("    at ")).join("\n");
@@ -60,7 +78,25 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
     return reply.code(500).send({ error: "internal" });
   });
   // The default handler logs the whole address.
-  app.setNotFoundHandler((_request, reply) => reply.code(404).send({ error: "not_found" }));
+  const webRoot = deps.webRoot ?? WEB_ROOT;
+  const siteBuilt = existsSync(join(webRoot, "index.html"));
+  app.setNotFoundHandler((request, reply) =>
+    siteBuilt && wantsPage(request) ? reply.code(200).sendFile("index.html") : reply.code(404).send({ error: "not_found" }));
+
+  app.addHook("onSend", async (request, reply) => {
+    reply.header("content-security-policy", CONTENT_POLICY);
+    reply.header("x-content-type-options", "nosniff");
+    reply.header("referrer-policy", "no-referrer");
+    if (isUnder("/api", request.url)) reply.header("cache-control", "no-store");
+    // Files under /assets/ have a fingerprint in their name: their content never changes.
+    else if (isUnder("/assets", request.url) && reply.statusCode < 400) {
+      reply.header("cache-control", "public, max-age=31536000, immutable");
+    } else reply.header("cache-control", "no-cache");
+  });
+  if (siteBuilt) {
+    await app.register(staticFiles, { root: webRoot, cacheControl: false, index: false });
+    app.get("/", (_request, reply) => reply.sendFile("index.html"));
+  } else app.log.warn("the site is not built: only the API answers");
 
   app.get("/api/health", async (_request, reply) => {
     const ok = await databaseAnswers(deps.pool);
