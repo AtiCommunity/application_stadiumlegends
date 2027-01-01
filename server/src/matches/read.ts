@@ -1,9 +1,11 @@
 /** A match as it can be seen now: nothing that has not happened yet ever leaves the server. */
 import type pg from "pg";
-import type { ClubBadge, Match, MatchSide } from "../api.ts";
+import type { ClubBadge, Match, MatchPlayer, MatchSide } from "../api.ts";
 import { withCrest } from "../clubs/read.ts";
+import { outfitOf } from "../game/gear.ts";
 import type { Lineup, PlayedMatch } from "../game/match.ts";
 import { schedule } from "../game/schedule.ts";
+import type { Look } from "../look.ts";
 import { oldestKept } from "./clean.ts";
 
 interface Row {
@@ -61,6 +63,20 @@ function show(row: Row, now: Date): Match {
   };
 }
 
+/** Gives their face and their gear to the real players of a match. */
+async function draw(pool: pg.Pool, match: Match): Promise<Match> {
+  const { rows } = await pool.query<{ side: "home" | "away"; place: number; look: Look; worn: string[] }>(
+    `SELECT side, place, look, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
+     FROM match_players m JOIN players p USING (account_id) WHERE match_id = $1`, [match.id]);
+  const drawn = (side: "home" | "away", player: MatchPlayer, place: number): MatchPlayer => {
+    const row = rows.find((one) => one.side === side && one.place === place);
+    return row ? { ...player, drawn: { look: row.look, outfit: outfitOf(row.worn) } } : player;
+  };
+  const sideOf = (side: "home" | "away"): MatchSide =>
+    ({ ...match[side], players: match[side].players.map((player, place) => drawn(side, player, place)) });
+  return { ...match, home: sideOf("home"), away: sideOf("away") };
+}
+
 /** One match, or the latest one of this player. Null when it does not exist, has not started or is too old. */
 export async function readMatch(pool: pg.Pool, accountId: number, id: number | "latest", now: Date): Promise<Match | null> {
   const { rows: [row] } = await pool.query<Row>(
@@ -69,5 +85,7 @@ export async function readMatch(pool: pg.Pool, accountId: number, id: number | "
      WHERE kick_off <= $2 AND kick_off >= $3 AND ${id === "latest" ? "p.account_id IS NOT NULL" : "m.id = $4"}
      ORDER BY kick_off DESC, m.id DESC LIMIT 1`,
     [accountId, now, oldestKept(now), ...(id === "latest" ? [] : [id])]);
-  return row ? show(row, now) : null;
+  if (!row) return null;
+  const match = show(row, now);
+  return match.end ? match : draw(pool, match);
 }

@@ -166,7 +166,14 @@ export interface ShopAnswer {
 export interface MatchSide {
   club: ClubBadge;
   /** In the order that `actor`, `rival` and `place` refer to. */
-  players: { name: string; position: Position }[];
+  players: MatchPlayer[];
+}
+
+export interface MatchPlayer {
+  name: string;
+  position: Position;
+  /** What a real player looks like today, as long as the match is live. */
+  drawn?: Pick<Player, "look" | "outfit">;
 }
 
 /** A match as far as it has been played: what comes next is never here, not even how much is left. */

@@ -122,6 +122,18 @@ test("between two moments the ball goes from one player to another, until the fi
   expect(document.querySelector(".match-stage")).toBeNull();
 });
 
+test("a real player wears their own gear in the scene", async () => {
+  const drawn = { look: ZOE.player!.look, outfit: { head: "horned-helmet" } };
+  const home = { ...MATCH.home, players: MATCH.home.players.map((one) => (one.name === "Zoé" ? { ...one, drawn } : one)) };
+  const head = () => document.querySelector(".match-stage .carrier [data-layer=head]")!;
+  await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, home }), ok({ ...GOAL, home })] });
+  // Until then, the ball is at the feet of someone made up.
+  expect(head().childElementCount).toBe(0);
+  await settle(11 * SECOND);
+  expect(document.querySelector(".match-stage .carrier")!.textContent).toBe("Zoé");
+  expect(head().childElementCount).toBeGreaterThan(0);
+});
+
 test("the final whistle during a duel tells everything at once", async () => {
   const soon = { ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 500).toISOString() };
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(soon), ok(OVER)] });

@@ -8,7 +8,6 @@ import { Bust } from "../character/Character.tsx";
 import { INK } from "../character/ink.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { usePlayer } from "../session/usePlayer.tsx";
 import { Crowd } from "./Crowd.tsx";
 import { beatOf, type Side, type Who } from "./passages.ts";
 import type { Story } from "./useStory.ts";
@@ -42,16 +41,15 @@ const Field = () => (
   </svg>
 );
 
+/** Players made up by the game have a face drawn from their name. */
 function Fighter({ match, who, role, shirt }: { match: Match; who: Who; role: "carrier" | "rival"; shirt: Colours }) {
-  const { me } = usePlayer();
-  const { name } = match[who.side].players[who.place]!;
+  const { name, drawn } = match[who.side].players[who.place]!;
   const yours = match.you?.side === who.side && match.you.place === who.place;
-  const player = yours && typeof me === "object" ? me.player : null;
   return (
     <div className={`fighter ${who.side} ${role}`}>
       <div className="leaving">
         <div className="lunging">
-          <Bust look={player?.look ?? randomLook(createRandom(name))} outfit={player?.outfit ?? {}} shirt={shirt} />
+          <Bust look={drawn?.look ?? randomLook(createRandom(name))} outfit={drawn?.outfit ?? {}} shirt={shirt} />
         </div>
         <span className={yours ? "me" : undefined}>{name}</span>
       </div>
