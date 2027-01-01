@@ -5,7 +5,7 @@ import { deleteAccount } from "../src/accounts/permanent.ts";
 import { appointSuccessors, closeEmptyClubs } from "../src/clubs/succession.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, type Game, give, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
-import { startGame } from "./helpers/game.ts";
+import { startGame, train } from "./helpers/game.ts";
 
 /** Zoé founded the club, Ada then Bob joined it. Each came on their own day. */
 async function team(pool: pg.Pool) {
@@ -213,17 +213,17 @@ test("the coach's hundredths add up to one more point, and survive a change of c
   const { game, zoe } = await team(pool);
   await give(pool, "Zoé", 5000);
   await pool.query("UPDATE clubs SET coach = 20 WHERE game IS NULL");
-  const train = async () => {
-    await zoe.send("POST", "/api/training", { skill: "shooting" });
+  const session = async () => {
+    await train(pool, zoe, "shooting");
     game.wait(5 / 1440);
     return (await zoe.send("POST", "/api/progress/collect")).json<Progress>();
   };
   const points = [];
-  for (let round = 0; round < 2; round++) points.push((await train()).reward);
+  for (let round = 0; round < 2; round++) points.push((await session()).reward);
   expect(points).toEqual([{ kind: "training", skill: "shooting", points: 1 }, { kind: "training", skill: "shooting", points: 1 }]);
   await leave(zoe);
   await pool.query("UPDATE clubs SET coach = 10");
-  const third = await train();
+  const third = await session();
   expect(third.reward).toEqual({ kind: "training", skill: "shooting", points: 2 });
   expect(third.skills.shooting).toBe(14);
 }));

@@ -5,6 +5,7 @@ import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Moment } from "./game/match.ts";
 import type { Skill, Skills } from "./game/skills.ts";
+import type { TrainingOffer } from "./game/training.ts";
 import type { Look, Position } from "./look.ts";
 
 export type { Moment };
@@ -132,8 +133,7 @@ export interface Progress {
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
-  /** Coins for one more point in each skill. */
-  prices: Skills;
+  trainings: TrainingOffer[];
 }
 
 /** What the club of a player plays at the next kick-off. */

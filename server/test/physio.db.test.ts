@@ -3,7 +3,7 @@ import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress } from "../src/api.ts";
 import { withSchema } from "./helpers/db.ts";
-import { player, startGame } from "./helpers/game.ts";
+import { player, startGame, train } from "./helpers/game.ts";
 
 async function tired(pool: pg.Pool, stars: number) {
   const game = await startGame(pool);
@@ -15,7 +15,7 @@ async function tired(pool: pg.Pool, stars: number) {
 
 test("a star gives 25 energy, twice a day, even during a training", () => withSchema(async (pool) => {
   const { game, zoe, visit } = await tired(pool, 5);
-  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await train(pool, zoe, "shooting");
   expect((await visit()).json<Progress>()).toMatchObject({ energy: 25, stars: 4, physioVisits: 1, activity: { kind: "training" } });
   expect((await visit()).json<Progress>()).toMatchObject({ energy: 50, stars: 3, physioVisits: 2 });
   const third = await visit();

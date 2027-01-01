@@ -11,6 +11,8 @@ export const SETTINGS = {
     bonusPerLevel: 0.05,
   },
   training: {
+    /** How many skills are offered at a time. */
+    offers: 3,
     minutes: 5,
     energy: 10,
     basePrice: 10,

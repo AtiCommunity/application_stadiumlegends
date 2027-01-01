@@ -161,7 +161,7 @@ export const en = {
   "error.no_energy": "Your legs say no.",
   "error.no_stars": "Not enough stars",
   "error.no_coins": "Your pockets are as empty as the trophy cabinet.",
-  "error.offer_gone": "Someone else took this job.",
+  "error.offer_gone": "Someone else took this spot.",
   "shop.title": "Shop",
   "shop.text": "New stock every morning at 4. Nobody knows who delivers it.",
   "shop.empty": "You have bought everything. The shopkeeper is on holiday, thanks to you.",

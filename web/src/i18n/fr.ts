@@ -163,7 +163,7 @@ export const fr: Record<MessageKey, string> = {
   "error.no_energy": "Tes jambes disent non.",
   "error.no_stars": "Pas assez d'étoiles",
   "error.no_coins": "Tes poches sont aussi vides que l'armoire à trophées.",
-  "error.offer_gone": "Quelqu'un d'autre a pris ce boulot.",
+  "error.offer_gone": "Quelqu'un d'autre a pris la place.",
   "shop.title": "Boutique",
   "shop.text": "Nouvel arrivage tous les matins à 4 h. Personne ne sait qui livre.",
   "shop.empty": "Tu as tout acheté. Le vendeur est parti en vacances, grâce à toi.",
