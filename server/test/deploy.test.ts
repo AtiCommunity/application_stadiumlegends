@@ -3,9 +3,9 @@ import { expect, test } from "vitest";
 
 const read = (name: string) => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
 
-/** Text of each service of compose.yaml. */
-function services(): Record<string, string> {
-  const section = read("compose.yaml").split(/^services:$/m)[1]!.split(/^(?=\S)/m)[0]!;
+/** Text of each service of a Compose file. */
+function services(file = "compose.yaml"): Record<string, string> {
+  const section = read(file).split(/^services:$/m)[1]!.split(/^(?=\S)/m)[0]!;
   const blocks = section.split(/^(?= {2}[a-z][\w-]*:$)/m).slice(1);
   return Object.fromEntries(blocks.map((block) => [block.trim().split(":")[0]!, block]));
 }
@@ -29,6 +29,17 @@ test("only caddy publishes ports", () => {
   const all = services();
   expect(Object.keys(all).sort()).toEqual(["caddy", "db", "server"]);
   expect(Object.keys(all).filter((name) => /^\s+(ports|network_mode):/m.test(all[name]!))).toEqual(["caddy"]);
+});
+
+test("the test instance stays private and apart from the real game", () => {
+  const { server, caddy, ...others } = services("compose.test.yaml");
+  // Reachable from the machine itself only.
+  expect(server!.match(/^ {6}- ".*"$/gm)).toEqual(['      - "127.0.0.1:3002:3000"']);
+  expect(server).toContain("image: stadium-legends-server-test\n");
+  expect(services()["server"]).toContain("image: stadium-legends-server\n");
+  expect(caddy).toContain("profiles:");
+  expect(Object.keys(others)).toEqual(["db"]);
+  expect(others["db"]).not.toContain("ports:");
 });
 
 test(".env is ignored by both Git and Docker", () => {
