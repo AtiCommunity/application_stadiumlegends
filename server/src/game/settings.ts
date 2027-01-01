@@ -35,6 +35,8 @@ export const SETTINGS = {
     hours: 24,
     byLevel: { 1: { price: 60, bonus: 0.1 }, 4: { price: 120, bonus: 0.15 } },
   },
+  /** For coming back every day: coins first, a food on the fifth day, then stars. */
+  daily: { coins: [25, 50, 75, 100], stars: [1, 2] },
   match: {
     moments: { min: 10, max: 14 },
     /** Different lines of commentary, for each action and for the opening, half-time and final ones. */
