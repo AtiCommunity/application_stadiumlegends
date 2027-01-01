@@ -3,14 +3,12 @@ import type { Player } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { resalePrice, SLOTS } from "../../../server/src/game/gear.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
-import { Character } from "../character/Character.tsx";
-import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Link } from "../navigation.tsx";
 import { Action } from "../progress/Action.tsx";
 import { ItemCard } from "../progress/ItemCard.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { Status } from "../progress/Status.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
@@ -29,15 +27,12 @@ export function Wardrobe({ player }: { player: Player }) {
   };
 
   return (
-    <main className="studio">
+    <main className="closet">
       <div className="intro">
         <h1>{t("look.title")}</h1>
         <Sides />
       </div>
-      <Status />
-      <Scene>
-        <Character look={player.look} outfit={player.outfit} label={player.nickname} />
-      </Scene>
+      <PlayerSheet player={player} />
       <div className="panel">
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
