@@ -84,6 +84,16 @@ export const JobsIcon = () => (
   </Icon>
 );
 
+/** A first aid kit that has seen worse. */
+export const PhysioIcon = () => (
+  <Icon>
+    <path d="M-10-14V-19Q-10-24-5-24H5Q10-24 10-19V-14" fill="none" stroke={INK} strokeWidth="5" />
+    <Shape d="M-27-14H27V21H-27Z" fill="#fff" shade="M14-18H32V26H-30V15Q14 17 14-18Z" />
+    <Shape d="M-5-9H5V-2H12V8H5V15H-5V8H-12V-2H-5Z" fill="#ff5a4d" width={4} />
+    <Group x={20} y={-13} rotate={38} scale={0.8}><Shape d="M-13-5H13Q17 0 13 5H-13Q-17 0-13-5Z" fill="#f0c08a" width={3.5}><path d="M-5-6H5V6H-5Z" fill="#fff6dc" /></Shape></Group>
+  </Icon>
+);
+
 /** A cup with a bite taken out of it. */
 export const CupIcon = () => (
   <Icon>

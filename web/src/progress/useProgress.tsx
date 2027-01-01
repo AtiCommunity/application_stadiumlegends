@@ -18,6 +18,7 @@ interface ProgressValue {
   accept(progress: Progress): void;
   startJob(job: string): Promise<void>;
   startTraining(skill: string): Promise<void>;
+  seePhysio(): Promise<void>;
   /** The gift of the day, until the player has seen it. */
   daily: DailyReward | null;
   closeDaily(): void;
@@ -71,7 +72,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   useWake(known, due, wake);
 
   const value = useMemo<ProgressValue>(() => {
-    const start = async (path: string, body: object) => {
+    const start = async (path: string, body?: object) => {
       // A refusal means that this screen was out of date.
       if (!await send(() => ask("POST", path, body))) await refresh();
     };
@@ -84,6 +85,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       failure,
       startJob: (job) => start("/api/jobs", { job }),
       startTraining: (skill) => start("/api/training", { skill }),
+      seePhysio: () => start("/api/physio"),
     };
   }, [known, refresh, daily, failure, send, ask]);
 

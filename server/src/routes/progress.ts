@@ -3,6 +3,7 @@ import type { Deps } from "../app.ts";
 import { SKILLS, type Skill } from "../game/skills.ts";
 import type { Actions } from "../progress/actions.ts";
 import { startJob, startTraining } from "../progress/activity.ts";
+import { seePhysio } from "../progress/physio.ts";
 import { readState } from "../progress/player.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
@@ -41,4 +42,7 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
         startTraining(client, state, request.body.skill, behind, now)))?.progress
         ?? reply.code(401).send({ error: "no_session" }),
   );
+
+  app.post("/api/physio", options, async (request, reply) =>
+    (await act(request.accountId!, seePhysio))?.progress ?? reply.code(401).send({ error: "no_session" }));
 }

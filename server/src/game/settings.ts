@@ -17,6 +17,8 @@ export const SETTINGS = {
     pricePerPoint: 2,
     catchUpDiscount: 0.3,
   },
+  /** What a visit gives and costs. */
+  physio: { energy: 25, stars: 1, perDay: 2 },
   gear: {
     basePrice: 150,
     /** Each level costs this many times the one before. */

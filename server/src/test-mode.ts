@@ -43,6 +43,7 @@ export const SHORTCUTS = {
     await renewRanking(client, now);
     await client.query("UPDATE club_members SET left_at = NULL WHERE account_id = $1", [state.accountId]);
     state.energy = SETTINGS.energyPerDay;
+    state.physioVisits = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
     state.food = null;
     state.shopItems = drawShop(createRandom(randomUUID()), {

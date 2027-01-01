@@ -771,7 +771,7 @@ button.quiet {
 }
 
 .offers :is(h2, ul),
-.sheet :is(h3, p, dl, dd) {
+.sheet :is(h2, h3, p, dl, dd) {
   margin: 0;
 }
 
@@ -1196,8 +1196,9 @@ html:has(.bottom) {
   position: relative;
   display: grid;
   place-items: center;
-  width: clamp(2.5rem, 12.5vw, 4rem);
-  height: clamp(2.5rem, 12.5vw, 4rem);
+  /* Eight of them fit in the narrowest phone. */
+  width: min(12vw, 4rem);
+  height: min(12vw, 4rem);
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 50%;

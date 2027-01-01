@@ -70,6 +70,8 @@ export interface Progress {
   coins: number;
   stars: number;
   energy: number;
+  /** How many today. */
+  physioVisits: number;
   skills: Skills;
   talent: number;
   popularity: { level: number; points: number; next: number | null };
