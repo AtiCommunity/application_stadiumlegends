@@ -11,7 +11,7 @@ FROM base AS web-build
 RUN npm ci
 COPY web web
 # Types shared with the API.
-COPY server/src/api.ts server/src/
+COPY server/src/api.ts server/src/look.ts server/src/
 RUN npm run build -w @stadium/web
 
 FROM base AS server
