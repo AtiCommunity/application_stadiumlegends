@@ -2,7 +2,9 @@ import type { ComponentType } from "react";
 import { LOCALES, type Locale } from "./i18n/index.ts";
 import { LocaleProvider, useLocale } from "./i18n/useLocale.tsx";
 import { usePath } from "./navigation.tsx";
+import { ProgressProvider } from "./progress/useProgress.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
+import { Tabs } from "./Tabs.tsx";
 import { Appearance } from "./views/Appearance.tsx";
 import { Confirm } from "./views/Confirm.tsx";
 import { Create } from "./views/Create.tsx";
@@ -13,6 +15,7 @@ import { NotFound } from "./views/NotFound.tsx";
 import { Reset } from "./views/Reset.tsx";
 import { Settings } from "./views/Settings.tsx";
 import { SignUp } from "./views/SignUp.tsx";
+import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
 
 function LanguageSwitch() {
@@ -30,7 +33,7 @@ function LanguageSwitch() {
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm };
-const PLAYER_ONLY = ["/", "/look", "/sign-up", "/settings"];
+const PLAYER_ONLY = ["/", "/training", "/look", "/sign-up", "/settings"];
 
 function Screen() {
   const path = usePath();
@@ -42,12 +45,22 @@ function Screen() {
   if (Open) return <Open />;
   const { player } = me;
   if (!player) return <Create />;
-  switch (path) {
-    case "/look": return <Appearance player={player} />;
-    case "/sign-up": return <SignUp />;
-    case "/settings": return <Settings me={me} player={player} />;
-    default: return <Home player={player} guest={me.account === "guest"} />;
-  }
+  const screen = () => {
+    switch (path) {
+      case "/training": return <Training player={player} />;
+      case "/look": return <Appearance player={player} />;
+      case "/sign-up": return <SignUp />;
+      case "/settings": return <Settings me={me} player={player} />;
+      default: return <Home player={player} guest={me.account === "guest"} />;
+    }
+  };
+  // Another player starts from another progress.
+  return (
+    <ProgressProvider key={player.nickname}>
+      {screen()}
+      <Tabs />
+    </ProgressProvider>
+  );
 }
 
 export function App() {

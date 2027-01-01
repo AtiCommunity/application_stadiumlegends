@@ -56,5 +56,12 @@ test("the site is built with every server file it imports", () => {
     for (const match of readFileSync(new URL(file, web), "utf8").matchAll(/"(?:\.\.\/)+(server\/src\/[\w/.-]+)"/g)) imported.add(match[1]!);
   }
   expect([...imported]).toContain("server/src/api.ts");
+  // Then what those files import themselves. Types alone disappear from the built site.
+  for (const file of imported) {
+    const url = new URL(`../../${file}`, import.meta.url);
+    for (const match of readFileSync(url, "utf8").matchAll(/^import (?!type ).*"(\.[\w/.-]+)"/gm)) {
+      imported.add(new URL(match[1]!, url).pathname.replace(/^.*\/(?=server\/src\/)/, ""));
+    }
+  }
   for (const file of imported) expect(stage("web-build")).toContain(file);
 });

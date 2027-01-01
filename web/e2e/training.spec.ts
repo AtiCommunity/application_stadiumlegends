@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+import { PROGRESS, TRAINING } from "../test/helpers/progress.ts";
+import { serveProgress } from "./progress.ts";
+
+const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
+const player = { nickname: "Zoé", position: "goalkeeper", look };
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`the training ground fits in ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page, { coins: 1_234_567, talent: 12_345, energy: 5 });
+    await page.route("**/api/jobs", (route) => route.fulfill({ json: { ...TRAINING, reward: { kind: "job", job: "sock-matchmaker", coins: 85 } } }));
+    await page.goto("/training");
+    const fits = async (state: string) =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
+    await page.getByRole("button", { name: "Français" }).click();
+    await expect(page.getByText("Pas assez d'énergie").first()).toBeVisible();
+    await fits("tired");
+    await page.getByRole("button", { name: "Prendre ce boulot" }).first().click();
+    await expect(page.getByRole("timer")).toBeVisible();
+    await fits("busy");
+    // The bar at the bottom hides nothing: the last button can be reached above it.
+    const last = page.getByRole("button", { name: "S'entraîner" }).last();
+    await last.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [button, bar] = [await last.boundingBox(), await page.getByRole("navigation").boundingBox()];
+    expect(button!.y + button!.height).toBeLessThanOrEqual(bar!.y);
+  });
+}
+
+test("the navigation leads to every screen of the player", async ({ page }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+  await serveProgress(page, PROGRESS);
+  await page.goto("/");
+  for (const [tab, title] of [["Training", "Training ground"], ["Dressing room", "Dressing room"], ["Settings", "Settings"], ["Pitch", "Zoé"]] as const) {
+    await page.getByRole("navigation").getByRole("link", { name: tab }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
+  }
+});

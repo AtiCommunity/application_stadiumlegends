@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look };
@@ -10,6 +11,7 @@ test("no account screen scrolls sideways on the smallest phone", async ({ page }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), screen).toBeLessThanOrEqual(0);
 
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+  await serveProgress(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Français" }).click();
   await expect(page.getByText("Ton joueur n'existe que dans ce navigateur.")).toBeVisible();

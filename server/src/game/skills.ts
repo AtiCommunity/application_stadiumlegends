@@ -8,7 +8,7 @@ export type Skills = Record<Skill, number>;
 export const STARTING_SKILLS = Object.fromEntries(SKILLS.map((skill) => [skill, SETTINGS.startingSkill])) as Skills;
 
 /** What each skill is worth in each position. Every line adds up to 100. */
-const WEIGHTS: Record<Position, Skills> = {
+export const WEIGHTS: Record<Position, Skills> = {
   goalkeeper: { shooting: 5, passing: 10, tackling: 15, reflexes: 50, stamina: 20 },
   defender: { shooting: 5, passing: 15, tackling: 45, reflexes: 15, stamina: 20 },
   midfielder: { shooting: 15, passing: 40, tackling: 15, reflexes: 5, stamina: 25 },
