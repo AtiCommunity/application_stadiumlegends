@@ -35,6 +35,8 @@ body {
 
 .top {
   display: flex;
+  gap: 0.5rem;
+  align-items: center;
   justify-content: flex-end;
   padding: 1rem;
 }
@@ -51,7 +53,7 @@ body {
 
 .languages button {
   min-height: 2.75rem;
-  padding: 0 1rem;
+  padding: 0 clamp(0.6rem, 3.5vw, 1rem);
   border: 0;
   border-radius: 0.5rem;
   background: none;
@@ -657,6 +659,7 @@ html:has(.tabs) {
 
 .club {
   overflow-wrap: anywhere;
+  color: inherit;
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -681,6 +684,131 @@ html:has(.tabs) {
 
 .hired h2 {
   margin: 0;
+}
+
+/* Clubs: one of them, the search, and the foundation. Names can be one long word. */
+.clubs {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  width: 100%;
+  max-width: 40rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+  overflow-wrap: anywhere;
+}
+
+.clubs > p {
+  margin: 0;
+  text-align: center;
+}
+
+.clubs > .button {
+  justify-content: center;
+}
+
+.clubs > .invitation {
+  justify-self: center;
+}
+
+.clubs .intro {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+}
+
+.clubs .intro .crest {
+  width: 8rem;
+  height: 8rem;
+}
+
+.clubs section {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.clubs section > :is(h2, p) {
+  margin: 0;
+}
+
+.clubs section > .button {
+  justify-content: center;
+}
+
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.search .button {
+  min-height: 3rem;
+}
+
+.club-list,
+.members {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.club-row,
+.members li {
+  display: grid;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.club-row {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  color: inherit;
+  text-decoration: none;
+}
+
+.club-row:hover,
+.members .you {
+  border-color: var(--card);
+}
+
+.club-row .crest {
+  width: 3rem;
+  height: 3rem;
+}
+
+.members li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.clubs .name {
+  display: grid;
+  min-width: 0;
+}
+
+.clubs .name small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  color: var(--chalk-soft);
+}
+
+.role {
+  color: var(--card);
+}
+
+.count,
+.talent {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* Read by screen readers only. */

@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import type { Club as ClubState, Player } from "../../../server/src/api.ts";
+import { Confirmation } from "../account/Confirmation.tsx";
+import { placesOf } from "../clubs/ClubRow.tsx";
+import { Members } from "../clubs/Members.tsx";
+import { SignFirst } from "../clubs/SignFirst.tsx";
+import { useClub } from "../clubs/useClub.tsx";
+import { useLocale } from "../i18n/useLocale.tsx";
+import { clubLine, clubName } from "../matches/club.ts";
+import { Crest } from "../matches/Crest.tsx";
+import { Link, navigate } from "../navigation.tsx";
+import { usePlayer } from "../session/usePlayer.tsx";
+import { useTitle } from "../useTitle.ts";
+import { NotFound } from "./NotFound.tsx";
+import { Unreachable } from "./Unreachable.tsx";
+
+interface PartProps {
+  club: ClubState;
+  act: ReturnType<typeof useClub>["act"];
+  sending: boolean;
+}
+
+/** For visitors: joining, asking, or why it is not possible. */
+function Join({ club, act, sending, guest }: PartProps & { guest: boolean }) {
+  const { t, locale } = useLocale();
+  if (club.asked) {
+    return (
+      <>
+        <p>{t("club.asked")}</p>
+        <button type="button" className="button plain" aria-disabled={sending} onClick={() => void act("DELETE", `/api/clubs/${club.id}/request`)}>
+          {t("club.withdraw")}
+        </button>
+      </>
+    );
+  }
+  if (guest && club.game === null) return <SignFirst />;
+  if (club.members >= placesOf(club)) return <p className="obstacle">{t("error.club_full")}</p>;
+  if (club.waitUntil) {
+    const time = new Intl.DateTimeFormat(locale, { weekday: "long", hour: "numeric", minute: "2-digit" }).format(new Date(club.waitUntil));
+    return <p className="obstacle">{t("club.wait", { time })}</p>;
+  }
+  return (
+    <button type="button" className="button big" aria-disabled={sending} onClick={() => void act("POST", `/api/clubs/${club.id}/join`)}>
+      {t(club.open ? "club.join" : "club.ask")}
+    </button>
+  );
+}
+
+/** For those who chose this club. */
+function Leave({ club, act, sending }: PartProps) {
+  const { t } = useLocale();
+  const [asking, setAsking] = useState(false);
+  const leave = async () => {
+    if (await act("POST", "/api/club/leave")) navigate("/club");
+  };
+  if (!asking) return <button type="button" className="quiet" onClick={() => setAsking(true)}>{t("club.leave")}</button>;
+  return (
+    <Confirmation title={t("club.leave.title")} confirm={t("club.leave.confirm")} sending={sending} onConfirm={() => void leave()} onCancel={() => setAsking(false)}>
+      <p>{t("club.leave.text", { club: clubName(t, club) })}</p>
+      {club.you?.role === "president" && <p>{t("club.leave.president")}</p>}
+    </Confirmation>
+  );
+}
+
+/** A club: one's own without `id`. */
+export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
+  const { t } = useLocale();
+  const { refresh } = usePlayer();
+  const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
+  const known = typeof club === "object" ? club : null;
+  useTitle(known ? clubName(t, known) : t("tab.club"));
+
+  // Excluded meanwhile, or the club closed: the server knows which one is theirs now.
+  const moved = id === undefined && (club === "gone" || (known !== null && !known.you));
+  useEffect(() => {
+    if (moved) void refresh();
+  }, [moved, refresh]);
+
+  if (club === "unreachable") return <Unreachable onRetry={load} />;
+  if (club === "gone" && !moved) return <NotFound />;
+  if (!known || moved) return <main aria-busy="true" />;
+  return (
+    <main className="clubs">
+      <div className="intro">
+        <Crest design={known.crest} />
+        <h1>{clubName(t, known)}</h1>
+        {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
+        <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
+      </div>
+      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
+      {known.you?.hired && (
+        <>
+          <p>{t("club.hired")}</p>
+          <Link className="button big" href="/clubs">{t("clubs.find")}</Link>
+        </>
+      )}
+      <Members club={known} nickname={player.nickname} />
+      {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
+      {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
+    </main>
+  );
+}

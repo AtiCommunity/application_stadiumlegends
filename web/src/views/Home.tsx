@@ -20,7 +20,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       <div className="intro">
         <h1>{player.nickname}</h1>
         <p className="tagline">{t(`position.${player.position}`)}</p>
-        <p className="club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</p>
+        <Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link>
       </div>
       <Scene>
         <Character look={player.look} outfit={player.outfit} label={player.nickname} />

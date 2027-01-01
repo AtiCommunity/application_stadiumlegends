@@ -18,7 +18,7 @@ export function errorKey(error: unknown): MessageKey {
   return Object.hasOwn(en, key) ? (key as MessageKey) : "error.internal";
 }
 
-export async function call<T>(method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
+export async function call<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, body?: object): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, {
