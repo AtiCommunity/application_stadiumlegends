@@ -94,6 +94,19 @@ export const SETTINGS = {
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
   },
+  league: {
+    clubs: 16,
+    /** How many times each club meets every other one. */
+    legs: 7,
+    /** From a Monday at 04:00. */
+    days: 28,
+    /** How many clubs of each league go up, and down. Each league is above two others: twice as many go down. */
+    up: 2,
+    down: 4,
+    points: { win: 3, draw: 1, loss: 0 },
+    /** What fictional players are worth, from the last league to the first, as a share of the median of the active players. */
+    fiction: { lowest: 0.4, highest: 1.2 },
+  },
   /** Popularity points needed for each level, from level 1. */
   popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
 } as const;
