@@ -2,13 +2,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ClubRanking, Player, PlayerRanking } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
-import { leagueName, leaguePath } from "../rankings/league.ts";
+import { leagueName } from "../rankings/league.ts";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
+import { Room } from "../rankings/Room.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useLoad } from "../useLoad.ts";
 import { useTitle } from "../useTitle.ts";
@@ -16,9 +16,6 @@ import { useTitle } from "../useTitle.ts";
 export type RankingKind = "players" | "season" | "clubs";
 
 const PAGE = 50;
-const KINDS: [kind: RankingKind, href: string, name: MessageKey][] = [
-  ["players", "/rankings", "rankings.players"], ["season", "/rankings/season", "rankings.season"], ["clubs", "/rankings/clubs", "rankings.clubs"],
-];
 
 /** The reader's row is in sight when the page opens. */
 function useOwnRow() {
@@ -145,29 +142,18 @@ function Players({ scope }: { scope: "all" | "season" }) {
 export function Rankings({ kind, player }: { kind: RankingKind; player: Player }) {
   const { t } = useLocale();
   useTitle(t("rankings.title"));
-  const { league } = player.club;
   return (
-    <main className="clubs rankings">
-      <div className="intro">
-        <h1>{t("rankings.title")}</h1>
-        <p className="tagline">{t(`rankings.${kind}.text`)}</p>
-      </div>
-      <nav className="folders" aria-label={t("rankings.title")}>
-        {KINDS.map(([name, href, label]) => <Link key={name} href={href} aria-current={name === kind ? "page" : undefined}>{t(label)}</Link>)}
-      </nav>
+    <Room title={t("rankings.title")} text={t(`rankings.${kind}.text`)} current={kind} player={player}>
       {kind === "clubs" ? (
-        <>
-          {league && <Link className="button" href={leaguePath(league)}>{t("league.mine")}</Link>}
-          <Ranking<ClubRanking> path="/api/rankings/clubs">
-            {({ from, total, yours, clubs }, turn) => (
-              <>
-                <ClubRows key={from} clubs={clubs} yours={yours} />
-                <Pages from={from} total={total} size={clubs.length} yours={yours} turn={turn} />
-              </>
-            )}
-          </Ranking>
-        </>
+        <Ranking<ClubRanking> path="/api/rankings/clubs">
+          {({ from, total, yours, clubs }, turn) => (
+            <>
+              <ClubRows key={from} clubs={clubs} yours={yours} />
+              <Pages from={from} total={total} size={clubs.length} yours={yours} turn={turn} />
+            </>
+          )}
+        </Ranking>
       ) : <Players key={kind} scope={kind === "season" ? "season" : "all"} />}
-    </main>
+    </Room>
   );
 }

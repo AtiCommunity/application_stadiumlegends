@@ -36,12 +36,13 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.getByText(/Contre/)).toBeVisible();
     await fits("home");
     await page.getByRole("link", { name: "Classements" }).click();
+    await page.getByRole("link", { name: "Joueurs", exact: true }).click();
     await expect(page.locator(".ranking .you")).toBeInViewport();
     await fits("players");
     await page.getByRole("link", { name: "Clubs", exact: true }).click();
     await expect(page.getByText("Ton club")).toBeInViewport();
     await fits("clubs");
-    await page.getByRole("link", { name: "Ma ligue" }).click();
+    await page.getByRole("link", { name: "Ligue", exact: true }).click();
     await expect(page.getByRole("table")).toContainText("Montée");
     await fits("league");
     expect(await page.locator("table.league").evaluate((table) => table.getBoundingClientRect().right <= innerWidth)).toBe(true);

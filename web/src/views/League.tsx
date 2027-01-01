@@ -5,7 +5,8 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
-import { leagueName, leaguePath } from "../rankings/league.ts";
+import { groupsOf, leagueName, leaguePath } from "../rankings/league.ts";
+import { Room } from "../rankings/Room.tsx";
 import { useLoad } from "../useLoad.ts";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -62,6 +63,17 @@ function Table({ league: { places }, clubId }: { league: LeagueData; clubId: num
   );
 }
 
+type Place = Parameters<typeof leaguePath>[0];
+
+/** Something between two arrows, each of them leading to a league. */
+function Turn({ text, before, after }: { text: string; before: Place | null; after: Place | null }) {
+  const { t } = useLocale();
+  const arrow = (place: Place | null, sign: string) => place
+    ? <Link href={leaguePath(place)} aria-label={leagueName(t, place)}>{sign}</Link>
+    : <span aria-hidden="true">{sign}</span>;
+  return <div className="turn">{arrow(before, "◀")}<b>{text}</b>{arrow(after, "▶")}</div>;
+}
+
 export function League({ level, division, player }: { level: number; division: number; player: Player }) {
   const { t, locale } = useLocale();
   const { data, load } = useLoad<LeagueData>(`/api/leagues/${level}/${division}`);
@@ -71,24 +83,25 @@ export function League({ level, division, player }: { level: number; division: n
   if (data === "unreachable") return <Unreachable onRetry={load} />;
   if (data === "loading") return <main aria-busy="true" />;
   const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(new Date(data.endsAt));
-  const around = [
-    ...(level > 1 ? [{ key: "league.above" as const, level: level - 1, division: Math.ceil(division / 2) }] : []),
-    ...(level < data.levels ? [2 * division - 1, 2 * division].map((below) => ({ key: "league.below" as const, level: level + 1, division: below })) : []),
-  ];
   const own = player.club.league;
-  const elsewhere = own && (own.level !== level || own.division !== division);
+  const yours = own !== null && own.level === level && own.division === division;
   return (
-    <main className="clubs rankings">
-      <div className="intro">
-        <h1>{name}</h1>
-        <p className="tagline">{t("league.round", { round: data.round, rounds: data.rounds, day })}</p>
-      </div>
-      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} /></div>
-      <nav className="pages league-links" aria-label={t("league.others")}>
-        {elsewhere && <Link className="button" href={leaguePath(own)}>{t("league.mine")}</Link>}
-        {around.map(({ key, ...place }) => <Link key={leaguePath(place)} className="button plain" href={leaguePath(place)}>{t(key, { name: leagueName(t, place) })}</Link>)}
-        <Link className="button plain" href="/rankings/clubs">{t("league.all")}</Link>
+    <Room title={name} text={t("league.round", { round: data.round, rounds: data.rounds, day })} current={yours ? "league" : "clubs"} player={player}>
+      <nav className="turns" aria-label={t("league.others")}>
+        <Turn
+          text={t("league.level", { level, levels: data.levels })}
+          before={level > 1 ? { level: level - 1, division: Math.ceil(division / 2) } : null}
+          after={level < data.levels ? { level: level + 1, division: 2 * division - 1 } : null}
+        />
+        {level > 1 && (
+          <Turn
+            text={t("league.division", { division })}
+            before={division > 1 ? { level, division: division - 1 } : null}
+            after={division < groupsOf(level) ? { level, division: division + 1 } : null}
+          />
+        )}
       </nav>
-    </main>
+      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} /></div>
+    </Room>
   );
 }

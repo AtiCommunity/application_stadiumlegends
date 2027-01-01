@@ -3177,6 +3177,78 @@ html:has(.bottom) {
   }
 }
 
+/* A wooden board between the trophies. */
+.clubs.rankings {
+  max-width: 64rem;
+}
+
+.room {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0.35rem;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+  background: #2c7a78;
+}
+
+.board {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+  max-width: 44rem;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem;
+  border: 4px solid var(--ink);
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, #8a5a30, #6b4320);
+  box-shadow: inset 0 0 0 4px #c9803f;
+}
+
+.board > p {
+  margin: 0;
+  text-align: center;
+}
+
+.board > .invitation {
+  align-self: center;
+}
+
+.turns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  justify-content: center;
+}
+
+.turn {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.turn :is(a, span) {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--card);
+  font-size: 1.4rem;
+  text-decoration: none;
+}
+
+.turn span {
+  opacity: 0.3;
+}
+
 .rankings .standing {
   display: grid;
   padding: 0.4rem 0.75rem;
@@ -3242,19 +3314,6 @@ html:has(.bottom) {
   text-align: center;
 }
 
-/* Names of leagues are long. */
-.league-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.league-links .button {
-  justify-content: center;
-  padding: 0 0.5rem;
-  font-size: 0.8rem;
-  line-height: 1.15;
-}
-
 .intro a {
   color: inherit;
 }
@@ -3288,7 +3347,7 @@ html:has(.bottom) {
 }
 
 .league tbody tr {
-  border-bottom: 2px solid var(--board);
+  border-bottom: 2px solid #6b4320;
   background: rgb(0 0 0 / 30%);
 }
 
@@ -3317,6 +3376,55 @@ html:has(.bottom) {
 .league tbody .you {
   outline: 2px solid var(--card);
   outline-offset: -2px;
+}
+
+/* A phone has no room for the trophies, and every line counts. */
+@media (width < 768px) {
+  .room {
+    padding: 0;
+    border: 0;
+  }
+
+  .rankings .intro h1 {
+    font-size: 1.25rem;
+  }
+
+  .turns {
+    gap: 0 0.5rem;
+    margin: -0.4rem 0;
+  }
+
+  .turn {
+    gap: 0;
+    font-size: 0.9rem;
+  }
+
+  .turn :is(a, span) {
+    width: 2.4rem;
+  }
+
+  .rankings .name {
+    font-size: 0.9rem;
+    line-height: 1.2;
+  }
+
+  .rankings .name small {
+    font-size: 0.75rem;
+  }
+
+  .rankings .crest {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .ranking li {
+    grid-template-columns: minmax(1.25rem, auto) auto minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+
+  .league .rank {
+    min-width: 1.75rem;
+  }
 }
 
 .club-cell {
@@ -3401,6 +3509,11 @@ html:has(.bottom) {
   #root:has(.bottom) :is(.long, .leaf) {
     flex: 1 1 0;
     min-height: 11rem;
+  }
+
+  #root:has(.bottom) .room {
+    flex: 1 1 0;
+    min-height: 13rem;
   }
 
   #root:has(.bottom) :is(.club-house, .report-pages) {
