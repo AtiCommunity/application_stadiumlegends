@@ -65,6 +65,17 @@ export interface Trophy {
   stars: number;
 }
 
+/** A player as everybody sees them. */
+export interface Profile extends Player {
+  talent: number;
+  /** Null for guests and for those who have not been seen lately. */
+  rank: number | null;
+  /** Of popularity. */
+  level: number;
+  /** The latest first. */
+  trophies: Omit<Trophy, "stars">[];
+}
+
 /** The gift of the day: one of the three. */
 export interface DailyReward {
   /** How many days in a row, from 1 to 7. */

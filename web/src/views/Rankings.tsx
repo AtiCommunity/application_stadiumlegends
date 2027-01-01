@@ -8,6 +8,7 @@ import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
+import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useLoad } from "../useLoad.ts";
 import { useTitle } from "../useTitle.ts";
@@ -40,7 +41,7 @@ function PlayerRows({ players }: Pick<PlayerRanking, "players">) {
           <span className="rank">{number.format(rank)}</span>
           <Crest design={club.crest} />
           <span className="name">
-            <strong>{nickname}</strong>
+            {fictional ? <strong>{nickname}</strong> : <PlayerLink nickname={nickname} />}
             <small>
               {t(`position.${position}`)} <span>{clubName(t, club)}</span>
               {you && <b className="role">{t("rankings.you")}</b>}
@@ -98,7 +99,12 @@ function Pages({ from, total, size, yours, turn }: { from: number; total: number
 
 function Ranking<T extends ClubRanking | PlayerRanking>({ path, children }: { path: string; children(page: T, turn: (from: number | null) => void): ReactNode }) {
   const { t } = useLocale();
-  const [from, turn] = useState<number | null>(null);
+  // Kept in the history of the browser: coming back from a profile shows the same page.
+  const [from, setFrom] = useState<number | null>(() => (history.state as { from?: number } | null)?.from ?? null);
+  const turn = (page: number | null) => {
+    history.replaceState({ from: page }, "");
+    setFrom(page);
+  };
   const { data, load } = useLoad<T>(from === null ? path : `${path}${path.includes("?") ? "&" : "?"}from=${from}`);
   if (data === "loading") return <p role="status">{t("rankings.loading")}</p>;
   if (typeof data !== "object") {
