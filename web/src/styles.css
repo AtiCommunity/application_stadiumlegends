@@ -341,6 +341,7 @@ button.quiet {
   background: #0b2117;
   font-size: 0.9rem;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1281,9 +1282,21 @@ button.quiet {
     display: none;
   }
 
+  .closet.shop h1 {
+    font-size: 1.2rem;
+  }
+
+  .closet.shop {
+    gap: 0.35rem;
+  }
+
+  .closet.shop .bars li {
+    min-height: 1.15rem;
+  }
+
   .closet.shop .player-sheet {
     grid-template-rows: minmax(0, 1fr);
-    flex-basis: 7.75rem;
+    flex-basis: 6.9rem;
   }
 }
 
@@ -2029,10 +2042,19 @@ html:has(.bottom) {
   clip-path: inset(50%);
 }
 
+/* On a phone, the two sides of the changing room are its title. */
+@media (width < 48rem) {
+  .intro:has(.sides) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 /* In a small window, what the screen already tells is left to them too. */
 @media (width < 48rem) or (height < 44rem) {
-  .intro:has(.sides) h1,
-  .closet.shop h1,
   .offers h2,
   .studio .positions legend,
   .place > .hint {

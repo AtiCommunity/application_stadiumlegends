@@ -1,5 +1,6 @@
 /** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
 import { expect, test, type Page } from "@playwright/test";
+import { serveProgress } from "./progress.ts";
 import { open, PLAYER, serveAll } from "./screens.ts";
 
 /** What is left of the screen of a phone and of a laptop, between the bars of the browser. */
@@ -23,6 +24,11 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
     expect.soft((await hidden(page))[0], "item of the week").toBe(0);
+    // The tallest sheet of an ordinary item: a price and not enough coins.
+    await serveProgress(page, { coins: 5 });
+    await open(page, "/shop");
+    await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
+    expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
     await open(page, "/club");
     for (const folder of ["Composition", "Tirelire", "Terrain"]) {
       await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();
