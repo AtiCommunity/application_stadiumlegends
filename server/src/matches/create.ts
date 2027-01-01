@@ -14,14 +14,16 @@ import { createRandom } from "../game/random.ts";
 export interface Team {
   club: ClubBadge;
   levels?: Levels;
-  players: ({ accountId: number; name: string; strength: number } | null)[];
+  /** Without an account: a player of a club run by the game. */
+  players: ({ accountId: number | null; name: string; strength: number } | null)[];
   substitute(random: () => number): number;
 }
 
 export async function saveMatch(
   client: pg.PoolClient,
   teams: [Team, Team],
-  { kind, kickOff, seconds }: { kind: "welcome" | "friendly"; kickOff: Date; seconds: number },
+  { kind, kickOff, seconds, league }: { kickOff: Date; seconds: number } & (
+    { kind: "welcome" | "friendly"; league?: never } | { kind: "league"; league: { level: number; division: number; round: number; slots: [number, number] } }),
 ): Promise<number> {
   // Nobody can guess these seeds, so nobody can work out the score in advance.
   const random = createRandom(randomUUID());
@@ -42,15 +44,18 @@ export async function saveMatch(
   const result = playMatch(home, away, randomUUID());
 
   const { rows: [match] } = await client.query<{ id: number }>(
-    `INSERT INTO matches (kind, kick_off, ends_at, home_club, away_club, home, away, result) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
-    [kind, kickOff, new Date(kickOff.getTime() + seconds * 1000), copyOf(teams[0].club), copyOf(teams[1].club), home, away, result]);
+    `INSERT INTO matches (kind, kick_off, ends_at, home_club, away_club, home, away, result, level, division, round, home_slot, away_slot)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
+    [kind, kickOff, new Date(kickOff.getTime() + seconds * 1000), copyOf(teams[0].club), copyOf(teams[1].club), home, away, result,
+      league?.level, league?.division, league?.round, league?.slots[0], league?.slots[1]]);
   const real = teams.flatMap(({ players, levels }, team) => {
     const lead = (result.score[0] - result.score[1]) * (team === 0 ? 1 : -1);
-    return players.flatMap((player, place) => (player ? [{
+    return players.flatMap((player, place) => (player?.accountId ? [{
       accountId: player.accountId, side: team === 0 ? "home" : "away", place,
       ...matchReward(result.grades[team === 0 ? 0 : 1][place]!, lead > 0 ? "win" : lead < 0 ? "loss" : "draw", levels),
     }] : []));
   });
+  if (real.length === 0) return match!.id;
   await client.query(
     `INSERT INTO match_players (match_id, account_id, side, place, coins, popularity)
      SELECT $1, * FROM unnest($2::bigint[], $3::text[], $4::integer[], $5::integer[], $6::integer[])`,

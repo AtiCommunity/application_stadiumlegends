@@ -25,7 +25,8 @@ export const withCrest = <T extends ClubBadge>(club: T): T =>
 /** What a match keeps of a club. */
 export const copyOf = ({ game, side, name, crest }: ClubBadge): ClubBadge => ({ game, side, name, crest: game === null ? crest : null });
 
-const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
+/** What a list shows of a club `c`. */
+export const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
   (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members,
   (SELECT jsonb_build_object('level', p.level, 'division', p.division, 'rank', 1 + (
      SELECT count(*) FROM league_places o WHERE (o.level, o.division) = (p.level, p.division)

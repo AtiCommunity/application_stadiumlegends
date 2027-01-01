@@ -55,7 +55,8 @@ export const SETTINGS = {
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
-    friendlySeconds: 300,
+    /** Leagues and friendlies. */
+    clubSeconds: 300,
     /** Fictional players are worth this much more or less than the usual player. */
     fictionalSpread: 0.2,
     daysKept: 14,

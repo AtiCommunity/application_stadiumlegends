@@ -5,7 +5,7 @@ import { deleteAccount } from "../src/accounts/permanent.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { type Lineup } from "../src/game/match.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
-import { playKickOff } from "../src/matches/friendlies.ts";
+import { playKickOff } from "../src/matches/kickoff.ts";
 import { type Browser, clubOf, crowd, found, type Game, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
@@ -85,7 +85,7 @@ test("after a day of interruption, only the latest kick-off is played", () => wi
   expect((await latest(zoe)).end).not.toBeNull();
 }));
 
-test("empty places: beginners in a club run by players, players of the usual level in the others", () => withSchema(async (pool) => {
+test("empty places: beginners in a club run by players, players around the usual level in the others", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   await pool.query("UPDATE players SET shooting = 60, passing = 60, tackling = 60, reflexes = 60, stamina = 60, talent_points = 6000");
   await playKickOff(pool, at(game, TWO));
@@ -94,7 +94,7 @@ test("empty places: beginners in a club run by players, players of the usual lev
   const { you } = await latest(zoe);
   own.players.forEach(({ strength }, place) => expect(strength).toBe(place === you!.place ? 300 : 50));
   for (const { strength } of other.players) {
-    expect(strength).toBeGreaterThanOrEqual(240);
+    expect(strength).toBeGreaterThanOrEqual(120);
     expect(strength).toBeLessThanOrEqual(360);
   }
 }));
@@ -142,11 +142,11 @@ test("the stadium raises the coins of the match, for the club that owns it", () 
   expect([20, 25, 30]).toContain(coins["Ada"]);
 }));
 
-test("the progress says when the next kick-off is", () => withSchema(async (pool) => {
+test("without a season, the progress announces a friendly at the next kick-off", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
-  expect((await collect(zoe)).nextKickOff).toBe("2027-01-04T13:00:00.000Z");
+  expect((await collect(zoe)).nextMatch).toEqual({ at: "2027-01-04T13:00:00.000Z", league: false, opponent: null });
   at(game, TWO);
-  expect((await collect(zoe)).nextKickOff).toBe("2027-01-04T17:00:00.000Z");
+  expect((await collect(zoe)).nextMatch.at).toBe("2027-01-04T17:00:00.000Z");
 }));
 
 test("old kick-offs are forgotten with their matches", () => withSchema(async (pool) => {

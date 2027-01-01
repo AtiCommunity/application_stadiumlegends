@@ -28,7 +28,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       </Scene>
       <Status />
       {typeof known === "object" && match?.settled !== false && (
-        <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextKickOff} ahead={known.ahead} /></p>
+        <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
       )}
       {match && <Link className="button plain" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
       <Link className="button big" href="/training">{t("home.train")}</Link>
