@@ -1,0 +1,118 @@
+import { expect, test } from "vitest";
+import { ACTIONS, FORMATION, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
+import type { Position } from "../../src/look.ts";
+
+const MATCHES = 4000;
+
+/** Eleven players of the same strength, except those of the positions given. */
+const side = (strength: number, others: Partial<Record<Position, number>> = {}): Lineup =>
+  ({ players: FORMATION.map((position, index) => ({ name: `Player ${index}`, position, strength: others[position] ?? strength })) });
+
+const play = (home: Lineup, away: Lineup, count = MATCHES): PlayedMatch[] =>
+  Array.from({ length: count }, (_, index) => playMatch(home, away, `seed ${index}`));
+const share = (matches: PlayedMatch[], kept: (match: PlayedMatch) => boolean) => matches.filter(kept).length / matches.length;
+const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+
+const equal = play(side(100), side(100));
+
+test("a side has 1 goalkeeper, 4 defenders, 3 midfielders and 3 forwards", () => {
+  const count = (position: Position) => FORMATION.filter((other) => other === position).length;
+  expect([count("goalkeeper"), count("defender"), count("midfielder"), count("forward")]).toEqual([1, 4, 3, 3]);
+});
+
+test("the same line-ups and seed always give the same match", () => {
+  expect(playMatch(side(80), side(90), "a")).toEqual(playMatch(side(80), side(90), "a"));
+  expect(playMatch(side(80), side(90), "a")).not.toEqual(playMatch(side(80), side(90), "b"));
+});
+
+test("10 to 14 moments, in order, from minute 1 to 90", () => {
+  expect(new Set(equal.map(({ moments }) => moments.length))).toEqual(new Set([10, 11, 12, 13, 14]));
+  for (const { moments } of equal) {
+    const minutes = moments.map(({ minute }) => minute);
+    expect(minutes).toEqual([...new Set(minutes)].toSorted((a, b) => a - b));
+    expect(minutes[0]).toBeGreaterThanOrEqual(1);
+    expect(minutes.at(-1)).toBeLessThanOrEqual(90);
+  }
+});
+
+test("the score is the number of goals of each side", () => {
+  for (const { moments, score } of equal) {
+    expect(score).toEqual((["home", "away"] as const).map((team) => moments.filter(({ side: by, action }) => by === team && action === "goal").length));
+  }
+});
+
+test("attackers attack, defenders block, goalkeepers save", () => {
+  for (const { moments } of equal) {
+    for (const { action, actor, rival } of moments) {
+      expect(["forward", "midfielder"]).toContain(FORMATION[actor]);
+      expect(FORMATION[rival]).toBe(action === "block" ? "defender" : "goalkeeper");
+    }
+  }
+  for (const action of ACTIONS) expect(share(equal, ({ moments }) => moments.some((moment) => moment.action === action))).toBeGreaterThan(0.2);
+});
+
+test("no line is used twice for the same action in a match", () => {
+  for (const { moments, opening, halfTime, final } of equal) {
+    const lines = moments.map(({ action, line }) => `${action} ${line}`);
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const { line } of moments) expect(line >= 0 && line < 12 && Number.isInteger(line)).toBe(true);
+    for (const line of [opening, halfTime, final]) expect(line >= 0 && line < 6 && Number.isInteger(line)).toBe(true);
+  }
+});
+
+test("equal sides win equally often, and some matches are draws", () => {
+  const draws = share(equal, ({ score: [home, away] }) => home === away);
+  expect(draws).toBeGreaterThan(0.15);
+  expect(draws).toBeLessThan(0.35);
+  const home = share(equal, ({ score }) => score[0] > score[1]) / (1 - draws);
+  expect(home).toBeGreaterThan(0.47);
+  expect(home).toBeLessThan(0.53);
+});
+
+test("a side 20% stronger wins about 65% of the matches, at home or away", () => {
+  const home = share(play(side(120), side(100)), ({ score }) => score[0] > score[1]);
+  const away = share(play(side(50), side(60)), ({ score }) => score[1] > score[0]);
+  for (const wins of [home, away]) {
+    expect(wins).toBeGreaterThan(0.6);
+    expect(wins).toBeLessThan(0.7);
+  }
+});
+
+test("better midfielders attack more often, a better goalkeeper concedes less, better defenders block more", () => {
+  const count = (matches: PlayedMatch[], kept: (moment: PlayedMatch["moments"][number]) => boolean) =>
+    mean(matches.map(({ moments }) => moments.filter(kept).length));
+  const against = (others: Partial<Record<Position, number>>) => play(side(100, others), side(100), 2000);
+  expect(count(against({ midfielder: 130 }), ({ side: by }) => by === "home")).toBeGreaterThan(count(equal, ({ side: by }) => by === "home") + 0.5);
+  expect(mean(against({ goalkeeper: 130 }).map(({ score }) => score[1]))).toBeLessThan(mean(equal.map(({ score }) => score[1])) - 0.1);
+  expect(count(against({ defender: 130 }), ({ side: by, action }) => by === "away" && action === "block"))
+    .toBeGreaterThan(count(equal, ({ side: by, action }) => by === "away" && action === "block") + 0.1);
+});
+
+test("very unequal sides, or sides without any strength, still give a plausible score", () => {
+  for (const [home, away] of [[10_000, 1], [0, 0], [0, 500]] as const) {
+    for (const { score, grades } of play(side(home), side(away), 1000)) {
+      expect(score[0] + score[1]).toBeLessThan(10);
+      expect(Math.abs(score[0] - score[1])).toBeLessThanOrEqual(5);
+      for (const grade of grades.flat()) expect(grade >= 1 && grade <= 10).toBe(true);
+    }
+  }
+});
+
+test("grades go from 1 to 10 by halves, and are around 6 in an ordinary match", () => {
+  const grades = equal.flatMap((match) => match.grades.flat());
+  for (const grade of grades) expect(grade >= 1 && grade <= 10 && Number.isInteger(grade * 2)).toBe(true);
+  expect(mean(grades)).toBeGreaterThan(5.5);
+  expect(mean(grades)).toBeLessThan(6.5);
+  expect(new Set(grades).size).toBeGreaterThan(8);
+});
+
+test("scorers, goalkeepers who save and stronger players are graded above their team", () => {
+  const above = (match: PlayedMatch, team: 0 | 1, index: number) => match.grades[team][index]! - mean(match.grades[team]);
+  const scorers = equal.flatMap((match) => match.moments.filter(({ action }) => action === "goal").map(({ side: by, actor }) => above(match, by === "home" ? 0 : 1, actor)));
+  const savers = equal.flatMap((match) => match.moments.filter(({ action }) => action === "save").map(({ side: by, rival }) => above(match, by === "home" ? 1 : 0, rival)));
+  expect(mean(scorers)).toBeGreaterThan(0.5);
+  expect(mean(savers)).toBeGreaterThan(0);
+  const star = side(100);
+  star.players[6]!.strength = 150;
+  expect(mean(play(star, side(100), 1000).map((match) => above(match, 0, 6)))).toBeGreaterThan(0.2);
+});
