@@ -86,8 +86,9 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         const outfit = [...worn.filter((other) => other !== replaced), id];
         const cost = itemPrice(ITEMS[id]!)!;
         const back = replaced ? resalePrice(ITEMS[replaced]!) ?? 0 : 0;
-        return { id, outfit, cost, back, value: (points(outfit) - points(worn)) / (cost - back) };
-      }).filter(({ id, value }) => !worn.includes(id) && value > 0).toSorted((a, b) => b.value - a.value);
+        const better = points(outfit) - points(worn);
+        return { outfit, cost, back, better, value: better / Math.max(1, cost - back) };
+      }).filter(({ better }) => better > 0).toSorted((a, b) => b.value - a.value);
       const bargain = bargains.find(({ cost }) => cost <= coins);
       if (bargain) {
         coins += bargain.back - bargain.cost;
