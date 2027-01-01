@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import { repairLook, type Look } from "../../../server/src/look.ts";
 import { Body, Layer } from "./body.tsx";
@@ -14,6 +15,10 @@ interface CharacterProps {
   /** The colours of the shirt every player starts with. */
   shirt?: readonly [string, string];
   label: string;
+  /** Clothes that no player can buy, over the body and under the head. */
+  costume?: ReactNode;
+  /** What is held, worn on the head or left at the feet. */
+  children?: ReactNode;
 }
 
 /** The player, drawn from the chosen look and the gear worn. `label` is what a screen reader says. */
@@ -31,12 +36,13 @@ export function Bust(drawn: Omit<CharacterProps, "label">) {
   return <svg viewBox="0 -16 320 380" aria-hidden="true"><Drawing {...drawn} /></svg>;
 }
 
-function Drawing({ look, outfit = NOTHING, shirt }: Omit<CharacterProps, "label">) {
+function Drawing({ look, outfit = NOTHING, shirt, costume, children }: Omit<CharacterProps, "label">) {
   const choices = repairLook(look);
   return (
     <Palette skin={choices.skin} hairColor={choices.hairColor} shirt={shirt}>
       <Group x={160} y={314} scale={0.68}>
         <Body outfit={outfit} />
+        {costume}
       </Group>
       <Group x={160} y={316} scale={0.72}>
         <Neck />
@@ -52,6 +58,7 @@ function Drawing({ look, outfit = NOTHING, shirt }: Omit<CharacterProps, "label"
         <FrontHair hair={choices.hair} />
         <Layer slot="head" outfit={outfit} />
       </Group>
+      {children}
     </Palette>
   );
 }

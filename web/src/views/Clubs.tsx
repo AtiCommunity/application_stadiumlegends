@@ -63,24 +63,26 @@ export function Clubs() {
       )}
       {known && (
         <>
-          {known.clubs.length > 0 && (
-            <section aria-labelledby="players-clubs">
-              <h2 id="players-clubs">{t("clubs.players")}</h2>
-              <ul className="club-list">{known.clubs.map((club) => <ClubRow key={club.id} club={club} />)}</ul>
-            </section>
-          )}
-          {known.clubs.length === 0 && gameRun.length === 0 && <p role="status">{t("clubs.none")}</p>}
+          <div className="long">
+            {known.clubs.length > 0 && (
+              <section aria-labelledby="players-clubs">
+                <h2 id="players-clubs">{t("clubs.players")}</h2>
+                <ul className="club-list">{known.clubs.map((club) => <ClubRow key={club.id} club={club} />)}</ul>
+              </section>
+            )}
+            {known.clubs.length === 0 && gameRun.length === 0 && <p role="status">{t("clubs.none")}</p>}
+            {gameRun.length > 0 && (
+              <section aria-labelledby="game-clubs">
+                <h2 id="game-clubs">{t("clubs.game")}</h2>
+                <p className="hint">{t("clubs.game.text")}</p>
+                <ul className="club-list">{shown.map((club) => <ClubRow key={club.id} club={club} />)}</ul>
+                {shown.length < gameRun.length && (
+                  <button type="button" className="button plain" onClick={() => showAll(true)}>{t("clubs.all", { count: gameRun.length })}</button>
+                )}
+              </section>
+            )}
+          </div>
           <Link className="button plain" href="/clubs/new">{t("found.title")}</Link>
-          {gameRun.length > 0 && (
-            <section aria-labelledby="game-clubs">
-              <h2 id="game-clubs">{t("clubs.game")}</h2>
-              <p className="hint">{t("clubs.game.text")}</p>
-              <ul className="club-list">{shown.map((club) => <ClubRow key={club.id} club={club} />)}</ul>
-              {shown.length < gameRun.length && (
-                <button type="button" className="button plain" onClick={() => showAll(true)}>{t("clubs.all", { count: gameRun.length })}</button>
-              )}
-            </section>
-          )}
         </>
       )}
     </main>

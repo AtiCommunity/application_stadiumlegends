@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Player, Progress, Shop as ShopState } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -38,7 +39,7 @@ export function Shop({ player }: { player: Player }) {
   };
 
   return (
-    <main className="closet">
+    <main className="closet shop">
       <div className="intro">
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
@@ -49,6 +50,7 @@ export function Shop({ player }: { player: Player }) {
         <ShopGate shop={shop} known={known} onRetry={load}>
           {(shop, progress) => (
             <>
+              {/* This page may be older than the server, and not know the item of the week. */}
               {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
               <Shelves
                 items={shop.items}
@@ -56,6 +58,22 @@ export function Shop({ player }: { player: Player }) {
                 player={player}
                 progress={progress}
                 seller={<Seller />}
+                special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
+                  item: shop.legendary.item,
+                  tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,
+                  sheet: (
+                    <Legendary
+                      shop={shop}
+                      player={player}
+                      progress={progress}
+                      sending={sending}
+                      tried={Object.values(tried).includes(shop.legendary.item)}
+                      onTry={tryOn}
+                      onWear={(item) => void wear(item)}
+                      onBuy={(item) => deal("buy", { item })}
+                    />
+                  ),
+                } : null}
                 tag={(item) => (owned(shop, item) ? "✓" : String(itemPrice(ITEMS[item]!) ?? 0))}
                 facts={(item) => (owned(shop, item) ? [] : [t("fact.price", { coins: itemPrice(ITEMS[item]!) ?? 0 })])}
               >
@@ -72,16 +90,6 @@ export function Shop({ player }: { player: Player }) {
                   );
                 }}
               </Shelves>
-              <Legendary
-                shop={shop}
-                player={player}
-                progress={progress}
-                sending={sending}
-                tried={Object.values(tried).includes(shop.legendary.item)}
-                onTry={tryOn}
-                onWear={(item) => void wear(item)}
-                onBuy={(item) => deal("buy", { item })}
-              />
             </>
           )}
         </ShopGate>

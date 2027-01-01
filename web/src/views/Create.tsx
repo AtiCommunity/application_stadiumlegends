@@ -63,8 +63,10 @@ export function Create() {
             {failure ? <p className="failure" role="alert">{t(failure)}</p> : <p className="hint">{t("create.nickname.hint")}</p>}
           </div>
         </div>
-        <button type="submit" className="button big" aria-disabled={sending}>{t("create.submit")}</button>
-        <Link className="quiet" href="/login">{t("create.login")}</Link>
+        <div className="last">
+          <button type="submit" className="button big" aria-disabled={sending}>{t("create.submit")}</button>
+          <Link className="quiet" href="/login">{t("create.login")}</Link>
+        </div>
       </form>
       <LegalLinks />
     </main>

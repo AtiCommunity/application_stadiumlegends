@@ -1,0 +1,60 @@
+/** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
+import { expect, test, type Page } from "@playwright/test";
+import { MATCH } from "../test/helpers/match.ts";
+import { serveProgress } from "./progress.ts";
+import { open, PLAYER, serveAll } from "./screens.ts";
+
+/** What is left of the screen of a phone and of a laptop, between the bars of the browser. */
+const WINDOWS = { "phone": { width: 390, height: 664 }, "laptop": { width: 1366, height: 650 } };
+
+/** Pixels out of sight in the page, then in the screen between the bars. */
+const hidden = (page: Page) => page.evaluate(() =>
+  [document.documentElement, document.querySelector("main")!].map(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight));
+
+test.use({ locale: "fr-FR" });
+
+for (const [name, viewport] of Object.entries(WINDOWS)) {
+  test(`${name}: every screen of a player fits in the window`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await serveAll(page, true);
+    for (const path of PLAYER) {
+      await open(page, path);
+      expect.soft(await hidden(page), path).toEqual([0, 0]);
+    }
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
+    await open(page, "/match/7");
+    await expect(page.locator(".match-stage")).toBeVisible();
+    expect.soft(await hidden(page), "live match").toEqual([0, 0]);
+    await open(page, "/shop");
+    await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
+    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
+    expect.soft((await hidden(page))[0], "item of the week").toBe(0);
+    // The tallest sheet of an ordinary item: a price and not enough coins.
+    await serveProgress(page, { coins: 5 });
+    await open(page, "/shop");
+    await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
+    expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
+    await open(page, "/club");
+    for (const folder of ["Composition", "Tirelire", "Terrain"]) {
+      await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();
+      expect.soft(await hidden(page), folder).toEqual([0, 0]);
+    }
+  });
+}
+
+test("a phone shows one folder of the club at a time, a computer puts the members next to the ground", async ({ page }) => {
+  await serveAll(page, true);
+  await page.setViewportSize(WINDOWS.phone);
+  await open(page, "/club");
+  const members = page.getByRole("heading", { name: /^Effectif/ });
+  await expect(members).toBeHidden();
+  await page.getByRole("button", { name: "Effectif (+1)" }).click();
+  await expect(members).toBeVisible();
+  await expect(page.locator(".ground")).toBeHidden();
+  await page.setViewportSize(WINDOWS.laptop);
+  await expect(members).toBeVisible();
+  await expect(page.locator(".ground")).toBeVisible();
+  await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
+  await expect(page.getByRole("heading", { name: "Composition" })).toBeVisible();
+  await expect(members).toBeHidden();
+});

@@ -18,42 +18,44 @@ interface ShelvesProps {
   facts?(item: string): string[];
   /** Who stands between the shelves. */
   seller?: ReactNode;
+  /** On the counter, in front of the seller, with its own sheet. */
+  special?: { item: string; tag: string | null; sheet: ReactNode } | null;
   /** The buttons of the sheet. */
   children(item: string, about: string): ReactNode;
 }
 
-export function Shelves({ items, label, player, progress, tag, facts, seller, children }: ShelvesProps) {
+export function Shelves({ items, label, player, progress, tag, facts, seller, special, children }: ShelvesProps) {
   const { t } = useLocale();
   const [wanted, setWanted] = useState<string | null>(null);
-  const chosen = wanted !== null && items.includes(wanted) ? wanted : items[0];
+  const onCounter = special != null && (wanted === special.item || items.length === 0);
+  const chosen = onCounter ? special.item : wanted !== null && items.includes(wanted) ? wanted : items[0];
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, the sheet may open below the buttons of the bar.
   useEffect(() => {
     if (wanted !== null) sheet.current?.scrollIntoView?.({ block: "nearest" });
   }, [wanted]);
+  const button = (item: string, note: string | null) => (
+    <button type="button" aria-label={t(`item.${item}` as MessageKey)} title={t(`item.${item}` as MessageKey)} aria-pressed={item === chosen} onClick={() => setWanted(item)}>
+      <ItemDrawing item={item} />
+      {note !== null && <span aria-hidden="true">{note}</span>}
+    </button>
+  );
   return (
     <>
       <div className={seller ? "shelves with-seller" : "shelves"}>
         {seller && <div className="seller">{seller}</div>}
         <ul aria-label={label}>
-          {items.map((item) => {
-            const note = tag(item);
-            return (
-              <li key={item} className={ITEMS[item]!.rarity}>
-                <button type="button" aria-label={t(`item.${item}` as MessageKey)} title={t(`item.${item}` as MessageKey)} aria-pressed={item === chosen} onClick={() => setWanted(item)}>
-                  <ItemDrawing item={item} />
-                  {note !== null && <span aria-hidden="true">{note}</span>}
-                </button>
-              </li>
-            );
-          })}
+          {items.map((item) => <li key={item} className={ITEMS[item]!.rarity}>{button(item, tag(item))}</li>)}
         </ul>
+        {special && <div className="counter legendary">{button(special.item, special.tag)}</div>}
       </div>
       {chosen !== undefined && (
-        <div ref={sheet}>
-          <ItemCard key={chosen} item={chosen} player={player} progress={progress} facts={facts?.(chosen) ?? []}>
-            {(about) => children(chosen, about)}
-          </ItemCard>
+        <div ref={sheet} className="item-sheet">
+          {onCounter ? special.sheet : (
+            <ItemCard key={chosen} item={chosen} player={player} progress={progress} facts={facts?.(chosen) ?? []}>
+              {(about) => children(chosen, about)}
+            </ItemCard>
+          )}
         </div>
       )}
     </>

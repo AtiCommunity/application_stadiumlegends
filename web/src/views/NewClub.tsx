@@ -60,10 +60,13 @@ export function NewClub({ guest }: { guest: boolean }) {
           </div>
           <OpenChoice open={open} onChange={setOpen} />
           {failure && <p className="failure" role="alert">{t(failure)}</p>}
-          <button type="submit" className="button big" aria-disabled={sending}>{t("found.submit")}</button>
+          <div className="last">
+            <button type="submit" className="button big" aria-disabled={sending}>{t("found.submit")}</button>
+            <Link className="quiet" href="/clubs">{t("clubs.others")}</Link>
+          </div>
         </form>
       )}
-      <Link className="quiet" href="/clubs">{t("clubs.others")}</Link>
+      {guest && <Link className="quiet" href="/clubs">{t("clubs.others")}</Link>}
     </main>
   );
 }
