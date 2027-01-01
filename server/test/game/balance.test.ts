@@ -13,9 +13,9 @@ import { popularityLevel } from "../../src/game/popularity.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
-import { SKILLS, STARTING_SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
+import { STARTING_SKILLS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
-import { comboHundredths, drawTrainings, trainingPrice } from "../../src/game/training.ts";
+import { comboAfter, comboHundredths, drawTrainings, nextInCombo, trainingPrice } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
@@ -30,7 +30,7 @@ const NIGHT = 10;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player takes the one that helps most for its price, and works up to `hours` a day to pay for it.
+ * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its price, and works up to `hours` a day to pay for it.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, or with what the
  * trainings of a day leave them, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
@@ -44,7 +44,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
   let clubCoins = 0;
   let extra = 0;
-  let combo = 0;
+  let combo: { last: Skill | null; count: number } = { last: null, count: 0 };
   let worn: string[] = [];
   let bought = 0;
   let popularity = 0;
@@ -68,8 +68,8 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     let trained = 0;
     let hoursLeft = comes(day) ? hours : 0;
     for (;;) {
-      const gain = (skill: (typeof SKILLS)[number]) =>
-        (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
+      const gain = (skill: Skill) =>
+        (1 + comboHundredths(comboAfter(position, combo, skill)) / 100) * (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
       const best = trainings.toSorted((a, b) => gain(b) - gain(a))[0]!;
       const price = trainingPrice(skills[best], false);
       const dayOfTraining = price * (SETTINGS.energyPerDay / SETTINGS.training.energy);
@@ -91,15 +91,16 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         coins -= price;
         energy -= SETTINGS.training.energy;
         trained++;
-        extra += coachThousandths(levels.coach) + 10 * comboHundredths(++combo);
+        combo = { last: best, count: comboAfter(position, combo, best) };
+        extra += coachThousandths(levels.coach) + 10 * comboHundredths(combo.count);
         skills[best] += 1 + Math.floor(extra / 1000);
         extra %= 1000;
-        trainings = drawTrainings(random);
+        trainings = drawTrainings(random, nextInCombo(position, best));
       } else {
         if (hoursLeft === 0) break;
         const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
         hoursLeft = 0;
-        combo = 0;
+        combo = { last: null, count: 0 };
         const given = members && Math.round(pay * DONATED);
         coins += pay - given;
         donated += given;
@@ -182,7 +183,9 @@ test.each(POSITIONS)("the shop is worth a visit from the first week, and never r
     // Around half for a defender who comes every other day, a little more or less with the luck of the shop.
     for (const { gear, talent: whole } of evenings) expect(gear / whole).toBeLessThan(0.6);
   }
-  expect(play(position, committed, true)[13]!.bought).toBeGreaterThan(play(position, committed, true)[6]!.bought);
+  // An unlucky shop can leave one career without a purchase for a week: most are not.
+  const careers = Array.from({ length: 9 }, (_, index) => play(position, committed, true, 0, ` ${index}`));
+  expect(careers.filter((evenings) => evenings[13]!.bought > evenings[6]!.bought).length).toBeGreaterThan(careers.length / 2);
 });
 
 test.each(POSITIONS)("fame comes early, and its last level takes most of a season: %s", (position) => {

@@ -21,7 +21,7 @@ export const SETTINGS = {
     basePrice: 10,
     pricePerPoint: 2,
     catchUpDiscount: 0.3,
-    /** What each training in a row adds to the points, from the second on. A job ends the combo. */
+    /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
   },
   /** What a visit gives and costs. */

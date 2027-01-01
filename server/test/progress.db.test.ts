@@ -1,7 +1,8 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress } from "../src/api.ts";
-import { SKILLS } from "../src/game/skills.ts";
+import { SKILLS, type Skill } from "../src/game/skills.ts";
+import { nextInCombo } from "../src/game/training.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame, train } from "./helpers/game.ts";
@@ -79,13 +80,19 @@ test("training takes coins and energy, then gives exactly one point", () => with
   await checkLedger(pool);
 }));
 
-test("trainings in a row make a combo, which a job ends", () => withSchema(async (pool) => {
+test("trainings in the right order make a combo, which a wrong one or a job ends", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
-  await pool.query("UPDATE players SET coins = 1000, stamina = 10");
+  await pool.query("UPDATE players SET coins = 10000");
   expect((await read(zoe)).combo).toEqual({ count: 0, nextPercent: 0 });
   const points = [];
+  let last: Skill | null = null;
   for (let time = 0; time < 5; time++) {
-    await train(pool, zoe, "stamina");
+    // A forward, as every player of these tests.
+    const skill: Skill = nextInCombo("forward", last) ?? "shooting";
+    // Always offered, without drawing again.
+    if (last) expect((await read(zoe)).trainings.map((offer) => offer.skill)).toContain(skill);
+    await train(pool, zoe, skill);
+    last = skill;
     game.wait(5 * MINUTE);
     const { reward } = await collect(zoe);
     points.push(reward?.kind === "training" && reward.points);
@@ -97,6 +104,14 @@ test("trainings in a row make a combo, which a job ends", () => withSchema(async
   expect((await work(zoe, "no-such-job")).statusCode).toBe(409);
   expect((await read(zoe)).combo).toEqual(combo);
   expect((await work(zoe, jobs[0]!.job)).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
+  game.wait(1);
+  expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
+  game.wait(5 * MINUTE);
+  await collect(zoe);
+  expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
+  game.wait(5 * MINUTE);
+  await collect(zoe);
+  expect((await train(pool, zoe, "tackling")).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
 }));
 
 test("reading changes nothing, even when the activity is over", () => withSchema(async (pool) => {
