@@ -1,6 +1,6 @@
 import type { Player } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
-import { SKILLS, WEIGHTS } from "../../../server/src/game/skills.ts";
+import { WEIGHTS } from "../../../server/src/game/skills.ts";
 import { Character } from "../character/Character.tsx";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -22,8 +22,7 @@ export function Training({ player }: { player: Player }) {
       backdrop={<Pitch />}
       host={drawn}
       busy={<>{drawn}<div className="prop"><BallIcon /></div></>}
-      choices={(progress) => SKILLS.map((skill) => {
-        const price = progress.prices[skill];
+      choices={(progress) => progress.trainings.map(({ skill, price }) => {
         const missing = price - progress.coins;
         const points = progress.skills[skill];
         return {

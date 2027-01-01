@@ -5,9 +5,8 @@ import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { SKILLS, talent, type Skills } from "../game/skills.ts";
-import { trainingPrice } from "../game/training.ts";
-import { collect, offersOf } from "./activity.ts";
+import { talent } from "../game/skills.ts";
+import { collect, offersOf, trainingsOf } from "./activity.ts";
 import { settleMatches } from "../matches/settle.ts";
 import { readCard } from "../clubs/read.ts";
 import { readNextMatch } from "../leagues/read.ts";
@@ -58,7 +57,7 @@ export function createActions(deps: Deps) {
       league: club?.league ?? null,
       standing,
       jobs: offersOf(state),
-      prices: Object.fromEntries(SKILLS.map((skill) => [skill, trainingPrice(state.skills[skill], behind)])) as Skills,
+      trainings: trainingsOf(state, behind),
     };
   }
 

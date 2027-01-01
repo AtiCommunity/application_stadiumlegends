@@ -5,7 +5,7 @@ import { ITEMS } from "../src/content/items.ts";
 import { itemBonus, itemPrice, type Slot } from "../src/game/gear.ts";
 import { talent, talentPoints, STARTING_SKILLS } from "../src/game/skills.ts";
 import { withSchema } from "./helpers/db.ts";
-import { LOOK, player, startGame } from "./helpers/game.ts";
+import { LOOK, player, startGame, train } from "./helpers/game.ts";
 
 /** A guest with enough coins for the whole shop. The ledger knows where they come from. */
 async function richGuest(pool: pg.Pool, coins = 10_000) {
@@ -165,7 +165,7 @@ test("an item or a food that left the game is ignored", () => withSchema(async (
 test("changing clothes and shopping are allowed during an activity, and collect a finished one", () => withSchema(async (pool) => {
   const { game, zoe, give, done } = await richGuest(pool);
   await give("bin-bag");
-  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await train(pool, zoe, "shooting");
   expect((await done("wear", { item: "bin-bag", worn: true })).progress.activity).toMatchObject({ kind: "training" });
   game.wait(1 / 24);
   expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting", points: 1 } });

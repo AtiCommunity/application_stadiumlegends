@@ -7,7 +7,7 @@ import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
-import { trainingPrice } from "../game/training.ts";
+import { drawTrainings, trainingPrice, type TrainingOffer } from "../game/training.ts";
 import { move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -16,6 +16,11 @@ const MINUTE = 60_000;
 /** The same offers as long as no job starts: loading the page again does not draw others. */
 export const offersOf = (state: PlayerState): JobOffer[] =>
   drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus(state.levels.manager) });
+
+/** The same ones as long as no training starts. */
+export const trainingsOf = (state: PlayerState, catchUp: boolean): TrainingOffer[] =>
+  drawTrainings(createRandom(`training:${state.accountId}:${state.trainingDraw}`))
+    .map((skill) => ({ skill, price: trainingPrice(state.skills[skill], catchUp) }));
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
 export async function collect(client: pg.PoolClient, state: PlayerState, now: Date): Promise<Reward | null> {
@@ -54,9 +59,12 @@ export async function startJob(client: pg.PoolClient, state: PlayerState, job: s
 }
 
 export async function startTraining(client: pg.PoolClient, state: PlayerState, skill: Skill, catchUp: boolean, now: Date): Promise<void> {
+  if (state.activity) throw new Refusal("busy");
+  const offer = trainingsOf(state, catchUp).find((candidate) => candidate.skill === skill);
+  if (!offer) throw new Refusal("offer_gone");
   const { minutes, energy } = SETTINGS.training;
   await start(client, state, { kind: "training", subject: skill, coins: 0, ...after(now, minutes) }, energy);
-  const price = trainingPrice(state.skills[skill], catchUp);
-  if (state.coins < price) throw new Refusal("no_coins");
-  await move(client, state, { currency: "coins", amount: -price, reason: "training" }, now);
+  if (state.coins < offer.price) throw new Refusal("no_coins");
+  await move(client, state, { currency: "coins", amount: -offer.price, reason: "training" }, now);
+  state.trainingDraw++;
 }

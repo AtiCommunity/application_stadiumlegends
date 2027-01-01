@@ -4,7 +4,7 @@ import type { Me, Progress, Shop } from "../src/api.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { checkTestMode } from "../src/test-mode.ts";
 import { withSchema } from "./helpers/db.ts";
-import { player, startGame } from "./helpers/game.ts";
+import { player, startGame, train } from "./helpers/game.ts";
 
 async function guest(pool: pg.Pool, testMode = true) {
   const game = await startGame(pool, { testMode });
@@ -29,7 +29,7 @@ test("the site learns that it is in test mode", () => withSchema(async (pool) =>
 
 test("finishing an activity gives its usual reward", () => withSchema(async (pool) => {
   const { zoe, use } = await guest(pool);
-  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await train(pool, zoe, "shooting");
   expect((await use("finish")).statusCode).toBe(204);
   expect((await zoe.send("POST", "/api/progress/collect")).json()).toMatchObject({
     activity: null, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting", points: 1 },
@@ -55,7 +55,7 @@ test("popularity climbs one level at a time and stops at the last", () => withSc
 
 test("a new day gives back the energy and fills the shop again", () => withSchema(async (pool) => {
   const { zoe, use, read, shop } = await guest(pool);
-  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await train(pool, zoe, "shooting");
   await use("day");
   expect((await read()).energy).toBe(100);
   // Drawn at random: several days cannot all show the same items.

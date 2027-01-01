@@ -56,6 +56,7 @@ test("the training ground shows the energy and what can be trained", async () =>
   await open({});
   expect(screen.getByText("Energy: 100 / 100")).toBeTruthy();
   expect((await sheet("Shooting")).textContent).toMatch(/10.*30 coins/);
+  expect(within(screen.getByRole("list")).getAllByRole("button").map(({ textContent }) => textContent)).toEqual(["Shooting 10", "Reflexes 10", "Stamina 10"]);
   expect(screen.getByRole("link", { name: "Training" }).getAttribute("aria-current")).toBe("page");
 });
 

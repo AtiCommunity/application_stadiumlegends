@@ -7,7 +7,7 @@ import { turnSeason } from "../src/leagues/seasons.ts";
 import { startDay } from "../src/rankings/daily.ts";
 import { type Browser, guest, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
-import { startGame } from "./helpers/game.ts";
+import { startGame, train } from "./helpers/game.ts";
 
 const ranking = async (browser: Browser, query = "scope=all") => (await browser.send("GET", `/api/rankings/players?${query}`)).json<PlayerRanking>();
 const progress = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>();
@@ -36,7 +36,7 @@ test("players are ranked by talent, then popularity, as soon as a training ends"
   expect(JSON.stringify(first)).not.toMatch(/account|mail|seen|popularity/i);
 
   await pool.query("UPDATE players SET shooting = 30, passing = 20, tackling = 20, reflexes = 20, stamina = 20 WHERE nickname = 'Zoé'");
-  await zoe.send("POST", "/api/training", { skill: "shooting" });
+  await train(pool, zoe, "shooting");
   await worth(pool, "Ada", (await progress(zoe)).talent, 1);
   await worth(pool, "Bob", 0);
   expect((await standing(zoe)).rank).toBe(2);
