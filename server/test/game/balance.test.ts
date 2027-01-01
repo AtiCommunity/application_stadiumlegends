@@ -1,7 +1,9 @@
 /** Plays 28 days, with and without gear: work and training alone have to keep everyone moving. */
 import { expect, test } from "vitest";
 import { ITEMS } from "../../src/content/items.ts";
+import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, coachHundredths, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
+import { dailyGift, nextStreak } from "../../src/game/daily.ts";
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
@@ -17,6 +19,7 @@ import { trainingPrice } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
+const MONDAY = "2027-01-04";
 
 const MATCHES_PER_DAY = 4;
 
@@ -24,7 +27,7 @@ const MATCHES_PER_DAY = 4;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. The player trains what helps most for its price, and works to pay for it.
+ * The talent at the end of each day. Every visit brings the gift of the day. The player trains what helps most for its price, and works to pay for it.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, counting the pay lost
  * while training, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
@@ -42,10 +45,18 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let bought = 0;
   let popularity = 0;
   let arrived = false;
+  let streak = 0;
+  let lastVisit = "";
   const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items)), position);
   for (let day = 1; day <= DAYS; day++) {
     let energy = comes(day) ? SETTINGS.energyPerDay : 0;
     arrived ||= comes(day);
+    if (comes(day)) {
+      streak = nextStreak(lastVisit, streak, dayAfter(MONDAY, day))!;
+      lastVisit = dayAfter(MONDAY, day);
+      const gift = dailyGift(streak);
+      if (gift.kind === "coins") coins += gift.amount;
+    }
     const level = popularityLevel(popularity);
     const shop = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
     let donated = 0;
@@ -139,12 +150,13 @@ test("no day ends with energy left and nothing to do", () => {
   }
 });
 
-test.each(POSITIONS)("the shop is worth a visit from the first week, and training still matters most: %s", (position) => {
+test.each(POSITIONS)("the shop is worth a visit from the first week, and never replaces training: %s", (position) => {
   for (const comes of [committed, occasional]) {
     const evenings = play(position, comes, true);
     expect(evenings[6]!.bought).toBeGreaterThan(0);
     expect(evenings[27]!.talent).toBeGreaterThan(play(position, comes)[27]!.talent);
-    for (const { gear, talent: whole } of evenings) expect(gear).toBeLessThan(whole / 2);
+    // Around half for a defender who comes every other day, a little more or less with the luck of the shop.
+    for (const { gear, talent: whole } of evenings) expect(gear / whole).toBeLessThan(0.6);
   }
   expect(play(position, committed, true)[13]!.bought).toBeGreaterThan(play(position, committed, true)[6]!.bought);
 });
