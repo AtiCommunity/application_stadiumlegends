@@ -7,7 +7,9 @@ import { en, type MessageKey } from "../src/i18n/en.ts";
 import { fr } from "../src/i18n/fr.ts";
 import { translate } from "../src/i18n/index.ts";
 import { Crest } from "../src/matches/Crest.tsx";
+import { clubName } from "../src/matches/club.ts";
 import { momentText } from "../src/matches/commentary.ts";
+import { badge } from "./helpers/clubs.ts";
 
 const { lines, breakLines } = SETTINGS.match;
 const languages = [["en", en], ["fr", fr]] as const;
@@ -76,4 +78,12 @@ test("a symbol that left the game leaves the rest of the crest", () => {
   const { container } = render(<Crest design={{ shape: 0, colours: 0, symbol: "gone" }} />);
   expect(container.querySelector("[data-symbol]")!.textContent).toBe("");
   expect(container.querySelectorAll("path").length).toBeGreaterThan(2);
+});
+
+test("a club is named by its players, or in the language of the reader, with the number of a reserve side", () => {
+  const french = (key: MessageKey) => translate("fr", key);
+  expect(clubName(french, badge("nap"))).toBe("Olympique de la Sieste");
+  expect(clubName(french, badge("nap", 2))).toBe("Olympique de la Sieste 2");
+  expect(clubName(french, { ...badge("nap"), game: "gone", crest: null })).toBe("Club perdu");
+  expect(clubName(french, { ...badge("nap"), game: null, name: "Les Bidons" })).toBe("Les Bidons");
 });

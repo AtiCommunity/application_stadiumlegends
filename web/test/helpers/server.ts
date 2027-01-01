@@ -1,11 +1,12 @@
 import { vi } from "vitest";
 import type { Me } from "../../../server/src/api.ts";
 import { FEATURES, type Look } from "../../../server/src/look.ts";
+import { card } from "./clubs.ts";
 import { PROGRESS, SHOP } from "./progress.ts";
 
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 0])) as Look;
 export const VISITOR: Me = { player: null, account: "none" };
-export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK, outfit: {}, club: "nap" }, account: "guest" };
+export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK, outfit: {}, club: card("nap") }, account: "guest" };
 
 type Answer = { status: number; body?: unknown } | "unreachable";
 

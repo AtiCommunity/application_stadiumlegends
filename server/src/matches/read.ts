@@ -1,6 +1,7 @@
 /** A match as it can be seen now: nothing that has not happened yet ever leaves the server. */
 import type pg from "pg";
-import type { Match, MatchSide } from "../api.ts";
+import type { ClubBadge, Match, MatchSide } from "../api.ts";
+import { withCrest } from "../clubs/read.ts";
 import type { Lineup, PlayedMatch } from "../game/match.ts";
 import { schedule } from "../game/schedule.ts";
 import { oldestKept } from "./clean.ts";
@@ -9,8 +10,8 @@ interface Row {
   id: number;
   kick_off: Date;
   ends_at: Date;
-  home_club: string;
-  away_club: string;
+  home_club: ClubBadge;
+  away_club: ClubBadge;
   home: Lineup;
   away: Lineup;
   result: PlayedMatch;
@@ -21,8 +22,8 @@ interface Row {
   popularity: number | null;
 }
 
-const sideOf = (club: string, { players }: Lineup): MatchSide =>
-  ({ club, players: players.map(({ name, position }) => ({ name, position })) });
+const sideOf = (club: ClubBadge, { players }: Lineup): MatchSide =>
+  ({ club: withCrest(club), players: players.map(({ name, position }) => ({ name, position })) });
 
 function show(row: Row, now: Date): Match {
   const { result } = row;

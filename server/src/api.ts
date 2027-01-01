@@ -1,4 +1,6 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
+import type { CrestDesign } from "./content/clubs.ts";
+import type { Role } from "./game/club.ts";
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Moment } from "./game/match.ts";
@@ -21,8 +23,7 @@ export interface Player {
   look: Look;
   /** The gear worn. */
   outfit: Outfit;
-  /** One of the clubs run by the game. */
-  club: string;
+  club: ClubCard;
 }
 
 /** What someone chooses to start playing. */
@@ -88,7 +89,7 @@ export interface ShopAnswer {
 }
 
 export interface MatchSide {
-  club: string;
+  club: ClubBadge;
   /** In the order that `actor`, `rival` and `place` refer to. */
   players: { name: string; position: Position }[];
 }
@@ -119,4 +120,40 @@ export interface MatchEnd {
   grades: [number[], number[]];
   /** What the match brings to the reader, if they played. */
   reward: { coins: number; popularity: number } | null;
+}
+
+/** What identifies a club on sight. */
+export interface ClubBadge {
+  /** For clubs run by the game: the site has their name in each language. */
+  game: string | null;
+  /** From 2 on, a reserve side of the same club. */
+  side: number;
+  /** For clubs run by players. */
+  name: string | null;
+  /** Null when the club left the game since. */
+  crest: CrestDesign | null;
+}
+
+export interface ClubCard extends ClubBadge {
+  id: number;
+  members: number;
+  /** Closed clubs are joined on request. */
+  open: boolean;
+}
+
+/** `clubs` are run by players: those that were searched, otherwise open ones with room. */
+export interface ClubList {
+  clubs: ClubCard[];
+  gameRun: ClubCard[];
+}
+
+export interface Club extends ClubCard {
+  /** The place of the reader, if they belong to it. `hired`: the game put them there, and they may join another at once. */
+  you: { role: Role; hired: boolean } | null;
+  /** The reader asked to join. */
+  asked: boolean;
+  /** When the reader may choose a club again. Null: now. */
+  waitUntil: string | null;
+  /** The president, then the captains, then the oldest members. */
+  people: { id: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
 }

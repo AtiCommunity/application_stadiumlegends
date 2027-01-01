@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { card } from "../test/helpers/clubs.ts";
 import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: "nap" };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: card("nap") };
 const email = `${"w".repeat(60)}@example.org`;
 
 test("no account screen scrolls sideways on the smallest phone", async ({ page }) => {

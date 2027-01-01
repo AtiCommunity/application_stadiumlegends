@@ -50,5 +50,9 @@ export async function resetPassword(pool: pg.Pool, secret: string, passwordHash:
 
 /** Deletes the account and everything that belongs to it. */
 export async function deleteAccount(pool: pg.Pool, accountId: number): Promise<void> {
-  await pool.query("DELETE FROM accounts WHERE id = $1", [accountId]);
+  await transaction(pool, async (client) => {
+    // Always the club first, then its members: see clubs/members.ts.
+    await client.query("SELECT 1 FROM clubs WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1) FOR UPDATE", [accountId]);
+    await client.query("DELETE FROM accounts WHERE id = $1", [accountId]);
+  });
 }

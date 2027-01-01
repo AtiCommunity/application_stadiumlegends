@@ -1,8 +1,9 @@
 import type { Match, MatchSide } from "../../../server/src/api.ts";
 import { FORMATION } from "../../../server/src/game/match.ts";
+import { badge } from "./clubs.ts";
 
 const side = (club: string, name: string): MatchSide =>
-  ({ club, players: FORMATION.map((position, index) => ({ name: `${name} ${index}`, position })) });
+  ({ club: badge(club), players: FORMATION.map((position, index) => ({ name: `${name} ${index}`, position })) });
 
 const home = side("nap", "Home");
 home.players[8] = { name: "Zoé", position: "forward" };

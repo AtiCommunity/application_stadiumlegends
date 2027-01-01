@@ -7,8 +7,10 @@ import { outfitOf } from "../game/gear.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, STARTING_SKILLS, talentPoints } from "../game/skills.ts";
 import type { Look, Position } from "../look.ts";
-import { drawClub, startWelcomeMatch } from "../matches/create.ts";
-import { changeState, outfitIn } from "../progress/player.ts";
+import { hire } from "../clubs/members.ts";
+import { readCard } from "../clubs/read.ts";
+import { startWelcomeMatch } from "../matches/create.ts";
+import { changeState } from "../progress/player.ts";
 import { createSession } from "./sessions.ts";
 
 const GUEST_DAYS = 30;
@@ -21,15 +23,16 @@ export interface NewPlayer {
   look: Look;
 }
 
-const COLUMNS = "nickname, position, look, club";
+const COLUMNS = "nickname, position, look";
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
-  const { rows: [row] } = await pool.query<Omit<Player, "outfit"> & { worn: string[] }>(
+  const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club"> & { worn: string[] }>(
     `SELECT ${COLUMNS}, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
      FROM players p WHERE account_id = $1`, [accountId]);
   if (!row) return null;
   const { worn, ...player } = row;
-  return { ...player, outfit: outfitOf(worn) };
+  const club = await readCard(pool, accountId);
+  return club && { ...player, outfit: outfitOf(worn), club };
 }
 
 export async function nicknameIsFree(pool: pg.Pool, key: string): Promise<boolean> {
@@ -43,18 +46,19 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
       const { rows } = await client.query<{ id: number }>(
         "INSERT INTO accounts (created_at, last_seen_at) VALUES ($1, $1) RETURNING id", [now]);
       const accountId = rows[0]!.id;
-      const club = drawClub();
-      const created = await client.query<Omit<Player, "outfit">>(
+      const created = await client.query<Omit<Player, "outfit" | "club">>(
         `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at,
-           talent_points, coins, energy, energy_day, club, ${SKILLS.join(", ")})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ${SKILLS.map((_, index) => `$${index + 12}`).join(", ")}) RETURNING ${COLUMNS}`,
+           talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
         [accountId, player.nickname, player.key, player.position, player.look, now,
-          talentPoints(STARTING_SKILLS, player.position), startingCoins, energyPerDay, gameDay(now), club, ...SKILLS.map((skill) => STARTING_SKILLS[skill])],
+          talentPoints(STARTING_SKILLS, player.position), startingCoins, energyPerDay, gameDay(now), ...SKILLS.map((skill) => STARTING_SKILLS[skill])],
       );
       await client.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) VALUES ($1, 'coins', $2, 'start', $3)",
         [accountId, startingCoins, now]);
+      await hire(client, accountId, now);
+      const club = (await readCard(client, accountId))!;
       await startWelcomeMatch(client, { accountId, nickname: player.nickname, position: player.position, club }, now);
-      return { token: await createSession(client, accountId, now), player: { ...created.rows[0]!, outfit: {} } };
+      return { token: await createSession(client, accountId, now), player: { ...created.rows[0]!, outfit: {}, club } };
     });
   } catch (error) {
     // Someone took the nickname between the check and the insertion.
@@ -72,11 +76,9 @@ export async function updatePlayer(
 ): Promise<Player | null> {
   const done = await changeState(pool, accountId, now, async (state, client) => {
     state.position = changes.position ?? state.position;
-    const { rows } = await client.query<{ nickname: string; look: Look; club: string }>(
-      "UPDATE players SET look = coalesce($2, look) WHERE account_id = $1 RETURNING nickname, look, club", [accountId, changes.look ?? null]);
-    return { nickname: rows[0]!.nickname, position: state.position, look: rows[0]!.look, outfit: outfitIn(state), club: rows[0]!.club };
+    if (changes.look) await client.query("UPDATE players SET look = $2 WHERE account_id = $1", [accountId, changes.look]);
   });
-  return done?.result ?? null;
+  return done && readPlayer(pool, accountId);
 }
 
 /** Deletes the guests who have not come back for 30 days, with everything they own. Answers how many. */

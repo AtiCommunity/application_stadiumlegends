@@ -1,6 +1,8 @@
-/** A new player's first club, and the friendly they watch on arrival. */
+/** The friendly that a new player watches on arrival. */
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
+import type { ClubBadge } from "../api.ts";
+import { copyOf } from "../clubs/read.ts";
 import { CLUBS } from "../content/clubs.ts";
 import { fictionalName } from "../content/names.ts";
 import { matchReward } from "../game/grades.ts";
@@ -11,14 +13,10 @@ import { STARTING_SKILLS } from "../game/skills.ts";
 import { strength } from "../game/strength.ts";
 import type { Position } from "../look.ts";
 
-const draw = (random: () => number, clubs: string[]) => clubs[Math.floor(random() * clubs.length)]!;
-
-export const drawClub = (): string => draw(Math.random, Object.keys(CLUBS));
-
 /** Plays the welcome match of a player who has just been created. It starts at once, and ends after a minute. */
 export async function startWelcomeMatch(
   client: pg.PoolClient,
-  { accountId, nickname, position, club }: { accountId: number; nickname: string; position: Position; club: string },
+  { accountId, nickname, position, club }: { accountId: number; nickname: string; position: Position; club: ClubBadge },
   now: Date,
 ): Promise<void> {
   const { welcomeSeconds, welcomeSpread } = SETTINGS.match;
@@ -44,10 +42,12 @@ export async function startWelcomeMatch(
   const [scored, conceded] = result.score;
   const reward = matchReward(result.grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw");
 
+  const others = Object.keys(CLUBS).filter((other) => other !== club.game);
+  const rival = { game: others[Math.floor(random() * others.length)]!, side: 1, name: null, crest: null };
   const { rows: [match] } = await client.query<{ id: number }>(
     `INSERT INTO matches (kind, kick_off, ends_at, home_club, away_club, home, away, result)
      VALUES ('welcome', $1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-    [now, new Date(now.getTime() + welcomeSeconds * 1000), club, draw(random, Object.keys(CLUBS).filter((other) => other !== club)), home, away, result]);
+    [now, new Date(now.getTime() + welcomeSeconds * 1000), copyOf(club), rival, home, away, result]);
   await client.query("INSERT INTO match_players (match_id, account_id, side, place, coins, popularity) VALUES ($1, $2, 'home', $3, $4, $5)",
     [match!.id, accountId, place, reward.coins, reward.popularity]);
 }

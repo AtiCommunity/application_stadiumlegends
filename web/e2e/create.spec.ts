@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { card } from "../test/helpers/clubs.ts";
 import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
@@ -11,7 +12,7 @@ async function serve(page: Page) {
   let player: object | null = null;
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: player ? "guest" : "none" } }));
   await page.route("**/api/player", (route) => {
-    player = { look, outfit: {}, club: "nap", ...player, ...route.request().postDataJSON() };
+    player = { look, outfit: {}, club: card("nap"), ...player, ...route.request().postDataJSON() };
     return route.fulfill({ status: route.request().method() === "POST" ? 201 : 200, json: player });
   });
 }

@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { badge, card } from "../test/helpers/clubs.ts";
 import { GOAL, MATCH, OVER } from "../test/helpers/match.ts";
 import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: "odd-socks" };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: card("odd-socks") };
 const LONGEST = { name: player.nickname, position: "midfielder" };
 
 for (const width of [320, 390, 768, 1280]) {
@@ -17,8 +18,8 @@ for (const width of [320, 390, 768, 1280]) {
     await serveProgress(page);
     // The clock of these answers runs faster: one second between two moments.
     const clubs = {
-      home: { club: "odd-socks", players: MATCH.home.players.map(() => LONGEST) },
-      away: { club: "cheese", players: MATCH.away.players.map(() => LONGEST) },
+      home: { club: badge("odd-socks", 2), players: MATCH.home.players.map(() => LONGEST) },
+      away: { club: { ...badge("cheese"), game: null, name: "W".repeat(24) }, players: MATCH.away.players.map(() => LONGEST) },
     };
     const soon = (match: typeof MATCH) => ({ ...match, ...clubs, nextAt: match.nextAt && new Date(Date.parse(match.now) + 1000).toISOString() });
     const answers = [MATCH, GOAL, OVER].map(soon);
