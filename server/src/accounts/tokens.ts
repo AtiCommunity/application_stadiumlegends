@@ -1,9 +1,10 @@
 /** Single-use links sent by e-mail. */
 import type pg from "pg";
+import { SETTINGS } from "../game/settings.ts";
 import { fingerprint, randomToken } from "../security/secrets.ts";
 
 const HOUR = 3_600_000;
-const LIFETIME = { confirm: 24 * HOUR, reset: HOUR };
+const LIFETIME = { confirm: SETTINGS.kept.linkHours * HOUR, reset: HOUR };
 
 export type NewToken =
   | { kind: "confirm"; accountId: number; email: string; passwordHash: string }

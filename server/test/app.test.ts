@@ -2,12 +2,15 @@ import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { afterEach, expect, test, vi } from "vitest";
 import { buildApp } from "../src/app.ts";
+import type { Config } from "../src/config.ts";
 
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
 
-function start(query: () => Promise<unknown>, lines: string[] = []) {
+const NOTHING = { host: null, publisher: null, contact: null };
+
+function start(query: () => Promise<unknown>, lines: string[] = [], legal: Config["legal"] = NOTHING) {
   return buildApp({
-    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000, mail: null, testMode: false },
+    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000, mail: null, legal, testMode: false },
     pool: { query } as unknown as pg.Pool,
     now: () => new Date("2027-01-01T12:00:00Z"),
     logStream: { write: (line) => void lines.push(line) },
@@ -48,6 +51,14 @@ test("health is 503 after 2 seconds of silence", async () => {
   await vi.advanceTimersByTimeAsync(200);
   await pending;
   expect(status).toBe(503);
+});
+
+test("the legal details are open to all, with the address of the source code", async () => {
+  const legal = { host: "Example Hosting, 1 Example Street", publisher: null, contact: "hello@game.example" };
+  const app = await start(async () => ({ rows: [] }), [], legal);
+  const response = await app.inject("/api/legal");
+  expect(response.statusCode).toBe(200);
+  expect(response.json()).toEqual({ ...legal, source: "https://github.com/AtiCommunity/application_stadiumlegends" });
 });
 
 test("an unknown /api address is a JSON 404", async () => {

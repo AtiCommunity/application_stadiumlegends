@@ -4,6 +4,7 @@ import { Confirmation } from "../account/Confirmation.tsx";
 import { PasswordField } from "../account/Form.tsx";
 import { LanguageSwitch } from "../Frame.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { LegalLinks } from "../LegalLinks.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -63,6 +64,7 @@ export function Settings({ me, player }: { me: Me; player: Player }) {
 
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
       <Link className="quiet" href="/">{t("notFound.home")}</Link>
+      <LegalLinks />
     </main>
   );
 }

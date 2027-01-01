@@ -14,6 +14,7 @@ import { Forgot } from "./views/Forgot.tsx";
 import { Hired } from "./views/Hired.tsx";
 import { Home } from "./views/Home.tsx";
 import { Jobs } from "./views/Jobs.tsx";
+import { Legal } from "./views/Legal.tsx";
 import { League } from "./views/League.tsx";
 import { Login } from "./views/Login.tsx";
 import { Match } from "./views/Match.tsx";
@@ -21,6 +22,7 @@ import { NewClub } from "./views/NewClub.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Physio } from "./views/Physio.tsx";
 import { Profile } from "./views/Profile.tsx";
+import { Privacy } from "./views/Privacy.tsx";
 import { Rankings, type RankingKind } from "./views/Rankings.tsx";
 import { Reset } from "./views/Reset.tsx";
 import { Settings } from "./views/Settings.tsx";
@@ -32,7 +34,7 @@ import { Unreachable } from "./views/Unreachable.tsx";
 import { Wardrobe } from "./views/Wardrobe.tsx";
 
 /** Screens that also work without a player. */
-const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm };
+const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm, "/legal": Legal, "/privacy": Privacy };
 const PLAYER_ONLY = ["/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/club", "/clubs", "/clubs/new"];
 /** Where the energy is worth watching. */
 const SPENDS_ENERGY = ["/training", "/jobs", "/shop", "/snacks", "/physio"];

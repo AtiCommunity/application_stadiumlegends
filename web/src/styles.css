@@ -1985,6 +1985,44 @@ html:has(.bottom) {
   justify-content: center;
 }
 
+.legal-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.legal-links a {
+  padding: 0.75rem;
+  color: inherit;
+}
+
+/* Long texts, unlike the other pages of the account. */
+.legal {
+  max-width: 42rem;
+}
+
+.legal section {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.legal :is(h2, p, ul) {
+  margin: 0;
+}
+
+.legal ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-left: 1.25rem;
+}
+
+.legal section a {
+  color: inherit;
+}
+
 @media (min-width: 48rem) {
   /* A screen in the middle of the pitch. */
   #root {

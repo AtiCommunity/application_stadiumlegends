@@ -1,9 +1,9 @@
 import type pg from "pg";
+import { SETTINGS } from "../game/settings.ts";
 import { fingerprint, randomToken } from "../security/secrets.ts";
 
 const HOUR = 3_600_000;
-const LIFETIME_DAYS = 90;
-export const SESSION_SECONDS = LIFETIME_DAYS * 86_400;
+export const SESSION_SECONDS = SETTINGS.kept.sessionDays * 86_400;
 
 const oldest = (now: Date) => new Date(now.getTime() - SESSION_SECONDS * 1000);
 

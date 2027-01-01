@@ -5,7 +5,7 @@ const tagline = { English: "Your career starts on the bench.", Français: "Ta ca
 for (const width of [320, 390, 768, 1280]) {
   test(`no horizontal scrolling at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
-    for (const path of ["/", "/nowhere"]) {
+    for (const path of ["/", "/nowhere", "/legal", "/privacy"]) {
       await page.goto(path);
       for (const language of ["English", "Français"]) {
         await page.getByRole("button", { name: language }).click();

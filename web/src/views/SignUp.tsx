@@ -2,6 +2,7 @@ import { useState } from "react";
 import { AccountForm, EmailField, PasswordField } from "../account/Form.tsx";
 import { Notice } from "../account/Notice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { LegalLinks } from "../LegalLinks.tsx";
 import { Link } from "../navigation.tsx";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
@@ -37,6 +38,7 @@ export function SignUp() {
         <PasswordField failure={failure} kind="new" />
       </AccountForm>
       <Link className="quiet" href="/login">{t("create.login")}</Link>
+      <LegalLinks />
     </main>
   );
 }
