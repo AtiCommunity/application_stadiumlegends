@@ -4,6 +4,8 @@ import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
 import { PROGRESS } from "../test/helpers/progress.ts";
 import { serveProgress } from "./progress.ts";
 
+test.use({ locale: "fr-FR" });
+
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const LONG: ClubCard = { ...SQUIRRELS, name: "W".repeat(24), members: 18, open: false };
 const WIDE = "W".repeat(20);
@@ -44,7 +46,6 @@ for (const width of [320, 390, 768, 1280]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
 
     await page.goto("/");
-    await page.getByRole("button", { name: "Français" }).click();
     await fits("home");
     await page.getByRole("navigation").getByRole("link", { name: "Club" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Étoile des Chaussettes Orphelines");
@@ -61,7 +62,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
-    await page.getByText("Derniers mouvements").click();
+    await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
     await fits("everything open");
     await page.getByRole("button", { name: "Quitter le club" }).click();

@@ -27,7 +27,11 @@ async function open(path: string, routes: Parameters<typeof serve>[0] = {}) {
   return server;
 }
 
-const card = async (name: string) => (await screen.findByRole("heading", { name })).closest("li")!;
+/** Takes an item from the shelf, or a food from the menu, and answers its sheet. */
+const card = async (name: string) => {
+  await userEvent.click((await screen.findAllByRole("button", { name })).find((button) => button.hasAttribute("aria-pressed"))!);
+  return screen.getByRole("region", { name });
+};
 const press = async (within_: HTMLElement, name: RegExp | string) => userEvent.click(within(within_).getByRole("button", { name }));
 const layer = (slot: string) => document.querySelector(`.scene [data-layer=${slot}]`)!.innerHTML.replace(/_?r_\w+_|#[\w«»:-]+/g, "");
 const sentTo = (server: Awaited<ReturnType<typeof open>>) => server.calls.filter((call) => call.route.startsWith("POST")).map((call) => call.route);
@@ -35,13 +39,13 @@ const sentTo = (server: Awaited<ReturnType<typeof open>>) => server.calls.filter
 test("an item shows its drawing, its line, its price, its bonus and what the talent gains", async () => {
   await open("/shop");
   const bag = await card(en["item.bin-bag"]);
-  expect(bag.querySelector("svg")).toBeTruthy();
+  expect(screen.getByRole("button", { name: en["item.bin-bag"] }).querySelector("svg")).toBeTruthy();
   expect(bag.textContent).toContain(en["item.bin-bag.line"]);
   expect(bag.textContent).toContain("+2 Stamina");
   expect(bag.textContent).toMatch(/150 coins/);
   // Stamina counts for 20% of a forward: 2 points are worth 2 x 20 / 20.
   expect(bag.textContent).toContain("Talent +2");
-  expect(screen.getAllByRole("button", { name: /^Try on/ })).toHaveLength(6);
+  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(6);
 });
 
 test("the talent is compared with what is worn in the same place", async () => {
@@ -64,8 +68,9 @@ test("trying on changes the drawing, not the server", async () => {
   await press(bag, /^Try on/);
   expect(layer("shirt")).not.toBe(before);
   await press(await card(en["item.flippers"]), /^Try on/);
-  expect(within(bag).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
-  await press(bag, /^Try on/);
+  const again = await card(en["item.bin-bag"]);
+  expect(within(again).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
+  await press(again, /^Try on/);
   expect(layer("shirt")).toBe(before);
   expect(sentTo(server)).toEqual([]);
 });
@@ -118,10 +123,10 @@ test("nothing left to sell, and an item this page does not know yet", async () =
 
 test("only the foods of the player's level are sold, and eating is one press away", async () => {
   const until = "2027-01-05T12:00:00.000Z";
-  const server = await open("/shop", { "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }, { coins: 40 }) });
+  const server = await open("/snacks", { "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }, { coins: 40 }) });
   const chips = await card(en["food.cold-chips"]);
   expect(chips.textContent).toMatch(/\+10% Shooting/);
-  expect(screen.queryByRole("heading", { name: en["food.volcano-curry"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: en["food.volcano-curry"] })).toBeNull();
   await press(chips, /^Eat/);
   expect(await screen.findByText(new RegExp(`^${en["food.cold-chips"]}: until`))).toBeTruthy();
   expect(server.sent("POST /api/shop/eat")).toEqual([{ food: "cold-chips" }]);
@@ -129,7 +134,7 @@ test("only the foods of the player's level are sold, and eating is one press awa
 
 test("replacing a food asks first", async () => {
   const until = "2027-01-05T12:00:00.000Z";
-  const server = await open("/shop", {
+  const server = await open("/snacks", {
     "GET /api/shop": ok({ ...SHOP, food: { id: "stale-bread", until } }),
     "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }),
   });
@@ -182,9 +187,9 @@ test("selling a worn item asks first, a legendary one cannot be sold", async () 
 
 test("the dressing room has two sides: gear and looks", async () => {
   await open("/wardrobe");
-  const tab = screen.getByRole("link", { name: en["look.title"] });
+  const tab = screen.getByRole("link", { name: en["tab.home"] });
   expect(tab.getAttribute("aria-current")).toBe("page");
   await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
   expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
-  expect(screen.getByRole("link", { name: en["look.title"] }).getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });

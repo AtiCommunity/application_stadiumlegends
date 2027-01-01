@@ -31,19 +31,31 @@ async function open(routes: Parameters<typeof serve>[0], path = "/training") {
   return server;
 }
 
-const row = (name: string) => screen.getByRole("heading", { name }).closest("li")!;
-const button = (name: string) => within(row(name)).getByRole<HTMLButtonElement>("button");
+/** Opens the sheet of a choice. */
+const sheet = async (name: string) => {
+  await click(within(screen.getByRole("list")).getByRole("button", { name: new RegExp(`^${name}`) }));
+  return screen.getByRole("region", { name });
+};
+const button = async (name: string) => within(await sheet(name)).getByRole<HTMLButtonElement>("button");
 
 async function click(element: HTMLElement) {
   fireEvent.click(element);
   await settle();
 }
 
-test("the training ground shows the energy, the coins, the talent and what can be done", async () => {
+test("the job agency shows its offers, and nothing else", async () => {
+  await open({}, "/jobs");
+  expect(screen.getByRole("region", { name: en["job.bench-warmer"] })).toBeTruthy();
+  expect((await sheet(en["job.mole-negotiator"])).textContent).toMatch(/5 min.*10.*42 coins/);
+  expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(3);
+  expect(screen.queryByRole("heading", { name: "Shooting" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("the training ground shows the energy and what can be trained", async () => {
   await open({});
-  expect(screen.getByText("100 / 100")).toBeTruthy();
-  expect(row(en["job.mole-negotiator"]).textContent).toMatch(/5 min.*10.*42/);
-  expect(row("Shooting").textContent).toMatch(/10.*30/);
+  expect(screen.getByText("Energy: 100 / 100")).toBeTruthy();
+  expect((await sheet("Shooting")).textContent).toMatch(/10.*30 coins/);
   expect(screen.getByRole("link", { name: "Training" }).getAttribute("aria-current")).toBe("page");
 });
 
@@ -52,8 +64,8 @@ test("a job starts, and the countdown follows the server's clock", async () => {
     ...PROGRESS, energy: 90,
     activity: { kind: "job", job: "mole-negotiator", coins: 42, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:05:00.000Z" },
   };
-  const server = await open({ "POST /api/jobs": answer(working) });
-  await click(button(en["job.mole-negotiator"]));
+  const server = await open({ "POST /api/jobs": answer(working) }, "/jobs");
+  await click(await button(en["job.mole-negotiator"]));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator" }]);
   expect(screen.getByRole("timer").textContent).toBe("5:00");
   await settle(61_000);
@@ -70,7 +82,7 @@ test("the reward arrives by itself when the time is up", async () => {
   await settle(0.2 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
   expect(screen.getByRole("status").textContent).toContain("Shooting");
-  expect(screen.getByText("52")).toBeTruthy();
+  expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("11");
 });
 
 test("two points at once are the coach's doing", async () => {
@@ -108,25 +120,31 @@ test("a collect that fails is tried again", async () => {
   expect(screen.queryByRole("timer")).toBeNull();
 });
 
-test("while busy, nothing else can start", async () => {
-  const server = await open({ "GET /api/progress": answer(TRAINING) });
-  await click(button("Passing"));
-  await click(button(en["job.pie-taster"]));
+test("while busy elsewhere, nothing can start, and the screen says why", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING) }, "/jobs");
+  const work = await button(en["job.pie-taster"]);
+  await click(work);
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
-  expect(button("Passing").getAttribute("aria-disabled")).toBe("true");
+  expect(work.getAttribute("aria-disabled")).toBe("true");
+  expect(screen.getByText(en["error.busy"])).toBeTruthy();
+});
+
+test("the screen of what goes on shows only that", async () => {
+  await open({ "GET /api/progress": answer(TRAINING) });
+  expect(screen.getByRole("heading", { name: "In training: Shooting" })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Train" })).toBeNull();
 });
 
 test("what is out of reach says why", async () => {
-  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 12 }) });
-  expect(row(en["job.pie-taster"]).textContent).toContain("Not enough energy");
-  expect(row("Shooting").textContent).toContain("Not enough energy");
-  await click(button(en["job.pie-taster"]));
+  const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 5, coins: 12 }) }, "/jobs");
+  expect((await sheet(en["job.pie-taster"])).textContent).toContain("Not enough energy");
+  await click(await button(en["job.pie-taster"]));
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
 });
 
 test("too expensive a training says how much is missing", async () => {
   await open({ "GET /api/progress": answer({ ...PROGRESS, coins: 12 }) });
-  expect(row("Shooting").textContent).toContain("18 coins short");
+  expect((await sheet("Shooting")).textContent).toContain("18 coins short");
 });
 
 test("without energy, the screen tells when the next day starts, then wakes up", async () => {
@@ -135,7 +153,7 @@ test("without energy, the screen tells when the next day starts, then wakes up",
   expect(screen.getByText(new RegExp(hour))).toBeTruthy();
   await settle(31 * MINUTE);
   expect(server.sent("GET /api/progress")).toHaveLength(2);
-  expect(screen.getByText("100 / 100")).toBeTruthy();
+  expect(screen.getByText("Energy: 100 / 100")).toBeTruthy();
 });
 
 test("the screen wakes up once the matches have kicked off", async () => {
@@ -148,7 +166,7 @@ test("the screen wakes up once the matches have kicked off", async () => {
 
 test("a refusal is explained and the progress read again", async () => {
   const server = await open({ "POST /api/training": { status: 409, body: { error: "busy" } } });
-  await click(button("Shooting"));
+  await click(await button("Shooting"));
   expect(screen.getByRole("alert").textContent).toBe(en["error.busy"]);
   expect(server.sent("GET /api/progress")).toHaveLength(2);
 });
@@ -157,13 +175,13 @@ test("a server that does not answer leaves the home screen usable", async () => 
   await open({ "GET /api/progress": ["unreachable", answer(PROGRESS)] }, "/");
   expect(screen.getByRole("heading", { name: "Zoé" })).toBeTruthy();
   await click(screen.getByRole("button", { name: "Try again" }));
-  expect(screen.getByText("100 / 100")).toBeTruthy();
+  expect(screen.getByText("50")).toBeTruthy();
 });
 
 test("a job that left the game still shows its countdown", async () => {
   await open({
     "GET /api/progress": answer({ ...TRAINING, activity: { kind: "job", job: "gone", coins: 3, startedAt: TRAINING.activity!.startedAt, endsAt: TRAINING.activity!.endsAt } }),
-  });
+  }, "/jobs");
   expect(screen.getByRole("timer").textContent).toBe("4:00");
 });
 

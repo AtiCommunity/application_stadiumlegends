@@ -1,0 +1,129 @@
+/** A place where the player spends energy: a scene, a list of choices, and the sheet of the chosen one. */
+import { useState, type ReactNode } from "react";
+import type { Activity, Progress } from "../../../server/src/api.ts";
+import { useLocale } from "../i18n/useLocale.tsx";
+import { useTitle } from "../useTitle.ts";
+import { Action } from "./Action.tsx";
+import { Countdown, useTimeLeft } from "./Countdown.tsx";
+import { News, OutOfReach, useSubject } from "./Status.tsx";
+import { useProgress } from "./useProgress.tsx";
+
+export interface Choice {
+  id: string;
+  name: string;
+  /** Written at the end of its line in the list. */
+  note?: string;
+  text: string;
+  facts: [name: string, value: string][];
+  /** Why it cannot start, apart from being busy. */
+  obstacle: string | null;
+  onStart(): void;
+}
+
+interface PlaceProps {
+  title: string;
+  /** Above the list. */
+  heading: string;
+  action: string;
+  /** What is done here: the scene then only shows that. */
+  kind: Activity["kind"];
+  backdrop: ReactNode;
+  /** Who is there to welcome the player. */
+  host: ReactNode;
+  /** The player at it. */
+  busy: ReactNode;
+  choices(progress: Progress): Choice[];
+}
+
+function Running({ activity, ahead, children }: { activity: Activity; ahead: number; children: ReactNode }) {
+  const { t } = useLocale();
+  const subject = useSubject();
+  useTimeLeft(activity.endsAt, ahead);
+  const [start, end] = [Date.parse(activity.startedAt), Date.parse(activity.endsAt)];
+  const done = Math.min(1, Math.max(0, (Date.now() + ahead - start) / (end - start)));
+  return (
+    <>
+      <div className="progress-sheet">
+        <h2>{t(`activity.${activity.kind}`, { subject: subject(activity) })}</h2>
+        <svg className="track" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width={100 * done} height="1" fill="#3f8bff" /></svg>
+        <p><Countdown end={activity.endsAt} ahead={ahead} /></p>
+      </div>
+      <div className="cast">{children}</div>
+    </>
+  );
+}
+
+interface ChoosingProps {
+  heading: string;
+  action: string;
+  choices: Choice[];
+  host: ReactNode;
+  /** What keeps every choice from starting. */
+  blocked?: string | null;
+  busy?: boolean;
+  /** Takes the place of the button, for a question. */
+  question?: ReactNode;
+}
+
+/** The list, and the sheet of the chosen one. */
+export function Choosing({ heading, action, choices, host, blocked = null, busy = false, question }: ChoosingProps) {
+  const [wanted, setWanted] = useState<string | null>(null);
+  const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
+  return (
+    <>
+      <div className="cast">{host}</div>
+      <section className="offers">
+        <h2>{heading}</h2>
+        <ul>
+          {choices.map(({ id, name, note }) => (
+            <li key={id}>
+              <button type="button" aria-pressed={id === chosen?.id} aria-disabled={Boolean(question)} onClick={() => !question && setWanted(id)}>
+                <span>{name}</span>{note && <> <span>{note}</span></>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+      {chosen && (
+        <section className="sheet" aria-labelledby="chosen">
+          <h3 id="chosen">{chosen.name}</h3>
+          <p>{chosen.text}</p>
+          <dl>{chosen.facts.map(([name, value]) => <div key={name} className="fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+          {question || (
+            <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{action}</Action>
+          )}
+        </section>
+      )}
+    </>
+  );
+}
+
+/** Says when the energy comes back, once there is not enough left for anything. */
+function Tired({ progress }: { progress: Progress }) {
+  const { t, locale } = useLocale();
+  if (progress.energy >= Math.min(...progress.jobs.map((offer) => offer.energy))) return null;
+  const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(progress.nextDayAt));
+  return <p className="tired">{t("training.tired", { time })}</p>;
+}
+
+export function Place({ title, kind, backdrop, busy, choices, ...choosing }: PlaceProps) {
+  const { t } = useLocale();
+  const { known, failure } = useProgress();
+  useTitle(title);
+  const activity = typeof known === "object" && known.progress.activity?.kind === kind ? known.progress.activity : null;
+  return (
+    <main className="place">
+      <h1>{title}</h1>
+      {known === "unreachable" && <OutOfReach />}
+      {typeof known === "object" && <News reward={known.progress.reward} />}
+      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      {typeof known === "object" && <Tired progress={known.progress} />}
+      <div className={activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
+        {backdrop}
+        {typeof known === "object" && (activity
+          ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
+          : <Choosing {...choosing} choices={choices(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />)}
+      </div>
+    </main>
+  );
+}

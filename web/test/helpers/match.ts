@@ -17,6 +17,7 @@ export const MATCH: Match = {
   home,
   away: side("mud", "Away"),
   you: { side: "home", place: 8 },
+  league: null,
   score: [0, 0],
   opening: 1,
   halfTime: null,
