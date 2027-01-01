@@ -1934,6 +1934,14 @@ html:has(.bottom) {
 }
 
 .invitation,
+.report {
+  justify-self: center;
+  width: 100%;
+  max-width: 30rem;
+  text-align: center;
+  outline: none;
+}
+
 .confirmation {
   padding: 1rem;
   border: 2px solid var(--card);

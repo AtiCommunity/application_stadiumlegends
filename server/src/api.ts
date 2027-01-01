@@ -14,6 +14,11 @@ export interface Health {
   version: string;
 }
 
+export type ReportReason = "offensive" | "real" | "pretends";
+
+/** A name that someone finds unacceptable. */
+export type NewReport = { reason: ReportReason } & ({ kind: "player"; name: string } | { kind: "club"; id: number });
+
 /** Who runs this server. Null: they have not said. */
 export interface LegalDetails {
   host: string | null;

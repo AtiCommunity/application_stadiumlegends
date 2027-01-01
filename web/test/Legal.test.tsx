@@ -51,9 +51,9 @@ test("a server that does not answer does not hide the rest of the page", async (
 test("the privacy page shows the durations that the server applies", async () => {
   open("/privacy");
   await screen.findByText(DETAILS.publisher!);
-  const { kept, match } = SETTINGS;
+  const { kept, match, moderation } = SETTINGS;
   const text = document.querySelector("main")!.textContent!;
-  for (const duration of [`${kept.guestDays} days without a visit`, `${kept.sessionDays} days`, `${kept.linkHours} hours`, `${match.daysKept} days`, `${kept.limitMinutes} minutes`]) {
+  for (const duration of [`${kept.guestDays} days without a visit`, `${kept.sessionDays} days`, `${kept.linkHours} hours`, `${match.daysKept} days`, `then ${moderation.keptDays} days`, `${kept.limitMinutes} minutes`]) {
     expect(text).toContain(duration);
   }
   expect(text).not.toMatch(/\{\w+\}/);
