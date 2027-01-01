@@ -486,6 +486,81 @@ html:has(.training) {
   margin-top: auto;
 }
 
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.actions .obstacle {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+
+.item-drawing {
+  width: 100%;
+  height: 7rem;
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: #8ecbff;
+}
+
+.dodgy .item-drawing {
+  background: #c7a6ff;
+}
+
+.legendary .item-drawing {
+  background: var(--card);
+}
+
+.rarity,
+.gain,
+.worn {
+  color: var(--card);
+}
+
+.rarity,
+.worn {
+  font-weight: 700;
+}
+
+.loss {
+  color: #ffb3a3;
+}
+
+.button[aria-pressed="true"] {
+  outline: 3px solid var(--card);
+}
+
+.sides {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.sides a {
+  display: grid;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+  color: inherit;
+  text-decoration: none;
+}
+
+.sides a[aria-current] {
+  background: var(--chalk);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -512,7 +587,7 @@ html:has(.tabs) {
   bottom: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: repeat(4, auto);
+  grid-template-columns: repeat(5, auto);
   justify-content: space-evenly;
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--ink);
@@ -522,10 +597,10 @@ html:has(.tabs) {
   display: grid;
   align-items: center;
   min-height: 3.5rem;
-  padding: 0 0.25rem;
+  padding: 0 0.125rem;
   border-top: 4px solid transparent;
   color: var(--chalk-soft);
-  font-size: clamp(0.8rem, 3.6vw, 1rem);
+  font-size: clamp(0.75rem, 3.5vw, 1rem);
   text-decoration: none;
 }
 
@@ -605,7 +680,7 @@ html:has(.tabs) {
     scroll-margin-top: 1rem;
   }
 
-  .studio .intro {
+  .studio :is(.intro, .status) {
     grid-column: 1 / -1;
   }
 

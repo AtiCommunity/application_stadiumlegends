@@ -10,7 +10,7 @@ const FRAMES: Record<Slot, string> = {
   shorts: "-96 124 192 100",
   socks: "-84 206 168 64",
   boots: "-116 226 232 78",
-  gloves: "34 114 108 112",
+  gloves: "-150 120 300 120",
   accessory: "-100 -4 200 190",
 };
 

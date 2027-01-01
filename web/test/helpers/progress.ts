@@ -1,4 +1,4 @@
-import type { Progress } from "../../../server/src/api.ts";
+import type { Progress, Shop } from "../../../server/src/api.ts";
 
 const EVERYWHERE = (value: number) => ({ shooting: value, passing: value, tackling: value, reflexes: value, stamina: value });
 
@@ -28,4 +28,11 @@ export const TRAINING: Progress = {
   coins: 70,
   energy: 90,
   activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z" },
+};
+
+/** Six items of a beginner, and an empty wardrobe. */
+export const SHOP: Shop = {
+  items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts"],
+  owned: [],
+  food: null,
 };

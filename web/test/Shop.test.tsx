@@ -1,0 +1,190 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Me, Progress, Shop, ShopAnswer } from "../../server/src/api.ts";
+import type { Outfit } from "../../server/src/game/gear.ts";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { PROGRESS, SHOP } from "./helpers/progress.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.stubGlobal("scrollTo", () => {});
+});
+
+const ok = (body: unknown) => ({ status: 200, body });
+const answer = (shop: Partial<Shop>, progress: Partial<Progress> = {}) =>
+  ok({ shop: { ...SHOP, ...shop }, progress: { ...PROGRESS, ...progress } } satisfies ShopAnswer);
+const dressed = (outfit: Outfit): Me => ({ ...ZOE, player: { ...ZOE.player!, outfit } });
+const RICH = ok({ ...PROGRESS, coins: 1000 });
+
+async function open(path: string, routes: Parameters<typeof serve>[0] = {}) {
+  const server = serve({ "GET /api/me": ok(ZOE), ...routes });
+  history.replaceState(null, "", path);
+  render(<App />);
+  await screen.findByRole("heading", { level: 1 });
+  return server;
+}
+
+const card = async (name: string) => (await screen.findByRole("heading", { name })).closest("li")!;
+const press = async (within_: HTMLElement, name: RegExp | string) => userEvent.click(within(within_).getByRole("button", { name }));
+const layer = (slot: string) => document.querySelector(`.scene [data-layer=${slot}]`)!.innerHTML.replace(/_?r_\w+_|#[\w«»:-]+/g, "");
+const sentTo = (server: Awaited<ReturnType<typeof open>>) => server.calls.filter((call) => call.route.startsWith("POST")).map((call) => call.route);
+
+test("an item shows its drawing, its line, its price, its bonus and what the talent gains", async () => {
+  await open("/shop");
+  const bag = await card(en["item.bin-bag"]);
+  expect(bag.querySelector("svg")).toBeTruthy();
+  expect(bag.textContent).toContain(en["item.bin-bag.line"]);
+  expect(bag.textContent).toContain("+2 Stamina");
+  expect(bag.textContent).toMatch(/150 coins/);
+  // Stamina counts for 20% of a forward: 2 points are worth 2 x 20 / 20.
+  expect(bag.textContent).toContain("Talent +2");
+  expect(screen.getAllByRole("button", { name: /^Try on/ })).toHaveLength(6);
+});
+
+test("the talent is compared with what is worn in the same place", async () => {
+  await open("/shop", { "GET /api/me": ok(dressed({ shirt: "chainmail" })), "GET /api/shop": ok({ ...SHOP, owned: [{ item: "chainmail", worn: true }] }) });
+  expect((await card(en["item.bin-bag"])).textContent).toMatch(/Talent −\d/);
+});
+
+test("what is too expensive says how much is missing, and cannot be bought", async () => {
+  const server = await open("/shop");
+  const bag = await card(en["item.bin-bag"]);
+  expect(within(bag).getByText("50 coins short")).toBeTruthy();
+  await press(bag, /^Buy/);
+  expect(sentTo(server)).toEqual([]);
+});
+
+test("trying on changes the drawing, not the server", async () => {
+  const server = await open("/shop");
+  const bag = await card(en["item.bin-bag"]);
+  const before = layer("shirt");
+  await press(bag, /^Try on/);
+  expect(layer("shirt")).not.toBe(before);
+  await press(await card(en["item.flippers"]), /^Try on/);
+  expect(within(bag).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
+  await press(bag, /^Try on/);
+  expect(layer("shirt")).toBe(before);
+  expect(sentTo(server)).toEqual([]);
+});
+
+test("a purchase offers to wear it at once", async () => {
+  const owned = (worn: boolean) => ({ owned: [{ item: "bin-bag", worn }] });
+  const server = await open("/shop", {
+    "GET /api/progress": RICH,
+    "POST /api/shop/buy": answer(owned(false), { coins: 850 }),
+    "POST /api/shop/wear": answer(owned(true), { coins: 850, talent: 52 }),
+  });
+  const bag = await card(en["item.bin-bag"]);
+  const before = layer("shirt");
+  await press(bag, /^Buy/);
+  expect(await screen.findByText("850")).toBeTruthy();
+  expect(within(bag).queryByRole("button", { name: /^Buy/ })).toBeNull();
+  await press(bag, /^Wear/);
+  expect(await within(bag).findByText(en["item.worn"])).toBeTruthy();
+  expect(layer("shirt")).not.toBe(before);
+  expect(screen.getByText("52")).toBeTruthy();
+  expect(server.sent("POST /api/shop/buy")).toEqual([{ item: "bin-bag" }]);
+  expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "bin-bag", worn: true }]);
+  // The player keeps the clothes on the other screens.
+  await userEvent.click(screen.getByRole("link", { name: en["tab.home"] }));
+  expect(layer("shirt")).not.toBe(before);
+});
+
+test("a refusal is explained, and the shop shown again as it is now", async () => {
+  const server = await open("/shop", {
+    "GET /api/progress": RICH,
+    "GET /api/shop": [ok(SHOP), ok({ ...SHOP, items: ["tutu"] })],
+    "POST /api/shop/buy": { status: 409, body: { error: "not_for_sale" } },
+  });
+  await press(await card(en["item.bin-bag"]), /^Buy/);
+  expect((await screen.findByRole("alert")).textContent).toBe(en["error.not_for_sale"]);
+  await card(en["item.tutu"]);
+  expect(server.sent("GET /api/shop")).toHaveLength(2);
+});
+
+test("a shop out of reach can be asked again", async () => {
+  await open("/shop", { "GET /api/shop": ["unreachable", ok(SHOP)] });
+  await userEvent.click(await screen.findByRole("button", { name: en["error.retry"] }));
+  await card(en["item.bin-bag"]);
+});
+
+test("nothing left to sell, and an item this page does not know yet", async () => {
+  await open("/shop", { "GET /api/shop": ok({ ...SHOP, items: ["from-the-future"] }) });
+  expect(await screen.findByText(en["shop.empty"])).toBeTruthy();
+});
+
+test("only the foods of the player's level are sold, and eating is one press away", async () => {
+  const until = "2027-01-05T12:00:00.000Z";
+  const server = await open("/shop", { "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }, { coins: 40 }) });
+  const chips = await card(en["food.cold-chips"]);
+  expect(chips.textContent).toMatch(/\+10% Shooting/);
+  expect(screen.queryByRole("heading", { name: en["food.volcano-curry"] })).toBeNull();
+  await press(chips, /^Eat/);
+  expect(await screen.findByText(new RegExp(`^${en["food.cold-chips"]}: until`))).toBeTruthy();
+  expect(server.sent("POST /api/shop/eat")).toEqual([{ food: "cold-chips" }]);
+});
+
+test("replacing a food asks first", async () => {
+  const until = "2027-01-05T12:00:00.000Z";
+  const server = await open("/shop", {
+    "GET /api/shop": ok({ ...SHOP, food: { id: "stale-bread", until } }),
+    "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }),
+  });
+  const chips = await card(en["food.cold-chips"]);
+  await press(chips, /^Eat/);
+  expect(screen.getByRole("group", { name: en["food.replace"] }).textContent).toContain(en["food.stale-bread"]);
+  await userEvent.click(screen.getByRole("button", { name: en["confirmation.cancel"] }));
+  expect(sentTo(server)).toEqual([]);
+  await press(chips, /^Eat/);
+  await userEvent.click(screen.getByRole("button", { name: en["food.replace.confirm"] }));
+  await waitFor(() => expect(sentTo(server)).toEqual(["POST /api/shop/eat"]));
+});
+
+test("an empty wardrobe leads to the shop", async () => {
+  await open("/wardrobe");
+  expect(await screen.findByText(en["wardrobe.empty"])).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: en["wardrobe.shop"] }));
+  await card(en["item.bin-bag"]);
+});
+
+test("the wardrobe puts items on and takes them off", async () => {
+  const owned = (worn: boolean) => ({ owned: [{ item: "flippers", worn }] });
+  const server = await open("/wardrobe", {
+    "GET /api/shop": ok({ ...SHOP, ...owned(false) }),
+    "POST /api/shop/wear": [answer(owned(true)), answer(owned(false))],
+  });
+  const before = layer("boots");
+  const flippers = await card(en["item.flippers"]);
+  await press(flippers, /^Wear/);
+  await userEvent.click(await within(flippers).findByRole("button", { name: /^Take off/ }));
+  await within(flippers).findByRole("button", { name: /^Wear/ });
+  expect(layer("boots")).toBe(before);
+  expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "flippers", worn: true }, { item: "flippers", worn: false }]);
+});
+
+test("selling a worn item asks first, a legendary one cannot be sold", async () => {
+  const server = await open("/wardrobe", {
+    "GET /api/me": ok(dressed({ shirt: "bin-bag", head: "wire-halo" })),
+    "GET /api/shop": ok({ ...SHOP, owned: [{ item: "bin-bag", worn: true }, { item: "wire-halo", worn: true }, { item: "flippers", worn: false }] }),
+    "POST /api/shop/sell": answer({ owned: [] }, { coins: 145 }),
+  });
+  expect(within(await card(en["item.wire-halo"])).queryByRole("button", { name: /^Sell/ })).toBeNull();
+  const bag = await card(en["item.bin-bag"]);
+  await press(bag, /^Sell.*45/);
+  expect(sentTo(server)).toEqual([]);
+  await userEvent.click(screen.getByRole("button", { name: en["wardrobe.undress"] }));
+  await screen.findByText(en["wardrobe.empty"]);
+  expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "bin-bag" }]);
+});
+
+test("the dressing room has two sides: gear and looks", async () => {
+  await open("/wardrobe");
+  const tab = screen.getByRole("link", { name: en["look.title"] });
+  expect(tab.getAttribute("aria-current")).toBe("page");
+  await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
+  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
+  expect(screen.getByRole("link", { name: en["look.title"] }).getAttribute("aria-current")).toBe("page");
+});

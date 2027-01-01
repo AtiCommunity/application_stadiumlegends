@@ -4,6 +4,7 @@ import { SKILLS, WEIGHTS } from "../../../server/src/game/skills.ts";
 import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Action } from "../progress/Action.tsx";
 import { jobTitle, Status } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useTitle } from "../useTitle.ts";
@@ -20,26 +21,14 @@ interface ChoiceProps {
   onStart(): void;
 }
 
-/** One thing to do. Out of reach, its button stays focusable and says why. */
+/** One thing to do. */
 function Choice({ id, title, line, facts, action, busy, obstacle, onStart }: ChoiceProps) {
-  const blocked = busy || obstacle !== null;
   return (
     <li className="choice">
       <h3 id={id}>{title}</h3>
       <p className="hint">{line}</p>
       <p className="facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</p>
-      {obstacle && <p className="obstacle" id={`${id}-obstacle`}>{obstacle}</p>}
-      <button
-        type="button"
-        className="button"
-        aria-disabled={blocked}
-        aria-describedby={obstacle ? `${id} ${id}-obstacle` : id}
-        onClick={() => {
-          if (!blocked) onStart();
-        }}
-      >
-        {action}
-      </button>
+      <Action about={id} obstacle={obstacle} busy={busy} onPress={onStart}>{action}</Action>
     </li>
   );
 }

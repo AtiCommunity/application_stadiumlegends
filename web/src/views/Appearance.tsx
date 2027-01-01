@@ -10,6 +10,7 @@ import { Link, navigate } from "../navigation.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 import { useTitle } from "../useTitle.ts";
+import { Sides } from "./Sides.tsx";
 
 export function Appearance({ player }: { player: Player }) {
   const { t } = useLocale();
@@ -28,9 +29,10 @@ export function Appearance({ player }: { player: Player }) {
     <main className="studio">
       <div className="intro">
         <h1>{t("look.title")}</h1>
+        <Sides />
       </div>
       <Scene>
-        <Character look={look} label={player.nickname} />
+        <Character look={look} outfit={player.outfit} label={player.nickname} />
         <button type="button" className="button surprise" onClick={() => setLook(randomLook(Math.random))}>{t("create.surprise")}</button>
       </Scene>
       <form className="panel" onSubmit={submit}>

@@ -17,7 +17,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
         <p className="tagline">{t(`position.${player.position}`)}</p>
       </div>
       <Scene>
-        <Character look={player.look} label={player.nickname} />
+        <Character look={player.look} outfit={player.outfit} label={player.nickname} />
       </Scene>
       <Status />
       <Link className="button big" href="/training">{t("home.train")}</Link>

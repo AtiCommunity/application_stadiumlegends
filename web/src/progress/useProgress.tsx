@@ -17,6 +17,8 @@ interface Known {
 interface ProgressValue {
   known: Known | "loading" | "unreachable";
   refresh(): Promise<void>;
+  /** Takes the progress that came with the answer of another request. */
+  accept(progress: Progress): void;
   startJob(job: string): Promise<void>;
   startTraining(skill: string): Promise<void>;
   failure: MessageKey | null;
@@ -93,6 +95,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     return {
       known,
       refresh,
+      accept: (progress) => setKnown(receive(progress)),
       failure,
       startJob: (job) => start("/api/jobs", { job }),
       startTraining: (skill) => start("/api/training", { skill }),
