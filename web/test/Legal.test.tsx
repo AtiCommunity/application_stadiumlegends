@@ -53,7 +53,7 @@ test("the privacy page shows the durations that the server applies", async () =>
   await screen.findByText(DETAILS.publisher!);
   const { kept, match, moderation } = SETTINGS;
   const text = document.querySelector("main")!.textContent!;
-  for (const duration of [`${kept.guestDays} days without a visit`, `${kept.sessionDays} days`, `${kept.linkHours} hours`, `${match.daysKept} days`, `then ${moderation.keptDays} days`, `${kept.limitMinutes} minutes`]) {
+  for (const duration of [`${kept.guestDays} days without a visit`, `${kept.sessionDays} days`, `${kept.linkHours} hours`, `${match.daysKept} days`, `then ${moderation.keptDays} days`, `${moderation.logDays} days`, `${kept.limitMinutes} minutes`]) {
     expect(text).toContain(duration);
   }
   expect(text).not.toMatch(/\{\w+\}/);

@@ -42,7 +42,7 @@ export async function resetPassword(pool: pg.Pool, secret: string, passwordHash:
   return transaction(pool, async (client) => {
     const token = await useToken(client, "reset", secret, now);
     if (!token) return null;
-    await client.query("UPDATE accounts SET password_hash = $2, last_seen_at = $3 WHERE id = $1", [token.accountId, passwordHash, now]);
+    await client.query("UPDATE accounts SET password_hash = $2, last_seen_at = CASE WHEN suspended_until > $3 THEN last_seen_at ELSE $3 END WHERE id = $1", [token.accountId, passwordHash, now]);
     await client.query("DELETE FROM sessions WHERE account_id = $1", [token.accountId]);
     return createSession(client, token.accountId, now);
   });

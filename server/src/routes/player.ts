@@ -26,11 +26,12 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
   const accountsLeft = app.createRateLimit({ max: 30, timeWindow: "1 hour" });
 
   app.get("/api/me", async (request, reply): Promise<Me> => {
-    const accountId = await session.read(request, reply);
-    if (accountId === null) return { player: null, account: "none", ...mode };
+    const current = await session.read(request, reply);
+    if (!current) return { player: null, account: "none", ...mode };
+    const { accountId, suspendedUntil } = current;
     const [player, account] = await Promise.all([readPlayer(pool, accountId), findById(pool, accountId)]);
     return account?.email
-      ? { player, account: "permanent", email: account.email, ...mode }
+      ? { player, account: "permanent", email: account.email, ...mode, ...(suspendedUntil ? { suspendedUntil: suspendedUntil.toISOString() } : {}) }
       : { player, account: "guest", ...mode };
   });
 

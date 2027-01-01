@@ -153,7 +153,7 @@ export function accountRoutes(app: FastifyInstance, deps: Deps, session: Session
 
   app.delete<{ Body: { password?: string } }>(
     "/api/account",
-    { schema: form({ password: text }, []), preHandler: session.require, config: limit(30) },
+    { schema: form({ password: text }, []), preHandler: session.requireEvenSuspended, config: limit(30) },
     async (request, reply) => {
       const account = await findById(pool, request.accountId!);
       if (account?.email) {

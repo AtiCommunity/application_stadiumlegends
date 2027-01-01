@@ -859,6 +859,7 @@ export const en = {
   "privacy.kept.links": "The links sent by e-mail, with the address and the password they confirm: until you use them, or {hours} hours at most.",
   "privacy.kept.address": "The IP address of your device, and the e-mail address typed in a form: {minutes} minutes at most, in memory only, to stop anyone who tries thousands of passwords.",
   "privacy.kept.reports": "The names you report, and that the report comes from you: until we have read it, then {days} days. The player concerned never knows.",
+  "privacy.kept.decisions": "What we decide about a name or a player, such as a new nickname or a suspension: {days} days.",
   "privacy.kept.log": "A technical log: the pages asked for and the errors. It holds no e-mail address. The nickname of a player can appear in it when someone opens their page, and an IP address when the server breaks down. The newest lines replace the oldest.",
   "privacy.why": "Why we are allowed to",
   "privacy.why.text": "Your player and your account are needed to give you the game you ask for: that is a contract, in the legal sense, and the only one here without a transfer fee. The IP address and the log serve to protect the server, which is our legitimate interest. You only have to give an e-mail address if you want an account.",
@@ -871,6 +872,11 @@ export const en = {
   "privacy.rights.delete": "You can delete your account and your player yourself, at once, in the settings. Backup copies can hold them until newer ones replace them.",
   "privacy.rights.text": "You can also write to the address above to see your data, receive a copy, correct it, delete it, limit its use or object to it.",
   "privacy.rights.complain": "If the answer does not suit you, you can complain to the CNIL, the French data protection authority.",
+
+  "suspended.title": "Red card",
+  "suspended.text": "{nickname} is suspended until {date}. The coach has put the shirt away, the changing room is closed.",
+  "suspended.contact": "A mistake? Write to the address of the legal notice.",
+  "error.suspended": "Red card: this player is suspended.",
 
   "notFound.title": "This page was sent off.",
   "notFound.home": "Back to the pitch",

@@ -88,6 +88,8 @@ export const SETTINGS = {
     reportsPerDay: 10,
     /** Once closed. */
     keptDays: 90,
+    /** What was decided from the server. */
+    logDays: 365,
   },
   /** How long the server remembers people. The privacy page shows these numbers. */
   kept: {

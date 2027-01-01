@@ -15,17 +15,25 @@ export async function createSession(client: pg.Pool | pg.PoolClient, accountId: 
   return token;
 }
 
-/** The session's account, or null. Notes the visit at most once an hour; `renewed` says that it did. */
+export interface Session {
+  accountId: number;
+  /** Null: free to play. */
+  suspendedUntil: Date | null;
+  renewed: boolean;
+}
+
+/** The session's account, or null. Notes the visit at most once an hour, and never during a suspension; `renewed` says that it did. */
 export async function readSession(
   pool: pg.Pool,
   token: string,
   now: Date,
-): Promise<{ accountId: number; renewed: boolean } | null> {
-  const { rows } = await pool.query<{ account_id: number; last_seen_at: Date }>(
-    "SELECT account_id, last_seen_at FROM sessions WHERE token_hash = $1 AND last_seen_at > $2", [fingerprint(token), oldest(now)]);
+): Promise<Session | null> {
+  const { rows } = await pool.query<{ account_id: number; last_seen_at: Date; suspended_until: Date | null }>(
+    `SELECT account_id, s.last_seen_at, CASE WHEN suspended_until > $3 THEN suspended_until END AS suspended_until
+     FROM sessions s JOIN accounts a ON a.id = account_id WHERE token_hash = $1 AND s.last_seen_at > $2`, [fingerprint(token), oldest(now), now]);
   const session = rows[0];
   if (!session) return null;
-  const renewed = now.getTime() - session.last_seen_at.getTime() >= HOUR;
+  const renewed = !session.suspended_until && now.getTime() - session.last_seen_at.getTime() >= HOUR;
   if (renewed) {
     await pool.query(
       `WITH seen AS (UPDATE sessions SET last_seen_at = $2 WHERE token_hash = $1)
@@ -33,7 +41,7 @@ export async function readSession(
       [fingerprint(token), now, session.account_id],
     );
   }
-  return { accountId: session.account_id, renewed };
+  return { accountId: session.account_id, suspendedUntil: session.suspended_until, renewed };
 }
 
 export async function endSession(pool: pg.Pool, token: string): Promise<void> {

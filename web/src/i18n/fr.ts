@@ -861,6 +861,7 @@ export const fr: Record<MessageKey, string> = {
   "privacy.kept.links": "Les liens envoyés par e-mail, avec l'adresse et le mot de passe qu'ils confirment : jusqu'à ce que tu les utilises, ou {hours} heures au plus.",
   "privacy.kept.address": "L'adresse IP de ton appareil, et l'adresse e-mail tapée dans un formulaire : {minutes} minutes au plus, en mémoire seulement, pour arrêter qui essaierait des milliers de mots de passe.",
   "privacy.kept.reports": "Les noms que tu signales, et le fait que ça vient de toi : jusqu'à ce qu'on lise le signalement, puis {days} jours. La personne concernée n'en sait rien.",
+  "privacy.kept.decisions": "Ce qu'on décide pour un nom ou un joueur, comme un nouveau pseudo ou une suspension : {days} jours.",
   "privacy.kept.log": "Un journal technique : les pages demandées et les erreurs. Il ne contient aucune adresse e-mail. Le pseudo d'un joueur peut y figurer quand quelqu'un ouvre sa page, et une adresse IP quand le serveur tombe en panne. Les lignes récentes remplacent les plus anciennes.",
   "privacy.why": "Pourquoi on a le droit",
   "privacy.why.text": "Ton joueur et ton compte sont nécessaires pour te fournir le jeu que tu demandes : c'est un contrat, au sens de la loi, et le seul ici sans indemnité de transfert. L'adresse IP et le journal servent à protéger le serveur, ce qui est notre intérêt légitime. L'adresse e-mail n'est obligatoire que si tu veux un compte.",
@@ -873,6 +874,11 @@ export const fr: Record<MessageKey, string> = {
   "privacy.rights.delete": "Tu peux supprimer toi-même ton compte et ton joueur, tout de suite, dans les réglages. Des copies de sauvegarde peuvent les contenir jusqu'à ce que de plus récentes les remplacent.",
   "privacy.rights.text": "Tu peux aussi écrire à l'adresse ci-dessus pour voir tes données, en recevoir une copie, les corriger, les supprimer, limiter leur usage ou t'y opposer.",
   "privacy.rights.complain": "Si la réponse ne te convient pas, tu peux adresser une plainte à la CNIL.",
+
+  "suspended.title": "Carton rouge",
+  "suspended.text": "Suspension de {nickname} jusqu'au {date}. Le maillot est rangé, le vestiaire est fermé.",
+  "suspended.contact": "Une erreur ? Écris à l'adresse des mentions légales.",
+  "error.suspended": "Carton rouge : ce joueur est suspendu.",
 
   "notFound.title": "Cette page a pris un carton rouge.",
   "notFound.home": "Retour sur le terrain",

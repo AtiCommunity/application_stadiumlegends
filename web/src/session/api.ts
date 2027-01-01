@@ -2,6 +2,9 @@
 import type { MessageKey } from "../i18n/index.ts";
 import { en } from "../i18n/en.ts";
 
+/** Heard by the one who knows who plays: this player has just been suspended. */
+export const SUSPENDED = "stadium:suspended";
+
 export class ApiError extends Error {
   override name = "ApiError";
   readonly code: string;
@@ -30,6 +33,7 @@ export async function call<T>(method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE
   }
   // A proxy in trouble answers with a page of its own, not with JSON.
   const answer = await response.json().catch(() => null) as { error?: string } | null;
+  if (answer?.error === "suspended") window.dispatchEvent(new Event(SUSPENDED));
   if (!response.ok) throw new ApiError(answer?.error ?? "internal");
   return answer as T;
 }
