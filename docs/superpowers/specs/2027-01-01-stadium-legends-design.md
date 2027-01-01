@@ -57,8 +57,8 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 
 Game time is Paris time. The day changes at 04:00.
 
-- **Energy**: 100 a day, reset to 100 at 04:00, no carry-over. The physio restores 25 for 1 star, at most twice a day.
-- **Odd jobs**: three ridiculous offers, each with its pay per hour. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy: it is what to do once tired, or for the night. They pay more with popularity and the club's manager, and each hour brings 1 popularity.
+- **Energy**: at most 100. As in the original, 100 a day come back little by little (4.17 an hour), only while the player neither works nor trains. The physio restores 25 for 1 star, at most twice a day.
+- **Odd jobs**: three ridiculous offers, each with its pay per hour. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy, but none comes back meanwhile: it is what to do once tired, or for the night. They pay more with popularity and the club's manager, and each hour brings 1 popularity.
 - **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach adds a percentage, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return. As in the original, it can be cancelled: it then gives nothing, a training also loses its energy and the combo.
@@ -141,6 +141,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 **Laid out like the original game, asked by Antoine**: tools, the name of the game and the purse at the top; one scene in the middle; the energy and a row of round illustrated buttons at the bottom, without words, the running one carrying its time left. Each place has its own button: player, snack bar, shop, club, training, job agency, rankings.
 
 **As little scrolling as possible, asked by Antoine**: the top and the buttons stay in place, and a player's screen fits between them, on a phone (390 x 664) as on a laptop (1366 x 650); `web/e2e/fit.spec.ts` checks it. What is long by nature (rankings, members, commentary, a full wardrobe) scrolls in its own panel. A very low window, such as a phone on its side, scrolls as a whole.
+
+**The frame of the original, asked by Antoine**: every screen is played inside a goal, white posts and bar, in front of a sky, tall grass and a huge ball. The tools, the logo and the purse stay above the bar. Our own drawings.
 
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 

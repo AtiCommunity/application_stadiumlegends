@@ -1,18 +1,19 @@
 :root {
-  --pitch: #0f3d2e;
-  --pitch-light: #14503c;
+  --sky: #1767d8;
+  --board: #123f70;
   --chalk: #f6f4ea;
-  --chalk-soft: #c9d6c8;
+  --chalk-soft: #cbdcf0;
   --card: #ffcf33;
   --ink: #14211b;
 
   color-scheme: dark;
-  background: var(--pitch);
+  background: var(--sky);
   color: var(--chalk);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
 
-  /* The game is a picture: larger text would hide the rest. Pages can still be zoomed. */
+  /* The game is a picture: larger text would hide the rest. Pages can still be zoomed.
+     The @media are in pixels, because their "rem" follows the text of the browser, not this size. */
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
@@ -33,7 +34,29 @@ body {
   grid-template-rows: auto 1fr;
   /* Away from the notch. The bar at the bottom has its own. */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-  background: repeating-linear-gradient(180deg, var(--pitch) 0 6rem, var(--pitch-light) 6rem 12rem);
+}
+
+/* The sky and the grass around the game. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+}
+
+/* As in the original game, every screen is played inside a goal: two posts and a bar. */
+#root::after {
+  position: absolute;
+  /* The name of the game hangs over the bar. */
+  inset: calc(env(safe-area-inset-top) + 2.85rem) 0 0;
+  z-index: -1;
+  border: solid var(--ink);
+  border-width: 2px 2px 0;
+  border-radius: 0.9rem 0.9rem 0 0;
+  background: rgb(18 63 112 / 90%);
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--ink);
+  content: "";
 }
 
 :focus-visible {
@@ -69,6 +92,11 @@ body {
   height: 2.75rem;
   border-radius: 50%;
   color: inherit;
+}
+
+/* Written on the sky. */
+.top {
+  text-shadow: 0 0 3px var(--ink), 0 1px 3px var(--ink), 0 0 2px var(--ink);
 }
 
 .tool svg {
@@ -111,7 +139,7 @@ body {
   padding: 0.25rem;
   border: 0;
   border-radius: 0.75rem;
-  background: rgb(0 0 0 / 30%);
+  background: var(--board);
 }
 
 .languages button {
@@ -530,7 +558,7 @@ button.quiet {
 }
 
 /* On a phone, the long names have the wide column. */
-@media (width < 48rem) {
+@media (width < 768px) {
   .notebook dl {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
@@ -757,7 +785,7 @@ button.quiet {
 }
 
 /* On a larger one, the logo starts next to the languages, without covering them. */
-@media (width >= 48rem) {
+@media (width >= 768px) {
   #root:not(:has(.bottom)) .studio > .intro {
     width: calc(100% - 24rem);
     margin: -3rem auto 0;
@@ -765,7 +793,7 @@ button.quiet {
 }
 
 /* On the first screen of a phone, the name of the game stands next to the languages. */
-@media (width < 48rem) {
+@media (width < 768px) {
   #root:not(:has(.bottom)) .studio > .intro {
     display: flex;
     align-items: center;
@@ -1249,7 +1277,7 @@ button.quiet {
   text-align: center;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 640px) {
   .stage:not(.under-way) {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -1424,7 +1452,7 @@ button.quiet {
 }
 
 /* On a phone, the shop keeps its room for the shelves. */
-@media (width < 48rem) {
+@media (width < 768px) {
   .closet.shop :is(.tagline, .slots li:not(:last-child)) {
     display: none;
   }
@@ -1480,7 +1508,7 @@ button.quiet {
   flex-basis: 11rem;
 }
 
-@media (width < 48rem) {
+@media (width < 768px) {
   .with-seller .item-drawing {
     height: 2.5rem;
   }
@@ -1505,7 +1533,7 @@ button.quiet {
 }
 
 /* On a computer, the player stands next to the shelves. */
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
   .closet {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -1582,7 +1610,7 @@ button.quiet {
   overflow: hidden auto;
   border: 4px solid var(--ink);
   border-radius: 1rem;
-  background: var(--pitch);
+  background: var(--board);
   box-shadow: 0 0 0 4px var(--chalk);
   color: inherit;
 }
@@ -1597,13 +1625,13 @@ button.quiet {
 }
 
 /* A full locker scrolls on its shelves. On a very low window, all of it scrolls. */
-@media (min-height: 30rem) {
+@media (min-height: 480px) {
   .popup-content {
     height: 100%;
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
   .popup-content {
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
@@ -1711,7 +1739,7 @@ button.quiet {
   padding: 0 0.5rem;
   border: 2px dashed var(--card);
   border-radius: 0.75rem;
-  background: var(--pitch);
+  background: var(--board);
 }
 
 .test-tools[open] {
@@ -1747,7 +1775,7 @@ html:has(.bottom) {
   min-width: 0;
   padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
   border-top: 4px solid var(--ink);
-  background: var(--pitch);
+  background: var(--board);
 }
 
 .energy {
@@ -1824,7 +1852,7 @@ html:has(.bottom) {
 }
 
 /* The last name would leave a narrow phone. */
-@media (max-width: 30rem) {
+@media (max-width: 480px) {
   .tabs a:last-child .here {
     right: -0.4rem;
     left: auto;
@@ -2112,7 +2140,7 @@ html:has(.bottom) {
   font-size: inherit;
 }
 
-@media (width < 48rem) {
+@media (width < 768px) {
   .one-club[data-page="ground"] .people,
   .one-club[data-page="members"] .plot,
   .one-club[data-page="members"] > .office {
@@ -2120,7 +2148,7 @@ html:has(.bottom) {
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
   .club-house {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
@@ -2310,7 +2338,7 @@ html:has(.bottom) {
 }
 
 /* On a laptop, where a mouse needs less room than a thumb. */
-@media (min-width: 64rem) and (height < 44rem) {
+@media (min-width: 1024px) and (height < 704px) {
   .offers button {
     min-height: 2.3rem;
   }
@@ -2329,7 +2357,7 @@ html:has(.bottom) {
 }
 
 /* On a phone, the two sides of the changing room are its title. */
-@media (width < 48rem) {
+@media (width < 768px) {
   .intro:has(.sides) h1 {
     position: absolute;
     width: 1px;
@@ -2340,7 +2368,7 @@ html:has(.bottom) {
 }
 
 /* In a small window, what the screen already tells is left to them too. */
-@media (width < 48rem) or (height < 44rem) {
+@media (width < 768px) or (height < 704px) {
   .offers h2,
   .positions legend,
   .place > .hint {
@@ -2379,7 +2407,7 @@ html:has(.bottom) {
   align-items: center;
   justify-items: center;
   padding: 0;
-  background: var(--pitch);
+  background: var(--board);
   text-align: center;
 }
 
@@ -2873,14 +2901,14 @@ html:has(.bottom) {
 }
 
 /* Side by side on a computer, behind folders on a phone. */
-@media (width < 48rem) {
+@media (width < 768px) {
   .match[data-page="told"] .lineups,
   .match[data-page="lineups"] .commentary {
     display: none;
   }
 }
 
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
   .report-pages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -3100,14 +3128,23 @@ html:has(.bottom) {
   color: inherit;
 }
 
-@media (min-width: 48rem) {
-  /* A screen in the middle of the pitch. */
+@media (min-width: 768px) {
   #root {
-    width: min(100% - 2rem, 64rem);
+    width: min(100% - 4rem, 64rem);
     margin: 0 auto;
-    border: solid var(--ink);
-    border-width: 0 4px;
-    box-shadow: 0 0 0 8px var(--chalk), 0 0 0 12px var(--ink);
+  }
+
+  #root > main {
+    padding-top: 0.5rem;
+  }
+
+  #root::after {
+    top: 2.6rem;
+    right: -0.9rem;
+    left: -0.9rem;
+    border-width: 4px 4px 0;
+    border-radius: 1.4rem 1.4rem 0 0;
+    box-shadow: inset 0 0 0 0.6rem #fff, inset 0 0 0 calc(0.6rem + 3px) var(--ink);
   }
 
   .studio {
@@ -3166,7 +3203,7 @@ html:has(.bottom) {
 }
 
 /* There is room for those parts next to the first one. */
-@media (min-width: 48rem) {
+@media (min-width: 768px) {
   .folders .narrow,
   .match > .folders {
     display: none;
@@ -3284,7 +3321,7 @@ html:has(.bottom) {
 }
 
 .league tbody tr {
-  border-bottom: 2px solid var(--pitch);
+  border-bottom: 2px solid var(--board);
   background: rgb(0 0 0 / 30%);
 }
 
@@ -3359,7 +3396,7 @@ html:has(.bottom) {
   color: inherit;
 }
 
-@media (max-width: 39.99rem) {
+@media (max-width: 639.84px) {
   .league .wide {
     display: none;
   }
@@ -3367,7 +3404,13 @@ html:has(.bottom) {
 
 /* The game is one picture: the bars stay, and only the screen between them may scroll, when it has to.
    On a very low window, such as a phone on its side, the whole page scrolls instead. */
-@media (min-height: 30rem) {
+@media (min-height: 480px) {
+  /* Nothing passes behind it: the posts go down to the ground. */
+  .bottom {
+    border-top: 0;
+    background: none;
+  }
+
   #root:has(.bottom) {
     height: 100dvh;
     overflow: hidden;
