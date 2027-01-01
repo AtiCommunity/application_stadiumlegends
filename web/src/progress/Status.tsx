@@ -24,7 +24,7 @@ export function News({ reward }: { reward: Reward | null }) {
         <p className="reward">
           {reward.kind === "job"
             ? t("reward.job", { subject: subject(reward), coins: reward.coins })
-            : t(reward.points > 1 ? "reward.coached" : "reward.training", { subject: subject(reward), points: reward.points })}
+            : t(reward.points > 1 ? "reward.double" : "reward.training", { subject: subject(reward), points: reward.points })}
         </p>
       )}
     </div>

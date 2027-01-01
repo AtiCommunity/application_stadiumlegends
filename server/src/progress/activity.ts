@@ -7,7 +7,7 @@ import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
-import { drawTrainings, trainingPrice, type TrainingOffer } from "../game/training.ts";
+import { comboHundredths, drawTrainings, trainingPrice, type TrainingOffer } from "../game/training.ts";
 import { move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -29,7 +29,7 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
   state.activity = null;
   if (activity.kind === "training") {
-    const extra = state.trainingExtra + coachHundredths(state.levels.coach);
+    const extra = state.trainingExtra + coachHundredths(state.levels.coach) + comboHundredths(state.trainingCombo);
     const points = 1 + Math.floor(extra / 100);
     state.trainingExtra = extra % 100;
     state.skills[activity.subject] += points;
@@ -56,6 +56,7 @@ export async function startJob(client: pg.PoolClient, state: PlayerState, job: s
   if (!offer) throw new Refusal("offer_gone");
   await start(client, state, { kind: "job", subject: job, coins: offer.coins, ...after(now, offer.minutes) }, offer.energy);
   state.jobDraw++;
+  state.trainingCombo = 0;
 }
 
 export async function startTraining(client: pg.PoolClient, state: PlayerState, skill: Skill, catchUp: boolean, now: Date): Promise<void> {
@@ -67,4 +68,5 @@ export async function startTraining(client: pg.PoolClient, state: PlayerState, s
   if (state.coins < offer.price) throw new Refusal("no_coins");
   await move(client, state, { currency: "coins", amount: -offer.price, reason: "training" }, now);
   state.trainingDraw++;
+  state.trainingCombo++;
 }

@@ -60,6 +60,7 @@ Game time is Paris time. The day changes at 04:00.
 - **Energy**: 100 a day, reset to 100 at 04:00, no carry-over. The physio restores 25 for 1 star, at most twice a day.
 - **Odd jobs**: three ridiculous offers of 2, 5 or 10 minutes, costing 5, 10 or 20 energy. They pay coins, more with popularity and the club's manager.
 - **Training**: a choice of three skills out of five, drawn again each time a training starts. One skill, 5 minutes, 10 energy and a coin price that grows with the skill. It always succeeds and gives 1 point, plus the club coach's bonus.
+- **Combo**: each training in a row gives 10% more points than the one before, up to 50%, whatever the skill. Starting a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return.
 - **Popularity**: earned by playing well in club matches, never lost. Its levels unlock better jobs and new items. It is separate from talent.
 - **Catch-up**: training costs 30% less while the player is below the median talent of active players.

@@ -69,6 +69,26 @@ test("training takes coins and energy, then gives exactly one point", () => with
   await checkLedger(pool);
 }));
 
+test("trainings in a row make a combo, which a job ends", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  await pool.query("UPDATE players SET coins = 1000, stamina = 10");
+  expect((await read(zoe)).combo).toEqual({ count: 0, nextPercent: 0 });
+  const points = [];
+  for (let time = 0; time < 5; time++) {
+    await train(pool, zoe, "stamina");
+    game.wait(5 * MINUTE);
+    const { reward } = await collect(zoe);
+    points.push(reward?.kind === "training" && reward.points);
+  }
+  // 10 + 20 + 30 + 40 hundredths: one more point with the fifth.
+  expect(points).toEqual([1, 1, 1, 1, 2]);
+  const { combo, jobs } = await read(zoe);
+  expect(combo).toEqual({ count: 5, nextPercent: 50 });
+  expect((await work(zoe, "no-such-job")).statusCode).toBe(409);
+  expect((await read(zoe)).combo).toEqual(combo);
+  expect((await work(zoe, jobs[0]!.job)).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
+}));
+
 test("reading changes nothing, even when the activity is over", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "passing");

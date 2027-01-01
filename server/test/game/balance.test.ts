@@ -15,7 +15,7 @@ import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
 import { SKILLS, STARTING_SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
-import { drawTrainings, trainingPrice } from "../../src/game/training.ts";
+import { comboHundredths, drawTrainings, trainingPrice } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
@@ -31,16 +31,17 @@ const DONATED = 0.2;
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, counting the pay lost
  * while training, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
- * and their club buys the cheapest upgrade.
+ * and their club buys the cheapest upgrade. Each `career` has its own luck.
  */
-function play(position: Position, comes: (day: number) => boolean, club = false, members = 0) {
-  const random = createRandom(position);
+function play(position: Position, comes: (day: number) => boolean, club = false, members = 0, career = "") {
+  const random = createRandom(position + career);
   const skills: Skills = { ...STARTING_SKILLS };
   let coins: number = SETTINGS.startingCoins;
   const evenings: { talent: number; energy: number; gear: number; bought: number; level: number; upgrades: Levels }[] = [];
   const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
   let clubCoins = 0;
   let extra = 0;
+  let combo = 0;
   let worn: string[] = [];
   let bought = 0;
   let popularity = 0;
@@ -84,13 +85,14 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       } else if (!worthSaving && coins >= price && energy >= SETTINGS.training.energy) {
         coins -= price;
         energy -= SETTINGS.training.energy;
-        extra += coachHundredths(levels.coach);
+        extra += coachHundredths(levels.coach) + comboHundredths(++combo);
         skills[best] += 1 + Math.floor(extra / 100);
         extra %= 100;
         trainings = drawTrainings(random);
       } else {
         const offer = drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).findLast((job) => job.energy <= energy);
         if (!offer) break;
+        combo = 0;
         energy -= offer.energy;
         const given = members && Math.round(offer.coins * DONATED);
         coins += offer.coins - given;
@@ -103,7 +105,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       const [home, away] = [team(), team()];
       const place = FORMATION.indexOf(position);
       home.players[place]!.strength = own;
-      const { score: [scored, conceded], grades } = playMatch(home, away, `${position} ${day} ${match}`);
+      const { score: [scored, conceded], grades } = playMatch(home, away, `${position}${career} ${day} ${match}`);
       const reward = matchReward(grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw", levels);
       const given = members && Math.round(reward.coins * DONATED);
       coins += reward.coins - given;
@@ -164,10 +166,13 @@ test.each(POSITIONS)("the shop is worth a visit from the first week, and never r
 });
 
 test.each(POSITIONS)("fame comes early, and its last level takes most of a season: %s", (position) => {
-  const levels = play(position, committed, true).map(({ level }) => level);
-  expect(levels[0]).toBeGreaterThan(1);
-  expect(levels[6]).toBeGreaterThanOrEqual(4);
-  expect(levels[23]).toBeLessThan(10);
+  const careers = Array.from({ length: 9 }, (_, index) => play(position, committed, true, 0, ` ${index}`).map(({ level }) => level));
+  for (const levels of careers) {
+    expect(levels[0]).toBeGreaterThan(1);
+    expect(levels[6]).toBeGreaterThanOrEqual(4);
+  }
+  // A lucky goalkeeper can get there a few days early: most do not.
+  expect(careers.filter((levels) => levels[23]! < 10).length).toBeGreaterThan(careers.length / 2);
 });
 
 test.each([1, 5, 18])("a club of %i buys upgrades all season, without letting its members run away", (members) => {

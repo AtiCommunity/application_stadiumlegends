@@ -18,6 +18,8 @@ export const SETTINGS = {
     basePrice: 10,
     pricePerPoint: 2,
     catchUpDiscount: 0.3,
+    /** What each training in a row adds to the points, from the second on. A job ends the combo. */
+    combo: { percent: 10, maxPercent: 50 },
   },
   /** What a visit gives and costs. */
   physio: { energy: 25, stars: 1, perDay: 2 },

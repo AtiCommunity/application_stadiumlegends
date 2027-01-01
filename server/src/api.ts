@@ -67,7 +67,7 @@ interface Times {
 
 export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
 
-/** What a finished activity gave. A training gives one point, sometimes two thanks to the coach of the club. */
+/** What a finished activity gave. A training gives one point, sometimes two thanks to a combo or to the coach of the club. */
 export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number };
 
 /** What a season brought to a player. */
@@ -134,6 +134,8 @@ export interface Progress {
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   trainings: TrainingOffer[];
+  /** Trainings started in a row, and how many percent more points the next one gives. A job ends it. */
+  combo: { count: number; nextPercent: number };
 }
 
 /** What the club of a player plays at the next kick-off. */

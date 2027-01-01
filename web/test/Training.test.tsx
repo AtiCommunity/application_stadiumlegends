@@ -86,11 +86,11 @@ test("the reward arrives by itself when the time is up", async () => {
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("11");
 });
 
-test("two points at once are the coach's doing", async () => {
+test("two points at once are worth a cheer", async () => {
   const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2 } };
   await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
   await settle(4.1 * MINUTE);
-  expect(screen.getByRole("status").textContent).toContain("2 points. The coach insisted.");
+  expect(screen.getByRole("status").textContent).toContain("2 points. Nothing can stop you.");
 });
 
 test("coming back to the tab collects what ended meanwhile, and only once", async () => {
@@ -141,6 +141,21 @@ test("what is out of reach says why", async () => {
   expect((await sheet(en["job.pie-taster"])).textContent).toContain("Not enough energy");
   await click(await button(en["job.pie-taster"]));
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
+});
+
+test("the combo shows what the next training gains, and what a job ends", async () => {
+  const combo = answer({ ...PROGRESS, combo: { count: 2, nextPercent: 20 } });
+  await open({ "GET /api/progress": combo });
+  expect(screen.getByText("Combo ×3: +20% points")).toBeTruthy();
+  await click(screen.getByRole("link", { name: "Jobs" }));
+  expect(screen.getByText("Working ends your combo ×2.")).toBeTruthy();
+});
+
+test("without a combo, the training ground tells how to start one, and the job agency nothing", async () => {
+  await open({});
+  expect(screen.getByText(/Two sessions in a row/)).toBeTruthy();
+  await click(screen.getByRole("link", { name: "Jobs" }));
+  expect(screen.queryByText(/combo/i)).toBeNull();
 });
 
 test("too expensive a training says how much is missing", async () => {

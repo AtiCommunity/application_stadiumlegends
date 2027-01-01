@@ -1027,6 +1027,14 @@ button.quiet {
   font-weight: 700;
 }
 
+.offers .remark {
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  color: var(--card);
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+
 .sheet {
   display: grid;
   grid-column: 1 / -1;

@@ -28,6 +28,7 @@ export const PROGRESS: Progress = {
     { job: "pie-taster", minutes: 10, energy: 20, coins: 85 },
   ],
   trainings: [{ skill: "shooting", price: 30 }, { skill: "reflexes", price: 30 }, { skill: "stamina", price: 30 }],
+  combo: { count: 0, nextPercent: 0 },
 };
 
 /** One minute into a training of five. */
