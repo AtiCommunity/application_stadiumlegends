@@ -16,15 +16,18 @@ export function useSubject() {
 
 /** What has just been finished. */
 export function News({ reward }: { reward: Reward | null }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const subject = useSubject();
   return (
     <div role="status">
       {reward && (
         <p className="reward">
           {reward.kind === "job"
-            ? t("reward.job", { subject: subject(reward), coins: reward.coins })
-            : t(reward.points > 1 ? "reward.double" : "reward.training", { subject: subject(reward), points: reward.points })}
+            ? t("reward.job", { subject: subject(reward), coins: reward.coins, popularity: reward.popularity })
+            : t("reward.training", {
+              subject: subject(reward), coins: reward.coins,
+              points: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(reward.points),
+            })}
         </p>
       )}
     </div>

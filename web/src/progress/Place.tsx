@@ -1,7 +1,6 @@
 /** A place where the player spends energy: a scene, a list of choices, and the sheet of the chosen one. */
 import { useState, type ReactNode } from "react";
 import type { Activity, Progress } from "../../../server/src/api.ts";
-import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Action } from "./Action.tsx";
@@ -40,6 +39,21 @@ interface PlaceProps {
   remark?(progress: Progress): string | null;
 }
 
+/** Asks once more: nothing is given back. */
+function Cancel({ kind }: { kind: Activity["kind"] }) {
+  const { t } = useLocale();
+  const { cancel } = useProgress();
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <button type="button" className="quiet" onClick={() => setAsking(true)}>{t("activity.cancel")}</button>;
+  return (
+    <div role="group" aria-label={t("activity.cancel")}>
+      <p role="status">{t(`activity.cancel.${kind}`)}</p>
+      <button type="button" className="button" onClick={() => void cancel()}>{t("activity.cancel.yes")}</button>
+      <button type="button" className="quiet" onClick={() => setAsking(false)}>{t("activity.cancel.no")}</button>
+    </div>
+  );
+}
+
 function Running({ activity, ahead, children }: { activity: Activity; ahead: number; children: ReactNode }) {
   const { t } = useLocale();
   const subject = useSubject();
@@ -52,6 +66,7 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
         <h2>{t(`activity.${activity.kind}`, { subject: subject(activity) })}</h2>
         <svg className="track" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect width={100 * done} height="1" fill="#3f8bff" /></svg>
         <p><Countdown end={activity.endsAt} ahead={ahead} /></p>
+        <Cancel kind={activity.kind} />
       </div>
       <div className="cast">{children}</div>
     </>
@@ -109,7 +124,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
 /** Says when the energy comes back, once there is not enough left to train. */
 function Tired({ progress }: { progress: Progress }) {
   const { t, locale } = useLocale();
-  if (progress.energy >= SETTINGS.training.energy) return null;
+  if (progress.trainings.some(({ energy }) => energy <= progress.energy)) return null;
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(new Date(progress.nextDayAt));
   return <p className="tired">{t("training.tired", { time })}</p>;
 }

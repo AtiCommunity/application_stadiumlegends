@@ -3,9 +3,8 @@ import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
 import { SKILLS } from "../../../server/src/game/skills.ts";
-import { Character } from "../character/Character.tsx";
+import { Likeness } from "../character/Character.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
-import { Scene } from "../character/Scene.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LockerIcon, SLOT_ICONS } from "../icons.tsx";
@@ -22,9 +21,14 @@ function Way({ label, className, current = false, onPress, children }: { label: 
   return onPress ? <button type="button" onClick={onPress} {...same} /> : <Link href="/wardrobe" aria-current={current ? "page" : undefined} {...same} />;
 }
 
+/** What the item tried on would change. */
+function Arrow({ change }: { change: number }) {
+  return <i className={change > 0 ? "gain" : "loss"}>{change > 0 ? `▲ +${change}` : `▼ −${-change}`}</i>;
+}
+
 interface SheetProps {
   player: Player;
-  /** May be what is tried on: the bars then show what it would change. */
+  /** May be what is tried on: arrows then show what it would change. */
   outfit?: Outfit;
   /** Opens the locker above the screen, instead of leaving for the dressing room. */
   onLocker?(): void;
@@ -48,21 +52,22 @@ export function Sheet({ player, outfit = player.outfit, onLocker, slots = true }
   const { known } = useProgress();
   const progress = typeof known === "object" ? known.progress : null;
   const total = progress && totalSkills(progress.skills, outfit);
+  const worn = progress && totalSkills(progress.skills, player.outfit);
   const scale = total && scaleOf(Object.values(total));
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
-      <Scene>
-        <Character look={player.look} outfit={outfit} label={player.nickname} />
+      <div className="scene likeness">
+        <Likeness look={player.look} outfit={outfit} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
-      </Scene>
+      </div>
       <ul className="bars" aria-busy={known === "loading"}>
-        {progress && total && scale && SKILLS.map((skill) => (
+        {progress && total && worn && scale && SKILLS.map((skill) => (
           <li key={skill}>
             <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
-              <rect width={(100 * total[skill]) / scale} height="1" fill="#ffcf33" />
+              <rect width={(100 * total[skill]) / scale} height="1" fill="#9be23c" />
               <rect width={(100 * progress.skills[skill]) / scale} height="1" fill="#3f9a28" />
             </svg>
-            <span>{t(`skill.${skill}`)}</span> <b>{total[skill]}</b>
+            <span>{t(`skill.${skill}`)}</span> {total[skill] !== worn[skill] && <Arrow change={total[skill] - worn[skill]} />}<b>{total[skill]}</b>
           </li>
         ))}
       </ul>

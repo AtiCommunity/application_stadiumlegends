@@ -26,6 +26,11 @@ export function Character({ label, ...drawn }: CharacterProps) {
   return <svg className="character" viewBox="0 -16 320 534" role="img" aria-label={label}><Drawing {...drawn} /></svg>;
 }
 
+/** Head and shoulders, as on an identity card: the shirt goes down to the edge. */
+export function Likeness({ label, ...drawn }: CharacterProps) {
+  return <svg className="character" viewBox="0 -16 320 430" preserveAspectRatio="xMidYMax meet" role="img" aria-label={label}><Drawing {...drawn} /></svg>;
+}
+
 /** The head and shoulders only. Decorative: the name is written next to it. */
 export function Portrait(drawn: Omit<CharacterProps, "label">) {
   return <svg className="portrait" viewBox="20 0 280 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Drawing {...drawn} /></svg>;

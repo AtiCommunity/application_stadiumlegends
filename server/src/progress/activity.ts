@@ -1,13 +1,13 @@
 /** Odd jobs and training: started, then collected once their time is over. */
 import type pg from "pg";
 import type { Reward } from "../api.ts";
-import { clubBonus, coachThousandths } from "../game/club.ts";
+import { clubBonus } from "../game/club.ts";
 import { drawJobs, type JobOffer } from "../game/jobs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
-import { comboHundredths, drawTrainings, trainingPrice, type TrainingOffer } from "../game/training.ts";
+import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, type TrainingOffer } from "../game/training.ts";
 import { move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -17,10 +17,22 @@ const MINUTE = 60_000;
 export const offersOf = (state: PlayerState): JobOffer[] =>
   drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus(state.levels.manager) });
 
-/** The same ones as long as no training starts. */
-export const trainingsOf = (state: PlayerState, catchUp: boolean): TrainingOffer[] =>
-  drawTrainings(createRandom(`training:${state.accountId}:${state.trainingDraw}`))
-    .map((skill) => ({ skill, price: trainingPrice(state.skills[skill], catchUp) }));
+/** The same ones as long as nothing starts. One of them always continues the combo. */
+export function trainingsOf(state: PlayerState): TrainingOffer[] {
+  const random = createRandom(`training:${state.accountId}:${state.trainingDraw}`);
+  return drawTrainings(random, nextInCombo(state.position, state.trainingLast)).map((skill) => {
+    const { minutes, coins } = drawSession(random);
+    const level = levelOf(state, skill);
+    return { skill, minutes, energy: trainingEnergy(skill, minutes), coins, level, points: pointsOf(state, skill, minutes, 0) / 1000 };
+  });
+}
+
+/** The skill with the part of the next point already earned. */
+const levelOf = (state: PlayerState, skill: Skill): number => state.skills[skill] + (state.skillParts[skill] ?? 0) / 1000;
+
+/** In thousandths, with the coach of the club. */
+const pointsOf = (state: PlayerState, skill: Skill, minutes: number, comboPercent: number): number =>
+  trainingThousandths(levelOf(state, skill), minutes, clubBonus(state.levels.coach) + comboPercent / 100);
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
 export async function collect(client: pg.PoolClient, state: PlayerState, now: Date): Promise<Reward | null> {
@@ -29,14 +41,16 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
   state.activity = null;
   if (activity.kind === "training") {
-    const extra = state.trainingExtra + coachThousandths(state.levels.coach) + 10 * comboHundredths(state.trainingCombo);
-    const points = 1 + Math.floor(extra / 1000);
-    state.trainingExtra = extra % 1000;
-    state.skills[activity.subject] += points;
-    return { kind: "training", skill: activity.subject, points };
+    const { subject: skill, points, coins } = activity;
+    const thousandths = (state.skillParts[skill] ?? 0) + points;
+    state.skills[skill] += Math.floor(thousandths / 1000);
+    state.skillParts[skill] = thousandths % 1000;
+    if (coins > 0) await move(client, state, { currency: "coins", amount: coins, reason: "training" }, now);
+    return { kind: "training", skill, points: points / 1000, coins };
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
-  return { kind: "job", job: activity.subject, coins: activity.coins };
+  state.popularity += activity.popularity;
+  return { kind: "job", job: activity.subject, coins: activity.coins, popularity: activity.popularity };
 }
 
 async function start(client: pg.PoolClient, state: PlayerState, activity: NonNullable<PlayerState["activity"]>, energy: number): Promise<void> {
@@ -44,8 +58,16 @@ async function start(client: pg.PoolClient, state: PlayerState, activity: NonNul
   if (state.energy < energy) throw new Refusal("no_energy");
   state.energy -= energy;
   state.activity = activity;
-  await client.query("INSERT INTO activities (account_id, kind, subject, coins, started_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6)",
-    [state.accountId, activity.kind, activity.subject, activity.coins, activity.startedAt, activity.endsAt]);
+  await client.query("INSERT INTO activities (account_id, kind, subject, coins, points, popularity, started_at, ends_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+    [state.accountId, activity.kind, activity.subject, activity.coins, activity.points, activity.popularity, activity.startedAt, activity.endsAt]);
+}
+
+/** Stops what is under way: it gives nothing, and the energy of a training is not given back. */
+export async function cancelActivity(client: pg.PoolClient, state: PlayerState): Promise<void> {
+  await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
+  state.activity = null;
+  state.trainingLast = null;
+  state.trainingCombo = 0;
 }
 
 const after = (now: Date, minutes: number) => ({ startedAt: now, endsAt: new Date(now.getTime() + minutes * MINUTE) });
@@ -55,19 +77,20 @@ export async function startJob(client: pg.PoolClient, state: PlayerState, job: s
   if (state.activity) throw new Refusal("busy");
   const offer = offersOf(state).find((candidate) => candidate.job === job);
   if (!offer) throw new Refusal("offer_gone");
-  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, ...after(now, hours * 60) }, 0);
+  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, points: 0, popularity: SETTINGS.jobs.popularityPerHour * hours, ...after(now, hours * 60) }, 0);
   state.jobDraw++;
+  state.trainingLast = null;
   state.trainingCombo = 0;
 }
 
-export async function startTraining(client: pg.PoolClient, state: PlayerState, skill: Skill, catchUp: boolean, now: Date): Promise<void> {
+export async function startTraining(client: pg.PoolClient, state: PlayerState, skill: Skill, now: Date): Promise<void> {
   if (state.activity) throw new Refusal("busy");
-  const offer = trainingsOf(state, catchUp).find((candidate) => candidate.skill === skill);
+  const offer = trainingsOf(state).find((candidate) => candidate.skill === skill);
   if (!offer) throw new Refusal("offer_gone");
-  const { minutes, energy } = SETTINGS.training;
-  await start(client, state, { kind: "training", subject: skill, coins: 0, ...after(now, minutes) }, energy);
-  if (state.coins < offer.price) throw new Refusal("no_coins");
-  await move(client, state, { currency: "coins", amount: -offer.price, reason: "training" }, now);
+  const combo = comboAfter(state.position, { last: state.trainingLast, count: state.trainingCombo }, skill);
+  const points = pointsOf(state, skill, offer.minutes, comboHundredths(combo));
+  await start(client, state, { kind: "training", subject: skill, coins: offer.coins, points, popularity: 0, ...after(now, offer.minutes) }, offer.energy);
   state.trainingDraw++;
-  state.trainingCombo++;
+  state.trainingCombo = combo;
+  state.trainingLast = skill;
 }

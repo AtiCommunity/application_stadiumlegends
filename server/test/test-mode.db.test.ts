@@ -32,7 +32,7 @@ test("finishing an activity gives its usual reward", () => withSchema(async (poo
   await train(pool, zoe, "shooting");
   expect((await use("finish")).statusCode).toBe(204);
   expect((await zoe.send("POST", "/api/progress/collect")).json()).toMatchObject({
-    activity: null, skills: { shooting: 11 }, reward: { kind: "training", skill: "shooting", points: 1 },
+    activity: null, skills: { shooting: 15 }, reward: { kind: "training", skill: "shooting", points: 5 },
   });
   // Nothing under way: nothing happens.
   expect((await use("finish")).statusCode).toBe(204);
@@ -50,7 +50,7 @@ test("popularity climbs one level at a time and stops at the last", () => withSc
   await use("popularity");
   expect((await read()).popularity).toEqual({ level: 2, points: 20, next: 60 });
   for (let time = 0; time < 9; time++) await use("popularity");
-  expect((await read()).popularity).toEqual({ level: 10, points: 850, next: null });
+  expect((await read()).popularity).toEqual({ level: 10, points: 1100, next: null });
 }));
 
 test("a new day gives back the energy and fills the shop again", () => withSchema(async (pool) => {

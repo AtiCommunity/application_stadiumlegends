@@ -168,7 +168,7 @@ test("changing clothes and shopping are allowed during an activity, and collect 
   await train(pool, zoe, "shooting");
   expect((await done("wear", { item: "bin-bag", worn: true })).progress.activity).toMatchObject({ kind: "training" });
   game.wait(1 / 24);
-  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting", points: 1 } });
+  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting", points: 5 } });
 }));
 
 test("the shop needs a session", () => withSchema(async (pool) => {
@@ -186,7 +186,7 @@ test("the legendary item of the week is paid in stars, and only once", () => wit
   expect(ITEMS[item]!.rarity).toBe("legendary");
   await pool.query("UPDATE players SET stars = 8");
   await refused("buy", { item }, "not_for_sale");
-  await pool.query("UPDATE players SET popularity = 850, stars = 7");
+  await pool.query("UPDATE players SET popularity = 1100, stars = 7");
   await refused("buy", { item }, "no_stars");
   await pool.query("UPDATE players SET stars = 20");
   const answers = await Promise.all([post("buy", { item }), post("buy", { item })]);

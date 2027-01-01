@@ -27,14 +27,17 @@ export const PROGRESS: Progress = {
     { job: "mole-negotiator", coinsPerHour: 25 },
     { job: "pie-taster", coinsPerHour: 28 },
   ],
-  trainings: [{ skill: "shooting", price: 30 }, { skill: "reflexes", price: 30 }, { skill: "stamina", price: 30 }],
+  trainings: [
+    { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5 },
+    { skill: "reflexes", minutes: 5, energy: 5, coins: 2, level: 10, points: 2.5 },
+    { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10 },
+  ],
   combo: { count: 0, nextPercent: 0 },
 };
 
 /** One minute into a training of five. */
 export const TRAINING: Progress = {
   ...PROGRESS,
-  coins: 70,
   energy: 90,
   activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z" },
 };

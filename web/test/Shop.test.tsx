@@ -67,11 +67,17 @@ test("trying on changes the drawing, not the server", async () => {
   const before = layer("shirt");
   await press(bag, /^Try on/);
   expect(layer("shirt")).not.toBe(before);
+  // The bag gives two points of stamina: an arrow says it next to the bar.
+  const stamina = () => screen.getByRole("region", { name: "Your player" }).querySelector(".bars li:last-child")!.textContent;
+  expect(stamina()).toBe("Stamina ▲ +212");
   await press(await card(en["item.flippers"]), /^Try on/);
+  expect(stamina()).toBe("Stamina ▲ +414");
   const again = await card(en["item.bin-bag"]);
   expect(within(again).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
   await press(again, /^Try on/);
   expect(layer("shirt")).toBe(before);
+  // The flippers are still on, and give two points too.
+  expect(stamina()).toBe("Stamina ▲ +212");
   expect(sentTo(server)).toEqual([]);
 });
 

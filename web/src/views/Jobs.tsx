@@ -37,6 +37,7 @@ export function Jobs({ player }: { player: Player }) {
           facts: [
             [t("sheet.hourly"), t("sheet.coins", { coins: coinsPerHour })],
             [t("sheet.pay"), t("sheet.coins", { coins: coinsPerHour * hours })],
+            [t("sheet.fame"), t("sheet.points", { points: SETTINGS.jobs.popularityPerHour * hours })],
           ],
           setting: (
             <label className="hours">

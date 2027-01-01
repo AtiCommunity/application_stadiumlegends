@@ -209,23 +209,20 @@ test("the line-up keeps the wishes of the captains, fills the rest, and forgets 
   expect((await clubOf(ada)).inside!.lineup[0]).toEqual({ id: null, wished: false, strength: 50 });
 }));
 
-test("the coach's fractions add up to one more point, and survive a change of club", () => withSchema(async (pool) => {
+test("the coach adds points to trainings, and the fractions survive a change of club", () => withSchema(async (pool) => {
   const { game, zoe } = await team(pool);
-  await give(pool, "Zoé", 5000);
-  await pool.query("UPDATE clubs SET coach = 80 WHERE game IS NULL");
+  await pool.query("UPDATE clubs SET coach = 5 WHERE game IS NULL");
   const session = async () => {
     await train(pool, zoe, "shooting");
-    game.wait(5 / 1440);
-    return (await zoe.send("POST", "/api/progress/collect")).json<Progress>();
+    game.wait(10 / 1440);
+    const { reward, skills } = (await zoe.send("POST", "/api/progress/collect")).json<Progress>();
+    return [reward?.kind === "training" && reward.points, skills.shooting];
   };
-  const points = [];
-  for (let round = 0; round < 2; round++) points.push((await session()).reward);
-  expect(points).toEqual([{ kind: "training", skill: "shooting", points: 1 }, { kind: "training", skill: "shooting", points: 1 }]);
+  // 2.5% more: 15.125, then 19.225.
+  expect([await session(), await session()]).toEqual([[5.125, 15], [4.1, 19]]);
   await leave(zoe);
-  await pool.query("UPDATE clubs SET coach = 40");
-  const third = await session();
-  expect(third.reward).toEqual({ kind: "training", skill: "shooting", points: 2 });
-  expect(third.skills.shooting).toBe(14);
+  await pool.query("UPDATE clubs SET coach = 60");
+  expect(await session()).toEqual([3.9, 23]);
 }));
 
 test("the manager raises the pay of jobs", () => withSchema(async (pool) => {

@@ -9,6 +9,7 @@ export const SETTINGS = {
     /** The player chooses how long to work, from one hour up to this many. */
     maxHours: 10,
     coinsPerHour: 25,
+    popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
     bonusPerLevel: 0.05,
@@ -16,12 +17,18 @@ export const SETTINGS = {
   training: {
     /** How many skills are offered at a time. */
     offers: 3,
-    minutes: 5,
-    energy: 10,
-    basePrice: 10,
-    pricePerPoint: 2,
-    catchUpDiscount: 0.3,
-    /** What each training in a row adds to the points, from the second on. A job ends the combo. */
+    /** How long an offer can last, and what it pays: ten minutes pay the most for the energy they take. */
+    sessions: [{ minutes: 5, coins: 2 }, { minutes: 10, coins: 6 }, { minutes: 15, coins: 7 }, { minutes: 20, coins: 8 }],
+    energyPerMinute: 1,
+    /** Stamina tires twice as much. */
+    staminaEnergy: 2,
+    /** The points that ten minutes give, as long as the skill is below `below`. Training goes no further than the last one. */
+    gains: [
+      { below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 },
+      { below: 34, points: 2 }, { below: 40, points: 1.5 }, { below: 50, points: 1 }, { below: 60, points: 0.5 },
+      { below: 75, points: 0.25 }, { below: 90, points: 0.2 }, { below: 100, points: 0.15 },
+    ],
+    /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
   },
   /** What a visit gives and costs. */
@@ -153,5 +160,5 @@ export const SETTINGS = {
     fiction: { lowest: 0.4, highest: 1.2 },
   },
   /** Popularity points needed for each level, from level 1. */
-  popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
+  popularity: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100],
 } as const;

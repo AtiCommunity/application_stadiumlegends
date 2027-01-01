@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { flushSync } from "react-dom";
 import type { Player } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -26,23 +27,23 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
   const league = progress?.league;
   const close = () => {
     // One thing at a time: the season first.
-    if (trophies.length > 0) closeTrophies();
-    else closeDaily();
+    // The notebook has to be back before its title takes the focus.
+    flushSync(trophies.length > 0 ? closeTrophies : closeDaily);
     title.current?.focus();
   };
   return (
     <main className="home">
-      <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
       {trophies.length > 0 ? <SeasonEnd trophies={trophies} onClose={close} /> : daily && <Daily daily={daily} onClose={close} />}
       <PlayerSheet player={player} />
       {progress && <Popularity {...progress.popularity} />}
-      <section className="notebook" aria-label={t("home.notebook")}>
-        <dl>
-          <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
-          <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
-          {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
-          {standing && (
-            <>
+      <section className="notebook open-book" aria-label={t("home.notebook")}>
+        <div className="leaflet">
+          <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
+          <dl>
+            <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
+            <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
+            {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
+            {standing && (
               <div>
                 <dt>{t("home.rank")}</dt>
                 <dd>
@@ -50,21 +51,23 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
                   <Change change={standing.change} />
                 </dd>
               </div>
-              <div className="rival"><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>
-            </>
-          )}
-        </dl>
-        <div className="next">
-          {typeof known === "object" && match?.settled !== false && (
-            <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
-          )}
-          {progress && match?.settled !== false && (
-            <p className="opponent">
-              {progress.nextMatch.opponent && <><Crest design={progress.nextMatch.opponent.crest} /> {t("home.opponent", { club: clubName(t, progress.nextMatch.opponent) })}</>}
-              {!progress.nextMatch.league && t("home.friendly")}
-            </p>
-          )}
-          {match && <Link className="button" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
+            )}
+          </dl>
+        </div>
+        <div className="leaflet">
+          {standing && <dl><div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div></dl>}
+          <div className="next">
+            {typeof known === "object" && match?.settled !== false && (
+              <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
+            )}
+            {progress && match?.settled !== false && (
+              <p className="opponent">
+                {progress.nextMatch.opponent && <><Crest design={progress.nextMatch.opponent.crest} /> {t("home.opponent", { club: clubName(t, progress.nextMatch.opponent) })}</>}
+                {!progress.nextMatch.league && t("home.friendly")}
+              </p>
+            )}
+            {match && <Link className="button" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
+          </div>
         </div>
       </section>
       {guest && <Invitation />}

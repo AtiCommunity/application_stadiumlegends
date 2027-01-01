@@ -3,7 +3,7 @@ import type { Deps } from "../app.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, type Skill } from "../game/skills.ts";
 import type { Actions } from "../progress/actions.ts";
-import { startJob, startTraining } from "../progress/activity.ts";
+import { cancelActivity, startJob, startTraining } from "../progress/activity.ts";
 import { seePhysio } from "../progress/physio.ts";
 import { readState } from "../progress/player.ts";
 import type { SessionCookie } from "../security/guard.ts";
@@ -27,6 +27,12 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
   app.post("/api/progress/visit", options, async (request, reply) =>
     await visit(request.accountId!) ?? reply.code(401).send({ error: "no_session" }));
 
+  app.post("/api/progress/cancel", options, async (request, reply) =>
+    (await act(request.accountId!, async (client, state) => {
+      // It may have ended just before: then it has been collected, and there is nothing to stop.
+      if (state.activity) await cancelActivity(client, state);
+    }))?.progress ?? reply.code(401).send({ error: "no_session" }));
+
   app.post<{ Body: { job: string; hours: number } }>(
     "/api/jobs",
     { ...options, schema: body({ job: { type: "string", maxLength: 100 }, hours: { type: "integer", minimum: 1, maximum: SETTINGS.jobs.maxHours } }) },
@@ -39,8 +45,8 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
     "/api/training",
     { ...options, schema: body({ skill: { type: "string", enum: SKILLS } }) },
     async (request, reply) =>
-      (await act(request.accountId!, (client, state, now, behind) =>
-        startTraining(client, state, request.body.skill, behind, now)))?.progress
+      (await act(request.accountId!, (client, state, now) =>
+        startTraining(client, state, request.body.skill, now)))?.progress
         ?? reply.code(401).send({ error: "no_session" }),
   );
 
