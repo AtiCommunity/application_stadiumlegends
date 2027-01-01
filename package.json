@@ -12,6 +12,7 @@
     "node": ">=26"
   },
   "scripts": {
+    "start": "npm start -w @stadium/server",
     "test": "npm run test --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test:all": "npm run test:all -w @stadium/server && npm test -w @stadium/web",
