@@ -3,7 +3,7 @@ import { useLocale } from "./i18n/useLocale.tsx";
 import { call } from "./session/api.ts";
 import { useSend } from "./useSend.ts";
 
-const SHORTCUTS: TestShortcut[] = ["finish", "day", "coins", "popularity", "match"];
+const SHORTCUTS: TestShortcut[] = ["finish", "day", "coins", "popularity", "match", "round", "season"];
 
 /** Shortcuts of the private test instance. The real game never shows them. */
 export function TestTools({ onDone }: { onDone(): void }) {

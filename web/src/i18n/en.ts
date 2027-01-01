@@ -608,6 +608,8 @@ export const en = {
   "match.final.loss.5": "Defeat. The plan for next time is to have a plan.",
   "test.title": "Test mode",
   "test.match": "Play a match",
+  "test.round": "Play a league round",
+  "test.season": "End the season",
   "test.finish": "Finish the activity",
   "test.day": "New day",
   "test.coins": "1,000 coins",

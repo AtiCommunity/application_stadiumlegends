@@ -6,7 +6,9 @@ import { popularityLevel } from "./game/popularity.ts";
 import { createRandom } from "./game/random.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { drawShop } from "./game/shop.ts";
+import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
+import { playAll } from "./matches/kickoff.ts";
 import { move, type PlayerState } from "./progress/player.ts";
 
 const MARK = "test_mode";
@@ -48,4 +50,10 @@ export const SHORTCUTS = {
     const { rows: [member] } = await client.query<{ club_id: number }>("SELECT club_id FROM club_members WHERE account_id = $1", [state.accountId]);
     await playNow(client, member!.club_id, now);
   },
+  /** The next round of every league, in a minute. */
+  round: async (client, _state, now) => {
+    await playAll(client, now, now, SETTINGS.match.welcomeSeconds);
+  },
+  /** Promotions, then a new season from its first round. */
+  season: (client, _state, now) => endSeason(client, now),
 } satisfies Record<string, Shortcut>;

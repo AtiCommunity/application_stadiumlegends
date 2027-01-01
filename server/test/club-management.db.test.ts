@@ -159,6 +159,16 @@ test("a president absent for 14 days is replaced by someone who still comes, and
   expect(await appointSuccessors(pool, await visit(game, zoe, ada, bob))).toBe(0);
 }));
 
+test("a president is only replaced by someone seen in the last 7 days", () => withSchema(async (pool) => {
+  const { game, ada, bob } = await team(pool);
+  game.wait(6);
+  await visit(game, ada);
+  game.wait(8.1);
+  expect(await appointSuccessors(pool, game.clock.now)).toBe(0);
+  expect(await appointSuccessors(pool, await visit(game, bob))).toBe(1);
+  expect((await roles(bob))[0]).toBe("Bob: president");
+}));
+
 test("a club without an active member for 14 days closes, and its last members are hired elsewhere", () => withSchema(async (pool) => {
   const { game, zoe, ada, bob, id } = await team(pool);
   const max = await member(game, pool, "Max");

@@ -55,7 +55,8 @@ export const SETTINGS = {
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
-    friendlySeconds: 300,
+    /** Leagues and friendlies. */
+    clubSeconds: 300,
     /** Fictional players are worth this much more or less than the usual player. */
     fictionalSpread: 0.2,
     daysKept: 14,
@@ -81,16 +82,33 @@ export const SETTINGS = {
     places: 18,
     /** In a club run by the game, everyone plays: no more real members than places in the side. */
     gamePlaces: 11,
+    /** Clubs run by the game hire newcomers up to this many, one club after another. */
+    newcomers: 4,
     price: 1000,
     /** After leaving a club they had chosen. */
     waitHours: 24,
-    /** Without a visit for this long, a member is no longer active. */
-    activeDays: 14,
+    /** Seen since then, a member is active: selected, and paid. */
+    activeDays: 7,
+    /** Without a visit for this long, a president is replaced. A club where nobody came for as long closes. */
+    absentDays: 14,
     nameLength: 24,
     minDonation: 10,
     upgrades: { maxLevel: 20, basePrice: 500, priceGrowth: 1.12, percentPerLevel: 2 },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
+  },
+  league: {
+    clubs: 16,
+    /** How many times each club meets every other one. */
+    legs: 7,
+    /** From a Monday at 04:00. */
+    days: 28,
+    /** How many clubs of each league go up, and down. Each league is above two others: twice as many go down. */
+    up: 2,
+    down: 4,
+    points: { win: 3, draw: 1, loss: 0 },
+    /** What fictional players are worth, from the last league to the first, as a share of the median of the active players. */
+    fiction: { lowest: 0.4, highest: 1.2 },
   },
   /** Popularity points needed for each level, from level 1. */
   popularity: [0, 20, 60, 110, 180, 260, 360, 480, 650, 850],
