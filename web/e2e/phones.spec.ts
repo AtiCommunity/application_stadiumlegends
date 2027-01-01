@@ -1,12 +1,6 @@
 /** Every screen on phones and tablets: nothing wider than the screen, nothing too small for a thumb. */
 import { expect, test, type Page } from "@playwright/test";
-import type { Profile } from "../../server/src/api.ts";
-import { ITEMS } from "../../server/src/content/items.ts";
-import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
-import { OVER } from "../test/helpers/match.ts";
-import { SHOP } from "../test/helpers/progress.ts";
-import { CLUB_RANKING, LEAGUE, PLAYERS } from "../test/helpers/rankings.ts";
-import { serveProgress } from "./progress.ts";
+import { open, PLAYER, serveAll, VISITOR } from "./screens.ts";
 
 const SCREENS = {
   "small phone": { width: 320, height: 568 },
@@ -14,45 +8,7 @@ const SCREENS = {
   "phone on its side": { width: 664, height: 320 },
   "tablet": { width: 768, height: 1024 },
 };
-const VISITOR = ["/", "/login", "/forgot", "/reset", "/confirm", "/legal", "/privacy", "/nowhere"];
-const PLAYER = [
-  "/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired",
-  "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/clubs", "/leagues/2/1", "/players/Ada",
-];
 const THUMB = 44;
-
-const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const outfit = { head: "horned-helmet", boots: "jet-boots" };
-const own = { ...SQUIRRELS, id: 1 };
-const player = { nickname: "Zoé", position: "forward", look, outfit, club: own };
-const ada: Profile = {
-  nickname: "Ada", position: "defender", look, outfit: {}, club: SQUIRRELS, talent: 1234, rank: 57, level: 4,
-  trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
-};
-const president = joined(own, "president");
-
-async function serveAll(page: Page, known: boolean) {
-  await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org" } : { player: null, account: "none" } }));
-  await serveProgress(page, { coins: 5000 });
-  const answers: [address: RegExp, body: object][] = [
-    [/\/api\/shop$/, { ...SHOP, owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],
-    [/\/api\/clubs(\?.*)?$/, { clubs: [SQUIRRELS], gameRun: [card("nap", 7), card("mud", 8)] }],
-    [/\/api\/clubs\/1$/, { ...president, inside: { ...president.inside!, requests: [{ id: 90, nickname: "Bo", position: "goalkeeper", talent: 99 }] } }],
-    [/\/api\/clubs\/50$/, visited(SQUIRRELS)],
-    [/\/api\/matches\/7$/, OVER],
-    [/\/api\/rankings\/players\?/, PLAYERS],
-    [/\/api\/rankings\/clubs/, CLUB_RANKING],
-    [/\/api\/leagues\/2\/1$/, LEAGUE],
-    [/\/api\/players\/Ada$/, ada],
-  ];
-  for (const [address, json] of answers) await page.route(address, (route) => route.fulfill({ json }));
-}
-
-async function open(page: Page, path: string) {
-  await page.goto(path);
-  await expect(page.getByRole("heading").first()).toBeVisible();
-  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
-}
 
 /** What is wider than the screen, when the page scrolls sideways. */
 const tooWide = (page: Page) => page.evaluate(() => {
@@ -69,8 +25,14 @@ const missed = (page: Page) => page.evaluate((thumb) => {
     .filter((element) => !element.closest("label") || element.matches("label"))
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0);
+  // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
+  const cut = (element: Element, box: DOMRect) => {
+    const panel = element.closest("main :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
+    return panel !== undefined && (box.top < panel.top || box.bottom > panel.bottom);
+  };
   const fixed = (element: Element) => element.closest(".bottom") !== null;
   return all.filter(({ element, box }) => {
+    if (cut(element, box)) return false;
     // Eight pictures in a row, as in the original game: as large as the smallest phone allows.
     const least = element.matches(".tabs a, .slots a") ? 33 : thumb - 0.5;
     if (box.width >= least && box.height >= least) return false;
@@ -125,7 +87,8 @@ test("the field being filled stays in sight above the keyboard", async ({ page }
     await page.setViewportSize(SCREENS.phone);
     await open(page, path);
     await page.setViewportSize(TYPING);
-    const all = page.locator("main :is(input:not([type=checkbox], [type=radio]), select)");
+    if (path === "/club") await page.locator(".folders").getByRole("button", { name: "Tirelire" }).click();
+    const all = page.locator("main :is(input:not([type=checkbox], [type=radio]), select)").filter({ visible: true });
     expect(await all.count(), path).toBeGreaterThan(0);
     for (const field of await all.all()) {
       await field.focus();

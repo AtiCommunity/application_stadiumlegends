@@ -35,7 +35,7 @@ function PlayerRows({ players }: Pick<PlayerRanking, "players">) {
   const own = useOwnRow();
   const number = new Intl.NumberFormat(locale);
   return (
-    <ol className="ranking">
+    <ol className="ranking long">
       {players.map(({ rank, nickname, position, talent, club, fictional, you }) => (
         <li key={rank} ref={you ? own : undefined} className={you ? "you" : undefined}>
           <span className="rank">{number.format(rank)}</span>
@@ -60,7 +60,7 @@ function ClubRows({ clubs, yours }: Pick<ClubRanking, "clubs" | "yours">) {
   const own = useOwnRow();
   const number = new Intl.NumberFormat(locale);
   return (
-    <ol className="ranking">
+    <ol className="ranking long">
       {clubs.map((club) => (
         <li key={club.id} ref={club.rank === yours ? own : undefined} className={club.rank === yours ? "you" : undefined}>
           <span className="rank">{number.format(club.rank)}</span>

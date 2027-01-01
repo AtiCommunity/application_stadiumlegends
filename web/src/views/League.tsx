@@ -83,8 +83,8 @@ export function League({ level, division, player }: { level: number; division: n
         <h1>{name}</h1>
         <p className="tagline">{t("league.round", { round: data.round, rounds: data.rounds, day })}</p>
       </div>
-      <Table league={data} clubId={player.club.id} />
-      <nav className="pages" aria-label={t("league.others")}>
+      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} /></div>
+      <nav className="pages league-links" aria-label={t("league.others")}>
         {elsewhere && <Link className="button" href={leaguePath(own)}>{t("league.mine")}</Link>}
         {around.map(({ key, ...place }) => <Link key={leaguePath(place)} className="button plain" href={leaguePath(place)}>{t(key, { name: leagueName(t, place) })}</Link>)}
         <Link className="button plain" href="/rankings/clubs">{t("league.all")}</Link>

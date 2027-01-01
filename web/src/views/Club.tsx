@@ -16,6 +16,7 @@ import { may } from "../../../server/src/game/club.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Report } from "../moderation/Report.tsx";
+import { Folders } from "../Folders.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -69,11 +70,14 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
+type Page = "ground" | "members" | "lineup" | "money";
+
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
   const { t } = useLocale();
   const { refresh } = usePlayer();
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
+  const [page, setPage] = useState<Page>("ground");
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -87,8 +91,9 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   if (club === "gone" && !moved) return <NotFound />;
   if (!known || moved) return <main aria-busy="true" />;
   const { inside } = known;
+  const requests = inside?.requests ?? [];
   return (
-    <main className="clubs one-club">
+    <main className="clubs one-club" data-page={inside ? page : undefined}>
       <div className="intro">
         <h1>{clubName(t, known)}</h1>
         {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
@@ -96,29 +101,52 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
       </div>
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      {inside && (
+        <Folders<Page>
+          label={clubName(t, known)}
+          current={page}
+          onOpen={setPage}
+          folders={[
+            ["ground", t("club.ground")],
+            ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
+            ["lineup", t("lineup.title")],
+            ["money", t("club.money")],
+          ]}
+        />
+      )}
       <div className="club-house">
-        <Ground club={known} />
-        {inside && <Log club={known} movements={inside.movements} />}
-        <Members club={known} nickname={player.nickname}>
-          {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
-            <Manage person={person} act={act} sending={sending} />
-          )}
-        </Members>
+        <div className="plot">
+          <Ground club={known} onOpen={setPage} />
+          {inside && <Log club={known} movements={inside.movements} />}
+        </div>
+        <div className="people">
+          {requests.length > 0 && <Requests requests={requests} act={act} sending={sending} />}
+          <Members club={known} nickname={player.nickname}>
+            {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
+              <Manage person={person} act={act} sending={sending} />
+            )}
+          </Members>
+        </div>
       </div>
-      {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
-      {known.you?.hired && (
+      {inside && (
         <>
-          <p>{t("club.hired")}</p>
-          <Link className="button big" href="/clubs">{t("clubs.find")}</Link>
+          <div className="leaf lineup-leaf"><Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} /></div>
+          <div className="leaf money-leaf"><Money club={known} inside={inside} act={act} sending={sending} /></div>
         </>
       )}
-      {inside?.requests && inside.requests.length > 0 && <Requests requests={inside.requests} act={act} sending={sending} />}
-      {inside && <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} />}
-      {inside && <Money club={known} inside={inside} act={act} sending={sending} />}
-      {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
-      {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
-      {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
-      {!known.you && known.game === null && <Report target={{ kind: "club", id: known.id }} />}
+      <div className="office">
+        {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
+        {known.you?.hired && (
+          <>
+            <p>{t("club.hired")}</p>
+            <Link className="button" href="/clubs">{t("clubs.find")}</Link>
+          </>
+        )}
+        {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
+        {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
+        {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
+        {!known.you && known.game === null && <Report target={{ kind: "club", id: known.id }} />}
+      </div>
     </main>
   );
 }

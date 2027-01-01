@@ -27,6 +27,7 @@ body {
 }
 
 #root {
+  position: relative;
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -46,8 +47,8 @@ body {
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   gap: 0.5rem;
   align-items: center;
-  min-height: 4rem;
-  padding: 0.5rem 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.25rem 0.75rem;
 }
 
 .top .languages {
@@ -209,50 +210,83 @@ button.quiet {
   color: inherit;
 }
 
+.panel .last {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.panel .last .button {
+  flex: 1 0 auto;
+  min-height: 2.75rem;
+}
+
 /* The two drawing screens. */
 .studio {
   display: grid;
+  grid-auto-rows: max-content;
   align-content: start;
-  gap: 1rem;
+  gap: 0.35rem;
   width: 100%;
   max-width: 64rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 0.75rem 0.5rem;
 }
 
 .home.hired {
-  justify-items: center;
+  align-items: center;
 }
 
 .home > h1,
 .closet .intro h1 {
-  font-size: clamp(1.5rem, 7vw, 2.5rem);
+  font-size: clamp(1.35rem, 6vw, 2rem);
   text-align: center;
 }
 
 .home,
 .closet {
-  display: grid;
-  align-content: start;
-  gap: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
   max-width: 64rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 0.75rem 1rem;
+  padding: 0 0.75rem 0.5rem;
 }
 
 .home > .invitation {
-  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-items: center;
+  align-self: center;
+  justify-content: center;
 }
 
-/* Portrait on the left, skills on the right, gear below. */
+.home > .invitation p {
+  flex: 1 0 100%;
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.invitation .quiet {
+  padding: 0.6rem;
+}
+
+/* Portrait on the left, skills on the right, gear below. It takes the height that the rest leaves. */
 .player-sheet {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 0.5rem;
+  grid-template-rows: minmax(0, 1fr) auto;
+  flex: 1 0 12rem;
+  gap: 0.4rem;
   min-width: 0;
+  max-height: 30rem;
 }
 
 .player-sheet :is(ul, p) {
@@ -266,8 +300,12 @@ button.quiet {
   border-width: 3px;
 }
 
+/* Drawn in the height there is, instead of asking for one. */
 .player-sheet .character {
-  height: clamp(11rem, 30dvh, 22rem);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .talent-badge {
@@ -284,7 +322,8 @@ button.quiet {
 
 .bars {
   display: grid;
-  gap: 0.35rem;
+  gap: 0.25rem;
+  min-height: 0;
 }
 
 .bars li {
@@ -294,14 +333,15 @@ button.quiet {
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
-  min-height: 1.9rem;
+  min-height: 1.3rem;
   padding: 0 0.6rem;
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: #0b2117;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
 
@@ -327,7 +367,7 @@ button.quiet {
 .slots a {
   display: grid;
   place-items: center;
-  height: clamp(2.75rem, 11vw, 5rem);
+  height: clamp(2.75rem, 7dvh, 4rem);
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: rgb(0 0 0 / 30%);
@@ -359,9 +399,9 @@ button.quiet {
 
 .notebook {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: 0.75rem;
-  padding: 0.9rem 1rem;
+  align-content: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem;
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: repeating-linear-gradient(180deg, #f3e7b4 0 1.9rem, #d9cb92 1.9rem 2rem);
@@ -372,30 +412,88 @@ button.quiet {
   margin: 0;
 }
 
+.notebook dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: 0 0.75rem;
+}
+
 .notebook dl div {
   display: grid;
-  grid-template-columns: 5rem minmax(0, 1fr);
-  align-items: center;
-  min-height: 2rem;
+  align-content: center;
+  min-height: 2.9rem;
+  line-height: 1.2;
+}
+
+.notebook dt {
+  font-size: 0.75rem;
 }
 
 .notebook dd {
   min-width: 0;
   overflow-wrap: anywhere;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
 .notebook .club {
   justify-content: start;
-  min-height: 2.75rem;
   margin: 0;
 }
 
+.notebook .club .crest {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+/* The next match on the left, the last one on the right. */
 .notebook .next {
   display: grid;
-  gap: 0.5rem;
-  align-content: center;
-  justify-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 0.75rem;
+  align-items: center;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.notebook .next > p {
+  grid-column: 1;
+  justify-content: start;
+}
+
+.notebook .next .button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  max-width: 9rem;
+  line-height: 1.15;
+}
+
+.notebook .countdown {
+  font-size: 1.1rem;
+}
+
+/* On a phone, the long names have the wide column. */
+@media (width < 48rem) {
+  .notebook dl {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  .notebook .rival {
+    grid-column: 1 / -1;
+  }
+
+  .profile .notebook dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.home:has(> .invitation) .player-sheet {
+  flex-basis: 10.5rem;
+}
+
+/* One thing at a time: a gift hides the notebook until it is closed. */
+.home:has(> :is(.daily, .season-end)) > :is(.popularity, .notebook, .invitation) {
+  display: none;
 }
 
 /* The gift of the day, on a tray above the player. */
@@ -420,6 +518,7 @@ button.quiet {
 }
 
 .cabinet {
+  align-content: start;
   background: #6b4423;
 }
 
@@ -429,7 +528,8 @@ button.quiet {
 
 .identity {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  flex: 1 0 12rem;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 0.5rem;
   min-width: 0;
 }
@@ -535,7 +635,7 @@ button.quiet {
 }
 
 .intro h1 {
-  font-size: clamp(2rem, 9vw, 3.5rem);
+  font-size: clamp(1.5rem, 7vw, 2.5rem);
 }
 
 .scene {
@@ -577,23 +677,44 @@ button.quiet {
 }
 
 .studio .character {
-  height: clamp(13rem, 38dvh, 32rem);
+  height: clamp(5.5rem, 13.5dvh, 32rem);
+}
+
+/* On the first screen of a phone, the name of the game stands next to the languages. */
+@media (width < 48rem) {
+  #root:not(:has(.bottom)) .studio > .intro {
+    display: flex;
+    align-items: center;
+    width: calc(100% - 11.5rem);
+    height: 3rem;
+    margin-top: -3.25rem;
+    text-align: start;
+  }
+
+  #root:not(:has(.bottom)) .studio > .intro h1 {
+    font-size: clamp(1.1rem, 5.5vw, 1.5rem);
+  }
+
+  #root:not(:has(.bottom)) .studio > .intro .tagline {
+    display: none;
+  }
 }
 
 /* A field reached with the keyboard stops below the player, not behind. */
 .studio .panel :is(a, button, input) {
-  scroll-margin-top: calc(max(13rem, 38dvh) + 2rem);
+  scroll-margin-top: calc(max(5.5rem, 13.5dvh) + 2rem);
 }
 
 .panel {
   display: grid;
-  gap: 1.25rem;
+  gap: 0.35rem;
   min-width: 0;
 }
 
 .features {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.15rem 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -605,6 +726,8 @@ button.quiet {
   align-items: center;
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 30%);
+  font-size: 0.85rem;
+  line-height: 1.15;
   text-align: center;
 }
 
@@ -617,8 +740,8 @@ button.quiet {
 }
 
 .arrow {
-  width: 3.5rem;
-  min-height: 3rem;
+  width: 2.75rem;
+  min-height: 2.75rem;
   border: 0;
   border-radius: 0.75rem;
   background: none;
@@ -634,10 +757,12 @@ button.quiet {
 
 .positions {
   display: grid;
-  gap: 0.5rem;
+  position: relative;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
   min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0 0 1.95rem;
   border: 0;
 }
 
@@ -650,30 +775,46 @@ button.quiet {
 
 .positions label {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.6rem 0.9rem;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.2rem;
   border: 2px solid transparent;
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 30%);
+  font-size: 0.85rem;
+  line-height: 1.1;
+  text-align: center;
   cursor: pointer;
+}
+
+.positions label:has(:focus-visible) {
+  outline: 3px solid var(--card);
+  outline-offset: 2px;
 }
 
 .positions label:has(:checked) {
   border-color: var(--card);
 }
 
+/* The border tells which one is chosen. */
 .positions input {
-  width: 1.25rem;
-  height: 1.25rem;
-  margin: 0;
-  accent-color: var(--card);
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 
+/* Only what the chosen one is about, below the row. */
 .positions small {
-  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  min-height: 1.9rem;
   color: var(--chalk-soft);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.positions label:not(:has(:checked)) small {
+  display: none;
 }
 
 .field {
@@ -703,6 +844,8 @@ button.quiet {
 
 .hint {
   color: var(--chalk-soft);
+  font-size: 0.85rem;
+  line-height: 1.3;
 }
 
 .failure {
@@ -762,18 +905,18 @@ button.quiet {
 
 /* A place to do something: who is there, what can be chosen, and the sheet of the choice. */
 .place {
-  display: grid;
-  align-content: start;
-  gap: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
   max-width: 64rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 0.75rem 1rem;
+  padding: 0 0.75rem 0.5rem;
 }
 
 .place h1 {
-  font-size: clamp(1.5rem, 7vw, 2.5rem);
+  font-size: clamp(1.35rem, 6vw, 2rem);
   text-align: center;
 }
 
@@ -785,9 +928,11 @@ button.quiet {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 0.5rem;
-  min-height: min(30rem, 62dvh);
-  padding: 0.5rem;
+  gap: 0.35rem;
+  flex: 1 0 auto;
+  grid-template-rows: minmax(0, 1fr) auto;
+  max-height: 42rem;
+  padding: 0.35rem;
   overflow: hidden;
   border: 4px solid var(--ink);
   border-radius: 1rem;
@@ -803,12 +948,15 @@ button.quiet {
   display: grid;
   align-items: end;
   min-width: 0;
+  min-height: 9rem;
 }
 
-.cast :is(.character, .portrait) {
-  display: block;
+/* Drawn in the height there is, instead of asking for one. */
+.cast > :is(.character, .portrait) {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  height: auto;
+  height: 100%;
 }
 
 .cast .desk {
@@ -823,7 +971,7 @@ button.quiet {
 .sheet {
   position: relative;
   min-width: 0;
-  padding: 0.6rem;
+  padding: 0.4rem;
   border: 3px solid var(--ink);
   border-radius: 0.75rem;
   background: rgb(15 30 24 / 88%);
@@ -841,11 +989,14 @@ button.quiet {
 
 .offers h2 {
   padding: 0 0.5rem;
-  font-size: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.2;
 }
 
 .offers ul {
+  max-height: 13.75rem;
   padding: 0;
+  overflow-y: auto;
   list-style: none;
 }
 
@@ -879,14 +1030,22 @@ button.quiet {
 .sheet {
   display: grid;
   grid-column: 1 / -1;
-  gap: 0.5rem;
+  gap: 0.25rem;
   align-content: start;
-  padding: 0.9rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.35;
 }
 
 .sheet .fact {
-  display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr);
+  display: flex;
+  gap: 0.35rem;
+}
+
+.sheet dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
 }
 
 .sheet dd {
@@ -905,8 +1064,8 @@ button.quiet {
 }
 
 .under-way .cast {
-  align-content: end;
   width: min(60%, 18rem, 26dvh);
+  min-height: 12rem;
 }
 
 .under-way .prop {
@@ -945,7 +1104,7 @@ button.quiet {
 
 @media (min-width: 40rem) {
   .stage:not(.under-way) {
-    grid-template-rows: auto 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .stage:not(.under-way) .cast {
@@ -1014,8 +1173,7 @@ button.quiet {
 
 .shelves.with-seller {
   position: relative;
-  min-height: 15rem;
-  padding: 0.5rem;
+  padding: 0.35rem;
   border: 4px solid var(--ink);
   border-radius: 1rem;
   background: repeating-linear-gradient(90deg, #c9803f 0 3rem, #b8703a 3rem 6rem);
@@ -1032,16 +1190,16 @@ button.quiet {
 
 .seller {
   position: absolute;
-  inset: 0.5rem 20% 0;
+  inset: 0.35rem 20% 0;
   display: grid;
-  align-items: end;
+  grid-template-rows: minmax(0, 1fr);
   justify-items: center;
 }
 
 .seller .portrait {
   display: block;
   width: auto;
-  height: 15rem;
+  height: 100%;
   max-width: 100%;
 }
 
@@ -1070,57 +1228,39 @@ button.quiet {
   background: #80620d;
 }
 
+.counter {
+  position: absolute;
+  bottom: 0.35rem;
+  left: 50%;
+  width: clamp(4.5rem, 24vw, 8rem);
+  transform: translateX(-50%);
+}
+
 .legendary-week {
   display: grid;
-  gap: 0.4rem;
+  gap: 0.15rem;
   min-width: 0;
-  padding: 0.75rem;
+  padding: 0.4rem;
   border: 3px solid var(--card);
-  border-radius: 0.75rem;
-  background: radial-gradient(circle at 20% 45%, #a8820f, #3f3006 75%);
+  border-radius: 1rem;
+  background: #4d3c07;
 }
 
 .legendary-week > :is(h2, p) {
   margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
   text-align: center;
 }
 
-.pedestal {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: 0.5rem;
-}
-
-.pedestal > svg {
-  width: 7rem;
-  height: 7rem;
-}
-
-.pedestal > .item {
-  width: 100%;
-}
-
-@media (width >= 40rem) {
-  .pedestal {
-    grid-template-columns: 12rem minmax(0, 1fr);
-    align-items: center;
-  }
-
-  .pedestal > svg {
-    width: 11rem;
-    height: 11rem;
-  }
-}
-
-.shelves li button[aria-pressed="true"] {
+.shelves button[aria-pressed="true"] {
   border-color: var(--card);
   background: #8ecbff;
 }
 
 .shelves .item-drawing {
-  height: 4.4rem;
-  padding: 0.3rem;
+  height: clamp(2.5rem, 7.2dvh, 4.4rem);
+  padding: 0.2rem;
 }
 
 .shelves button span {
@@ -1136,16 +1276,136 @@ button.quiet {
   font-size: 0.9rem;
 }
 
-.closet .character {
-  height: clamp(10rem, 24dvh, 20rem);
+/* On a phone, the shop keeps its room for the shelves. */
+@media (width < 48rem) {
+  .closet.shop :is(.tagline, .slots) {
+    display: none;
+  }
+
+  .closet.shop h1 {
+    font-size: 1.2rem;
+  }
+
+  .closet.shop {
+    gap: 0.35rem;
+  }
+
+  .closet.shop .bars {
+    gap: 0.15rem;
+  }
+
+  .closet.shop .bars li {
+    min-height: 1.15rem;
+    border-width: 2px;
+  }
+
+  .closet.shop .player-sheet {
+    grid-template-rows: minmax(0, 1fr);
+    flex-basis: 6.9rem;
+  }
 }
 
 .closet .panel {
-  gap: 0.6rem;
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.closet .player-sheet {
+  flex-basis: 11rem;
+}
+
+@media (width < 48rem) {
+  .with-seller .item-drawing {
+    height: 2.5rem;
+  }
+}
+
+.closet .facts {
+  font-size: 0.85rem;
+}
+
+.closet .choice :is(h3, .obstacle) {
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.closet .legendary-week > h2 {
+  margin: 0;
+}
+
+/* Its frame says it already. */
+.legendary-week .rarity {
+  display: none;
+}
+
+/* On a computer, the player stands next to the shelves. */
+@media (min-width: 48rem) {
+  .closet {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    /* The title, the news, then the rest. */
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0 0.75rem;
+  }
+
+  .closet > :not(.player-sheet, .panel) {
+    grid-column: 1 / -1;
+  }
+
+  .closet .player-sheet {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(8rem, 1fr) auto auto;
+    align-self: start;
+    height: 100%;
+    max-height: 40rem;
+  }
+
+  .closet .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .closet .slots a {
+    height: 2.75rem;
+  }
+}
+
+/* A full wardrobe scrolls on its shelves. */
+.closet .shelves:not(.with-seller) {
+  flex: 1 1 auto;
+  min-height: 3.4rem;
+  overflow-y: auto;
+}
+
+.closet .item-sheet {
+  flex: none;
+}
+
+.closet .choice {
+  gap: 0.15rem;
+  padding: 0.4rem 0.75rem;
+  line-height: 1.3;
+}
+
+.choice .actions .button {
+  flex: 1 1 7rem;
+}
+
+.choice .actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.closet .choice .actions {
+  margin-top: 0.25rem;
 }
 
 .place > :is(.hint, .reward) {
   margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.3;
   text-align: center;
 }
 
@@ -1157,6 +1417,8 @@ button.quiet {
 }
 
 .actions .obstacle {
+  flex: 1 0 100%;
+  order: -1;
   grid-column: 1 / -1;
   grid-row: 1;
 }
@@ -1189,7 +1451,6 @@ button.quiet {
   display: flex;
   gap: 0.5rem;
   justify-content: center;
-  margin-top: 0.5rem;
 }
 
 .sides a {
@@ -1230,27 +1491,36 @@ button.quiet {
   grid-template-rows: auto 1fr auto;
 }
 
-#root:has(.test-tools) {
-  grid-template-rows: auto auto 1fr auto;
-}
-
+/* Next to the settings, above the screen once open: a test shows the screens at their real size. */
 .test-tools {
-  width: min(100% - 2rem, 32rem);
-  margin: 0 auto 1rem;
-  padding: 0 1rem;
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 0.25rem);
+  left: 3.75rem;
+  z-index: 3;
+  padding: 0 0.5rem;
   border: 2px dashed var(--card);
   border-radius: 0.75rem;
-  background: rgb(0 0 0 / 30%);
+  background: var(--pitch);
+}
+
+.test-tools[open] {
+  right: 0.5rem;
+  max-width: 32rem;
 }
 
 .test-tools summary {
-  padding: 0.6rem 0;
+  width: min-content;
+  min-height: 2.5rem;
+  padding: 0.15rem 0;
+  font-size: 0.8rem;
   font-weight: 700;
+  line-height: 1.1;
+  list-style: none;
   cursor: pointer;
 }
 
 .test-tools .actions {
-  margin-bottom: 1rem;
+  margin: 0.25rem 0 0.75rem;
 }
 
 html:has(.bottom) {
@@ -1271,6 +1541,7 @@ html:has(.bottom) {
 
 .energy {
   position: relative;
+  flex: none;
   height: 1.35rem;
   overflow: hidden;
   border: 3px solid var(--ink);
@@ -1304,8 +1575,8 @@ html:has(.bottom) {
   display: grid;
   place-items: center;
   /* Eight of them fit in the narrowest phone. */
-  width: min(12vw, 4rem);
-  height: min(12vw, 4rem);
+  width: min(12vw, 4rem, max(2.75rem, 8dvh));
+  height: min(12vw, 4rem, max(2.75rem, 8dvh));
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 50%;
@@ -1355,7 +1626,7 @@ html:has(.bottom) {
 
 .crest-maker .crest {
   width: clamp(5rem, 26vw, 9rem);
-  height: clamp(5rem, 26vw, 9rem);
+  height: clamp(5rem, 26vw, 8rem);
 }
 
 .crest-maker .features {
@@ -1393,14 +1664,14 @@ html:has(.bottom) {
 
 /* Clubs: one of them, the search, and the foundation. Names can be one long word. */
 .clubs {
-  display: grid;
-  align-content: start;
-  gap: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
   width: 100%;
   max-width: 40rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 0.75rem 0.5rem;
   overflow-wrap: anywhere;
 }
 
@@ -1414,35 +1685,80 @@ html:has(.bottom) {
 }
 
 .clubs > .invitation {
-  justify-self: center;
+  align-self: center;
 }
 
 .clubs .intro {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.1rem;
   justify-items: center;
 }
 
 /* The ground, the members next to it, the log below, as in the original game. */
 .one-club {
-  gap: 0.75rem;
   max-width: 64rem;
-  padding: 0 0.75rem 1rem;
 }
 
-.one-club h1 {
-  font-size: clamp(1.5rem, 7vw, 2.5rem);
+.clubs .intro h1 {
+  font-size: clamp(1.35rem, 6vw, 2rem);
 }
 
-.club-house {
+.intro .tagline {
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+/* What is long by nature scrolls in its own panel, when the window has a fixed height. */
+.long {
   display: grid;
-  gap: 0.6rem;
+  flex: 1 0 auto;
+  align-content: start;
+  gap: 0.5rem;
   min-width: 0;
+}
+
+.club-house,
+.plot {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.people {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+/* One folder at a time. */
+.one-club:is([data-page="lineup"], [data-page="money"]) > :is(.club-house, .office),
+.one-club:not([data-page="lineup"]) > .lineup-leaf,
+.one-club:not([data-page="money"]) > .money-leaf,
+.one-club:has(> .office :is(form, .confirmation)) > .club-house {
+  display: none;
+}
+
+.office {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.office > :is(p, form, .confirmation, .report) {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: center;
 }
 
 .ground {
   position: relative;
-  height: clamp(15rem, 38dvh, 26rem);
+  flex: 1 0 13rem;
+  max-height: 30rem;
   overflow: hidden;
   border: 4px solid var(--ink);
   border-radius: 1rem;
@@ -1546,19 +1862,22 @@ html:has(.bottom) {
   font-size: inherit;
 }
 
+@media (width < 48rem) {
+  .one-club[data-page="ground"] .people,
+  .one-club[data-page="members"] .plot,
+  .one-club[data-page="members"] > .office {
+    display: none;
+  }
+}
+
 @media (min-width: 48rem) {
   .club-house {
+    display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-    grid-template-rows: auto 1fr;
   }
 
-  .club-house > section:has(#members) {
-    grid-row: 1 / 3;
-    grid-column: 2;
-    align-content: start;
-    max-height: calc(clamp(15rem, 38dvh, 26rem) + 8.6rem);
+  .people {
     padding: 0.6rem;
-    overflow-y: auto;
     border: 3px solid var(--ink);
     border-radius: 0.75rem;
     background: rgb(0 0 0 / 30%);
@@ -1571,12 +1890,17 @@ html:has(.bottom) {
 
 .clubs section {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.5rem;
   min-width: 0;
 }
 
 .clubs section > :is(h2, p) {
   margin: 0;
+  line-height: 1.3;
+}
+
+.clubs section > h2 {
+  font-size: 1.15rem;
 }
 
 .clubs section > .button {
@@ -1735,20 +2059,63 @@ html:has(.bottom) {
   clip-path: inset(50%);
 }
 
+/* On a laptop, where a mouse needs less room than a thumb. */
+@media (min-width: 64rem) and (height < 44rem) {
+  .offers button {
+    min-height: 2.3rem;
+  }
+
+  .account {
+    gap: 0.35rem;
+  }
+
+  .account h1 {
+    font-size: 1.5rem;
+  }
+
+  .account .field input:not([type="checkbox"]) {
+    min-height: 2.5rem;
+  }
+}
+
+/* On a phone, the two sides of the changing room are its title. */
+@media (width < 48rem) {
+  .intro:has(.sides) h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* In a small window, what the screen already tells is left to them too. */
+@media (width < 48rem) or (height < 44rem) {
+  .offers h2,
+  .positions legend,
+  .place > .hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
 .match {
   position: relative;
-  display: grid;
-  align-content: start;
-  gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   width: 100%;
-  max-width: 48rem;
+  max-width: 64rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 0.75rem 0.5rem;
 }
 
 .match h2 {
-  margin: 0.5rem 0 0;
+  margin: 0;
 }
 
 /* The score stays in sight above the commentary. */
@@ -1758,10 +2125,10 @@ html:has(.bottom) {
   z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  gap: 0.25rem 0.5rem;
+  gap: 0.1rem 0.5rem;
   align-items: center;
   justify-items: center;
-  padding: 0.5rem 0;
+  padding: 0;
   background: var(--pitch);
   text-align: center;
 }
@@ -1790,17 +2157,25 @@ html:has(.bottom) {
 }
 
 .score {
-  font-size: clamp(2.5rem, 13vw, 4rem);
+  font-size: clamp(2.25rem, 10vw, 3rem);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
 
+.scoreboard .crest {
+  width: 4rem;
+  height: 4rem;
+}
+
 .yourMatch {
-  display: grid;
-  gap: 0.75rem;
-  padding: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.4rem 0.75rem;
   border: 2px solid var(--card);
   border-radius: 1rem;
   background: rgb(0 0 0 / 30%);
@@ -1808,29 +2183,52 @@ html:has(.bottom) {
 }
 
 .yourMatch h2 {
-  margin: 0;
+  font-size: 1rem;
 }
 
 .yourMatch dl {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  gap: 1rem;
   margin: 0;
+  line-height: 1.2;
 }
 
 .yourMatch dt {
   color: var(--chalk-soft);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .yourMatch dd {
   margin: 0;
-  font-size: 2rem;
+  font-size: 1.35rem;
   font-weight: 900;
+}
+
+.report-pages {
+  display: grid;
+  flex: 1 0 auto;
+  gap: 1rem;
+  min-width: 0;
+}
+
+/* Side by side on a computer, behind folders on a phone. */
+@media (width < 48rem) {
+  .match[data-page="told"] .lineups,
+  .match[data-page="lineups"] .commentary {
+    display: none;
+  }
+}
+
+@media (min-width: 48rem) {
+  .report-pages {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .commentary,
 .lineup {
   display: grid;
+  align-content: start;
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -1841,7 +2239,7 @@ html:has(.bottom) {
   display: grid;
   grid-template-columns: 2.5rem minmax(0, 1fr);
   gap: 0.5rem;
-  padding: 0.75rem;
+  padding: 0.5rem 0.6rem;
   border-left: 4px solid transparent;
   border-radius: 0.5rem;
   background: rgb(0 0 0 / 30%);
@@ -1872,12 +2270,13 @@ html:has(.bottom) {
 
 .lineups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-content: start;
+  gap: 0.75rem;
 }
 
 .lineups h3 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.25rem;
   overflow-wrap: anywhere;
 }
 
@@ -1975,23 +2374,25 @@ html:has(.bottom) {
 .account {
   display: grid;
   align-content: start;
-  gap: 1.25rem;
+  gap: clamp(0.4rem, 1.6dvh, 0.9rem);
   width: 100%;
   max-width: 30rem;
   min-width: 0;
   margin: 0 auto;
-  padding: 0 1rem 3rem;
+  padding: 0 1rem;
   overflow-wrap: anywhere;
 }
 
 .account h1 {
-  font-size: clamp(2rem, 9vw, 2.75rem);
+  font-size: clamp(1.5rem, 7vw, 2.25rem);
   text-align: center;
   outline: none;
 }
 
 .account > p {
   margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
   text-align: center;
 }
 
@@ -2014,6 +2415,7 @@ html:has(.bottom) {
 
 /* Long texts, unlike the other pages of the account. */
 .legal {
+  gap: 0.9rem;
   max-width: 42rem;
 }
 
@@ -2061,11 +2463,7 @@ html:has(.bottom) {
   }
 
   .studio .character {
-    height: clamp(20rem, 70dvh, 36rem);
-  }
-
-  .features {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    height: clamp(16rem, 62dvh, 36rem);
   }
 }
 
@@ -2081,29 +2479,42 @@ html:has(.bottom) {
   border-bottom: 4px solid var(--ink);
 }
 
-.folders a {
+.folders :is(a, button) {
   display: grid;
   place-items: center;
   min-height: 2.75rem;
-  padding: 0.25rem clamp(0.5rem, 3vw, 1.25rem);
+  padding: 0.25rem clamp(0.25rem, 2vw, 1.25rem);
   border: 3px solid var(--ink);
   border-bottom: 0;
   border-radius: 0.75rem 0.75rem 0 0;
   background: #2f6fb5;
   color: var(--chalk);
+  font-family: inherit;
+  font-size: clamp(0.75rem, 3.6vw, 0.95rem);
+  overflow-wrap: normal;
   font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
   text-align: center;
   text-decoration: none;
 }
 
-.folders a[aria-current] {
+.folders :is([aria-current], [aria-pressed="true"]) {
   background: var(--card);
   color: var(--ink);
 }
 
+/* There is room for those parts next to the first one. */
+@media (min-width: 48rem) {
+  .folders .narrow,
+  .match > .folders {
+    display: none;
+  }
+}
+
 .rankings .standing {
   display: grid;
-  padding: 0.75rem;
+  padding: 0.4rem 0.75rem;
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: #f3e7b4;
@@ -2158,10 +2569,29 @@ html:has(.bottom) {
 }
 
 .pages {
-  display: grid;
-  gap: 0.5rem;
-  justify-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  justify-content: center;
   text-align: center;
+}
+
+/* Names of leagues are long. */
+.league-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.league-links .button {
+  justify-content: center;
+  padding: 0 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+
+.intro a {
+  color: inherit;
 }
 
 .pages p {
@@ -2243,11 +2673,6 @@ html:has(.bottom) {
   color: inherit;
 }
 
-.notebook dd > a:not(.club) {
-  display: inline-block;
-  padding: 0.6rem 0;
-}
-
 .opponent {
   display: flex;
   gap: 0.5rem;
@@ -2259,8 +2684,8 @@ html:has(.bottom) {
 
 .opponent .crest {
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 1.4rem;
+  height: 1.4rem;
 }
 
 .stake {
@@ -2276,5 +2701,50 @@ html:has(.bottom) {
 @media (max-width: 39.99rem) {
   .league .wide {
     display: none;
+  }
+}
+
+/* The game is one picture: the bars stay, and only the screen between them may scroll, when it has to.
+   On a very low window, such as a phone on its side, the whole page scrolls instead. */
+@media (min-height: 30rem) {
+  #root:has(.bottom) {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  #root:has(.bottom) > main {
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  #root:has(.bottom) :is(.long, .people, .commentary, .lineups, .leaf) {
+    overflow-y: auto;
+  }
+
+  #root:has(.bottom) .cabinet {
+    flex: 1 1 0;
+    min-height: 4.5rem;
+    overflow-y: auto;
+  }
+
+  #root:has(.bottom) :is(.long, .leaf) {
+    flex: 1 1 0;
+    min-height: 11rem;
+  }
+
+  #root:has(.bottom) :is(.club-house, .report-pages) {
+    flex: 1 1 0;
+    min-height: 13rem;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  #root:has(.bottom) .club-house > * {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  #root:has(.bottom) .ground {
+    flex-shrink: 1;
+    min-height: 9rem;
   }
 }

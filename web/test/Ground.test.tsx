@@ -14,7 +14,7 @@ const at = (levels: Partial<Levels>): Club => {
   const club = joined(SQUIRRELS);
   return { ...club, inside: { ...club.inside!, levels: { ...NONE, ...levels } } };
 };
-const show = (club: Club) => render(<LocaleProvider><Ground club={club} /></LocaleProvider>);
+const show = (club: Club) => render(<LocaleProvider><Ground club={club} onOpen={() => {}} /></LocaleProvider>);
 /** The drawing of one upgrade, without the generated names of its gradients and its label. */
 const drawn = (upgrade: string) => {
   const drawing = document.querySelector(`[data-upgrade="${upgrade}"]`)!;
