@@ -36,8 +36,8 @@ export interface PlayerState {
   trainingCombo: number;
   /** The upgrades of the club. */
   levels: Levels;
-  activity: { kind: "job"; subject: string; coins: number; points: number; startedAt: Date; endsAt: Date }
-    | { kind: "training"; subject: Skill; coins: number; points: number; startedAt: Date; endsAt: Date }
+  activity: { kind: "job"; subject: string; coins: number; points: number; popularity: number; startedAt: Date; endsAt: Date }
+    | { kind: "training"; subject: Skill; coins: number; points: number; popularity: number; startedAt: Date; endsAt: Date }
     | null;
   /** The wardrobe, oldest first. */
   owned: { item: string; worn: boolean }[];
@@ -63,7 +63,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
-    `SELECT kind, subject, coins, points, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
+    `SELECT kind, subject, coins, points, popularity, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
   const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
     "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
   const { rows: [levels] } = await db.query<Levels>(

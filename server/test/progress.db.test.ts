@@ -49,7 +49,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   await checkLedger(pool);
 }));
 
-test("a job lasts the hours chosen, takes no energy and pays once, after its time", () => withSchema(async (pool) => {
+test("a job lasts the hours chosen, takes no energy, and brings coins and fame once, after its time", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   const offer = (await read(zoe)).jobs[1]!;
   const started = (await work(zoe, offer.job, 3)).json<Progress>();
@@ -58,7 +58,7 @@ test("a job lasts the hours chosen, takes no energy and pays once, after its tim
   game.wait(2.9 * HOUR);
   expect(await collect(zoe)).toMatchObject({ coins: 100, reward: null, activity: { kind: "job" } });
   game.wait(0.1 * HOUR);
-  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins } });
+  expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins, popularity: 3 }, popularity: { points: 3 } });
   expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, reward: null });
   await checkLedger(pool);
 }));
