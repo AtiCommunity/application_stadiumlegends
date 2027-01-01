@@ -33,7 +33,7 @@ test("the navigation leads to every screen of the player", async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
   await serveProgress(page, PROGRESS);
   await page.goto("/");
-  for (const [tab, title] of [["Training", "Training ground"], ["Dressing room", "Dressing room"], ["Settings", "Settings"], ["Pitch", "Zoé"]] as const) {
+  for (const [tab, title] of [["Training", "Training ground"], ["Shop", "Shop"], ["Dressing room", "Dressing room"], ["Settings", "Settings"], ["Pitch", "Zoé"]] as const) {
     await page.getByRole("navigation").getByRole("link", { name: tab }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }

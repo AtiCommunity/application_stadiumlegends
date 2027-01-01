@@ -1,0 +1,32 @@
+import { expect, test } from "@playwright/test";
+import { ITEMS } from "../../server/src/content/items.ts";
+import { SHOP } from "../test/helpers/progress.ts";
+import { serveProgress } from "./progress.ts";
+
+const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
+const outfit = { head: "horned-helmet", boots: "jet-boots" };
+const player = { nickname: "Zoé", position: "goalkeeper", look, outfit };
+const owned = Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) }));
+
+for (const width of [320, 390, 768, 1280]) {
+  test(`the shop and the wardrobe fit in ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page, { coins: 5, popularity: { level: 10, points: 9999, next: null } });
+    const shop = { ...SHOP, owned, food: { id: "concrete-lasagne", until: "2027-01-05T12:00:00.000Z" } };
+    await page.route("**/api/shop", (route) => route.fulfill({ json: { ...shop, owned: [] } }));
+    const fits = async (state: string) =>
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
+    await page.goto("/shop");
+    await page.getByRole("button", { name: "Français" }).click();
+    await expect(page.getByRole("heading", { name: "Sac poubelle" })).toBeVisible();
+    await fits("shop");
+    await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
+    await page.getByRole("navigation").getByRole("link", { name: "Vestiaire" }).click();
+    await expect(page.getByRole("heading", { name: "Arbitre de poche" })).toBeVisible();
+    await fits("wardrobe");
+    // The names of the bar stay apart from each other.
+    const links = await page.locator(".tabs a").evaluateAll((all) => all.map((link) => link.getBoundingClientRect()).map(({ left, right }) => [left, right]));
+    for (const [index, [left]] of links.entries()) if (index > 0) expect(left!).toBeGreaterThanOrEqual(links[index - 1]![1]!);
+  });
+}
