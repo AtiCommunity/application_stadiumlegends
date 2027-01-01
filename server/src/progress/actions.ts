@@ -1,6 +1,6 @@
 /** Runs what a player does, and shows the result. */
 import type pg from "pg";
-import type { Progress, Reward } from "../api.ts";
+import type { DailyReward, Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
 import { popularityLevel } from "../game/popularity.ts";
@@ -12,6 +12,7 @@ import { settleMatches } from "../matches/settle.ts";
 import { readCard } from "../clubs/read.ts";
 import { readNextMatch } from "../leagues/read.ts";
 import { readStanding } from "../rankings/read.ts";
+import { giveDaily, isGiftWaiting } from "./daily.ts";
 import { createMedian } from "./median.ts";
 import { changeState, type PlayerState } from "./player.ts";
 
@@ -23,7 +24,7 @@ export function createActions(deps: Deps) {
 
   const isBehind = (state: PlayerState, median: number | null) => median !== null && state.talentPoints < median;
 
-  async function show(state: PlayerState, reward: Reward | null, now: Date): Promise<Progress> {
+  async function show(state: PlayerState, reward: Reward | null, now: Date, daily: DailyReward | null = null): Promise<Progress> {
     const [median, nextMatch, club, standing] = await Promise.all([
       medianAt(now), readNextMatch(pool, state.accountId, now), readCard(pool, state.accountId), readStanding(pool, state.accountId, "all", now),
     ]);
@@ -37,6 +38,7 @@ export function createActions(deps: Deps) {
       coins: state.coins,
       stars: state.stars,
       energy: state.energy,
+      physioVisits: state.physioVisits,
       skills: state.skills,
       talent: talent(state.talentPoints),
       popularity: { level, points: state.popularity, next: SETTINGS.popularity[level] ?? null },
@@ -44,6 +46,8 @@ export function createActions(deps: Deps) {
         ? { kind: "job", job: activity.subject, coins: activity.coins, ...times }
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
+      daily,
+      waiting: isGiftWaiting(state, now),
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
       nextMatch,
       league: club?.league ?? null,
@@ -53,19 +57,32 @@ export function createActions(deps: Deps) {
     };
   }
 
-  /** Collects what is finished, runs `action`, and answers the new progress. A refusal undoes both. */
-  async function act(accountId: number, action?: (client: pg.PoolClient, state: PlayerState, now: Date, behind: boolean) => Promise<void>) {
+  type Action<T> = (client: pg.PoolClient, state: PlayerState, now: Date, behind: boolean) => Promise<T>;
+
+  /** Collects what is finished, then runs `action`. A refusal undoes both. */
+  async function run<T>(accountId: number, action: Action<T>) {
     const now = deps.now();
     // Read before the transaction: asking for a second connection inside it could wait for ever.
     const median = await medianAt(now);
     const done = await changeState(pool, accountId, now, async (state, client) => {
       const reward = await collect(client, state, now);
       await settleMatches(client, state, now);
-      await action?.(client, state, now, isBehind(state, median));
-      return reward;
+      return { reward, result: await action(client, state, now, isBehind(state, median)) };
     });
-    return done && { state: done.state, progress: await show(done.state, done.result, now) };
+    return done && { state: done.state, now, ...done.result };
   }
 
-  return { show, act };
+  /** Answers the new progress, with what has just been collected. */
+  async function act(accountId: number, action: Action<void> = async () => {}) {
+    const done = await run(accountId, action);
+    return done && { state: done.state, progress: await show(done.state, done.reward, done.now) };
+  }
+
+  /** Gives what was waiting for the player, and answers the new progress. */
+  async function visit(accountId: number): Promise<Progress | null> {
+    const done = await run(accountId, giveDaily);
+    return done && show(done.state, done.reward, done.now, done.result);
+  }
+
+  return { show, act, visit };
 }

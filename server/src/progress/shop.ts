@@ -63,10 +63,14 @@ export async function wear(client: pg.PoolClient, state: PlayerState, item: stri
     [state.accountId, state.owned.filter((other) => other.worn).map((other) => other.item)]);
 }
 
+export function eatNow(state: PlayerState, id: string, now: Date): void {
+  state.food = { id, until: new Date(now.getTime() + SETTINGS.food.hours * HOUR) };
+}
+
 /** Eaten at once, instead of the food whose effect lasts. */
 export async function eat(client: pg.PoolClient, state: PlayerState, id: string, now: Date): Promise<void> {
   const food = Object.hasOwn(FOODS, id) ? FOODS[id]! : null;
   if (!food || food.level > popularityLevel(state.popularity)) throw new Refusal("not_for_sale");
   await pay(client, state, foodEffect(food).price, "food", now);
-  state.food = { id, until: new Date(now.getTime() + SETTINGS.food.hours * HOUR) };
+  eatNow(state, id, now);
 }
