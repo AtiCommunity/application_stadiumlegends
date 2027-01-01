@@ -17,5 +17,10 @@
     "test:all": "npm run test:all -w @stadium/server && npm test -w @stadium/web",
     "build": "npm run build -w @stadium/web",
     "e2e": "npm run e2e -w @stadium/web --"
+  },
+  "overrides": {
+    "@fastify/static": {
+      "glob": "^15.0.14"
+    }
   }
 }
