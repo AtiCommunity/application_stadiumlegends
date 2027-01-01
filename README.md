@@ -2,7 +2,15 @@
 
 A humorous football career game for the browser, in English and French. Start on the bench, train your player, buy gear no serious footballer would wear, join a club and climb two rankings: best players and best clubs.
 
-The game is under construction: only its technical base exists so far.
+![Three screens of the game: the player, the shop and the club](docs/screenshot.png)
+
+- **Your player**: five skills, odd jobs to earn coins, training, and gear for every part of the body, from the horned helmet to the jet boots.
+- **Your club**: a club run by the game hires you on arrival. Join another one, or found your own with its crest, line-up and upgrades.
+- **Matches**: four kick-offs a day, played without you, each with its report.
+- **Seasons**: leagues over four weeks, with promotions, relegations and trophies.
+- **Nothing to buy**: stars, the rare currency, are only won by playing.
+
+It is made for phones first, and can be put on the home screen.
 
 Stadium Legends is an independent game. It uses no real player, club or brand, and is not affiliated with any other game.
 

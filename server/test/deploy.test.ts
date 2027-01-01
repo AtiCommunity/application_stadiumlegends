@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { expect, test } from "vitest";
 
 const read = (name: string) => readFileSync(new URL(`../../${name}`, import.meta.url), "utf8");
@@ -78,4 +78,9 @@ test("the site is built with every server file it imports", () => {
     }
   }
   for (const file of imported) expect(stage("web-build")).toContain(file);
+});
+
+test("the nightly backup can be run, and stays out of Git", () => {
+  expect(statSync(new URL("../../deploy/backup.sh", import.meta.url)).mode & 0o111).toBe(0o111);
+  expect(read(".gitignore").split("\n")).toContain("backups/");
 });
