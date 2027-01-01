@@ -9,7 +9,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 - `server/`: Fastify API, PostgreSQL through `pg` and plain SQL, serves the built site. Migrations in `server/src/db/migrations/` run at startup.
 - `server/src/game/`: the rules of the game, as functions without database, network or clock. `settings.ts` holds every balance number, `server/src/content/` what exists in the game.
 - `web/`: React site built by Vite. It shares `server/src/api.ts` and `look.ts` with the server; they import nothing else.
-- `compose.yaml`: PostgreSQL, the server and Caddy.
+- `compose.yaml`: PostgreSQL, the server and Caddy. `compose.test.yaml` turns it into a private test instance, behind Tailscale.
 
 ## Commands
 
@@ -45,4 +45,4 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 ## Documentation
 
 - `docs/superpowers/specs/`: designs, and `docs/superpowers/plans/`: plans by build step.
-- `docs/hosting.md`: installation, update, backup, restore.
+- `docs/hosting.md`: installation, update, backup, restore, private test instance.

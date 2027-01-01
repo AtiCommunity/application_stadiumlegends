@@ -1,0 +1,23 @@
+# Private TEST instance, added to compose.yaml in ANOTHER folder than the real game
+# (see docs/hosting.md, "Private test instance"). The COMPOSE_PROJECT_NAME and COMPOSE_FILE
+# lines of that folder's .env turn it on: the commands stay the same, without any option.
+#
+# - Its own Docker project: database, volumes, network and containers are its own.
+# - No Caddy: only "tailscale serve", on the machine, makes it reachable, and only from your devices.
+# - Memory and processor are capped: a runaway test must not slow the real game down.
+services:
+  server:
+    # Another image name: otherwise "--build" here would replace the image of the real game.
+    image: stadium-legends-server-test
+    ports:
+      - "127.0.0.1:3002:3000"
+    mem_limit: 512m
+    cpus: 1.0
+
+  db:
+    mem_limit: 512m
+    cpus: 1.0
+
+  # Nothing turns this profile on, so Caddy does not start.
+  caddy:
+    profiles: [real-game-only]
