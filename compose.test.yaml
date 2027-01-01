@@ -10,7 +10,7 @@ services:
     # Another image name: otherwise "--build" here would replace the image of the real game.
     image: stadium-legends-server-test
     ports:
-      - "127.0.0.1:3002:3000"
+      - "127.0.0.1:3001:3000"
     environment:
       # Shortcuts to try everything quickly (docs/hosting.md, "Shortcuts of the test mode"). Never in compose.yaml.
       TEST_MODE: "1"
