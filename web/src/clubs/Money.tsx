@@ -76,7 +76,7 @@ function Upgrades({ club, inside, act, sending }: MoneyProps) {
   );
 }
 
-/** What the club owns, what it buys, and who paid. */
+/** What the club owns and what it buys. */
 export function Money({ club, inside, act, sending }: MoneyProps) {
   const { t } = useLocale();
   return (
@@ -86,17 +86,6 @@ export function Money({ club, inside, act, sending }: MoneyProps) {
       {club.game !== null && <p className="hint">{t("money.gameRun")}</p>}
       <Donate act={act} sending={sending} />
       <Upgrades club={club} inside={inside} act={act} sending={sending} />
-      {inside.movements.length > 0 && (
-        <details>
-          <summary>{t("money.movements")}</summary>
-          <ul className="movements">
-            {inside.movements.map(({ nickname, amount, reason }, index) => {
-              const values = { name: nickname ?? t(club.game === null ? "money.nobody" : "role.president"), coins: Math.abs(amount) };
-              return <li key={index}>{reason === "donation" ? t("money.donation", values) : t("money.spent", { ...values, upgrade: t(`upgrade.${reason}`) })}</li>;
-            })}
-          </ul>
-        </details>
-      )}
     </section>
   );
 }

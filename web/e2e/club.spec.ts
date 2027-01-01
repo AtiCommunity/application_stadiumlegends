@@ -62,7 +62,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
-    await page.getByText("Derniers mouvements").click();
+    await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
     await fits("everything open");
     await page.getByRole("button", { name: "Quitter le club" }).click();
