@@ -193,3 +193,39 @@ test("the dressing room has two sides: gear and looks", async () => {
   expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
   expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });
+
+const week = () => screen.findByRole("region", { name: en["legendary.title"] });
+const FAMOUS = { ...PROGRESS, popularity: { level: 3, points: 60, next: 110 }, stars: 9 };
+
+test("the item of the week is bought with stars, after a second question", async () => {
+  const server = await open("/shop", {
+    "GET /api/progress": ok(FAMOUS),
+    "POST /api/shop/buy": answer({ owned: [{ item: "wire-halo", worn: false }] }, { ...FAMOUS, stars: 1 }),
+    "POST /api/shop/wear": answer({ owned: [{ item: "wire-halo", worn: true }] }, { ...FAMOUS, stars: 1 }),
+  });
+  const halo = await week();
+  expect(halo.textContent).toContain("Costs 8 stars");
+  expect(halo.textContent).toMatch(/Here until Monday,? January 11/);
+  await press(halo, /^Buy/);
+  await userEvent.click(within(halo).getByRole("button", { name: en["confirmation.cancel"] }));
+  expect(sentTo(server)).toEqual([]);
+  await press(halo, /^Buy/);
+  await press(halo, "Give 8 stars");
+  await userEvent.click(await within(halo).findByRole("button", { name: /^Wear/ }));
+  expect(await within(halo).findByText(en["item.worn"])).toBeTruthy();
+  expect(server.sent("POST /api/shop/buy")).toEqual([{ item: "wire-halo" }]);
+});
+
+test("the item of the week can be tried on by anyone, and says what is missing", async () => {
+  await open("/shop", { "GET /api/progress": ok({ ...FAMOUS, stars: 7 }) });
+  const halo = await week();
+  expect(within(halo).getByText("1 star short")).toBeTruthy();
+  const before = layer("head");
+  await press(halo, /^Try/);
+  expect(layer("head")).not.toBe(before);
+});
+
+test("an unknown player sees the level the item of the week needs", async () => {
+  await open("/shop", { "GET /api/progress": ok({ ...PROGRESS, stars: 20 }) });
+  expect(within(await week()).getByText("Needs popularity level 3")).toBeTruthy();
+});

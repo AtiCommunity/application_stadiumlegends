@@ -1048,6 +1048,49 @@ button.quiet {
   background: #80620d;
 }
 
+.legendary-week {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 3px solid var(--card);
+  border-radius: 0.75rem;
+  background: radial-gradient(circle at 20% 45%, #a8820f, #3f3006 75%);
+}
+
+.legendary-week > :is(h2, p) {
+  margin: 0;
+  text-align: center;
+}
+
+.pedestal {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.pedestal > svg {
+  width: 7rem;
+  height: 7rem;
+}
+
+.pedestal > .item {
+  width: 100%;
+}
+
+@media (width >= 40rem) {
+  .pedestal {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    align-items: center;
+  }
+
+  .pedestal > svg {
+    width: 11rem;
+    height: 11rem;
+  }
+}
+
 .shelves li button[aria-pressed="true"] {
   border-color: var(--card);
   background: #8ecbff;

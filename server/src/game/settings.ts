@@ -27,6 +27,8 @@ export const SETTINGS = {
     bonusPerLevel: 2,
     dodgyBonus: 0.25,
     resale: 0.3,
+    /** The price of a legendary item. */
+    legendaryStars: 8,
   },
   shop: {
     itemsPerDay: 6,

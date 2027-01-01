@@ -15,12 +15,13 @@ export function shopRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
 
   async function shopping(accountId: number, action: Parameters<Actions["act"]>[1]): Promise<ShopAnswer | null> {
     const done = await act(accountId, action);
-    return done && { shop: showShop(done.state), progress: done.progress };
+    return done && { shop: showShop(done.state, new Date(done.progress.now)), progress: done.progress };
   }
 
   app.get("/api/shop", options, async (request, reply) => {
-    const state = await readState(deps.pool, request.accountId!, deps.now());
-    return state ? showShop(state) : reply.code(401).send({ error: "no_session" });
+    const now = deps.now();
+    const state = await readState(deps.pool, request.accountId!, now);
+    return state ? showShop(state, now) : reply.code(401).send({ error: "no_session" });
   });
 
   app.post<{ Body: { item: string } }>("/api/shop/buy", { ...options, schema: body({ item: id }) }, async (request, reply) =>
