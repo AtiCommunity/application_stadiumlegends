@@ -29,6 +29,11 @@ test("coins and stars stay at the top of every screen", async () => {
   expect(within(purse()).getByText("12,345")).toBeTruthy();
 });
 
+test("the logo says the name of the game at the top of every screen", async () => {
+  await open("/jobs");
+  expect(within(purse()).getByRole("img", { name: "Stadium Legends" })).toBeTruthy();
+});
+
 test("the energy shows where it is spent", async () => {
   await open("/training", { energy: 35 });
   expect(await screen.findByText("Energy: 35 / 100")).toBeTruthy();

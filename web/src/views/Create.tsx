@@ -37,7 +37,12 @@ export function Create() {
   return (
     <main className="studio">
       <div className="intro">
-        <h1>{t("app.name")}</h1>
+        <h1>
+          <picture>
+            <source media="(width >= 48rem)" srcSet="/logo.svg" width="876" height="751" />
+            <img className="logo" src="/logo-small.svg" width="876" height="354" alt={t("app.name")} />
+          </picture>
+        </h1>
         <p className="tagline">{t("home.tagline")}</p>
       </div>
       <Scene>
