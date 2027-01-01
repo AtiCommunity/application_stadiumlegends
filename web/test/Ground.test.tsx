@@ -21,12 +21,11 @@ const drawn = (upgrade: string) => {
   return drawing.outerHTML.replace(/(id="|url\(#)[^")]*/g, "$1").replace(/aria-label="[^"]*"/, "");
 };
 
-test("an upgrade has six looks, the last one for the last level", () => {
+test("an upgrade changes its look ten times, at regular levels, the last one for the last level", () => {
   const stages = Array.from({ length: LAST + 1 }, (_, level) => stageOf(level));
-  expect(stages[0]).toBe(0);
-  expect(stages[1]).toBe(1);
-  expect([...new Set(stages)]).toEqual([0, 1, 2, 3, 4, 5]);
-  expect(stages.indexOf(5)).toBe(LAST);
+  const changes = Array.from({ length: 11 }, (_, stage) => stages.indexOf(stage));
+  expect(changes).toEqual(Array.from({ length: 11 }, (_, stage) => (stage * LAST) / 10));
+  expect(Math.max(...stages)).toBe(10);
 });
 
 test("the ground shows the coach, the manager and the stadium, and no player", () => {
@@ -50,14 +49,29 @@ test.each(UPGRADES)("every level of the %s changes its drawing, and only its own
   expect(rest.size).toBe(1);
 });
 
-test("supporters keep coming, up to a full house", () => {
+test("supporters come at every level, up to a full house", () => {
   const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => {
     const { unmount } = show(at({ stadium }));
     const people = document.querySelectorAll("[data-supporter]").length;
     unmount();
     return people;
   });
-  expect(crowd).toEqual(crowd.map((_, level) => level * 4));
+  expect(crowd[0]).toBe(0);
+  for (const [level, people] of crowd.slice(1).entries()) expect(people, `level ${level + 1}`).toBeGreaterThan(crowd[level]!);
+  expect(crowd[LAST]).toBe(150);
+});
+
+test("the pitch is mud at first, and only the pitch of the last level has golden lines", () => {
+  const scenery = (stadium: number) => {
+    const { unmount } = show(at({ stadium }));
+    const { innerHTML } = document.querySelector(".scenery")!;
+    unmount();
+    return innerHTML;
+  };
+  const golden = Array.from({ length: LAST + 1 }, (_, level) => scenery(level).includes("#ffcf33"));
+  expect(golden.indexOf(true)).toBe(LAST);
+  expect(scenery(0)).toContain("#6e4520");
+  expect(scenery(LAST)).not.toContain("#6e4520");
 });
 
 test("a visitor, who does not know the levels, sees no staff", () => {
