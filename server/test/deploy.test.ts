@@ -15,7 +15,9 @@ const settings = () => read(".env.example").split("\n").filter((line) => line !=
 
 test("every variable of compose.yaml is in .env.example, and the other way round", () => {
   const used = new Set([...read("compose.yaml").matchAll(/\$\{([A-Z_]+)/g)].map((match) => match[1]!));
-  expect([...used].sort()).toEqual(["BASE_URL", "POSTGRES_PASSWORD", "SITE_ADDRESS"]);
+  expect([...used].sort()).toEqual([
+    "BASE_URL", "MAIL_FROM", "POSTGRES_PASSWORD", "SITE_ADDRESS", "SMTP_HOST", "SMTP_PASSWORD", "SMTP_PORT", "SMTP_USER",
+  ]);
   expect(settings().map((line) => line.split("=")[0]!).sort()).toEqual([...used].sort());
 });
 

@@ -19,4 +19,6 @@ export interface Player {
 export interface Me {
   player: Player | null;
   account: "none" | "guest" | "permanent";
+  /** Permanent accounts only. */
+  email?: string;
 }

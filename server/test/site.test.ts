@@ -20,7 +20,7 @@ afterAll(() => rmSync(webRoot, { recursive: true }));
 
 const start = (root = webRoot) =>
   buildApp({
-    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000 },
+    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000, mail: null },
     pool: { query: async () => ({ rows: [] }) } as unknown as pg.Pool,
     now: () => new Date("2027-01-01T12:00:00Z"),
     webRoot: root,

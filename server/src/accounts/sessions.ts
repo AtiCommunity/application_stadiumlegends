@@ -1,18 +1,17 @@
-import { createHash, randomBytes } from "node:crypto";
 import type pg from "pg";
+import { fingerprint, randomToken } from "../security/secrets.ts";
 
 const HOUR = 3_600_000;
 const LIFETIME_DAYS = 90;
 export const SESSION_SECONDS = LIFETIME_DAYS * 86_400;
 
-const hash = (token: string) => createHash("sha256").update(token).digest();
 const oldest = (now: Date) => new Date(now.getTime() - SESSION_SECONDS * 1000);
 
 /** Opens a session and answers its token, which only the browser keeps. */
 export async function createSession(client: pg.Pool | pg.PoolClient, accountId: number, now: Date): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+  const token = randomToken();
   await client.query("INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at) VALUES ($1, $2, $3, $3)",
-    [hash(token), accountId, now]);
+    [fingerprint(token), accountId, now]);
   return token;
 }
 
@@ -23,7 +22,7 @@ export async function readSession(
   now: Date,
 ): Promise<{ accountId: number; renewed: boolean } | null> {
   const { rows } = await pool.query<{ account_id: number; last_seen_at: Date }>(
-    "SELECT account_id, last_seen_at FROM sessions WHERE token_hash = $1 AND last_seen_at > $2", [hash(token), oldest(now)]);
+    "SELECT account_id, last_seen_at FROM sessions WHERE token_hash = $1 AND last_seen_at > $2", [fingerprint(token), oldest(now)]);
   const session = rows[0];
   if (!session) return null;
   const renewed = now.getTime() - session.last_seen_at.getTime() >= HOUR;
@@ -31,10 +30,14 @@ export async function readSession(
     await pool.query(
       `WITH seen AS (UPDATE sessions SET last_seen_at = $2 WHERE token_hash = $1)
        UPDATE accounts SET last_seen_at = $2 WHERE id = $3`,
-      [hash(token), now, session.account_id],
+      [fingerprint(token), now, session.account_id],
     );
   }
   return { accountId: session.account_id, renewed };
+}
+
+export async function endSession(pool: pg.Pool, token: string): Promise<void> {
+  await pool.query("DELETE FROM sessions WHERE token_hash = $1", [fingerprint(token)]);
 }
 
 export async function deleteOldSessions(pool: pg.Pool, now: Date): Promise<void> {

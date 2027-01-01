@@ -28,9 +28,9 @@
 - **Nickname**: 3 to 20 characters among Latin letters with accents, digits, space, `-`, `_` and `'`. Two nicknames that differ only by case, accents or separators are the same one.
 - **Permanent** means: the address is confirmed by the link received. Until then the account stays a guest and nothing is lost. An address belongs to nobody before its confirmation, so nobody can block someone else's.
 - **Same answer** whether an address is known or not, for sign-up, login and reset.
-- Passwords: 10 to 128 characters, hashed with `scrypt` (N=2^17, r=8, p=1), parameters stored with the hash.
+- Passwords: 10 to 128 characters, hashed with `scrypt` (N=2^16, r=8, p=2), parameters stored with the hash.
 - Session: 32 random bytes in an `HttpOnly`, `SameSite=Lax` cookie, `Secure` outside localhost; only its SHA-256 is stored. It ends 90 days after the last visit.
-- Without `SMTP_URL`, the server starts with a warning and guests play normally; sign-up answers 503 `mail_unavailable`.
+- Without mail settings, the server starts with a warning and guests play normally; sign-up answers 503 `mail_unavailable`.
 
 ## Left for later steps
 
@@ -176,7 +176,7 @@ Branch `feat/permanent-accounts`, PR title `feat(server): add permanent accounts
 - Produces:
   - `accounts` gains `email` (unique, lower case, null for guests) and `password_hash`; table `tokens (token_hash, account_id, kind 'confirm' | 'reset', email, password_hash, expires_at)`
   - `interface Mailer { send(mail: { to: string; subject: string; text: string }): Promise<void> }` in `Deps`; `fakeMailer()` for tests
-  - `Config` gains `smtpUrl: string | null` and `mailFrom: string | null`; one without the other is a `ConfigError`
+  - `Config` gains `mail: { host, port, user, password, from } | null`, read from `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`; some without the others are a `ConfigError`
   - `POST /api/account/sign-up { email, password }` → 202; `POST /api/account/confirm { token }` → 204; `POST /api/account/login { email, password }` → 204 or 401 `wrong_credentials`; `POST /api/account/logout` → 204; `POST /api/account/forgot { email }` → 202; `POST /api/account/reset { token, password }` → 204; `DELETE /api/account { password? }` → 204
   - A used, unknown or expired token: 410 `link_expired`
 
@@ -191,7 +191,7 @@ test("signing up with a known address gives the same 202, and its owner gets a m
 test("two guests ask for the same address: the first confirmation wins, the second link answers 410");
 test("a token works once, and not after its time");
 test("login: unknown address and wrong password give the same answer, and both compute a hash");
-test("10 failures in 15 minutes block the address and the IP, without revealing that the address exists");
+test("10 failures in 15 minutes block this visitor for this address, known or not, and nobody else");
 test("at most 3 mails an hour to one address");
 test("a reset ends every other session");
 test("deletion needs the password for a permanent account, removes every row and frees the nickname");

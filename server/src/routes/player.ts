@@ -2,6 +2,7 @@ import type { FastifyInstance } from "fastify";
 import type { Me } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { createGuest, nicknameIsFree, readPlayer, updatePlayer } from "../accounts/accounts.ts";
+import { findById } from "../accounts/permanent.ts";
 import { checkNickname } from "../accounts/nickname.ts";
 import { isLook, POSITIONS, type Look, type Position } from "../look.ts";
 import type { SessionCookie } from "../security/guard.ts";
@@ -26,7 +27,8 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
   app.get("/api/me", async (request, reply): Promise<Me> => {
     const accountId = await session.read(request, reply);
     if (accountId === null) return { player: null, account: "none" };
-    return { player: await readPlayer(pool, accountId), account: "guest" };
+    const [player, account] = await Promise.all([readPlayer(pool, accountId), findById(pool, accountId)]);
+    return account?.email ? { player, account: "permanent", email: account.email } : { player, account: "guest" };
   });
 
   app.post<{ Body: { nickname: string; position: Position; look: Look } }>(

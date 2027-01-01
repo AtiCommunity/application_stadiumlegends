@@ -7,7 +7,7 @@ const { version } = JSON.parse(readFileSync(new URL("../package.json", import.me
 
 function start(query: () => Promise<unknown>, lines: string[] = []) {
   return buildApp({
-    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000 },
+    config: { databaseUrl: "postgres://x/y", baseUrl: "https://game.example", port: 3000, mail: null },
     pool: { query } as unknown as pg.Pool,
     now: () => new Date("2027-01-01T12:00:00Z"),
     logStream: { write: (line) => void lines.push(line) },

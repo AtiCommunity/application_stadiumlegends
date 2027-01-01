@@ -44,6 +44,12 @@ services:
     environment:
       BASE_URL: ${BASE_URL:?see docs/hosting.md}
       DATABASE_URL: postgres://stadium:${POSTGRES_PASSWORD:?see docs/hosting.md}@db:5432/stadium
+      # Optional: without them, accounts stay guests.
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
     depends_on:
       db:
         condition: service_healthy
