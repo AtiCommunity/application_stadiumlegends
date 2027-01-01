@@ -14,6 +14,7 @@ export const PROGRESS: Progress = {
   popularity: { level: 1, points: 0, next: 50 },
   activity: null,
   reward: null,
+  match: null,
   jobs: [
     { job: "bench-warmer", minutes: 2, energy: 5, coins: 19 },
     { job: "mole-negotiator", minutes: 5, energy: 10, coins: 42 },

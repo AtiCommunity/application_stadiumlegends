@@ -1,8 +1,10 @@
+import { readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Match, Me, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION, type Lineup, type PlayedMatch } from "../src/game/match.ts";
+import { migrate } from "../src/db/migrate.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame } from "./helpers/game.ts";
@@ -175,9 +177,15 @@ test("matches are removed after 14 days, once everyone is paid", () => withSchem
   expect([await count(pool, "matches"), await count(pool, "match_players")]).toEqual([0, 0]);
 }));
 
-test("a player created before this version has a club and no match", () => withSchema(async (pool) => {
+test("players who existed before this version are shared out between the clubs, without a match", () => withSchema(async (pool) => {
   const { zoe } = await hired(pool);
-  await pool.query("DELETE FROM matches");
+  await pool.query("DROP TABLE match_players, matches; DROP FUNCTION forget_player; ALTER TABLE players DROP COLUMN club");
+  await pool.query("DELETE FROM schema_migrations WHERE name = '006_matches.sql'");
+  await migrate(pool);
+  const { player: me } = (await zoe.send("GET", "/api/me")).json<Me>();
+  expect(Object.keys(CLUBS)).toContain(me!.club);
   expect((await zoe.send("GET", "/api/matches/latest")).json()).toBeNull();
   expect((await progressOf(zoe)).match).toBeNull();
+  const migration = readFileSync(new URL("../src/db/migrations/006_matches.sql", import.meta.url), "utf8");
+  for (const club of Object.keys(CLUBS)) expect(migration).toContain(`'${club}'`);
 }));

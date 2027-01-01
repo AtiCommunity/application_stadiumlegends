@@ -1,10 +1,11 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
+import type { Moment } from "./game/match.ts";
 import type { Skill, Skills } from "./game/skills.ts";
 import type { Look, Position } from "./look.ts";
 
-export type { Moment } from "./game/match.ts";
+export type { Moment };
 
 export interface Health {
   status: "ok" | "unavailable";
@@ -20,10 +21,12 @@ export interface Player {
   look: Look;
   /** The gear worn. */
   outfit: Outfit;
+  /** One of the clubs run by the game. */
+  club: string;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit">;
+export type NewPlayer = Omit<Player, "outfit" | "club">;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {
@@ -58,6 +61,8 @@ export interface Progress {
   activity: Activity | null;
   /** Collected by this very request. */
   reward: Reward | null;
+  /** The latest match. Once over, collecting credits its reward, which settles it. */
+  match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   /** Coins for one more point in each skill. */
   prices: Skills;
@@ -75,4 +80,38 @@ export interface Shop {
 export interface ShopAnswer {
   shop: Shop;
   progress: Progress;
+}
+
+export interface MatchSide {
+  club: string;
+  /** In the order that `actor`, `rival` and `place` refer to. */
+  players: { name: string; position: Position }[];
+}
+
+/** A match as far as it has been played: what comes next is never here, not even how much is left. */
+export interface Match {
+  id: number;
+  now: string;
+  kickOff: string;
+  endsAt: string;
+  home: MatchSide;
+  away: MatchSide;
+  /** Where the reader plays, if they do. */
+  you: { side: "home" | "away"; place: number } | null;
+  score: [number, number];
+  /** Which line is told at kick-off, then at half-time. */
+  opening: number;
+  halfTime: number | null;
+  moments: Moment[];
+  /** When to ask again. Null once the match is over. */
+  nextAt: string | null;
+  end: MatchEnd | null;
+}
+
+export interface MatchEnd {
+  line: number;
+  /** From 1 to 10 by halves, home side first. */
+  grades: [number[], number[]];
+  /** What the match brings to the reader, if they played. */
+  reward: { coins: number; popularity: number } | null;
 }

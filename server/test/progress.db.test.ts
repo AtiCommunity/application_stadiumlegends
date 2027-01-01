@@ -13,6 +13,8 @@ async function guest(pool: pg.Pool) {
   const game = await startGame(pool);
   const zoe = game.browser();
   await zoe.send("POST", "/api/player", player("Zoé"));
+  // The reward of the welcome match has its own tests.
+  await pool.query("DELETE FROM matches");
   return { game, zoe };
 }
 
