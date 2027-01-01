@@ -50,18 +50,18 @@ test("a moment is told with the names of both players", () => {
   expect(text("away")).toBe("Away9 shoots straight at Home0, who says thank you.");
 });
 
-test("every club has a name and a line", () => {
+test("every club has a name, a line and a symbol with a name", () => {
   for (const id of Object.keys(CLUBS)) {
-    for (const key of [`club.${id}`, `club.${id}.line`]) expect(en[key as MessageKey], key).toBeTruthy();
+    for (const key of [`club.${id}`, `club.${id}.line`, `symbol.${id}`]) expect(en[key as MessageKey], key).toBeTruthy();
   }
 });
 
 test("the crests all differ, and the content policy allows them", () => {
-  const { container } = render(<>{Object.keys(CLUBS).map((id) => <Crest key={id} club={id} />)}</>);
+  const { container } = render(<>{Object.keys(CLUBS).map((id) => <Crest key={id} design={CLUBS[id]} />)}</>);
   const crests = [...container.querySelectorAll("svg")];
-  expect(crests).toHaveLength(16);
+  expect(crests).toHaveLength(48);
   const symbols = crests.map((crest) => crest.querySelector("[data-symbol]")!.innerHTML.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, ""));
-  expect(new Set(symbols).size).toBe(16);
+  expect(new Set(symbols).size).toBe(48);
   for (const symbol of symbols) expect(symbol).not.toBe("");
   expect(container.innerHTML).not.toMatch(/style=|data:|<style|<script|href=/);
   const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
@@ -69,5 +69,11 @@ test("the crests all differ, and the content policy allows them", () => {
 });
 
 test("a club that left the game has no crest", () => {
-  expect(render(<Crest club="gone" />).container.innerHTML).toBe("");
+  expect(render(<Crest design={undefined} />).container.innerHTML).toBe("");
+});
+
+test("a symbol that left the game leaves the rest of the crest", () => {
+  const { container } = render(<Crest design={{ shape: 0, colours: 0, symbol: "gone" }} />);
+  expect(container.querySelector("[data-symbol]")!.textContent).toBe("");
+  expect(container.querySelectorAll("path").length).toBeGreaterThan(2);
 });

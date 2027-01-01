@@ -639,6 +639,22 @@ html:has(.tabs) {
   height: 5rem;
 }
 
+.crest-maker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+}
+
+.crest-maker .crest {
+  width: clamp(5rem, 26vw, 9rem);
+  height: clamp(5rem, 26vw, 9rem);
+}
+
+.crest-maker .features {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .club {
   display: flex;
   gap: 0.5rem;
