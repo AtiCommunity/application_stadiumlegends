@@ -10,7 +10,7 @@ What brought Antoine back to the original every day: "the urge to improve the ch
 
 ## Goals
 
-- Create a player, choose a club and watch a first friendly match in under three minutes.
+- Create a player, get hired by a first club and watch a first friendly match in under three minutes.
 - Ten minutes a day are enough to progress, and every visit shows visible progress.
 - Two rankings given equal prominence: best players and best clubs.
 - Humour everywhere: items, odd jobs, match reports, even error messages.
@@ -100,9 +100,10 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 ## Clubs
 
-- On arrival, and whenever they have no club, the player **chooses**: create their own club, join a club run by players, or join a game-run club. Nobody is placed in a club without asking.
+- On arrival, a **game-run club hires the player** right after creation, so that they play the same day. It is a game-run club of the lowest level with the fewest real members.
+- The player can leave at any time to create their own club or join another one. Leaving this first club has no waiting time.
 - The first club a player creates is free; the next ones cost about three days of coins. A club has a unique name, a crest made from provided shapes, and at most 18 members. It is removed after 14 days without an active member.
-- Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another.
+- Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
 - **Three upgrades**, levels 0 to 20, 2% bonus per level: stadium (coins earned in matches), coach (training points, fractions accumulate), manager (popularity and job pay).
@@ -122,7 +123,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - At season end: rewards, trophies kept on profiles, promotions, then points back to zero. Skills, items, coins, stars and club upgrades are kept.
 - **Filling the leagues**: the game starts with 3 leagues (levels 1 and 2), that is 48 game-run clubs of 11 fictional players. A new club takes the place, points included, of a game-run club without real members in the lowest level. When none is left there, a new lowest level opens, filled with game-run clubs. A removed club is replaced by a game-run one.
 - Fictional players have strengths spread between 40% and 120% of the median of active players, higher in the upper leagues, and follow it every day. They appear in the rankings, clearly marked, but receive nothing: rewards go to real players only, and the 10% counts real players only.
-- **Welcome match**: on joining or creating a first club, the player immediately watches a friendly against a game-run club.
+- **Welcome match**: once hired, the player immediately watches their new club play a friendly.
 
 ## The match
 
@@ -148,7 +149,7 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 ## Accounts, safety and privacy **(Claude's call)**
 
 - Play at once, no form. A guest account is tied to the device and deleted after 30 days without a visit.
-- Guests can do everything a player does alone and can join a game-run club. They do not appear in the rankings. The home screen invites them to sign up to enter them.
+- Guests can do everything a player does alone within a game-run club. They do not appear in the rankings. The home screen invites them to sign up to enter them.
 - An e-mail address and a password make the account permanent, with all progress kept. They are required to appear in the rankings, and to create a club or join one run by players.
 - Address confirmation and password reset by e-mail, through an SMTP server set by environment variables. Tests and development use a fake mailer.
 - The server decides everything: the interface only sends intentions. Rate limits per account and per address.
