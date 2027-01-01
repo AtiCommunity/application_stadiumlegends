@@ -691,7 +691,7 @@ export const en = {
   "money.balance": "{coins} coins in the piggy bank",
   "money.yours": "You have {coins}. What is given is given.",
   "money.gameRun": "A fictional president spends it on the cheapest works. They have never lost a receipt, having never kept one.",
-  "money.movements": "Latest movements",
+  "club.log": "Club log",
   "money.donation": "{name} gave {coins}",
   "money.spent": "{name} spent {coins}: {upgrade}",
   "money.nobody": "Someone long gone",

@@ -99,7 +99,7 @@ test("a donation moves coins from the player to the club", async () => {
   await money.findByText(/360/);
   await money.findByText(/You have 60/);
   expect(server.sent("POST /api/club/donate")).toEqual([{ coins: 40 }]);
-  expect(money.getByText(/Zoé/).textContent).toContain("40");
+  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toContain("40");
 });
 
 test.each(["5", "101", ""])("a donation of '%s' is not sent, and the reason is given", async (coins) => {
@@ -212,4 +212,12 @@ test("the home screen counts down to the next kick-off", async () => {
   render(<App />);
   const line = (await screen.findByText(en["home.kickOff"])).parentElement!;
   expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
+});
+
+test("the ground shows the staff once there is one, and the log tells the next match", async () => {
+  await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
+  screen.getByRole("img", { name: en["upgrade.coach"] });
+  screen.getByRole("img", { name: "Zoé" });
+  expect(screen.queryByRole("img", { name: en["upgrade.manager"] })).toBeNull();
+  await region(en["club.log"]).findByText(new RegExp(en["home.kickOff"]));
 });

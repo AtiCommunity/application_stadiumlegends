@@ -693,7 +693,7 @@ export const fr: Record<MessageKey, string> = {
   "money.balance": "{coins} pièces dans la tirelire",
   "money.yours": "Tu en as {coins}. Ce qui est donné est donné.",
   "money.gameRun": "Une présidence fictive la dépense dans les travaux les moins chers. Elle n'a jamais perdu un reçu, faute d'en garder.",
-  "money.movements": "Derniers mouvements",
+  "club.log": "Journal du club",
   "money.donation": "{name} : don de {coins}",
   "money.spent": "{name} : {coins} dépensées, {upgrade}",
   "money.nobody": "Quelqu'un parti depuis",
