@@ -25,8 +25,13 @@ export const withCrest = <T extends ClubBadge>(club: T): T =>
 /** What a match keeps of a club. */
 export const copyOf = ({ game, side, name, crest }: ClubBadge): ClubBadge => ({ game, side, name, crest: game === null ? crest : null });
 
-const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
-  (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members`;
+/** What a list shows of a club `c`. */
+export const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
+  (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members,
+  (SELECT jsonb_build_object('level', p.level, 'division', p.division, 'rank', 1 + (
+     SELECT count(*) FROM league_places o WHERE (o.level, o.division) = (p.level, p.division)
+       AND (o.points, o.scored - o.conceded, o.scored, -o.slot) > (p.points, p.scored - p.conceded, p.scored, -p.slot)))
+   FROM league_places p WHERE p.club_id = c.id) AS league`;
 
 /** When someone who left a club then may choose another one. Null: now. */
 export function waitUntil(leftAt: Date | null, now: Date): Date | null {
@@ -34,8 +39,11 @@ export function waitUntil(leftAt: Date | null, now: Date): Date | null {
   return leftAt && until > now ? until : null;
 }
 
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * 24 * HOUR);
 /** Members seen since then are active. */
-export const activeSince = (now: Date) => new Date(now.getTime() - SETTINGS.club.activeDays * 24 * HOUR);
+export const activeSince = (now: Date) => daysBefore(now, SETTINGS.club.activeDays);
+/** Those who have not been seen since then are gone. */
+export const absentSince = (now: Date) => daysBefore(now, SETTINGS.club.absentDays);
 
 /** The club of a player. Null when their account has just been deleted. */
 export async function readCard(db: Db, accountId: number): Promise<ClubCard | null> {
@@ -54,7 +62,7 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
         [SETTINGS.club.places, LISTED])
       : pool.query<ClubCard>(
         `SELECT ${CARD} FROM clubs c WHERE name_key LIKE '%' || $1 || '%' AND $1 <> '' ORDER BY length(name_key), id LIMIT $2`, [key, LISTED]),
-    pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE game IS NOT NULL ORDER BY side, id`),
+    pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE game IS NOT NULL AND EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ORDER BY side, id`),
   ]);
   return { clubs: clubs.rows, gameRun: gameRun.rows.map(withCrest) };
 }

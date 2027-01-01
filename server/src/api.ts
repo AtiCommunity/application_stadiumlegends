@@ -40,7 +40,7 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "coins" | "popularity" | "match";
+export type TestShortcut = "finish" | "day" | "coins" | "popularity" | "match" | "round" | "season";
 
 /** Dates are ISO texts. */
 interface Times {
@@ -67,13 +67,21 @@ export interface Progress {
   activity: Activity | null;
   /** Collected by this very request. */
   reward: Reward | null;
-  /** When every club plays next. */
-  nextKickOff: string;
+  nextMatch: NextMatch;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   /** Coins for one more point in each skill. */
   prices: Skills;
+}
+
+/** What the club of a player plays at the next kick-off. */
+export interface NextMatch {
+  at: string;
+  /** Otherwise a friendly: every round of the season has been played. */
+  league: boolean;
+  /** Null when nobody knows yet: in a friendly, or in a season that has not started. */
+  opponent: ClubBadge | null;
 }
 
 export interface Shop {
@@ -141,6 +149,42 @@ export interface ClubCard extends ClubBadge {
   members: number;
   /** Closed clubs are joined on request. */
   open: boolean;
+  /** Null for a moment when the club is just arriving. */
+  league: { level: number; division: number; rank: number } | null;
+}
+
+/** A table, the leader first. */
+export interface League {
+  level: number;
+  division: number;
+  /** How many levels there are: the last one is the lowest. */
+  levels: number;
+  /** How many rounds of the season have kicked off, then how many there are. */
+  round: number;
+  rounds: number;
+  endsAt: string;
+  places: {
+    /** Null for a moment when the club has just closed. */
+    club: ClubCard | null;
+    rank: number;
+    points: number;
+    played: number;
+    won: number;
+    drawn: number;
+    lost: number;
+    scored: number;
+    conceded: number;
+    /** Where the club goes if the season ends now. */
+    zone: "up" | "down" | null;
+  }[];
+}
+
+/** A page of all the clubs, from the rank `from`. `yours`: the rank of the reader's club. */
+export interface ClubRanking {
+  from: number;
+  total: number;
+  yours: number | null;
+  clubs: (ClubCard & { rank: number; points: number })[];
 }
 
 /** `clubs` are run by players: those that were searched, otherwise open ones with room. */

@@ -10,28 +10,12 @@ import type { CrestDesign } from "../content/clubs.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { changeState, move } from "../progress/player.ts";
 import { Refusal } from "../progress/refusal.ts";
+import { findJob, openOffice, takePlace } from "../leagues/places.ts";
 import { waitUntil } from "./read.ts";
 
-const HIRING_OFFICE = 727_007;
 const { places, gamePlaces, price } = SETTINGS.club;
 
 const SIZE = "(SELECT count(*)::int FROM club_members m WHERE m.club_id = c.id)";
-
-/** One person at a time enters the clubs run by the game: their members can then be counted. */
-const openOffice = (client: pg.PoolClient) => client.query("SELECT pg_advisory_xact_lock($1)", [HIRING_OFFICE]);
-
-/** The club run by the game with the fewest members, other than `except`. A reserve side opens when all are full. */
-async function findJob(client: pg.PoolClient, except: number | null): Promise<number> {
-  await openOffice(client);
-  const { rows: [club] } = await client.query<{ id: number }>(
-    `SELECT id FROM (SELECT id, ${SIZE} AS members FROM clubs c WHERE game IS NOT NULL AND id IS DISTINCT FROM $1) found
-     WHERE members < $2 ORDER BY members, random() LIMIT 1`, [except, gamePlaces]);
-  if (club) return club.id;
-  const { rows: [reserve] } = await client.query<{ id: number }>(
-    `INSERT INTO clubs (game, side) SELECT game, max(side) + 1 FROM clubs WHERE game IS NOT NULL
-     GROUP BY game ORDER BY max(side), random() LIMIT 1 RETURNING id`);
-  return reserve!.id;
-}
 
 /** A new player's first club. */
 export async function hire(client: pg.PoolClient, accountId: number, now: Date): Promise<void> {
@@ -89,6 +73,8 @@ export async function foundClub(
         await move(client, state, { currency: "coins", amount: -price, reason: "club" }, now);
       }
       if (!await enter(client, accountId, club!.id, "president", now)) throw new Refusal("in_club");
+      await openOffice(client);
+      await takePlace(client, club!.id);
       return club!.id;
     });
     return done?.result ?? null;
@@ -104,8 +90,9 @@ export async function joinClub(pool: pg.Pool, accountId: number, clubId: number,
     const { rows: [club] } = await client.query<{ game: string | null; open: boolean }>(
       "SELECT game, open FROM clubs WHERE id = $1 AND game IS NULL FOR UPDATE", [clubId]);
     if (!club) {
-      if (!(await client.query("SELECT 1 FROM clubs WHERE id = $1", [clubId])).rowCount) return false;
       await openOffice(client);
+      // Those that wait outside the leagues hire nobody.
+      if (!(await client.query("SELECT 1 FROM league_places WHERE club_id = $1", [clubId])).rowCount) return false;
     }
     const { guest } = await checkFree(client, accountId, now);
     if (guest && club) throw new Refusal("guest");

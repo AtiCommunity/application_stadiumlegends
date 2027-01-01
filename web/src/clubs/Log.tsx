@@ -12,7 +12,7 @@ export function Log({ club, movements }: { club: Club; movements: NonNullable<Cl
       <h2 id="log" className="unseen">{t("club.log")}</h2>
       <ul tabIndex={0} aria-labelledby="log">
         {typeof known === "object" && (
-          <li className="soon">{t("home.kickOff")} <Countdown end={known.progress.nextKickOff} ahead={known.ahead} /></li>
+          <li className="soon">{t("home.kickOff")} <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></li>
         )}
         {movements.map(({ nickname, amount, reason }, index) => {
           const values = { name: nickname ?? t(club.game === null ? "money.nobody" : "role.president"), coins: Math.abs(amount) };

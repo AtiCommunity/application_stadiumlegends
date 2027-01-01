@@ -148,7 +148,7 @@ test("too expensive a training says how much is missing", async () => {
 });
 
 test("without energy, the screen tells when the next day starts, then wakes up", async () => {
-  const server = await open({ "GET /api/progress": [answer({ ...PROGRESS, energy: 0, now: "2027-01-05T02:30:00.000Z", nextKickOff: "2027-01-05T09:00:00.000Z" }), answer(PROGRESS)] });
+  const server = await open({ "GET /api/progress": [answer({ ...PROGRESS, energy: 0, now: "2027-01-05T02:30:00.000Z", nextMatch: { at: "2027-01-05T09:00:00.000Z", league: true, opponent: null } }), answer(PROGRESS)] });
   const hour = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(new Date("2027-01-05T03:00:00Z"));
   expect(screen.getByText(new RegExp(hour))).toBeTruthy();
   await settle(31 * MINUTE);
@@ -157,7 +157,7 @@ test("without energy, the screen tells when the next day starts, then wakes up",
 });
 
 test("the screen wakes up once the matches have kicked off", async () => {
-  const server = await open({ "GET /api/progress": [answer(PROGRESS), answer({ ...PROGRESS, nextKickOff: "2027-01-04T17:00:00.000Z" })] });
+  const server = await open({ "GET /api/progress": [answer(PROGRESS), answer({ ...PROGRESS, nextMatch: { at: "2027-01-04T17:00:00.000Z", league: true, opponent: null } })] });
   await settle(60 * MINUTE);
   expect(server.sent("GET /api/progress")).toHaveLength(1);
   await settle(MINUTE);

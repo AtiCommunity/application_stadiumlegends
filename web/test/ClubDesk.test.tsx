@@ -207,7 +207,7 @@ test("in a club run by the game, one gives and a fictional president spends", as
 });
 
 test("the home screen counts down to the next kick-off", async () => {
-  serve({ "GET /api/me": ok(ME), "GET /api/progress": ok({ ...PROGRESS, nextKickOff: "2027-01-04T15:30:05.000Z" }) });
+  serve({ "GET /api/me": ok(ME), "GET /api/progress": ok({ ...PROGRESS, nextMatch: { at: "2027-01-04T15:30:05.000Z", league: true, opponent: null } }) });
   history.replaceState(null, "", "/");
   render(<App />);
   const line = (await screen.findByText(en["home.kickOff"])).parentElement!;
