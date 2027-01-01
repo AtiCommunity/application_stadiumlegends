@@ -1462,8 +1462,13 @@ button.quiet {
     margin: 0.35rem;
   }
 
-  .closet.shop h1 {
-    font-size: 1.2rem;
+  /* The bar at the bottom already names the place. */
+  .closet.shop .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .closet.shop {
