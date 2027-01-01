@@ -40,7 +40,7 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "coins" | "popularity";
+export type TestShortcut = "finish" | "day" | "coins" | "popularity" | "match";
 
 /** Dates are ISO texts. */
 interface Times {
@@ -67,6 +67,8 @@ export interface Progress {
   activity: Activity | null;
   /** Collected by this very request. */
   reward: Reward | null;
+  /** When every club plays next. */
+  nextKickOff: string;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];

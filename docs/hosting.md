@@ -102,7 +102,7 @@ If port 443 is already taken on the machine, use another one: `sudo tailscale se
 
 ### Shortcuts of the test mode
 
-`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins or raise the popularity by one level. All the other rules are those of the real game.
+`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins, play a match at once or raise the popularity by one level. All the other rules are those of the real game.
 
 A database belongs to one mode for ever: the server refuses to start the test mode on a database with real players, and the real game on a database of the test mode.
 

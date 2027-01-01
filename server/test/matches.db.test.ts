@@ -169,15 +169,13 @@ test("an unknown match, or a match older than 14 days, is not found", () => with
   expect((await progressOf(zoe)).match).toBeNull();
 }));
 
-test("matches are removed after 14 days, once everyone is paid", () => withSchema(async (pool) => {
+test("matches are removed after 14 days, and those who have not come back since are paid", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
   game.wait(13);
-  await deleteOldMatches(pool, game.clock.now);
+  expect(await deleteOldMatches(pool, game.clock.now)).toBe(0);
   game.wait(2);
   await deleteOldMatches(pool, game.clock.now);
-  expect(await count(pool, "matches")).toBe(1);
-  expect((await collect(zoe)).coins).toBeGreaterThan(100);
-  await deleteOldMatches(pool, game.clock.now);
+  expect((await progressOf(zoe)).coins).toBeGreaterThan(100);
   expect([await count(pool, "matches"), await count(pool, "match_players")]).toEqual([0, 0]);
 }));
 

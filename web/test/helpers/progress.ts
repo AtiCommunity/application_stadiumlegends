@@ -15,6 +15,7 @@ export const PROGRESS: Progress = {
   activity: null,
   reward: null,
   match: null,
+  nextKickOff: "2027-01-04T13:00:00.000Z",
   jobs: [
     { job: "bench-warmer", minutes: 2, energy: 5, coins: 19 },
     { job: "mole-negotiator", minutes: 5, energy: 10, coins: 42 },

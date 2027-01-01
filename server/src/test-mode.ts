@@ -6,6 +6,7 @@ import { popularityLevel } from "./game/popularity.ts";
 import { createRandom } from "./game/random.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { drawShop } from "./game/shop.ts";
+import { playNow } from "./matches/friendlies.ts";
 import { move, type PlayerState } from "./progress/player.ts";
 
 const MARK = "test_mode";
@@ -41,5 +42,10 @@ export const SHORTCUTS = {
     state.shopItems = drawShop(createRandom(randomUUID()), {
       level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item),
     });
+  },
+  /** A match of the player's club, in a minute. */
+  match: async (client, state, now) => {
+    const { rows: [member] } = await client.query<{ club_id: number }>("SELECT club_id FROM club_members WHERE account_id = $1", [state.accountId]);
+    await playNow(client, member!.club_id, now);
   },
 } satisfies Record<string, Shortcut>;

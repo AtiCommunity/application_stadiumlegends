@@ -9,7 +9,7 @@ import { SKILLS, STARTING_SKILLS, talentPoints } from "../game/skills.ts";
 import type { Look, Position } from "../look.ts";
 import { hire } from "../clubs/members.ts";
 import { readCard } from "../clubs/read.ts";
-import { startWelcomeMatch } from "../matches/create.ts";
+import { startWelcomeMatch } from "../matches/friendlies.ts";
 import { changeState } from "../progress/player.ts";
 import { createSession } from "./sessions.ts";
 
