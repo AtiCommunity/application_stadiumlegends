@@ -1,0 +1,28 @@
+# Nothing but Docker has to be installed on the machine.
+FROM node:26-slim AS base
+ENV NPM_CONFIG_UPDATE_NOTIFIER=false
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY server/package.json server/
+COPY web/package.json web/
+
+# The site is built apart: its tools stay out of the server image.
+FROM base AS web-build
+RUN npm ci
+COPY web web
+# Types shared with the API.
+COPY server/src/api.ts server/src/
+RUN npm run build -w @stadium/web
+
+FROM base AS server
+ENV NODE_ENV=production
+RUN npm ci --omit=dev -w @stadium/server
+COPY server/src server/src
+COPY --from=web-build /app/web/dist web/dist
+# File permissions are copied as they are on the machine: "node" must be able to read everything.
+RUN chmod -R a+rX /app/package.json /app/package-lock.json /app/server /app/web
+WORKDIR /app/server
+USER node
+HEALTHCHECK --interval=10s --timeout=5s --start-period=30s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:3000/api/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+CMD ["node", "src/main.ts"]
