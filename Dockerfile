@@ -12,7 +12,8 @@ RUN npm ci
 COPY web web
 # What the site shares with the server.
 COPY server/src/api.ts server/src/look.ts server/src/
-COPY server/src/game/settings.ts server/src/game/skills.ts server/src/game/
+COPY server/src/game/gear.ts server/src/game/settings.ts server/src/game/skills.ts server/src/game/
+COPY server/src/content/items.ts server/src/content/
 RUN npm run build -w @stadium/web
 
 FROM base AS server

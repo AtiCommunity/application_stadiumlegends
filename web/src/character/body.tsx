@@ -1,13 +1,15 @@
 /** Small body under the big head, neck at 0,0 and soles near 276. Each gear slot has its own layer. */
 import type { ReactNode } from "react";
+import type { Outfit, Slot } from "../../../server/src/game/gear.ts";
+import { Gear } from "./gear/Gear.tsx";
 import { Group, INK, Ink, Shape, usePaint, type Stroke } from "./ink.tsx";
 
-export type Slot = "head" | "shirt" | "shorts" | "socks" | "boots" | "gloves" | "accessory";
+/** One gear slot: the worn item, otherwise what every player starts with. */
+export const Layer = ({ slot, outfit, children }: { slot: Slot; outfit: Outfit; children?: ReactNode }) => (
+  <g data-layer={slot}><Gear slot={slot} item={outfit[slot]} otherwise={children} /></g>
+);
 
-/** An empty layer still exists: gear will fill it. */
-export const Layer = ({ slot, children }: { slot: Slot; children?: ReactNode }) => <g data-layer={slot}>{children}</g>;
-
-const Both = ({ children }: { children: (right: boolean) => ReactNode }) =>
+export const Both = ({ children }: { children: (right: boolean) => ReactNode }) =>
   [false, true].map((right) => <Group key={String(right)} flip={right}>{children(right)}</Group>);
 
 const Mud = ({ spots }: { spots: readonly (readonly [x: number, y: number, size: number])[] }) =>
@@ -160,19 +162,19 @@ function Shirt() {
   );
 }
 
-/** Everything under the neck, in the outfit of the first day. */
-export function Body() {
+/** Everything under the neck. Empty slots show the outfit of the first day. */
+export function Body({ outfit }: { outfit: Outfit }) {
   return (
     <>
       <Legs />
-      <Layer slot="socks"><Socks /></Layer>
-      <Layer slot="boots"><Boots /></Layer>
-      <Layer slot="shorts"><Shorts /></Layer>
+      <Layer slot="socks" outfit={outfit}><Socks /></Layer>
+      <Layer slot="boots" outfit={outfit}><Boots /></Layer>
+      <Layer slot="shorts" outfit={outfit}><Shorts /></Layer>
       <Arms />
-      <Layer slot="shirt"><Shirt /></Layer>
-      <Layer slot="accessory" />
+      <Layer slot="shirt" outfit={outfit}><Shirt /></Layer>
+      <Layer slot="accessory" outfit={outfit} />
       <Hands />
-      <Layer slot="gloves" />
+      <Layer slot="gloves" outfit={outfit} />
     </>
   );
 }

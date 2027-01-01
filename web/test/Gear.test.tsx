@@ -1,0 +1,60 @@
+import { render } from "@testing-library/react";
+import { expect, test } from "vitest";
+import { FOODS } from "../../server/src/content/foods.ts";
+import { ITEMS } from "../../server/src/content/items.ts";
+import { SLOTS, type Outfit } from "../../server/src/game/gear.ts";
+import { Character } from "../src/character/Character.tsx";
+import { ItemDrawing } from "../src/character/ItemDrawing.tsx";
+import { en } from "../src/i18n/en.ts";
+import { LOOK } from "./helpers/server.ts";
+
+const items = Object.entries(ITEMS);
+
+/** What each layer shows, without the identifiers, which change on every drawing. */
+function draw(outfit: Outfit) {
+  const { container, unmount } = render(<Character look={LOOK} outfit={outfit} label="Player" />);
+  const layers = Object.fromEntries([...container.querySelectorAll("[data-layer]")].map((layer) =>
+    [layer.getAttribute("data-layer"), layer.innerHTML.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()")]));
+  unmount();
+  return layers;
+}
+
+const dayOne = draw({});
+
+test.each(items)("%s is drawn in its own layer and changes no other", (id, { slot }) => {
+  const dressed = draw({ [slot]: id });
+  expect(dressed[slot]).not.toBe("");
+  for (const other of SLOTS) {
+    if (other === slot) expect(dressed[other]).not.toBe(dayOne[other]);
+    else expect(dressed[other], other).toBe(dayOne[other]);
+  }
+});
+
+test.each(SLOTS)("the items of %s all look different", (slot) => {
+  const drawings = items.filter(([, item]) => item.slot === slot).map(([id]) => draw({ [slot]: id })[slot]);
+  expect(new Set(drawings).size).toBe(8);
+});
+
+test("an item that left the game, or sits in the wrong slot, leaves the outfit of the first day", () => {
+  const boots = items.find(([, item]) => item.slot === "boots")![0];
+  expect(draw({ shirt: "gone", head: boots })).toEqual(dayOne);
+});
+
+test("the content policy allows every item, and references find their target", () => {
+  const { container } = render(
+    <>
+      {items.map(([id]) => <ItemDrawing key={id} item={id} />)}
+      <Character look={LOOK} outfit={Object.fromEntries(items.map(([id, item]) => [item.slot, id]))} label="Player" />
+    </>,
+  );
+  expect(container.innerHTML).not.toMatch(/style=|data:|<style|<script|href=/);
+  const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  const wanted = [...container.innerHTML.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]!);
+  expect(wanted.filter((id) => !ids.includes(id))).toEqual([]);
+});
+
+test("every item and food has a name and a line", () => {
+  for (const id of Object.keys(ITEMS)) for (const key of [`item.${id}`, `item.${id}.line`]) expect(Object.hasOwn(en, key), key).toBe(true);
+  for (const id of Object.keys(FOODS)) for (const key of [`food.${id}`, `food.${id}.line`]) expect(Object.hasOwn(en, key), key).toBe(true);
+});
