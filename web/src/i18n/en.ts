@@ -330,6 +330,11 @@ export const en = {
   "food.bottomless-pasta.line": "Ninety minutes of energy, ninety minutes of chewing.",
   "food.grandmother-stew": "Grandma's stew",
   "food.grandmother-stew.line": "You will run until you have finished your plate.",
+  "test.title": "Test mode",
+  "test.finish": "Finish the activity",
+  "test.day": "New day",
+  "test.coins": "1,000 coins",
+  "test.popularity": "Popularity +1",
   "notFound.title": "This page was sent off.",
   "notFound.home": "Back to the pitch",
 } as const;

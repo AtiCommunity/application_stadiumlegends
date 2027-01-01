@@ -16,6 +16,7 @@ import { Refusal } from "./progress/refusal.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { progressRoutes } from "./routes/progress.ts";
 import { shopRoutes } from "./routes/shop.ts";
+import { testRoutes } from "./routes/test.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
 
 export interface Deps {
@@ -128,6 +129,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   const actions = createActions(deps);
   progressRoutes(app, deps, session, actions);
   shopRoutes(app, deps, session, actions);
+  if (deps.config.testMode) testRoutes(app, deps, session);
 
   return app;
 }

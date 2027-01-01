@@ -1,0 +1,44 @@
+/** The test mode: shortcuts to try the whole game quickly, only for a private test instance. */
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import { ConfigError } from "./config.ts";
+import { popularityLevel } from "./game/popularity.ts";
+import { createRandom } from "./game/random.ts";
+import { SETTINGS } from "./game/settings.ts";
+import { drawShop } from "./game/shop.ts";
+import { move, type PlayerState } from "./progress/player.ts";
+
+const MARK = "test_mode";
+const COINS = 1000;
+
+/** Players who used shortcuts must never meet the others: a database belongs to one mode for ever. */
+export async function checkTestMode(pool: pg.Pool, testMode: boolean): Promise<void> {
+  const marked = (await pool.query("SELECT 1 FROM settings WHERE key = $1", [MARK])).rows.length > 0;
+  if (marked === testMode) return;
+  if (marked) throw new ConfigError("this database comes from the test mode: set TEST_MODE=1, or start from an empty database");
+  if ((await pool.query("SELECT 1 FROM players LIMIT 1")).rows.length > 0) {
+    throw new ConfigError("TEST_MODE=1, but this database already has real players: start from an empty database");
+  }
+  await pool.query("INSERT INTO settings (key, value) VALUES ($1, '1') ON CONFLICT (key) DO NOTHING", [MARK]);
+}
+
+type Shortcut = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<void>;
+
+export const SHORTCUTS = {
+  /** The reward is then collected as usual. */
+  finish: async (client, state, now) => {
+    await client.query("UPDATE activities SET ends_at = $2 WHERE account_id = $1", [state.accountId, now]);
+  },
+  coins: (client, state, now) => move(client, state, { currency: "coins", amount: COINS, reason: "test" }, now),
+  popularity: async (_client, state) => {
+    state.popularity = SETTINGS.popularity[popularityLevel(state.popularity)] ?? state.popularity;
+  },
+  /** What a new day brings, without moving the clock. */
+  day: async (_client, state) => {
+    state.energy = SETTINGS.energyPerDay;
+    state.food = null;
+    state.shopItems = drawShop(createRandom(randomUUID()), {
+      level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item),
+    });
+  },
+} satisfies Record<string, Shortcut>;

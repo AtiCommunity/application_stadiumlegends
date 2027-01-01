@@ -19,6 +19,8 @@ export interface Config {
   port: number;
   /** Null: the game runs without sending any mail. */
   mail: MailConfig | null;
+  /** Shortcuts for a private test instance: see test-mode.ts. */
+  testMode: boolean;
 }
 
 const MAIL_SETTINGS = ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"];
@@ -59,5 +61,8 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
     : null;
 
-  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail };
+  const testMode = (env["TEST_MODE"] ?? "").trim();
+  if (testMode !== "" && testMode !== "1") throw invalid("TEST_MODE", "1, or nothing for the real game");
+
+  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail, testMode: testMode === "1" };
 }

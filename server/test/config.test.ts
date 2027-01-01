@@ -13,6 +13,12 @@ test.each(["DATABASE_URL", "BASE_URL"])("%s is required and named in the error",
   expect(() => loadConfig(env)).toThrow(name);
 });
 
+test("the test mode is off unless asked for, and accepts nothing unclear", () => {
+  expect(loadConfig(valid).testMode).toBe(false);
+  expect(loadConfig({ ...valid, TEST_MODE: "1" }).testMode).toBe(true);
+  expect(() => loadConfig({ ...valid, TEST_MODE: "no" })).toThrow("TEST_MODE");
+});
+
 test.each(["abc", "0", "70000", "3000.5"])("port %s is refused", (port) => {
   expect(() => loadConfig({ ...valid, PORT: port })).toThrow("PORT");
 });

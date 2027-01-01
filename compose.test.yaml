@@ -11,6 +11,9 @@ services:
     image: stadium-legends-server-test
     ports:
       - "127.0.0.1:3002:3000"
+    environment:
+      # Shortcuts to try everything quickly (docs/hosting.md, "Shortcuts of the test mode"). Never in compose.yaml.
+      TEST_MODE: "1"
     mem_limit: 512m
     cpus: 1.0
 

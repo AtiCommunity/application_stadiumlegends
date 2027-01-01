@@ -37,6 +37,9 @@ test("the test instance stays private and apart from the real game", () => {
   expect(server!.match(/^ {6}- ".*"$/gm)).toEqual(['      - "127.0.0.1:3002:3000"']);
   expect(server).toContain("image: stadium-legends-server-test\n");
   expect(services()["server"]).toContain("image: stadium-legends-server\n");
+  // The shortcuts never reach the real game.
+  expect(server).toContain('TEST_MODE: "1"');
+  expect(read("compose.yaml") + read(".env.example")).not.toContain("TEST_MODE");
   expect(caddy).toContain("profiles:");
   expect(Object.keys(others)).toEqual(["db"]);
   expect(others["db"]).not.toContain("ports:");
