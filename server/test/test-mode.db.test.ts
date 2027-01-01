@@ -48,9 +48,9 @@ test("coins are added, and the ledger knows", () => withSchema(async (pool) => {
 test("popularity climbs one level at a time and stops at the last", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("popularity");
-  expect((await read()).popularity).toEqual({ level: 2, points: 50, next: 150 });
+  expect((await read()).popularity).toEqual({ level: 2, points: 20, next: 60 });
   for (let time = 0; time < 9; time++) await use("popularity");
-  expect((await read()).popularity).toEqual({ level: 10, points: 3000, next: null });
+  expect((await read()).popularity).toEqual({ level: 10, points: 850, next: null });
 }));
 
 test("a new day gives back the energy and fills the shop again", () => withSchema(async (pool) => {
