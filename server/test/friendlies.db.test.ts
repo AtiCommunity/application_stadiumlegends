@@ -50,11 +50,11 @@ test("every club with an active member plays once, against another; an odd one m
   }
 }));
 
-test("inactive members are not selected, and their club alone does not play", () => withSchema(async (pool) => {
+test("members absent for 7 days are not selected, and their club alone does not play", () => withSchema(async (pool) => {
   const { game, zoe, id } = await ready(pool);
   await crowd(pool, id, 3);
   await guest(game, "Gone");
-  game.wait(15);
+  game.wait(7.1);
   await zoe.send("GET", "/api/me");
   const now = new Date(game.clock.now.getTime() + 3_600_000);
   expect(await playKickOff(pool, now)).toBe(1);

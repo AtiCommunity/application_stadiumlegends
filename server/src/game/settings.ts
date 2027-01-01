@@ -84,8 +84,10 @@ export const SETTINGS = {
     price: 1000,
     /** After leaving a club they had chosen. */
     waitHours: 24,
-    /** Without a visit for this long, a member is no longer active. */
-    activeDays: 14,
+    /** Seen since then, a member is active: selected, and paid. */
+    activeDays: 7,
+    /** Without a visit for this long, a president is replaced. A club where nobody came for as long closes. */
+    absentDays: 14,
     nameLength: 24,
     minDonation: 10,
     upgrades: { maxLevel: 20, basePrice: 500, priceGrowth: 1.12, percentPerLevel: 2 },

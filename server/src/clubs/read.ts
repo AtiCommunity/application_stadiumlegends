@@ -34,8 +34,11 @@ export function waitUntil(leftAt: Date | null, now: Date): Date | null {
   return leftAt && until > now ? until : null;
 }
 
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * 24 * HOUR);
 /** Members seen since then are active. */
-export const activeSince = (now: Date) => new Date(now.getTime() - SETTINGS.club.activeDays * 24 * HOUR);
+export const activeSince = (now: Date) => daysBefore(now, SETTINGS.club.activeDays);
+/** Those who have not been seen since then are gone. */
+export const absentSince = (now: Date) => daysBefore(now, SETTINGS.club.absentDays);
 
 /** The club of a player. Null when their account has just been deleted. */
 export async function readCard(db: Db, accountId: number): Promise<ClubCard | null> {
