@@ -231,8 +231,8 @@ test("the parts of the club are folders, and the ground leads to two of them", a
 
 test("the ground shows the staff at the level of the club, not the player, and the log tells the next match", async () => {
   await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
-  screen.getByRole("img", { name: "The coach, training centre at level 2" });
-  screen.getByRole("img", { name: "The manager, press office at level 0" });
+  screen.getByRole("img", { name: "The coach, level 2" });
+  screen.getByRole("img", { name: "The director, level 0" });
   expect(screen.queryByRole("img", { name: "Zoé" })).toBeNull();
   await region(en["club.log"]).findByText(new RegExp(en["home.kickOff"]));
 });
