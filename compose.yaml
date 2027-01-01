@@ -1,0 +1,76 @@
+# "docker compose up -d --build" starts the database, the server and Caddy.
+# The values come from the .env file (see docs/hosting.md).
+name: stadium-legends
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: stadium
+      POSTGRES_DB: stadium
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?see docs/hosting.md}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      # Through the network: the temporary database of the first start does not answer there.
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "stadium",
+          "-d",
+          "stadium",
+        ]
+      interval: 5s
+      retries: 30
+    logging: *logging
+
+  server:
+    build:
+      context: .
+      target: server
+    image: stadium-legends-server
+    restart: unless-stopped
+    environment:
+      BASE_URL: ${BASE_URL:?see docs/hosting.md}
+      DATABASE_URL: postgres://stadium:${POSTGRES_PASSWORD:?see docs/hosting.md}@db:5432/stadium
+    depends_on:
+      db:
+        condition: service_healthy
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+
+  # The only service reachable from outside.
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?see docs/hosting.md}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

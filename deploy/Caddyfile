@@ -1,0 +1,5 @@
+# Automatic HTTPS for the domain name in SITE_ADDRESS.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	reverse_proxy server:3000
+}
