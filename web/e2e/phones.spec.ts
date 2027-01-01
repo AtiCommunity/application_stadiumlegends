@@ -34,7 +34,7 @@ const missed = (page: Page) => page.evaluate((thumb) => {
   return all.filter(({ element, box }) => {
     if (cut(element, box)) return false;
     // Eight pictures in a row, as in the original game: as large as the smallest phone allows.
-    const least = element.matches(".tabs a, .slots a") ? 33 : thumb - 0.5;
+    const least = element.matches(".tabs a, .slots :is(a, button)") ? 33 : thumb - 0.5;
     if (box.width >= least && box.height >= least) return false;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
     const [halfWidth, halfHeight] = [Math.max(box.width, thumb) / 2, Math.max(box.height, thumb) / 2];

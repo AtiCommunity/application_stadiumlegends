@@ -24,6 +24,14 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
     expect.soft((await hidden(page))[0], "item of the week").toBe(0);
+    // The locker opens above it, and gives it back.
+    await page.getByRole("button", { name: "Vestiaire" }).click();
+    const locker = page.getByRole("dialog", { name: "Vestiaire" });
+    await expect(locker.getByRole("button", { name: /^(Porter|Enlever)/ })).toBeVisible();
+    expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
+    await page.keyboard.press("Escape");
+    await expect(locker).toBeHidden();
+    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
     // The tallest sheet of an ordinary item: a price and not enough coins.
     await serveProgress(page, { coins: 5 });
     await open(page, "/shop");

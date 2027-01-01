@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemBonus, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
@@ -26,7 +26,8 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
   const worn = player.outfit[slot] === item;
   const talentIn = (outfit: Outfit) => talent(talentPoints(totalSkills(progress.skills, outfit), player.position));
   const gain = talentIn({ ...player.outfit, [slot]: item }) - talentIn(player.outfit);
-  const about = `item-${item}`;
+  // The same item may be in the shop and in the locker opened above it.
+  const about = useId();
   return (
     <section className={`choice item ${rarity}`} aria-labelledby={about}>
       <h3 id={about}>{t(`item.${item}` as MessageKey)}</h3>
