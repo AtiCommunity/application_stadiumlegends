@@ -98,12 +98,16 @@ export function Tabs({ player }: { player: Player }) {
   ];
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
-      {tabs.map(([href, name, icon]) => (
-        <Link key={href} href={href} aria-label={t(name)} title={t(name)} aria-current={tabOf(path) === href ? "page" : undefined}>
-          {icon}
-          {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
-        </Link>
-      ))}
+      {tabs.map(([href, name, icon]) => {
+        const current = tabOf(path) === href;
+        return (
+          <Link key={href} href={href} aria-label={t(name)} title={t(name)} aria-current={current ? "page" : undefined}>
+            {icon}
+            {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
+            {current && <span className="here" aria-hidden="true">{t(name)}</span>}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
