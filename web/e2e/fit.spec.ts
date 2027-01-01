@@ -66,3 +66,18 @@ test("a phone shows one folder of the club at a time, a computer puts the member
   await expect(page.getByRole("heading", { name: "Composition" })).toBeVisible();
   await expect(members).toBeHidden();
 });
+
+test("the posts of the goal stand on both sides of the game on a computer", async ({ page }) => {
+  await serveAll(page, true);
+  await page.setViewportSize(WINDOWS.laptop);
+  await open(page, "/");
+  // Drawn outside of the column, they vanish as soon as it cuts what sticks out.
+  const { left, right, overflow } = await page.evaluate(() => {
+    const root = document.querySelector("#root")!;
+    const { left, right } = getComputedStyle(root, "::after");
+    return { left: Number.parseFloat(left), right: Number.parseFloat(right), overflow: getComputedStyle(root).overflowX };
+  });
+  expect(left).toBeLessThan(0);
+  expect(right).toBeLessThan(0);
+  expect(overflow).toBe("visible");
+});

@@ -3432,7 +3432,8 @@ html:has(.bottom) {
 
   #root:has(.bottom) {
     height: 100dvh;
-    overflow: hidden;
+    /* Not on the sides: on a computer, the posts of the goal stand outside of the column. */
+    overflow-y: clip;
   }
 
   #root:has(.bottom) > main {
