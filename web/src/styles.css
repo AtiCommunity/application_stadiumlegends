@@ -344,7 +344,6 @@ button.quiet {
   height: 100%;
   min-height: 0;
   padding: 0.15rem;
-  background: none;
 }
 
 .energy.popularity {
@@ -863,6 +862,110 @@ button.quiet {
   margin-top: auto;
 }
 
+/* The seller between two shelves, as in the smallest shops. */
+.shelves ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.5rem, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelves.with-seller {
+  position: relative;
+  min-height: 15rem;
+  padding: 0.5rem;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+  background: repeating-linear-gradient(90deg, #c9803f 0 3rem, #b8703a 3rem 6rem);
+}
+
+.with-seller ul {
+  position: relative;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(3, auto);
+  grid-template-columns: none;
+  grid-auto-columns: clamp(4.5rem, 24vw, 9rem);
+  justify-content: space-between;
+}
+
+.seller {
+  position: absolute;
+  inset: 0.5rem 20% 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+}
+
+.seller .portrait {
+  display: block;
+  width: auto;
+  height: 15rem;
+  max-width: 100%;
+}
+
+.shelves button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: #2b3944;
+  color: #fff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.shelves .dodgy button {
+  background: #5a4184;
+}
+
+.shelves .legendary button {
+  background: #80620d;
+}
+
+.shelves li button[aria-pressed="true"] {
+  border-color: var(--card);
+  background: #8ecbff;
+}
+
+.shelves .item-drawing {
+  height: 4.4rem;
+  padding: 0.3rem;
+}
+
+.shelves button span {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 0 0.35rem;
+  border-top-left-radius: 0.4rem;
+  background: rgb(0 0 0 / 70%);
+}
+
+.closet .tagline {
+  font-size: 0.9rem;
+}
+
+.closet .character {
+  height: clamp(10rem, 24dvh, 20rem);
+}
+
+.closet .panel {
+  gap: 0.6rem;
+}
+
+.place > :is(.hint, .reward) {
+  margin: 0;
+  text-align: center;
+}
+
 .actions {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
@@ -878,18 +981,6 @@ button.quiet {
 .item-drawing {
   display: block;
   width: 100%;
-  height: 7rem;
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  background: #8ecbff;
-}
-
-.dodgy .item-drawing {
-  background: #c7a6ff;
-}
-
-.legendary .item-drawing {
-  background: var(--card);
 }
 
 .rarity,

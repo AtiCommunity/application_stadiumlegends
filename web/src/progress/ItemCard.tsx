@@ -3,7 +3,6 @@ import type { Player, Progress } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemBonus, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
 import { SKILLS, talent, talentPoints } from "../../../server/src/game/skills.ts";
-import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 
@@ -29,8 +28,7 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
   const gain = talentIn({ ...player.outfit, [slot]: item }) - talentIn(player.outfit);
   const about = `item-${item}`;
   return (
-    <li className={`choice item ${rarity}`}>
-      <ItemDrawing item={item} />
+    <section className={`choice item ${rarity}`} aria-labelledby={about}>
       <h3 id={about}>{t(`item.${item}` as MessageKey)}</h3>
       {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}</p>}
       <p className="hint">{t(`item.${item}.line` as MessageKey)}</p>
@@ -41,6 +39,6 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
       </p>
       {worn && <p className="worn">{t("item.worn")}</p>}
       {children(about)}
-    </li>
+    </section>
   );
 }

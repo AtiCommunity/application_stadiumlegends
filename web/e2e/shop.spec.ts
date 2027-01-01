@@ -12,7 +12,7 @@ const player = { nickname: "Zoé", position: "goalkeeper", look, outfit, club: c
 const owned = Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) }));
 
 for (const width of [320, 390, 768, 1280]) {
-  test(`the shop and the wardrobe fit in ${width} px`, async ({ page }) => {
+  test(`the shop, the snack bar and the wardrobe fit in ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
     await serveProgress(page, { coins: 5, popularity: { level: 10, points: 9999, next: null } });
@@ -23,9 +23,14 @@ for (const width of [320, 390, 768, 1280]) {
     await page.goto("/shop");
     await expect(page.getByRole("heading", { name: "Sac poubelle" })).toBeVisible();
     await fits("shop");
+    await page.getByRole("navigation").getByRole("link", { name: "Buvette" }).click();
+    await page.getByRole("button", { name: "Lasagnes en béton" }).click();
+    await expect(page.getByRole("heading", { name: "Lasagnes en béton" })).toBeVisible();
+    await fits("snack bar");
     await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
     await page.getByRole("navigation").getByRole("link", { name: "Joueur" }).click();
     await page.getByRole("link", { name: "Vestiaire" }).click();
+    await page.getByRole("button", { name: "Arbitre de poche" }).click();
     await expect(page.getByRole("heading", { name: "Arbitre de poche" })).toBeVisible();
     await fits("wardrobe");
     // The buttons of the bar stay apart from each other.

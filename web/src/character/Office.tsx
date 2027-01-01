@@ -40,16 +40,22 @@ export function Clerk() {
   return (
     <>
       <Portrait look={CLERK} outfit={{ shirt: "printed-tuxedo", accessory: "office-tie" }} />
-      <svg className="desk" viewBox="0 0 200 74" aria-hidden="true">
-        <Shape d="M-10 14H210V90H-10Z" fill="#a5622f" shade="M-10 44H210V90H-10Z" width={4} />
-        <Shape d="M-10 6H210V20H-10Z" fill="#c9803f" width={4} />
-        <Shape d="M22-14H52V8H22Z" fill="#fff" width={3} shade="M40-16H56V10H40Z" />
-        <path d="M52-9Q64-9 62-1Q60 5 52 3" fill="none" stroke={INK} strokeWidth="3.5" />
-        <Shape d="M118 2L168-2L170 5L120 9Z" fill="#fff6dc" width={3} />
-        <path d="M70 34H130V60H70Z" fill="#fff6dc" stroke={INK} strokeWidth="3" />
-        <circle cx="86" cy="45" r="3" fill={INK} /><circle cx="114" cy="45" r="3" fill={INK} />
-        <path d="M84 56Q100 46 116 56" fill="none" stroke={INK} strokeWidth="3.5" />
-      </svg>
+      <Desk />
     </>
+  );
+}
+
+function Desk() {
+  return (
+    <svg className="desk" viewBox="0 0 200 74" aria-hidden="true">
+      <Shape d="M-10 14H210V90H-10Z" fill="#a5622f" shade="M-10 44H210V90H-10Z" width={4} />
+      <Shape d="M-10 6H210V20H-10Z" fill="#c9803f" width={4} />
+      <Shape d="M22-14H52V8H22Z" fill="#fff" width={3} shade="M40-16H56V10H40Z" />
+      <path d="M52-9Q64-9 62-1Q60 5 52 3" fill="none" stroke={INK} strokeWidth="3.5" />
+      <Shape d="M118 2L168-2L170 5L120 9Z" fill="#fff6dc" width={3} />
+      <path d="M70 34H130V60H70Z" fill="#fff6dc" stroke={INK} strokeWidth="3" />
+      <circle cx="86" cy="45" r="3" fill={INK} /><circle cx="114" cy="45" r="3" fill={INK} />
+      <path d="M84 56Q100 46 116 56" fill="none" stroke={INK} strokeWidth="3.5" />
+    </svg>
   );
 }
