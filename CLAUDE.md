@@ -39,6 +39,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 - **Migrations**: before adding one, look at the next number in open PRs too. Never edit a merged migration.
 - **Content policy** (`server/src/content-policy.ts`): no inline script or style, no `data:` address, nothing from another site.
 - **Shared files**: a server file imported by the site must also be copied in the `web-build` stage of the `Dockerfile`; `server/test/deploy.test.ts` checks it.
+- **Mail links** carry their token after `#` and do nothing until a button is pressed: servers never log it, and mail scanners cannot use it up.
 
 ## Documentation
 
