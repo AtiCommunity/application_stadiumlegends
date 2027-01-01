@@ -1,0 +1,20 @@
+# MegaLinter (javascript flavor): blocking, no automatic fix.
+APPLY_FIXES: none
+SHOW_ELAPSED_TIME: true
+FILEIO_REPORTER: false
+FILTER_REGEX_EXCLUDE: '(node_modules/|/dist/|package-lock\.json|docs/superpowers/)'
+
+# Style and spelling linters without a project configuration: `tsc` and the tests
+# check the code, and half of the game's text is in French (cspell only finds noise there).
+DISABLE_LINTERS:
+  - COPYPASTE_JSCPD
+  - CSS_STYLELINT
+  - HTML_DJLINT
+  - JAVASCRIPT_STANDARD
+  - SPELL_CSPELL
+  - SPELL_LYCHEE
+  - TYPESCRIPT_STANDARD
+
+# zizmor reads the repositories named by `uses:` with the CI token.
+ACTION_ZIZMOR_UNSECURED_ENV_VARIABLES:
+  - GITHUB_TOKEN
