@@ -138,7 +138,7 @@ const SYMBOLS: Record<string, ReactNode> = {
       <Shape d="M-30 21Q-38 14-25 8A27 27 0 1 1 25 8Q38 14 30 21Z" fill="#3b3f4a" shade="M8-28L34-28L34 28L8 28Z" light="M-18-12Q-14-20-4-22L-4-18Q-12-16-15-9Z" />
       <Shape d="M0-14A12 12 0 1 1 0 10A12 12 0 1 1 0-14Z" fill="#e5e9f0" shade="M4-16L16-16L16 14L0 14Z" width={4} />
       <Ink strokes={[[-7, -9, 0, -2, 7, 5], [7, -9, 0, -2, -7, 5]]} width={3} />
-      <Ink strokes={[[32, 6, 36, 2, 40, 0], [36, 14, 42, 13, 48, 14]]} color={PAPER} width={5} />
+      <Ink strokes={[[32, 4, 36, 0, 40, -2], [34, 11, 39, 9, 44, 9]]} color={PAPER} width={5} />
     </>
   ),
 };
@@ -155,7 +155,7 @@ export function Crest({ club: id }: { club: string }) {
       </Shape>
       <path d={d} fill="none" stroke={PAPER} strokeWidth="3" strokeLinejoin="round" />
       <g data-symbol={id}>
-        <Group scale={shape === 2 ? 0.92 : 1.1}>{SYMBOLS[id]}</Group>
+        <Group scale={shape === 2 ? 0.8 : 1.1}>{SYMBOLS[id]}</Group>
       </g>
     </svg>
   );
