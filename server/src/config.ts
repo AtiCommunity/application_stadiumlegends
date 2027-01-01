@@ -1,4 +1,6 @@
 /** Server settings. No message repeats a value: some of them are secret. */
+import { isAddress } from "./mail/address.ts";
+
 export class ConfigError extends Error {
   override name = "ConfigError";
 }
@@ -12,6 +14,14 @@ export interface MailConfig {
   from: string;
 }
 
+/** Who runs this server. What is missing is shown as such. */
+export interface LegalConfig {
+  /** Name, address and telephone of the host. */
+  host: string | null;
+  publisher: string | null;
+  contact: string | null;
+}
+
 export interface Config {
   databaseUrl: string;
   /** Public address of the site, without a trailing slash. */
@@ -19,6 +29,7 @@ export interface Config {
   port: number;
   /** Null: the game runs without sending any mail. */
   mail: MailConfig | null;
+  legal: LegalConfig;
   /** Shortcuts for a private test instance: see test-mode.ts. */
   testMode: boolean;
 }
@@ -61,8 +72,12 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
     : null;
 
+  const optional = (name: string) => (env[name] ?? "").trim() || null;
+  const legal = { host: optional("LEGAL_HOST"), publisher: optional("LEGAL_PUBLISHER"), contact: optional("CONTACT_EMAIL") };
+  if (legal.contact && !isAddress(legal.contact)) throw invalid("CONTACT_EMAIL", "one e-mail address alone");
+
   const testMode = (env["TEST_MODE"] ?? "").trim();
   if (testMode !== "" && testMode !== "1") throw invalid("TEST_MODE", "1, or nothing for the real game");
 
-  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail, testMode: testMode === "1" };
+  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail, legal, testMode: testMode === "1" };
 }

@@ -35,6 +35,16 @@ Guests can play without any mail server. To let them keep their player with an a
 
 Apply the change with `docker compose up -d --wait`. If a player receives nothing, look for `mail not sent` in the logs.
 
+## Legal pages
+
+The game has a legal notice (`/legal`) and a privacy page (`/privacy`). Before you open it to the public, fill in these lines of `.env`. Until then, the pages say that the information is missing, and the server repeats it in its log at each start.
+
+- `LEGAL_HOST`: name, address and telephone number of the company that hosts the server.
+- `LEGAL_PUBLISHER`: your name, address and telephone number. French law (article 1-1 of the law of 21 June 2004) lets an individual who does not publish for a living leave it empty, **on condition of having given these details to the host**.
+- `CONTACT_EMAIL`: an address you read, for questions and for requests about personal data.
+
+Written in French law and never read by a lawyer, the privacy page describes this installation as it is: no tracker, logs as set in `compose.yaml`. It is your job to keep it true if you add something, such as visitor statistics or a host or mail provider outside the European Union, which the page would have to mention. Delete old backups: the page says that newer ones replace them.
+
 ## Update
 
 Make a backup first, then:

@@ -52,3 +52,14 @@ test("mail settings are read, with TLS from the start by default", () => {
 test.each(Object.keys(mail))("mail settings go together: without %s, the error names it", (name) => {
   expect(() => loadConfig({ ...valid, ...mail, [name]: "" })).toThrow(name);
 });
+
+test("the legal details are optional, and read without the spaces around", () => {
+  expect(loadConfig(valid).legal).toEqual({ host: null, publisher: null, contact: null });
+  const details = { LEGAL_HOST: " Example Hosting, 1 Example Street ", LEGAL_PUBLISHER: "Someone", CONTACT_EMAIL: "hello@game.example" };
+  expect(loadConfig({ ...valid, ...details }).legal)
+    .toEqual({ host: "Example Hosting, 1 Example Street", publisher: "Someone", contact: "hello@game.example" });
+});
+
+test.each(["hello", "hello@game", "a@game.example, b@game.example", "Me <me@game.example>"])("contact address %s is refused", (address) => {
+  expect(() => loadConfig({ ...valid, CONTACT_EMAIL: address })).toThrow("CONTACT_EMAIL");
+});

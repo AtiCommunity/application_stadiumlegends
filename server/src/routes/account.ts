@@ -6,6 +6,8 @@ import { hashPassword, passwordFits, verifyPassword } from "../accounts/password
 import { confirmAccount, deleteAccount, findByEmail, findById, resetPassword } from "../accounts/permanent.ts";
 import { createSession } from "../accounts/sessions.ts";
 import { createToken } from "../accounts/tokens.ts";
+import { SETTINGS } from "../game/settings.ts";
+import { isAddress } from "../mail/address.ts";
 import { MESSAGES } from "../mail/messages.ts";
 import { createCounter } from "../security/counter.ts";
 import type { SessionCookie } from "../security/guard.ts";
@@ -17,20 +19,17 @@ const locale = { type: "string", enum: ["en", "fr"] satisfies Locale[] };
 const form = <Fields extends Record<string, object>>(properties: Fields, required = Object.keys(properties)) =>
   ({ body: { type: "object", additionalProperties: false, required, properties } });
 
-// One address and nothing else: no list, no name, no line break.
-const ADDRESS = /^[^\s@,;:<>()[\]\\"]+@[^\s@,;:<>()[\]\\"]+\.[^\s@,;:<>()[\]\\"]+$/;
-
 /** The address in its only form, or null when it is not one. */
 function readAddress(raw: string): string | null {
   const email = raw.trim().toLowerCase();
-  return email.length <= 254 && ADDRESS.test(email) ? email : null;
+  return isAddress(email) ? email : null;
 }
 
 export function accountRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
   const { pool, now, mailer, config } = deps;
   const limit = (max: number) => ({ rateLimit: { max, timeWindow: "10 minutes" } });
 
-  const mails = createCounter({ max: 3, windowMs: 60 * MINUTE, now });
+  const mails = createCounter({ max: 3, windowMs: SETTINGS.kept.limitMinutes * MINUTE, now });
   // Per address and visitor, so that nobody can lock someone else out; then wider, against a crowd of visitors or addresses.
   const failures = {
     pair: createCounter({ max: 10, windowMs: 15 * MINUTE, now }),

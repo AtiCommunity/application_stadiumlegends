@@ -84,6 +84,17 @@ export const SETTINGS = {
     coins: { win: 30, draw: 25, loss: 20 },
     winPopularity: 3,
   },
+  /** How long the server remembers people. The privacy page shows these numbers. */
+  kept: {
+    /** Without a visit, a guest disappears with their player. */
+    guestDays: 30,
+    /** Without a visit, a browser has to log in again. */
+    sessionDays: 90,
+    /** For the links sent by e-mail: the longest one. */
+    linkHours: 24,
+    /** For the counters against too many tries: the longest one. */
+    limitMinutes: 60,
+  },
   club: {
     places: 18,
     /** In a club run by the game, everyone plays: no more real members than places in the side. */

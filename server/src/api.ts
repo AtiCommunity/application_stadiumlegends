@@ -14,6 +14,15 @@ export interface Health {
   version: string;
 }
 
+/** Who runs this server. Null: they have not said. */
+export interface LegalDetails {
+  host: string | null;
+  publisher: string | null;
+  contact: string | null;
+  /** Address of the source code. */
+  source: string;
+}
+
 /** Languages of the player-facing game. */
 export type Locale = "en" | "fr";
 
