@@ -6,8 +6,9 @@ import { appointSuccessors, closeEmptyClubs } from "./clubs/succession.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
-import { createPool } from "./db/pool.ts";
+import { createPool, transaction } from "./db/pool.ts";
 import { lastKickOff } from "./game/kickoffs.ts";
+import { arrangePlaces } from "./leagues/places.ts";
 import { playKickOff } from "./matches/friendlies.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
@@ -35,6 +36,7 @@ async function main(): Promise<void> {
       await deleteOldMatches(pool, new Date());
       await closeEmptyClubs(pool, new Date());
       await appointSuccessors(pool, new Date());
+      await transaction(pool, arrangePlaces);
       if (guests > 0) app.log.info({ guests }, "stale guests deleted");
     } catch (error) {
       app.log.error({ errorName: describe(error) }, "cleaning failed, next try in an hour");

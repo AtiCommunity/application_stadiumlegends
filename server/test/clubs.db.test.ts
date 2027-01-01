@@ -11,29 +11,34 @@ import { player, startGame } from "./helpers/game.ts";
 const count = async (pool: pg.Pool, sql: string) => Number((await pool.query(`SELECT count(*) FROM ${sql}`)).rows[0].count);
 const coinsOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().coins;
 
-test("new players share out between the game-run clubs, and reserve sides open once all are full", () => withSchema(async (pool) => {
+/** Leaves no room in the clubs where newcomers arrive, except so many of them. Answers the first club left. */
+async function fillLowestLevel(pool: pg.Pool, except = 0): Promise<number | undefined> {
+  const { rows } = await pool.query<{ id: number; members: number }>(
+    `SELECT p.club_id AS id, (SELECT count(*)::int FROM club_members m WHERE m.club_id = p.club_id) AS members FROM league_places p WHERE level = 2 ORDER BY p.club_id`);
+  for (const { id, members } of rows.slice(except)) await crowd(pool, id, 11 - members);
+  return rows.slice(0, except)[0]?.id;
+}
+
+test("the first new players share a game-run club, and reserve sides open once all are full", () => withSchema(async (pool) => {
   const game = await startGame(pool);
   expect(await count(pool, "clubs")).toBe(48);
-  const clubs = new Set<number>();
-  for (const name of ["Ada", "Bob", "Cléo", "Dan"]) {
+  for (const [index, name] of ["Ada", "Bob", "Cléo", "Dan"].entries()) {
     const { club } = await me(await guest(game, name));
-    expect(club).toMatchObject({ side: 1, name: null, members: 1, open: true, crest: CLUBS[club.game!] });
-    clubs.add(club.id);
+    expect(club).toMatchObject({ side: 1, name: null, members: index + 1, open: true, crest: CLUBS[club.game!] });
   }
-  expect(clubs.size).toBe(4);
-  for (const { id } of (await pool.query<{ id: number }>("SELECT id FROM clubs")).rows) await crowd(pool, id, clubs.has(id) ? 10 : 11);
+  await fillLowestLevel(pool);
   const { club } = await me(await guest(game, "Eve"));
-  expect(club).toMatchObject({ side: 2, members: 1 });
+  expect(club).toMatchObject({ side: expect.toSatisfy((side: number) => side > 1), members: 1 });
   expect(Object.keys(CLUBS)).toContain(club.game);
   expect((await me(await guest(game, "Fay"))).club.id).toBe(club.id);
 }));
 
 test("twelve players who arrive together never overfill a club", () => withSchema(async (pool) => {
   const game = await startGame(pool);
-  await pool.query("DELETE FROM clubs WHERE game <> 'goat'");
+  const last = await fillLowestLevel(pool, 1);
   await Promise.all(Array.from({ length: 12 }, (_, index) => guest(game, `Player ${index}`)));
-  const { rows } = await pool.query("SELECT c.side, count(*)::int AS members FROM clubs c JOIN club_members m ON m.club_id = c.id GROUP BY c.side ORDER BY 1");
-  expect(rows).toEqual([{ side: 1, members: 11 }, { side: 2, members: 1 }]);
+  const { rows } = await pool.query("SELECT club_id = $1 AS last, count(*)::int AS members FROM club_members JOIN players USING (account_id) WHERE nickname LIKE 'Player%' GROUP BY 1 ORDER BY 1", [last]);
+  expect(rows).toEqual([{ last: false, members: 1 }, { last: true, members: 11 }]);
 }));
 
 test("founding a club makes its president, and only the first one is free", () => withSchema(async (pool) => {
@@ -172,7 +177,8 @@ test("the search finds player-run clubs by any part of their name, and the list 
   for (const nothing of ["%", "_", "'; DROP"]) expect((await list(nothing)).clubs, nothing).toEqual([]);
   const suggested = await list();
   expect(suggested.clubs.map(({ name }) => name).toSorted()).toEqual(["Nord Club", "Étoile du Sud"]);
-  expect(suggested.gameRun).toHaveLength(48);
+  // Each took the place of one of the 48.
+  expect(suggested.gameRun).toHaveLength(45);
 }));
 
 test("nobody outside a club sees its coins, nor an address", () => withSchema(async (pool) => {
