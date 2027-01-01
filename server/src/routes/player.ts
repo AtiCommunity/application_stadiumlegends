@@ -57,7 +57,7 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
     async (request, reply) => {
       const { body } = request;
       if (body.look !== undefined && !isLook(body.look)) return reply.code(400).send({ error: "invalid_request" });
-      const player = await updatePlayer(pool, request.accountId!, body);
+      const player = await updatePlayer(pool, request.accountId!, body, now());
       return player ?? reply.code(404).send({ error: "not_found" });
     },
   );
