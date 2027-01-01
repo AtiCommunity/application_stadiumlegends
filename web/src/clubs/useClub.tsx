@@ -6,6 +6,12 @@ import { useSend } from "../useSend.ts";
 
 type Method = "POST" | "PUT" | "PATCH" | "DELETE";
 
+/** What the parts of the screen need to change something. */
+export interface Acting {
+  act(method: Method, path: string, body?: object): Promise<boolean>;
+  sending: boolean;
+}
+
 /** One club, as the server last described it. Every action answers the club to show next. */
 export function useClub(id: number) {
   const { enter } = usePlayer();

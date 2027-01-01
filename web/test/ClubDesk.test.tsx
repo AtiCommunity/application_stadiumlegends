@@ -1,0 +1,212 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Club, Me } from "../../server/src/api.ts";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { card, joined, SQUIRRELS } from "./helpers/clubs.ts";
+import { PROGRESS } from "./helpers/progress.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.stubGlobal("scrollTo", () => {});
+});
+
+type Role = Club["people"][number]["role"];
+const ok = (body: unknown) => ({ status: 200, body });
+const ME: Me = { account: "permanent", email: "zoe@example.org", player: { ...ZOE.player!, club: SQUIRRELS } };
+const PEOPLE: Club["people"] = [
+  { id: 9, nickname: "Zoé", position: "forward", talent: 70, role: "president", active: true },
+  { id: 1, nickname: "Ada", position: "goalkeeper", talent: 61, role: "captain", active: true },
+  { id: 2, nickname: "Bo", position: "defender", talent: 62, role: "member", active: true },
+];
+const NOBODY = { id: null, wished: false, strength: 2 };
+const LINEUP = Array.from({ length: 11 }, (_, place) =>
+  (place === 0 ? { id: 1, wished: false, strength: 12 } : place === 9 ? { id: 2, wished: true, strength: 5 } : place === 10 ? { id: 9, wished: false, strength: 14 } : NOBODY));
+const ASKERS = [{ id: 30, nickname: "Dora", position: "midfielder" as const, talent: 55 }];
+
+function desk(role: Role, inside: Partial<Club["inside"]> = {}): Club {
+  const club = joined(SQUIRRELS, role);
+  const people = PEOPLE.map((person) => (person.id === 9 ? { ...person, role } : person));
+  return { ...club, people, inside: { ...club.inside!, lineup: LINEUP, requests: role === "member" ? null : ASKERS, ...inside } };
+}
+
+async function open(club: Club, routes: Parameters<typeof serve>[0] = {}) {
+  const server = serve({ "GET /api/me": ok(ME), [`GET /api/clubs/${club.id}`]: ok(club), ...routes });
+  history.replaceState(null, "", "/club");
+  render(<App />);
+  await screen.findByRole("heading", { level: 1, name: "Squirrel Rovers" });
+  return server;
+}
+const region = (name: string | RegExp) => within(screen.getByRole("region", { name }));
+const click = (button: HTMLElement) => userEvent.click(button);
+
+test.each([
+  ["member", false, false, false],
+  ["captain", true, true, false],
+  ["president", true, true, true],
+] as const)("a %s only sees what the role allows", async (role, requests, lineup, presides) => {
+  await open(desk(role));
+  expect(screen.queryByRole("region", { name: en["requests.title"] }) !== null).toBe(requests);
+  expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(lineup ? 11 : 0);
+  expect(region(en["money.title"]).queryAllByRole("button", { name: en["upgrade.buy"] })).toHaveLength(presides ? 3 : 0);
+  expect(region(/Members/).queryAllByRole("button", { name: en["manage.open"] })).toHaveLength(presides ? 2 : 0);
+  expect(screen.queryByRole("button", { name: en["edit.open"] }) !== null).toBe(presides);
+  // Everyone may give.
+  region(en["money.title"]).getByRole("button", { name: en["donate.submit"] });
+});
+
+test("the line-up says who plays, how well, and who is out of position", async () => {
+  await open(desk("member"));
+  const rows = region(en["lineup.title"]).getAllByRole("listitem").map((row) => row.textContent!);
+  expect(rows).toHaveLength(11);
+  expect(rows[0]).toContain("Ada");
+  expect(rows[0]).toContain("12");
+  expect(rows[0]).not.toContain(en["lineup.lost"]);
+  expect(rows[1]).toContain(en["lineup.substitute"]);
+  expect(rows[9]).toContain("Bo");
+  expect(rows[9]).toContain(en["lineup.lost"]);
+});
+
+test("a place is given from a list, and nobody holds two of them", async () => {
+  const server = await open(desk("captain"), { "PUT /api/club/lineup": ok(desk("captain")) });
+  const lists = region(en["lineup.title"]).getAllByRole<HTMLSelectElement>("combobox");
+  expect(lists[0]!.value).toBe("");
+  expect(lists[9]!.value).toBe("2");
+  await userEvent.selectOptions(lists[1]!, "2");
+  expect(lists[9]!.value).toBe("");
+  await userEvent.selectOptions(lists[10]!, "9");
+  await click(region(en["lineup.title"]).getByRole("button", { name: en["lineup.save"] }));
+  expect(server.sent("PUT /api/club/lineup")).toEqual([{ places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
+});
+
+test("a donation moves coins from the player to the club", async () => {
+  const server = await open(desk("member"), {
+    "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 60 })],
+    "POST /api/club/donate": ok(desk("member", { coins: 360, movements: [{ nickname: "Zoé", amount: 40, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
+  });
+  const money = region(en["money.title"]);
+  await waitFor(() => money.getByText(/You have 100/));
+  money.getByText(/320/);
+  const field = money.getByRole("spinbutton");
+  await userEvent.clear(field);
+  await userEvent.type(field, "40");
+  await click(money.getByRole("button", { name: en["donate.submit"] }));
+  await money.findByText(/360/);
+  await money.findByText(/You have 60/);
+  expect(server.sent("POST /api/club/donate")).toEqual([{ coins: 40 }]);
+  expect(money.getByText(/Zoé/).textContent).toContain("40");
+});
+
+test.each(["5", "101", ""])("a donation of '%s' is not sent, and the reason is given", async (coins) => {
+  const server = await open(desk("member"));
+  const money = region(en["money.title"]);
+  await waitFor(() => money.getByText(/You have 100/));
+  await userEvent.clear(money.getByRole("spinbutton"));
+  if (coins) await userEvent.type(money.getByRole("spinbutton"), coins);
+  const button = money.getByRole("button", { name: en["donate.submit"] });
+  expect(button.getAttribute("aria-disabled")).toBe("true");
+  await click(button);
+  expect(server.sent("POST /api/club/donate")).toHaveLength(0);
+  expect(document.getElementById(button.getAttribute("aria-describedby")!.split(" ").at(-1)!)!.textContent).not.toBe("");
+});
+
+test("an upgrade shows its effect and its price before it is bought", async () => {
+  const server = await open(desk("president", { coins: 520 }), {
+    "POST /api/club/upgrade": ok(desk("president", { coins: 20, levels: { stadium: 1, coach: 1, manager: 0 } })),
+  });
+  const coach = within(screen.getByRole("heading", { name: en["upgrade.coach"] }).closest("li")!);
+  coach.getByText("0% → 2%");
+  coach.getByText(/500/);
+  const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
+  stadium.getByText("2% → 4%");
+  // 560 coins, and the club has 520.
+  expect(stadium.getByRole("button").getAttribute("aria-disabled")).toBe("true");
+  stadium.getByText(/40/);
+  await click(coach.getByRole("button"));
+  await coach.findByText("2% → 4%");
+  expect(server.sent("POST /api/club/upgrade")).toEqual([{ upgrade: "coach" }]);
+});
+
+test("the last level has nothing left to buy", async () => {
+  await open(desk("president", { levels: { stadium: 20, coach: 0, manager: 0 }, prices: { stadium: null, coach: 500, manager: 500 } }));
+  const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
+  stadium.getByText("40%");
+  expect(stadium.queryByRole("button")).toBeNull();
+});
+
+test("a request is accepted or turned down", async () => {
+  const server = await open(desk("captain", { requests: [...ASKERS, { ...ASKERS[0]!, id: 31, nickname: "Eli" }] }), {
+    "POST /api/club/requests/30": ok(desk("captain", { requests: [{ ...ASKERS[0]!, id: 31, nickname: "Eli" }] })),
+    "POST /api/club/requests/31": ok(desk("captain", { requests: [] })),
+  });
+  await click(within(screen.getByText("Dora").closest("li")!).getByRole("button", { name: en["requests.accept"] }));
+  await waitFor(() => expect(screen.queryByText("Dora")).toBeNull());
+  await click(within(screen.getByText("Eli").closest("li")!).getByRole("button", { name: en["requests.refuse"] }));
+  await waitFor(() => expect(screen.queryByText("Eli")).toBeNull());
+  expect(server.sent("POST /api/club/requests/30")).toEqual([{ accept: true }]);
+  expect(server.sent("POST /api/club/requests/31")).toEqual([{ accept: false }]);
+});
+
+test("the president appoints a captain at once, but confirms an exclusion", async () => {
+  const server = await open(desk("president"), {
+    "POST /api/club/members/2/role": ok(desk("president")),
+    "DELETE /api/club/members/2": ok(desk("president")),
+  });
+  const bo = () => within(region(/Members/).getByText("Bo").closest("li")!);
+  await click(bo().getByRole("button", { name: en["manage.open"] }));
+  await click(bo().getByRole("button", { name: en["manage.captain"] }));
+  expect(server.sent("POST /api/club/members/2/role")).toEqual([{ role: "captain" }]);
+  await click(await waitFor(() => bo().getByRole("button", { name: en["manage.exclude"] })));
+  expect(server.sent("DELETE /api/club/members/2")).toHaveLength(0);
+  await click(bo().getByRole("button", { name: en["manage.exclude.confirm"] }));
+  await waitFor(() => expect(server.sent("DELETE /api/club/members/2")).toHaveLength(1));
+});
+
+test("handing over the club is confirmed too", async () => {
+  const server = await open(desk("president"), { "POST /api/club/members/1/role": ok(desk("captain")) });
+  const ada = within(region(/Members/).getByText("Ada").closest("li")!);
+  await click(ada.getByRole("button", { name: en["manage.open"] }));
+  ada.getByRole("button", { name: en["manage.member"] });
+  await click(ada.getByRole("button", { name: en["manage.president"] }));
+  expect(server.sent("POST /api/club/members/1/role")).toHaveLength(0);
+  await click(ada.getByRole("button", { name: en["manage.president.confirm"] }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: en["manage.open"] })).toBeNull());
+  expect(server.sent("POST /api/club/members/1/role")).toEqual([{ role: "president" }]);
+});
+
+test("the president changes the crest and the door", async () => {
+  const server = await open(desk("president"), { "PATCH /api/club": ok({ ...desk("president"), open: false }) });
+  await click(screen.getByRole("button", { name: en["edit.open"] }));
+  await click(screen.getByRole("button", { name: "Next: Symbol" }));
+  await click(screen.getByRole("radio", { name: new RegExp(en["club.closed"]) }));
+  await click(screen.getByRole("button", { name: en["edit.save"] }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: en["edit.save"] })).toBeNull());
+  const [sent] = server.sent("PATCH /api/club") as { crest: { symbol: string }; open: boolean }[];
+  expect(sent!.open).toBe(false);
+  expect(sent!.crest.symbol).not.toBe(SQUIRRELS.crest!.symbol);
+});
+
+test.each(["not_allowed", "no_club_coins", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
+  await open(desk("president", { coins: 5000 }), { "POST /api/club/upgrade": { status: 409, body: { error: code } } });
+  await click(within(screen.getByRole("heading", { name: en["upgrade.coach"] }).closest("li")!).getByRole("button"));
+  expect((await screen.findByRole("alert")).textContent).toBe(en[`error.${code}`]);
+});
+
+test("in a club run by the game, one gives and a fictional president spends", async () => {
+  const nap = card("nap", 50);
+  serve({ "GET /api/me": ok({ ...ME, player: { ...ME.player!, club: nap } }), "GET /api/clubs/50": ok({ ...desk("member"), ...nap, you: { role: "member", hired: true } }) });
+  history.replaceState(null, "", "/club");
+  render(<App />);
+  await screen.findByText(en["money.gameRun"]);
+  screen.getByRole("button", { name: en["donate.submit"] });
+});
+
+test("the home screen counts down to the next kick-off", async () => {
+  serve({ "GET /api/me": ok(ME), "GET /api/progress": ok({ ...PROGRESS, nextKickOff: "2027-01-04T15:30:05.000Z" }) });
+  history.replaceState(null, "", "/");
+  render(<App />);
+  const line = (await screen.findByText(en["home.kickOff"])).parentElement!;
+  expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
+});

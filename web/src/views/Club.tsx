@@ -2,9 +2,15 @@ import { useEffect, useState } from "react";
 import type { Club as ClubState, Player } from "../../../server/src/api.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
+import { Edit } from "../clubs/Edit.tsx";
+import { Lineup } from "../clubs/Lineup.tsx";
+import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
+import { Money } from "../clubs/Money.tsx";
+import { Requests } from "../clubs/Requests.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
-import { useClub } from "../clubs/useClub.tsx";
+import { useClub, type Acting } from "../clubs/useClub.tsx";
+import { may } from "../../../server/src/game/club.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -14,10 +20,8 @@ import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
 import { Unreachable } from "./Unreachable.tsx";
 
-interface PartProps {
+interface PartProps extends Acting {
   club: ClubState;
-  act: ReturnType<typeof useClub>["act"];
-  sending: boolean;
 }
 
 /** For visitors: joining, asking, or why it is not possible. */
@@ -79,6 +83,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   if (club === "unreachable") return <Unreachable onRetry={load} />;
   if (club === "gone" && !moved) return <NotFound />;
   if (!known || moved) return <main aria-busy="true" />;
+  const { inside } = known;
   return (
     <main className="clubs">
       <div className="intro">
@@ -95,7 +100,15 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           <Link className="button big" href="/clubs">{t("clubs.find")}</Link>
         </>
       )}
-      <Members club={known} nickname={player.nickname} />
+      {inside?.requests && inside.requests.length > 0 && <Requests requests={inside.requests} act={act} sending={sending} />}
+      {inside && <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} />}
+      <Members club={known} nickname={player.nickname}>
+        {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
+          <Manage person={person} act={act} sending={sending} />
+        )}
+      </Members>
+      {inside && <Money club={known} inside={inside} act={act} sending={sending} />}
+      {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
       {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
       {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
     </main>
