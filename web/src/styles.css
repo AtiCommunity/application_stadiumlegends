@@ -101,3 +101,247 @@ h1 {
   font-weight: 700;
   text-decoration: none;
 }
+
+button.button {
+  border: 0;
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+.button.big {
+  justify-content: center;
+  min-height: 3.5rem;
+  font-size: 1.25rem;
+}
+
+.button[aria-disabled="true"] {
+  opacity: 0.6;
+}
+
+.quiet {
+  justify-self: center;
+  padding: 0.75rem;
+  color: inherit;
+}
+
+/* Home and the two drawing screens. */
+.home,
+.studio {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  width: 100%;
+  max-width: 64rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+.home {
+  justify-items: center;
+}
+
+.intro {
+  min-width: 0;
+  text-align: center;
+}
+
+.intro h1 {
+  font-size: clamp(2rem, 9vw, 3.5rem);
+}
+
+.scene {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+  background: #1767d8;
+}
+
+.scenery {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.character {
+  position: relative;
+  display: block;
+  height: clamp(16rem, 46dvh, 32rem);
+  max-width: 100%;
+}
+
+.surprise {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  border: 3px solid var(--ink);
+}
+
+/* The player stays in sight while the features change below. */
+.studio .scene {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 1;
+}
+
+.studio .character {
+  height: clamp(13rem, 38dvh, 32rem);
+}
+
+/* A field reached with the keyboard stops below the player, not behind. */
+.studio .panel :is(a, button, input) {
+  scroll-margin-top: calc(max(13rem, 38dvh) + 2rem);
+}
+
+.panel {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.features {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+  text-align: center;
+}
+
+.features output {
+  display: block;
+  color: var(--chalk-soft);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.arrow {
+  width: 3.5rem;
+  min-height: 3rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: var(--card);
+  font: inherit;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.arrow:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.positions {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.positions legend,
+.field label {
+  margin-bottom: 0.25rem;
+  padding: 0;
+  font-weight: 700;
+}
+
+.positions label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0.9rem;
+  border: 2px solid transparent;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+  cursor: pointer;
+}
+
+.positions label:has(:checked) {
+  border-color: var(--card);
+}
+
+.positions input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--card);
+}
+
+.positions small {
+  display: block;
+  color: var(--chalk-soft);
+}
+
+.field {
+  display: grid;
+}
+
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0 0.9rem;
+  border: 2px solid var(--chalk-soft);
+  border-radius: 0.75rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+}
+
+.field input[aria-invalid="true"] {
+  border-color: #ff8a73;
+}
+
+.hint,
+.failure {
+  margin: 0.4rem 0 0;
+}
+
+.hint {
+  color: var(--chalk-soft);
+}
+
+.failure {
+  color: #ffb3a3;
+  font-weight: 700;
+}
+
+@media (min-width: 48rem) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .studio .panel :is(a, button, input) {
+    scroll-margin-top: 1rem;
+  }
+
+  .studio .intro {
+    grid-column: 1 / -1;
+  }
+
+  .studio .character {
+    height: clamp(20rem, 70dvh, 36rem);
+  }
+
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

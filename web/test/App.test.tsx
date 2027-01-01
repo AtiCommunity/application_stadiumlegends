@@ -2,9 +2,11 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
+import { serve, VISITOR } from "./helpers/server.ts";
 
 beforeEach(() => {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  serve({ "GET /api/me": { status: 200, body: VISITOR } });
 });
 
 const english = "Your career starts on the bench.";
@@ -12,7 +14,7 @@ const french = "Ta carrière commence sur le banc.";
 
 test("switching to French translates the page and sets html lang to fr", async () => {
   render(<App />);
-  expect(screen.getByText(english)).toBeTruthy();
+  expect(await screen.findByText(english)).toBeTruthy();
   expect(document.documentElement.lang).toBe("en");
   await userEvent.click(screen.getByRole("button", { name: "Français" }));
   expect(screen.getByText(french)).toBeTruthy();
@@ -25,7 +27,7 @@ test("the choice survives a reload", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Français" }));
   unmount();
   render(<App />);
-  expect(screen.getByText(french)).toBeTruthy();
+  expect(await screen.findByText(french)).toBeTruthy();
 });
 
 test("works when local storage throws", async () => {
@@ -35,7 +37,7 @@ test("works when local storage throws", async () => {
   vi.spyOn(Storage.prototype, "getItem").mockImplementation(blocked);
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(blocked);
   render(<App />);
-  expect(screen.getByText(english)).toBeTruthy();
+  expect(await screen.findByText(english)).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: "Français" }));
   expect(screen.getByText(french)).toBeTruthy();
 });

@@ -1,15 +1,14 @@
-import { useEffect } from "react";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Link } from "../navigation.tsx";
+import { useTitle } from "../useTitle.ts";
 
 export function NotFound() {
   const { t } = useLocale();
-  useEffect(() => {
-    document.title = t("app.title", { page: t("notFound.title") });
-  }, [t]);
+  useTitle(t("notFound.title"));
   return (
     <main className="page">
       <h1>{t("notFound.title")}</h1>
-      <a className="button" href="/">{t("notFound.home")}</a>
+      <Link className="button" href="/">{t("notFound.home")}</Link>
     </main>
   );
 }
