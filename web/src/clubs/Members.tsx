@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Club } from "../../../server/src/api.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { placesOf } from "./ClubRow.tsx";
 
 type Person = Club["people"][number];
@@ -15,7 +16,7 @@ export function Members({ club, nickname, children }: { club: Club; nickname: st
         {club.people.map((person) => (
           <li key={person.id} className={person.nickname === nickname ? "you" : undefined}>
             <span className="name">
-              <strong>{person.nickname}</strong>
+              <PlayerLink nickname={person.nickname} />
               <small>
                 {t(`position.${person.position}`)}
                 {person.role !== "member" && <b className="role">{t(`role.${person.role}`)}</b>}

@@ -392,7 +392,7 @@ button.quiet {
 }
 
 /* The gift of the day, on a tray above the player. */
-:is(.daily, .season-end) {
+:is(.daily, .season-end, .cabinet) {
   display: grid;
   justify-items: center;
   gap: 0.6rem;
@@ -404,19 +404,34 @@ button.quiet {
   text-align: center;
 }
 
-:is(.daily, .season-end) :is(h2, p) {
+:is(.daily, .season-end, .cabinet) :is(h2, p) {
   margin: 0;
 }
 
-:is(.daily, .season-end) h2 {
+:is(.daily, .season-end, .cabinet) h2 {
   font-size: 1.15rem;
+}
+
+.cabinet {
+  background: #6b4423;
+}
+
+.cabinet .trophies li {
+  background: #3f2612;
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .season-end {
   background: #1f5fae;
 }
 
-.season-end ul {
+.trophies {
   display: grid;
   gap: 0.35rem;
   width: 100%;
@@ -426,7 +441,7 @@ button.quiet {
   list-style: none;
 }
 
-.season-end li {
+.trophies li {
   display: grid;
   grid-template-columns: 2.25rem minmax(0, 1fr) auto;
   align-items: center;
@@ -439,18 +454,18 @@ button.quiet {
   overflow-wrap: anywhere;
 }
 
-.season-end li > svg {
+.trophies li > svg {
   width: 100%;
 }
 
-.season-end b {
+.trophies b {
   display: flex;
   align-items: center;
   gap: 0.2rem;
   color: var(--card);
 }
 
-.season-end b svg {
+.trophies b svg {
   width: 1.5rem;
 }
 
@@ -1995,7 +2010,7 @@ html:has(.bottom) {
 }
 
 /* Rankings and tables. */
-.rankings .name a {
+:is(.rankings, .members) .name a {
   color: inherit;
 }
 

@@ -1,0 +1,67 @@
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Profile } from "../../server/src/api.ts";
+import { App } from "../src/App.tsx";
+import { en } from "../src/i18n/en.ts";
+import { card } from "./helpers/clubs.ts";
+import { PLAYERS } from "./helpers/rankings.ts";
+import { LOOK, serve, ZOE } from "./helpers/server.ts";
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.stubGlobal("scrollTo", () => {});
+});
+
+const ok = (body: unknown) => ({ status: 200, body });
+const ALL = "GET /api/rankings/players?scope=all";
+const ADA: Profile = {
+  nickname: "Ada d'Été", position: "defender", look: LOOK, outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4,
+  trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
+};
+const ADDRESS = `/players/${encodeURIComponent(ADA.nickname)}`;
+
+function open(path: string, routes: Parameters<typeof serve>[0]) {
+  const server = serve({ "GET /api/me": ok(ZOE), ...routes });
+  history.replaceState(null, "", path);
+  render(<App />);
+  return server;
+}
+
+test("a profile shows the player, their club and their trophies", async () => {
+  open(ADDRESS, { [`GET /api${ADDRESS}`]: ok(ADA) });
+  expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
+  expect(screen.getByRole("img", { name: ADA.nickname })).toBeTruthy();
+  for (const text of ["Level 4", "#57", "1,234", "Defender"]) expect(screen.getByText(text)).toBeTruthy();
+  const lines = within(screen.getByRole("region", { name: en["profile.trophies"] })).getAllByRole("listitem").map((line) => line.textContent);
+  expect(lines).toEqual([expect.stringMatching(/No\. 2 .*Season 3/), expect.stringMatching(/up one league.*Season 1/)]);
+});
+
+test("without trophies nor rank, it says so", async () => {
+  open(ADDRESS, { [`GET /api${ADDRESS}`]: ok({ ...ADA, rank: null, trophies: [] }) });
+  expect(await screen.findByText(en["profile.none"])).toBeTruthy();
+  expect(screen.getByText(en["profile.unranked"])).toBeTruthy();
+});
+
+test("an unknown player, or an address that means nothing, is not found", async () => {
+  open("/players/Nobody", { "GET /api/players/Nobody": { status: 404, body: { error: "not_found" } } });
+  expect(await screen.findByRole("heading", { name: en["notFound.title"] })).toBeTruthy();
+  act(() => {
+    history.pushState(null, "", "/players/%E0%A4%A");
+    window.dispatchEvent(new Event("popstate"));
+  });
+  expect(await screen.findByRole("heading", { name: en["notFound.title"] })).toBeTruthy();
+});
+
+test("the ranking links real players only, and coming back shows the same page", async () => {
+  const later = { ...PLAYERS, from: 51, players: PLAYERS.players.map((player) => ({ ...player, rank: player.rank + 50, you: false, nickname: player.fictional ? player.nickname : ADA.nickname })).slice(0, 2) };
+  const server = open("/rankings", { [ALL]: ok(PLAYERS), [`${ALL}&from=51`]: ok(later), [`GET /api${ADDRESS}`]: ok(ADA) });
+  await userEvent.click(await screen.findByRole("button", { name: en["rankings.after"] }));
+  const link = await screen.findByRole("link", { name: ADA.nickname });
+  expect(screen.queryByRole("link", { name: "Toto Patatras" })).toBeNull();
+  await userEvent.click(link);
+  expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
+  act(() => history.back());
+  expect(await screen.findByRole("link", { name: ADA.nickname })).toBeTruthy();
+  expect(server.sent(`${ALL}&from=51`)).toHaveLength(2);
+});
