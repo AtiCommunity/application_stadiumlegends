@@ -1,17 +1,29 @@
 import { expect, test } from "vitest";
-import { CLUBS } from "../src/content/clubs.ts";
+import { CLUBS, COLOURS, isCrest } from "../src/content/clubs.ts";
 import { FIRST_NAMES, LAST_NAMES, fictionalName } from "../src/content/names.ts";
 import { createRandom } from "../src/game/random.ts";
 
-test("sixteen clubs, each with its own symbol and two different colours", () => {
+test("forty-eight clubs, each with its own symbol, and no two with the same outline and colours", () => {
   const clubs = Object.entries(CLUBS);
-  expect(clubs).toHaveLength(16);
-  for (const [id, { colours }] of clubs) {
+  expect(clubs).toHaveLength(48);
+  for (const [id, design] of clubs) {
     expect(id).toMatch(/^[a-z]+(-[a-z]+)*$/);
-    for (const colour of colours) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
-    expect(colours[0]).not.toBe(colours[1]);
+    expect(isCrest(design)).toBe(true);
+    expect(design.symbol).toBe(id);
   }
-  for (const shape of [0, 1, 2, 3]) expect(clubs.filter(([, club]) => club.shape === shape)).toHaveLength(4);
+  expect(new Set(clubs.map(([, { shape, colours }]) => `${shape} ${colours}`)).size).toBe(48);
+  for (const shape of [0, 1, 2, 3]) expect(clubs.filter(([, club]) => club.shape === shape)).toHaveLength(12);
+  for (const [field, second] of COLOURS) {
+    for (const colour of [field, second]) expect(colour).toMatch(/^#[0-9a-f]{6}$/);
+    expect(field).not.toBe(second);
+  }
+});
+
+test("only crests that the site can draw are accepted", () => {
+  const crest = CLUBS["pigeon"]!;
+  const wrong = [null, "pigeon", [], {}, { ...crest, shape: 4 }, { ...crest, shape: "1" }, { ...crest, colours: -1 }, { ...crest, colours: 1.5 },
+    { ...crest, colours: COLOURS.length }, { ...crest, symbol: "constructor" }, { ...crest, symbol: 3 }, { ...crest, more: 1 }];
+  for (const value of wrong) expect(isCrest(value), JSON.stringify(value)).toBe(false);
 });
 
 test("1600 possible names, none twice, all short enough for a phone", () => {

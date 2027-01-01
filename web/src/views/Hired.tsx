@@ -1,4 +1,5 @@
 import type { Player } from "../../../server/src/api.ts";
+import { CLUBS } from "../../../server/src/content/clubs.ts";
 import { Character } from "../character/Character.tsx";
 import { Scene } from "../character/Scene.tsx";
 import type { MessageKey } from "../i18n/index.ts";
@@ -21,7 +22,7 @@ export function Hired({ player }: { player: Player }) {
       </div>
       <Scene>
         <Character look={player.look} outfit={player.outfit} label={player.nickname} />
-        <Crest club={player.club} />
+        <Crest design={CLUBS[player.club]} />
       </Scene>
       <section className="invitation">
         <h2>{t(club)}</h2>
