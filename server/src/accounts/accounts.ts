@@ -47,8 +47,8 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
       const accountId = rows[0]!.id;
       const created = await client.query<Omit<Player, "outfit" | "club">>(
         `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at,
-           talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
+           talent_points, coins, energy, energy_day, energy_at, ${SKILLS.join(", ")})
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $6, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
         [accountId, player.nickname, player.key, player.position, player.look, now,
           talentPoints(STARTING_SKILLS, player.position), startingCoins, energyPerDay, gameDay(now), ...SKILLS.map((skill) => STARTING_SKILLS[skill])],
       );

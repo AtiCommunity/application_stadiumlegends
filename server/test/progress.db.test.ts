@@ -124,6 +124,8 @@ test("reading changes nothing, even when the activity is over", () => withSchema
   await train(pool, zoe, "passing");
   game.wait(1);
   expect(await read(zoe)).toMatchObject({ activity: { kind: "training", skill: "passing" }, skills: { passing: 10 }, energy: 100 });
+  // Nothing was written: the same answer again.
+  expect((await pool.query("SELECT energy FROM players")).rows).toEqual([{ energy: 90 }]);
 }));
 
 test("simultaneous starts: one activity, one payment", () => withSchema(async (pool) => {
@@ -156,13 +158,22 @@ test("starting something new collects what is finished", () => withSchema(async 
   });
 }));
 
-test("an activity that crosses 04:00 keeps its reward, and the new day's energy is whole", () => withSchema(async (pool) => {
+test("energy comes back with rest, not with the new day", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   game.clock.now = new Date("2027-01-05T02:58:00Z");
   await train(pool, zoe, "shooting");
   expect((await read(zoe)).energy).toBe(90);
   game.clock.now = new Date("2027-01-05T03:08:00Z");
-  expect(await collect(zoe)).toMatchObject({ energy: 100, skills: { shooting: 15 }, nextDayAt: "2027-01-06T03:00:00.000Z" });
+  expect(await collect(zoe)).toMatchObject({ energy: 90, nextEnergyAt: "2027-01-05T03:22:24.000Z", skills: { shooting: 15 }, nextDayAt: "2027-01-06T03:00:00.000Z" });
+  game.wait(HOUR);
+  expect((await read(zoe)).energy).toBe(94);
+  // Ten hours of work give nothing back.
+  await work(zoe, (await read(zoe)).jobs[0]!.job, 10);
+  expect(await read(zoe)).toMatchObject({ energy: 94, nextEnergyAt: null });
+  game.wait(10 * HOUR);
+  expect((await collect(zoe)).energy).toBe(94);
+  game.wait(1);
+  expect(await read(zoe)).toMatchObject({ energy: 100, nextEnergyAt: null });
 }));
 
 test("a cancelled job pays nothing, and a cancelled training gives no energy back", () => withSchema(async (pool) => {
@@ -221,7 +232,7 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
     expect([statusCode, json()]).toEqual([409, { error }]);
   };
   await refused(work(zoe, "no-such-job"), "offer_gone");
-  await pool.query("UPDATE players SET energy = 5, energy_day = '2027-01-04'");
+  await pool.query("UPDATE players SET energy = 5");
   await refused(train(pool, zoe, "shooting"), "no_energy");
   // Tired legs can still work.
   expect((await work(zoe, (await read(zoe)).jobs[1]!.job)).statusCode).toBe(200);
@@ -229,7 +240,7 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   await collect(zoe);
   expect((await ask(zoe, "juggling")).statusCode).toBe(400);
   // Stamina takes twice as much.
-  await pool.query("UPDATE players SET energy = 19, energy_day = '2027-01-05'");
+  await pool.query("UPDATE players SET energy = 19, energy_at = $1", [game.clock.now]);
   await refused(train(pool, zoe, "stamina"), "no_energy");
   expect((await train(pool, zoe, "passing")).json()).toMatchObject({ energy: 9 });
   await checkLedger(pool);

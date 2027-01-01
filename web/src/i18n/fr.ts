@@ -112,7 +112,7 @@ export const fr: Record<MessageKey, string> = {
   "combo.end": "Travailler arrête ton combo ×{count}.",
   "training.work": "Prendre ce boulot",
   "training.train": "S'entraîner",
-  "training.tired": "Tes jambes ont posé leur démission. Elles reviennent à {time}.",
+  "training.tired": "Tes jambes ont posé leur démission. Repose-toi un peu : elles reviennent à {time}.",
   "sheet.label": "Ton joueur",
   "sheet.colon": " :",
   "sheet.empty": "rien",

@@ -9,6 +9,7 @@ export const PROGRESS: Progress = {
   coins: 100,
   stars: 0,
   energy: 100,
+  nextEnergyAt: null,
   physioVisits: 0,
   skills: EVERYWHERE(10),
   talent: 50,

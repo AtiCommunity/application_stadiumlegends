@@ -110,6 +110,8 @@ export interface Progress {
   coins: number;
   stars: number;
   energy: number;
+  /** When the next point comes back. Null when busy, or with all of them. */
+  nextEnergyAt: string | null;
   /** How many today. */
   physioVisits: number;
   skills: Skills;

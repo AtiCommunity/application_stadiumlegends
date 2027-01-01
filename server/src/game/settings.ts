@@ -2,6 +2,7 @@
 export const SETTINGS = {
   startingSkill: 10,
   startingCoins: 100,
+  /** The most a player can have, and what a whole day of rest gives back. */
   energyPerDay: 100,
   jobs: {
     /** How many jobs are offered at a time. */
