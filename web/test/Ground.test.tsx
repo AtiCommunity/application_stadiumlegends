@@ -32,7 +32,7 @@ test("an upgrade has six looks, the last one for the last level", () => {
 test("the ground shows the coach, the manager and the stadium, and no player", () => {
   show(at({ coach: 3, manager: 12, stadium: 20 }));
   expect(screen.getAllByRole("img").map((image) => image.getAttribute("aria-label"))).toEqual([
-    "The stadium, level 20", "The coach, training centre at level 3", "The manager, press office at level 12",
+    "The stadium, level 20", "The coach, level 3", "The director, level 12",
   ]);
 });
 
