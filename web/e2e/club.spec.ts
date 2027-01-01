@@ -12,6 +12,18 @@ const crowd = Array.from({ length: 18 }, (_, n) => ({
   role: n === 0 ? "president" as const : n < 3 ? "captain" as const : "member" as const, active: n % 4 > 0,
 }));
 
+const asPresident = joined(LONG, "president", { people: crowd });
+const DESK = {
+  ...asPresident,
+  inside: {
+    ...asPresident.inside!,
+    coins: 99_999_999,
+    lineup: asPresident.inside!.lineup.map((_, place) => ({ id: place + 8, wished: place > 5, strength: 999 })),
+    requests: [{ id: 90, nickname: WIDE, position: "goalkeeper" as const, talent: 9999 }],
+    movements: [{ nickname: WIDE, amount: 1_000_000, reason: "donation" as const, at: "2027-01-04T12:00:00.000Z" }],
+  },
+};
+
 for (const width of [320, 390, 768, 1280]) {
   test(`clubs are searched, visited, founded and left in ${width} px`, async ({ page }) => {
     const errors: string[] = [];
@@ -24,10 +36,10 @@ for (const width of [320, 390, 768, 1280]) {
     await serveProgress(page, PROGRESS);
     const gameRun = ["odd-socks", "cheese", "submarine", "parachute", "nap", "mud", "snail", "kite", "iron"].map((game, n) => card(game, n + 1));
     await page.route(/\/api\/clubs(\?.*)?$/, (route) => (route.request().method() === "POST"
-      ? route.fulfill({ status: 201, json: joined(LONG, "president", { people: crowd }) })
+      ? route.fulfill({ status: 201, json: DESK })
       : route.fulfill({ json: { clubs: [LONG, { ...LONG, id: 51, open: true }], gameRun } })));
     await page.route("**/api/clubs/1", (route) => route.fulfill({ json: visited(card("odd-socks"), { you: { role: "member", hired: true } }) }));
-    await page.route("**/api/clubs/50", (route) => route.fulfill({ json: joined(LONG, "president", { people: crowd }) }));
+    await page.route("**/api/clubs/50", (route) => route.fulfill({ json: DESK }));
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
 
@@ -45,6 +57,13 @@ for (const width of [320, 390, 768, 1280]) {
     await fits("foundation");
     await page.getByRole("button", { name: "Couper le ruban" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG.name!);
+    await fits("the desk");
+    await page.getByRole("button", { name: "Changer la composition" }).click();
+    await page.getByRole("button", { name: "Gérer" }).nth(8).click();
+    await page.getByRole("button", { name: "Céder le club" }).click();
+    await page.getByText("Derniers mouvements").click();
+    await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
+    await fits("everything open");
     await page.getByRole("button", { name: "Quitter le club" }).click();
     await expect(page.getByRole("group", { name: "Vider ton casier ?" })).toBeVisible();
     await fits("a full club");

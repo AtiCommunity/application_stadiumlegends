@@ -1,15 +1,8 @@
 import type { Position } from "../look.ts";
+import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
-
-/** The positions of a side, in the order of its line-up. */
-export const FORMATION: readonly Position[] = [
-  "goalkeeper",
-  "defender", "defender", "defender", "defender",
-  "midfielder", "midfielder", "midfielder",
-  "forward", "forward", "forward",
-];
 
 /** Eleven players, in the order of `FORMATION`. */
 export interface Lineup {
