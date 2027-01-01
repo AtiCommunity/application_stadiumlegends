@@ -43,6 +43,16 @@ test("the button of what goes on carries the time left, on every screen", async 
   expect(screen.getByRole("link", { name: "Jobs" }).textContent).toBe("");
 });
 
+test("the bar names the current screen, and only that one", async () => {
+  const names = () => screen.getByRole("navigation", { name: "Screens" }).textContent;
+  await open("/wardrobe");
+  expect(names()).toBe("Player");
+  await userEvent.click(screen.getByRole("link", { name: "Snack bar" }));
+  expect(names()).toBe("Snack bar");
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(names()).toBe("");
+});
+
 test("a player changes the language in the settings", async () => {
   await open("/");
   expect(screen.queryByRole("button", { name: "Français" })).toBeNull();
