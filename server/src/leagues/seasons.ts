@@ -3,9 +3,7 @@ import type pg from "pg";
 import { transaction } from "../db/pool.ts";
 import { leagueKey, moves, seasonEnd, seasonStart, sortTable, type Standing } from "../game/season.ts";
 import { arrangePlaces, openOffice } from "./places.ts";
-
-/** Seasons change at the same hour as days. */
-export const SEASON_HOUR = 4;
+import { awardSeason } from "./rewards.ts";
 
 export interface Season {
   id: number;
@@ -58,7 +56,7 @@ interface Row extends Standing {
   division: number;
 }
 
-/** Keeps the final tables, moves the clubs, and starts the next season without any point. */
+/** Keeps the final tables, rewards the best, moves the clubs, and starts the next season without any point. */
 export async function endSeason(client: pg.PoolClient, now: Date): Promise<void> {
   await arrangePlaces(client);
   const season = await lockSeason(client);
@@ -74,6 +72,7 @@ export async function endSeason(client: pg.PoolClient, now: Date): Promise<void>
        FROM unnest($2::integer[], $3::integer[], $4::integer[], $5::integer[]) AS r (level, division, slot, rank)
        JOIN league_places p USING (level, division, slot) JOIN clubs c ON c.id = p.club_id`,
       [season.id, rows.map(({ level }) => level), rows.map(({ division }) => division), rows.map(({ slot }) => slot), ranks]);
+    await awardSeason(client, season, now);
     const moving = moves(tables, Math.max(...rows.map(({ level }) => level)));
     const column = (end: "from" | "to", key: "level" | "division" | "slot") => moving.map((one) => one[end][key]);
     // The places move, not the clubs they name: whoever closes their club at this very moment blocks nobody.

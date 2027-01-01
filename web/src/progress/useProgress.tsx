@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { DailyReward, Progress } from "../../../server/src/api.ts";
+import type { DailyReward, Progress, Trophy } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
@@ -22,6 +22,9 @@ interface ProgressValue {
   /** The gift of the day, until the player has seen it. */
   daily: DailyReward | null;
   closeDaily(): void;
+  /** What the last seasons brought, until the player has seen it. */
+  trophies: Trophy[];
+  closeTrophies(): void;
   failure: MessageKey | null;
 }
 
@@ -36,13 +39,15 @@ const receive = (progress: Progress): Known => ({ progress, ahead: Date.parse(pr
 export function ProgressProvider({ children }: { children: ReactNode }) {
   const [known, setKnown] = useState<ProgressValue["known"]>("loading");
   const [daily, setDaily] = useState<DailyReward | null>(null);
+  const [trophies, setTrophies] = useState<Trophy[]>([]);
   const { send, failure } = useSend();
 
   const ask = useCallback(async (method: "GET" | "POST", path: string, body?: object) => {
     const progress = await call<Progress>(method, path, body);
     setKnown(receive(progress));
-    // Later answers no longer have it.
+    // Later answers no longer have them.
     if (progress.daily) setDaily(progress.daily);
+    if (progress.trophies.length > 0) setTrophies(progress.trophies);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -82,12 +87,14 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       accept: (progress) => setKnown(receive(progress)),
       daily,
       closeDaily: () => setDaily(null),
+      trophies,
+      closeTrophies: () => setTrophies([]),
       failure,
       startJob: (job) => start("/api/jobs", { job }),
       startTraining: (skill) => start("/api/training", { skill }),
       seePhysio: () => start("/api/physio"),
     };
-  }, [known, refresh, daily, failure, send, ask]);
+  }, [known, refresh, daily, trophies, failure, send, ask]);
 
   return <ProgressContext value={value}>{children}</ProgressContext>;
 }

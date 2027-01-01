@@ -10,13 +10,14 @@ import { Daily } from "../progress/Daily.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
+import { SeasonEnd } from "../rankings/SeasonEnd.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useTitle } from "../useTitle.ts";
 
 /** The player, and what there is to know in a notebook. */
 export function Home({ player, guest }: { player: Player; guest: boolean }) {
   const { t, locale } = useLocale();
-  const { known, daily, closeDaily } = useProgress();
+  const { known, daily, closeDaily, trophies, closeTrophies } = useProgress();
   const title = useRef<HTMLHeadingElement>(null);
   useTitle();
   const progress = typeof known === "object" ? known.progress : null;
@@ -24,13 +25,15 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
   const standing = progress?.standing;
   const league = progress?.league;
   const close = () => {
-    closeDaily();
+    // One thing at a time: the season first.
+    if (trophies.length > 0) closeTrophies();
+    else closeDaily();
     title.current?.focus();
   };
   return (
     <main className="home">
       <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
-      {daily && <Daily daily={daily} onClose={close} />}
+      {trophies.length > 0 ? <SeasonEnd trophies={trophies} onClose={close} /> : daily && <Daily daily={daily} onClose={close} />}
       <PlayerSheet player={player} />
       {progress && <Popularity {...progress.popularity} />}
       <section className="notebook" aria-label={t("home.notebook")}>

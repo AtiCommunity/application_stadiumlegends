@@ -53,6 +53,18 @@ export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "t
 /** What a finished activity gave. A training gives one point, sometimes two thanks to the coach of the club. */
 export type Reward = { kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill; points: number };
 
+/** What a season brought to a player. */
+export interface Trophy {
+  season: number;
+  /** Among the best of those who arrived that season, of everybody, or with a club that went up or won the first league. */
+  kind: "arrivals" | "podium" | "promoted" | "champion";
+  /** For the first two. */
+  rank: number | null;
+  /** For the last two. */
+  club: ClubBadge | null;
+  stars: number;
+}
+
 /** The gift of the day: one of the three. */
 export interface DailyReward {
   /** How many days in a row, from 1 to 7. */
@@ -83,6 +95,8 @@ export interface Progress {
   waiting: boolean;
   /** Given by this very visit. */
   daily: DailyReward | null;
+  /** Paid by this very visit. */
+  trophies: Trophy[];
   nextMatch: NextMatch;
   /** Where the club is in its league. */
   league: ClubCard["league"];

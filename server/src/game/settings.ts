@@ -111,6 +111,16 @@ export const SETTINGS = {
     up: 2,
     down: 4,
     points: { win: 3, draw: 1, loss: 0 },
+    /** In stars, at the end of a season. `share`: of the players who arrived during it. */
+    rewards: {
+      arrivals: { share: 0.1, stars: 3 },
+      podium: { ranks: 3, stars: 5 },
+      /** For each active member of a club that goes up, or that wins the first league. */
+      promoted: 3,
+      champion: 5,
+      /** How long they must have been in the club. */
+      memberDays: 7,
+    },
     /** What fictional players are worth, from the last league to the first, as a share of the median of the active players. */
     fiction: { lowest: 0.4, highest: 1.2 },
   },
