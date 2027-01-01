@@ -1,0 +1,78 @@
+# Changelog
+
+## 0.1.0 (2027-01-01)
+
+
+### Features
+
+* add a test mode with shortcuts ([#28](https://github.com/AtiCommunity/application_stadiumlegends/issues/28)) ([2dbbb5b](https://github.com/AtiCommunity/application_stadiumlegends/commit/2dbbb5b62c961af715385118b74f0fc3a08698d7))
+* add the legal notice and the privacy page ([#61](https://github.com/AtiCommunity/application_stadiumlegends/issues/61)) ([a5b88f6](https://github.com/AtiCommunity/application_stadiumlegends/commit/a5b88f6ed1429de95670ffcc35df92e307cc8f7e))
+* **deploy:** add a private test instance ([#27](https://github.com/AtiCommunity/application_stadiumlegends/issues/27)) ([2376ef7](https://github.com/AtiCommunity/application_stadiumlegends/commit/2376ef7570ae85bac2e1cfa22191e505d661de3c))
+* **deploy:** add the Docker setup ([#7](https://github.com/AtiCommunity/application_stadiumlegends/issues/7)) ([88e4c40](https://github.com/AtiCommunity/application_stadiumlegends/commit/88e4c40d18c9de4cf3a39d8d67850590d0aea76c))
+* **game:** add the rules of progress ([#19](https://github.com/AtiCommunity/application_stadiumlegends/issues/19)) ([b760c59](https://github.com/AtiCommunity/application_stadiumlegends/commit/b760c59e5eb8b3cc9288a1c2a1b062efe006134f))
+* **game:** plan seasons and promotions ([#45](https://github.com/AtiCommunity/application_stadiumlegends/issues/45)) ([02f388c](https://github.com/AtiCommunity/application_stadiumlegends/commit/02f388cc301b5aeca683d50a03fff90cb8ff8f8b))
+* **game:** play matches ([#26](https://github.com/AtiCommunity/application_stadiumlegends/issues/26)) ([864c88f](https://github.com/AtiCommunity/application_stadiumlegends/commit/864c88f5aace3ba765b17b75c460e908f406e8f4))
+* **game:** run clubs ([#34](https://github.com/AtiCommunity/application_stadiumlegends/issues/34)) ([b06d0b4](https://github.com/AtiCommunity/application_stadiumlegends/commit/b06d0b41d4c36478963aca6430ab937494c2f6c6))
+* put the game on the home screen ([#63](https://github.com/AtiCommunity/application_stadiumlegends/issues/63)) ([7e8eced](https://github.com/AtiCommunity/application_stadiumlegends/commit/7e8eced931f7cfa99b548b6920820b485aaae8af))
+* rename and suspend from the server ([#64](https://github.com/AtiCommunity/application_stadiumlegends/issues/64)) ([188890f](https://github.com/AtiCommunity/application_stadiumlegends/commit/188890f75fb584a23fa9e413b6d536af51d398aa))
+* report an offensive name ([#62](https://github.com/AtiCommunity/application_stadiumlegends/issues/62)) ([8a0751d](https://github.com/AtiCommunity/application_stadiumlegends/commit/8a0751df5b5f442874226117ff7ff72680860133))
+* reward players who come back every day ([#55](https://github.com/AtiCommunity/application_stadiumlegends/issues/55)) ([590ebfc](https://github.com/AtiCommunity/application_stadiumlegends/commit/590ebfcc0149f28c4f27b8a45585a26eb003677b))
+* reward the best of each season ([#58](https://github.com/AtiCommunity/application_stadiumlegends/issues/58)) ([385aa10](https://github.com/AtiCommunity/application_stadiumlegends/commit/385aa10eff4f8d4d12253fd550bcf545cf8d8a07))
+* sell a legendary item of the week for stars ([#57](https://github.com/AtiCommunity/application_stadiumlegends/issues/57)) ([6793226](https://github.com/AtiCommunity/application_stadiumlegends/commit/67932260c59653e4a30ffa4c19b80b34e6273ff8))
+* **server:** add guest accounts and players ([#14](https://github.com/AtiCommunity/application_stadiumlegends/issues/14)) ([8840f0e](https://github.com/AtiCommunity/application_stadiumlegends/commit/8840f0e80b26d765cd373f766871a2233cd3050e))
+* **server:** add odd jobs and training ([#20](https://github.com/AtiCommunity/application_stadiumlegends/issues/20)) ([c4e2a2b](https://github.com/AtiCommunity/application_stadiumlegends/commit/c4e2a2b60eaf2c34650493327beaf603cb324c39))
+* **server:** add permanent accounts ([#16](https://github.com/AtiCommunity/application_stadiumlegends/issues/16)) ([d6592e5](https://github.com/AtiCommunity/application_stadiumlegends/commit/d6592e555ff0db3b7cbb5b2ad0e80c361cc00ac4))
+* **server:** add the server foundation ([#4](https://github.com/AtiCommunity/application_stadiumlegends/issues/4)) ([f002cdf](https://github.com/AtiCommunity/application_stadiumlegends/commit/f002cdfafdfffddba2ee00e90dcbdebfc0ab563f))
+* **server:** add the shop and the wardrobe ([#23](https://github.com/AtiCommunity/application_stadiumlegends/issues/23)) ([15cecb8](https://github.com/AtiCommunity/application_stadiumlegends/commit/15cecb816076718dd6ad8900138779673d881912))
+* **server:** found, join and leave clubs ([#37](https://github.com/AtiCommunity/application_stadiumlegends/issues/37)) ([b3c95c7](https://github.com/AtiCommunity/application_stadiumlegends/commit/b3c95c7e9753d5556a0b43ab9322a4bfaebe6777))
+* **server:** give every club a place in a league ([#46](https://github.com/AtiCommunity/application_stadiumlegends/issues/46)) ([f2bb576](https://github.com/AtiCommunity/application_stadiumlegends/commit/f2bb5761b420d6c2bc8cbecbec4b0e67840ae5e5))
+* **server:** hire players and play their welcome match ([#30](https://github.com/AtiCommunity/application_stadiumlegends/issues/30)) ([2a1fa89](https://github.com/AtiCommunity/application_stadiumlegends/commit/2a1fa895d2e14bc7dd504a65da95406a85e14fb5))
+* **server:** play four friendlies a day ([#39](https://github.com/AtiCommunity/application_stadiumlegends/issues/39)) ([9d1d083](https://github.com/AtiCommunity/application_stadiumlegends/commit/9d1d0838272473c1fead95b4d69fa2bbf66658ca))
+* **server:** play league seasons ([#49](https://github.com/AtiCommunity/application_stadiumlegends/issues/49)) ([cecb22b](https://github.com/AtiCommunity/application_stadiumlegends/commit/cecb22bbf4e8390de3984604dced05c2ee076fa8))
+* **server:** rank the players ([#52](https://github.com/AtiCommunity/application_stadiumlegends/issues/52)) ([2b910c5](https://github.com/AtiCommunity/application_stadiumlegends/commit/2b910c5f66ee6ce0b9c22207f45e7b7d6913a203))
+* **server:** run a club together ([#38](https://github.com/AtiCommunity/application_stadiumlegends/issues/38)) ([f4a03a8](https://github.com/AtiCommunity/application_stadiumlegends/commit/f4a03a8d11789716de72f434f14ffbcd2b74d093))
+* **server:** serve the site ([#6](https://github.com/AtiCommunity/application_stadiumlegends/issues/6)) ([1f7496a](https://github.com/AtiCommunity/application_stadiumlegends/commit/1f7496a57142e8988cfcafeec91955910d243aec))
+* show a player's profile and trophies ([#59](https://github.com/AtiCommunity/application_stadiumlegends/issues/59)) ([358d1b8](https://github.com/AtiCommunity/application_stadiumlegends/commit/358d1b8051003e447291a2450737752ef4de4e5b))
+* trade a star for energy at the physio ([#56](https://github.com/AtiCommunity/application_stadiumlegends/issues/56)) ([b00bb6a](https://github.com/AtiCommunity/application_stadiumlegends/commit/b00bb6a41d76974d061e54a6b62fc327076e5525))
+* **web:** add the account screens ([#17](https://github.com/AtiCommunity/application_stadiumlegends/issues/17)) ([b7482f2](https://github.com/AtiCommunity/application_stadiumlegends/commit/b7482f2b7ffcffd4c13bfcdf689ee176bda982a0))
+* **web:** add the bilingual site shell ([#5](https://github.com/AtiCommunity/application_stadiumlegends/issues/5)) ([97993be](https://github.com/AtiCommunity/application_stadiumlegends/commit/97993becbd3711b97bb0a15fff309bb96a10bdf1))
+* **web:** add the shop and the wardrobe ([#24](https://github.com/AtiCommunity/application_stadiumlegends/issues/24)) ([90bea6a](https://github.com/AtiCommunity/application_stadiumlegends/commit/90bea6a84c1eca540482a325cf11599e5d1eed77))
+* **web:** add the training ground ([#21](https://github.com/AtiCommunity/application_stadiumlegends/issues/21)) ([d40c609](https://github.com/AtiCommunity/application_stadiumlegends/commit/d40c6098208b48c4e1c6ef8e4f79b52fe6afbad0))
+* **web:** choose jobs and trainings in their own scene ([#47](https://github.com/AtiCommunity/application_stadiumlegends/issues/47)) ([c58a471](https://github.com/AtiCommunity/application_stadiumlegends/commit/c58a471c142ec7e17b4f88a78f0becfc43b2802a))
+* **web:** create and restyle the player ([#15](https://github.com/AtiCommunity/application_stadiumlegends/issues/15)) ([365b91e](https://github.com/AtiCommunity/application_stadiumlegends/commit/365b91e16a7deebd8055e0710d03a2e6e6b0cfb7))
+* **web:** draw 32 more clubs and the crest maker ([#36](https://github.com/AtiCommunity/application_stadiumlegends/issues/36)) ([b5febac](https://github.com/AtiCommunity/application_stadiumlegends/commit/b5febacb3b0df63cc16304c7702e2ae8ed86398f))
+* **web:** draw the character ([#13](https://github.com/AtiCommunity/application_stadiumlegends/issues/13)) ([ec5c641](https://github.com/AtiCommunity/application_stadiumlegends/commit/ec5c6417a8ae17103f9199e481be15fc196fd84d))
+* **web:** draw the gear ([#22](https://github.com/AtiCommunity/application_stadiumlegends/issues/22)) ([c675692](https://github.com/AtiCommunity/application_stadiumlegends/commit/c6756921ada540a101f0559cef0b074df704546d))
+* **web:** gather the club around its ground ([#51](https://github.com/AtiCommunity/application_stadiumlegends/issues/51)) ([ea504d1](https://github.com/AtiCommunity/application_stadiumlegends/commit/ea504d18e9574b91830f1efd80aa2595d68230c6))
+* **web:** lay the screens out like the original game ([#44](https://github.com/AtiCommunity/application_stadiumlegends/issues/44)) ([5294ca5](https://github.com/AtiCommunity/application_stadiumlegends/commit/5294ca5d325d0d5722e64f4025c5deea4e732a23))
+* **web:** put the shop on shelves and open the snack bar ([#50](https://github.com/AtiCommunity/application_stadiumlegends/issues/50)) ([2b17577](https://github.com/AtiCommunity/application_stadiumlegends/commit/2b17577ea7eb0c0b853a75009a7c7ce76685ef6e))
+* **web:** run a club from the site ([#41](https://github.com/AtiCommunity/application_stadiumlegends/issues/41)) ([969e071](https://github.com/AtiCommunity/application_stadiumlegends/commit/969e071e68148120d5c0d0a7e34786d0950eeb45))
+* **web:** show the leagues, the rankings and the rival ([#53](https://github.com/AtiCommunity/application_stadiumlegends/issues/53)) ([08768ae](https://github.com/AtiCommunity/application_stadiumlegends/commit/08768ae40c1c80239c827cc8701f80ca00ca66af))
+* **web:** show the player as one sheet ([#48](https://github.com/AtiCommunity/application_stadiumlegends/issues/48)) ([920b292](https://github.com/AtiCommunity/application_stadiumlegends/commit/920b29294180d81413e2dc2a0c8b6fd999b68e33))
+* **web:** visit, found and join clubs ([#40](https://github.com/AtiCommunity/application_stadiumlegends/issues/40)) ([85d5ce5](https://github.com/AtiCommunity/application_stadiumlegends/commit/85d5ce539464cd54c3abee6052a25fb34a538e1f))
+* **web:** watch matches ([#31](https://github.com/AtiCommunity/application_stadiumlegends/issues/31)) ([d37d78f](https://github.com/AtiCommunity/application_stadiumlegends/commit/d37d78f474fd282996bb01acc0aa1ff793382ca6))
+* **web:** write the commentary and draw the crests ([#29](https://github.com/AtiCommunity/application_stadiumlegends/issues/29)) ([6b4b8b3](https://github.com/AtiCommunity/application_stadiumlegends/commit/6b4b8b3046a62276e25315de98b7c452cbfbe0e8))
+
+
+### Fixes
+
+* **deploy:** use port 3001 for the test instance ([#35](https://github.com/AtiCommunity/application_stadiumlegends/issues/35)) ([55d475d](https://github.com/AtiCommunity/application_stadiumlegends/commit/55d475db2db2b82825e159befc1bfea53c6892d8))
+* **server:** stop selecting members absent for 7 days ([#43](https://github.com/AtiCommunity/application_stadiumlegends/issues/43)) ([82293f4](https://github.com/AtiCommunity/application_stadiumlegends/commit/82293f412784f8f1d0a949b50559aae8e7f58bf0))
+
+
+### Documentation
+
+* add the AGPL-3.0 license ([#1](https://github.com/AtiCommunity/application_stadiumlegends/issues/1)) ([978bf04](https://github.com/AtiCommunity/application_stadiumlegends/commit/978bf0455334dd8907d117d6f3fd6ba92e06deb1))
+* add the first version design ([#2](https://github.com/AtiCommunity/application_stadiumlegends/issues/2)) ([2dcccb6](https://github.com/AtiCommunity/application_stadiumlegends/commit/2dcccb68bd5b006fd81e7b52229ac8743f7292f0))
+* add the foundation plan ([#3](https://github.com/AtiCommunity/application_stadiumlegends/issues/3)) ([173ef97](https://github.com/AtiCommunity/application_stadiumlegends/commit/173ef970cf20c618eecc00b0a2895926c19355d9))
+* add the working guide ([#9](https://github.com/AtiCommunity/application_stadiumlegends/issues/9)) ([b81fba6](https://github.com/AtiCommunity/application_stadiumlegends/commit/b81fba6577654a51b24a60b4a0014171c381193b))
+* open the draft PR with the branch ([#11](https://github.com/AtiCommunity/application_stadiumlegends/issues/11)) ([7377bb4](https://github.com/AtiCommunity/application_stadiumlegends/commit/7377bb44e45fe0328a559f67834f81fe853a59ff))
+* open the test instance on the usual HTTPS port ([#32](https://github.com/AtiCommunity/application_stadiumlegends/issues/32)) ([9683460](https://github.com/AtiCommunity/application_stadiumlegends/commit/9683460d22b93042fa7c558c4a10c27ae6a6b81b))
+* plan the character step ([#12](https://github.com/AtiCommunity/application_stadiumlegends/issues/12)) ([2d77121](https://github.com/AtiCommunity/application_stadiumlegends/commit/2d771213b263a37b80bb9a42196038d3b51bd307))
+* plan the clubs ([#33](https://github.com/AtiCommunity/application_stadiumlegends/issues/33)) ([bb99172](https://github.com/AtiCommunity/application_stadiumlegends/commit/bb9917204927e9c598d7a5f8390f82cee07b3ff1))
+* plan the leagues and the rankings ([#42](https://github.com/AtiCommunity/application_stadiumlegends/issues/42)) ([4b27d99](https://github.com/AtiCommunity/application_stadiumlegends/commit/4b27d999223441b0f6d3a779b103c4791fc23268))
+* plan the loyalty step ([#54](https://github.com/AtiCommunity/application_stadiumlegends/issues/54)) ([4d831e3](https://github.com/AtiCommunity/application_stadiumlegends/commit/4d831e37f19d0599e490dc44631945cd3afeec9c))
+* plan the match engine ([#25](https://github.com/AtiCommunity/application_stadiumlegends/issues/25)) ([52acb21](https://github.com/AtiCommunity/application_stadiumlegends/commit/52acb21e13373cf61d174cde5a17e20c70594f9b))
+* plan the opening ([#60](https://github.com/AtiCommunity/application_stadiumlegends/issues/60)) ([26d82d2](https://github.com/AtiCommunity/application_stadiumlegends/commit/26d82d27c24eb470b3aa1830c09be4bccca95fcc))
+* plan the progress step ([#18](https://github.com/AtiCommunity/application_stadiumlegends/issues/18)) ([bbfbd77](https://github.com/AtiCommunity/application_stadiumlegends/commit/bbfbd773fe21039ef3db54ff72f1e594103d6bc6))
+* prepare the opening ([#65](https://github.com/AtiCommunity/application_stadiumlegends/issues/65)) ([bb2f9aa](https://github.com/AtiCommunity/application_stadiumlegends/commit/bb2f9aa9fd9b0776766b1b878f4c5d4e60a9fb7b))
