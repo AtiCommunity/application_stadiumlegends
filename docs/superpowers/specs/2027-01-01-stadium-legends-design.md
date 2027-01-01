@@ -10,7 +10,7 @@ What brought Antoine back to the original every day: "the urge to improve the ch
 
 ## Goals
 
-- Create a player and play a first duel in under three minutes.
+- Create a player, choose a club and watch a first friendly match in under three minutes.
 - Ten minutes a day are enough to progress, and every visit shows visible progress.
 - Two rankings given equal prominence: best players and best clubs.
 - Humour everywhere: items, odd jobs, match reports, even error messages.
@@ -51,7 +51,7 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 | Midfielder | 15 | 40 | 15 | 5 | 25 |
 | Forward | 50 | 15 | 5 | 10 | 20 |
 
-The displayed **strength** is the weighted average of the skills (training + gear + food) for the position.
+**Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Temporary food bonuses help in matches but do not count in the rankings. "Strength" below means talent plus the food bonus.
 
 ## A player's day
 
@@ -61,12 +61,12 @@ Game time is Paris time. The day changes at 04:00.
 - **Odd jobs**: three ridiculous offers of 2, 5 or 10 minutes, costing 5, 10 or 20 energy. They pay coins, more with popularity and the club's manager.
 - **Training**: one skill, 5 minutes, 10 energy and a coin price that grows with the skill. It always succeeds and gives 1 point, plus the club coach's bonus.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return.
-- **Popularity**: earned in matches and duels, never lost. Its levels unlock better jobs and new items.
-- **Catch-up**: training costs 30% less while the player is below the median strength of active players.
+- **Popularity**: earned by playing well in club matches, never lost. Its levels unlock better jobs and new items. It is separate from talent.
+- **Catch-up**: training costs 30% less while the player is below the median talent of active players.
 
-**Active** means: visited in the last 7 days. An inactive player is not selected by their club, earns nothing, cannot be challenged and is hidden from the rankings until they come back. A club with no active member does not play.
+**Active** means: visited in the last 7 days. An inactive player is not selected by their club, earns nothing and is hidden from the rankings until they come back. A club with no active member does not play.
 
-All balance numbers live in one settings file. A test simulates 28 days of a committed player, an occasional one (every other day) and a late starter. It checks that all three progress every week, and that the committed player never exceeds twice the occasional one's strength.
+All balance numbers live in one settings file. A test simulates 28 days of a committed player, an occasional one (every other day) and a late starter. It checks that all three progress every week, and that the committed player never exceeds twice the occasional one's talent.
 
 ## Gear, shop and stars
 
@@ -80,53 +80,61 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Source of stars | Reward |
 |---|---|
 | 6th, then 7th day in a row | 1, then 2 |
-| Season end in the top 10% of players | 3 |
-| Top three players of the season | 10 (replaces the line above) |
-| Members of the champion club | 5 |
+| Season end, top 10% of the players who arrived that season | 3 |
+| Season end, top three of the overall player ranking | 5 |
+| Season end, active members of a promoted club | 3 |
+| Season end, active members of the top league's champion | 5 |
 
 **Daily login**: days 1 to 4 give coins, day 5 a food, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
 
-## Duels and the player ranking
+## The player ranking
 
-- Five ranked duels a day, 10 energy each, against one of three opponents with a close rating. The same opponent only once a day.
-- The opponent does not need to be online.
-- **Elo-style rating**: starts at 1000, at most 24 points per duel. The challenged player gains or loses only half, and at most 24 points a day.
-- A club match moves the rating by -3 to +3, depending on the player's match grade compared with the average grade. Being selected is therefore not enough to climb.
-- **Rival**: the player just above, with the gap in points, and a challenge button when their rating allows it.
+There are no duels: a midfielder against a goalkeeper makes little sense, and no trace of duels was found in the original. Old player posts do mention a total score per player, called talent.
+
+- **Overall**: every registered active player, by talent. Equal talent: higher popularity first. It is never reset.
+- **My season**: the same score, only among players who arrived during the same season, so that a newcomer has a ranking they can win.
+- Both update as soon as the talent changes.
+- **Rival**: the player just above, with the gap to close.
 - The home screen shows the rank, its change since yesterday and the rival.
+- Changing position recomputes the talent with the new weights.
 
 ## Clubs
 
-- Creating a club costs coins (about three days of play). A club has a unique name, a crest made from provided shapes, and at most 18 members.
-- Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining another.
+- On arrival, and whenever they have no club, the player **chooses**: create their own club, join a club run by players, or join a game-run club. Nobody is placed in a club without asking.
+- The first club a player creates is free; the next ones cost about three days of coins. A club has a unique name, a crest made from provided shapes, and at most 18 members. It is removed after 14 days without an active member.
+- Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another.
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
 - **Three upgrades**, levels 0 to 20, 2% bonus per level: stadium (coins earned in matches), coach (training points, fractions accumulate), manager (popularity and job pay).
 - **Line-up**: 1 goalkeeper, 4 defenders, 3 midfielders, 3 forwards. Automatic (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
 - **Empty places** are filled by substitutes with a beginner's strength. Recruiting anyone, even a beginner, never weakens a club.
+- **Game-run clubs** are clearly marked and always open. A player who joins takes the place of a fictional player, is always selected, earns the same as anywhere else and can donate. A fictional president sets the line-up and buys the cheapest upgrade when the account allows it.
 
-## Club matches, seasons and the club ranking
+## Club matches, leagues and the club ranking
 
 - Four matches a day, at 10:00, 14:00, 18:00 and 22:00. Nobody needs to be online.
-- The opponent is a club with close season points, different from the last four. At equal points, the closest strength. If the number of clubs is odd, a game-run club completes the round.
+- **Season** of 28 days, starting on a Monday at 04:00.
+- **Leagues** of 16 clubs. Level 1 has one league, and each level below has twice as many as the one above. Each club meets the 15 others seven times: 105 league matches, ending on day 27. The remaining kick-offs are friendlies without points.
 - 3 points for a win, 1 for a draw, 0 for a loss. Tie-break: goal difference, then goals scored.
+- **Promotion and relegation**: the top two of each league go up, the bottom four of each league go down. The home screen and the league table show both zones.
+- **Club ranking**: by league level, then points, then the tie-break. The screen opens on the club's own league, with the overall ranking one tap away.
 - Every selected player earns coins and popularity, even after a defeat.
-- **Season** of 28 days, starting on a Monday at 04:00. At the end: rewards, trophies kept on profiles, club points back to zero. Player ratings move three quarters of the way back to 1000, so veterans do not land on beginners. Skills, items, coins, stars and club upgrades are kept.
-- A club created mid-season starts at zero and catches up at the next season.
-- **Game-run clubs and players**: 30 clubs of 11 fictional players at launch, clearly marked. Their players can be challenged to duels. Their strengths are spread between 40% and 120% of the median of active players, and follow it every day. They appear in the rankings but receive nothing: rewards go to the best real players and clubs, and the 10% counts real players only. Game-run clubs retire one by one, with their players, at season end, once there are more than 30 active real clubs.
+- At season end: rewards, trophies kept on profiles, promotions, then points back to zero. Skills, items, coins, stars and club upgrades are kept.
+- **Filling the leagues**: the game starts with 3 leagues (levels 1 and 2), that is 48 game-run clubs of 11 fictional players. A new club takes the place, points included, of a game-run club without real members in the lowest level. When none is left there, a new lowest level opens, filled with game-run clubs. A removed club is replaced by a game-run one.
+- Fictional players have strengths spread between 40% and 120% of the median of active players, higher in the upper leagues, and follow it every day. They appear in the rankings, clearly marked, but receive nothing: rewards go to real players only, and the 10% counts real players only.
+- **Welcome match**: on joining or creating a first club, the player immediately watches a friendly against a game-run club.
 
 ## The match
 
 - A pure function computes the match from both sides and a seed: same input, same match.
-- A club match has 10 to 14 key moments. Midfielders influence who attacks; forwards against defenders and goalkeeper decide the goal. The weaker side keeps a chance: a team 20% stronger wins about 65% of matches (checked by simulation).
-- A duel has 5 key moments on the same engine. Both players use their strength for their own position, so no position has an advantage. The positions only change the jokes.
-- Club matches can end in a draw. A drawn duel is settled by a penalty kick.
+- A match has 10 to 14 key moments. Midfielders influence who attacks; forwards against defenders and goalkeeper decide the goal. The weaker side keeps a chance: a team 20% stronger wins about 65% of matches (checked by simulation).
+- Matches can end in a draw.
 - **Report**: each key moment gives a funny line from templates, at least 12 per type of action and per language, never repeated within a match. The match stores template references, not text, so each reader gets their own language. Each player gets a grade out of 10.
-- A club match unfolds over five minutes from kick-off; the server never sends what comes next in advance. Rankings update once it is over. Duels show at once. Reports are kept 14 days.
+- A match unfolds over five minutes from kick-off; the server never sends what comes next in advance. League tables update once it is over. Reports are kept 14 days.
 
 ## Screens
 
-Home (character, energy, activity, rival, next match), Progress (jobs, training, physio), Shop and wardrobe, Duels, Club, Rankings, Public profile, Settings. Designed for phones first (320 px), then widened up to desktop.
+Home (character, energy, activity, rival, next match), Progress (jobs, training, physio), Shop and wardrobe, Club, Match report, Rankings, Public profile, Settings. Designed for phones first (320 px), then widened up to desktop.
 
 **Visual style: Antoine chooses.** An early PR shows three original drawing directions on the same character; the catalogue is only drawn after that choice. Drawings are layered SVG made for this game.
 
@@ -140,8 +148,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 ## Accounts, safety and privacy **(Claude's call)**
 
 - Play at once, no form. A guest account is tied to the device and deleted after 30 days without a visit.
-- Guests play duels against fictional players only. These do not count for the ranking, and guests cannot be challenged. The home screen invites them to sign up to enter the ranking.
-- An e-mail address and a password make the account permanent, with all progress kept. They are required to enter the ranking and to join or create a club.
+- Guests can do everything a player does alone and can join a game-run club. They do not appear in the rankings. The home screen invites them to sign up to enter them.
+- An e-mail address and a password make the account permanent, with all progress kept. They are required to appear in the rankings, and to create a club or join one run by players.
 - Address confirmation and password reset by e-mail, through an SMTP server set by environment variables. Tests and development use a fake mailer.
 - The server decides everything: the interface only sends intentions. Rate limits per account and per address.
 - Coins and stars: every movement is written to a ledger, in the same transaction as its effect.
@@ -167,9 +175,9 @@ Each step delivers something playable or testable, split into small PRs.
 1. **Foundation**: repository, releases, `CLAUDE.md`, empty but tested server and site, both languages.
 2. **Character**: style choice, creation, guest then permanent account.
 3. **Progress**: energy, jobs, training, shop, wardrobe, popularity.
-4. **Duels**: match engine, reports, rating, player ranking, rival, seasons, fictional players.
-5. **Clubs**: creation, members, donations, upgrades, line-up.
-6. **Club matches**: schedule, game-run clubs, unfolding reports, club ranking.
+4. **Match engine**: simulation, grades, reports in both languages, welcome match.
+5. **Clubs**: creating, joining, roles, donations, upgrades, line-up, game-run clubs.
+6. **Leagues and rankings**: kick-offs, seasons, promotion, club ranking, both player rankings, rival.
 7. **Loyalty**: daily login, stars, physio, item of the week, season rewards.
 8. **Opening**: reports, administration, hosting guide, full tests on phones.
 
