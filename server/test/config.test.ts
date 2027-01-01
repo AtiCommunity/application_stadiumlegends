@@ -26,7 +26,7 @@ test("plain http is accepted for localhost", () => {
 });
 
 test("a wrong database address is refused without being repeated", () => {
-  const load = () => loadConfig({ ...valid, DATABASE_URL: "mysql://user:hunter2@host/db" });
+  const load = () => loadConfig({ ...valid, DATABASE_URL: "mysql://private-host/db" });
   expect(load).toThrow("DATABASE_URL");
-  expect(load).not.toThrow("hunter2");
+  expect(load).not.toThrow("private-host");
 });
