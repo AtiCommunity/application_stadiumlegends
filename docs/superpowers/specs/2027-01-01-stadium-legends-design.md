@@ -142,6 +142,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 
 **As little scrolling as possible, asked by Antoine**: the top and the buttons stay in place, and a player's screen fits between them, on a phone (390 x 664) as on a laptop (1366 x 650); `web/e2e/fit.spec.ts` checks it. What is long by nature (rankings, members, commentary, a full wardrobe) scrolls in its own panel. A very low window, such as a phone on its side, scrolls as a whole.
 
+**The frame of the original, asked by Antoine**: every screen is played inside a goal, white posts and bar, in front of a sky, tall grass and a huge ball. The tools, the logo and the purse stay above the bar. Our own drawings.
+
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 
 **Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
