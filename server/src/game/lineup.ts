@@ -1,6 +1,6 @@
 import type { Food } from "../content/foods.ts";
 import { POSITIONS, type Position } from "../look.ts";
-import { FORMATION } from "./match.ts";
+import { FORMATION } from "./formation.ts";
 import type { Skills } from "./skills.ts";
 import { strength } from "./strength.ts";
 

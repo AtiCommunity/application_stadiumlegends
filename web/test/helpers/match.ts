@@ -1,5 +1,5 @@
 import type { Match, MatchSide } from "../../../server/src/api.ts";
-import { FORMATION } from "../../../server/src/game/match.ts";
+import { FORMATION } from "../../../server/src/game/formation.ts";
 import { badge } from "./clubs.ts";
 
 const side = (club: string, name: string): MatchSide =>

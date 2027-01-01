@@ -8,7 +8,7 @@ import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
 import { lastKickOff } from "../game/kickoffs.ts";
 import { pickLineup } from "../game/lineup.ts";
-import { FORMATION } from "../game/match.ts";
+import { FORMATION } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS } from "../game/skills.ts";
 import { strength } from "../game/strength.ts";

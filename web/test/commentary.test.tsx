@@ -1,7 +1,8 @@
 import { render } from "@testing-library/react";
 import { expect, test } from "vitest";
 import { CLUBS } from "../../server/src/content/clubs.ts";
-import { ACTIONS, FORMATION, type Lineup } from "../../server/src/game/match.ts";
+import { FORMATION } from "../../server/src/game/formation.ts";
+import { ACTIONS, type Lineup } from "../../server/src/game/match.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { en, type MessageKey } from "../src/i18n/en.ts";
 import { fr } from "../src/i18n/fr.ts";

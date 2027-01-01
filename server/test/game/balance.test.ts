@@ -5,7 +5,8 @@ import { clubBonus, coachHundredths, UPGRADES, upgradePrice, type Levels } from 
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
-import { FORMATION, playMatch, type Lineup } from "../../src/game/match.ts";
+import { FORMATION } from "../../src/game/formation.ts";
+import { playMatch, type Lineup } from "../../src/game/match.ts";
 import { popularityLevel } from "../../src/game/popularity.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SETTINGS } from "../../src/game/settings.ts";

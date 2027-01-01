@@ -23,6 +23,9 @@ interface ProgressValue {
 
 const ProgressContext = createContext<ProgressValue | null>(null);
 
+/** The server needs a moment to have every match kicked off. */
+const KICK_OFF_MS = 5000;
+
 const receive = (progress: Progress): Known => ({ progress, ahead: Date.parse(progress.now) - Date.now() });
 
 /** Keeps the player's progress up to date: collects what is finished and starts the new day. */
@@ -46,12 +49,12 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  // Wakes up at the next thing to happen: the end of the activity or of the match, otherwise the new day.
+  // Wakes up at the next thing to happen: the end of the activity or of the match, otherwise the next kick-off or the new day.
   const progress = typeof known === "object" ? known.progress : null;
   const ends = [progress?.activity?.endsAt, progress?.match?.settled === false ? progress.match.endsAt : undefined].filter((end) => end !== undefined);
   const collecting = ends.length > 0;
   const due = typeof known === "object"
-    ? Math.min(...(collecting ? ends : [known.progress.nextDayAt]).map((end) => Date.parse(end))) - known.ahead
+    ? Math.min(...(collecting ? ends.map((end) => Date.parse(end)) : [Date.parse(known.progress.nextDayAt), Date.parse(known.progress.nextKickOff) + KICK_OFF_MS])) - known.ahead
     : null;
   const wake = useCallback(
     () => (collecting ? ask("POST", "/api/progress/collect") : ask("GET", "/api/progress")),

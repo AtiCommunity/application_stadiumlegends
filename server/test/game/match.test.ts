@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
-import { ACTIONS, FORMATION, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
+import { FORMATION } from "../../src/game/formation.ts";
+import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
 import type { Position } from "../../src/look.ts";
 
 const MATCHES = 4000;
