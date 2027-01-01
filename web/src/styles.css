@@ -811,6 +811,86 @@ html:has(.tabs) {
   white-space: nowrap;
 }
 
+.members li > :is(.actions, .manage, select) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.members select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--chalk-soft);
+  border-radius: 0.5rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+}
+
+.members .button {
+  justify-content: center;
+}
+
+.clubs .name .lost {
+  color: #ffb3a3;
+}
+
+.manage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.manage > .confirmation {
+  flex-basis: 100%;
+}
+
+.balance {
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.donate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.donate .button {
+  min-height: 3rem;
+}
+
+.donate :is(.hint, .obstacle) {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.donate .obstacle {
+  grid-row: 2;
+}
+
+.clubs summary {
+  min-height: 2.75rem;
+  cursor: pointer;
+}
+
+.movements {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.kick-off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  justify-content: center;
+  margin: 0;
+}
+
 /* Read by screen readers only. */
 .unseen {
   position: absolute;

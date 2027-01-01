@@ -6,7 +6,8 @@ import { copyOf } from "../clubs/read.ts";
 import { fictionalName } from "../content/names.ts";
 import type { Levels } from "../game/club.ts";
 import { matchReward } from "../game/grades.ts";
-import { FORMATION, playMatch } from "../game/match.ts";
+import { FORMATION } from "../game/formation.ts";
+import { playMatch } from "../game/match.ts";
 import { createRandom } from "../game/random.ts";
 
 /** One side: who plays in each place of the formation, and how strong anyone else is. */

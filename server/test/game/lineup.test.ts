@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { pickLineup, type Candidate } from "../../src/game/lineup.ts";
-import { FORMATION } from "../../src/game/match.ts";
+import { FORMATION } from "../../src/game/formation.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, STARTING_SKILLS, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
