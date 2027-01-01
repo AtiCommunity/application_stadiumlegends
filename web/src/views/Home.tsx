@@ -1,5 +1,4 @@
 import type { Player } from "../../../server/src/api.ts";
-import { CLUBS } from "../../../server/src/content/clubs.ts";
 import { Invitation } from "../account/Invitation.tsx";
 import { Character } from "../character/Character.tsx";
 import { Scene } from "../character/Scene.tsx";
@@ -21,7 +20,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       <div className="intro">
         <h1>{player.nickname}</h1>
         <p className="tagline">{t(`position.${player.position}`)}</p>
-        <p className="club"><Crest design={CLUBS[player.club]} /> {t(clubName(player.club))}</p>
+        <p className="club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</p>
       </div>
       <Scene>
         <Character look={player.look} outfit={player.outfit} label={player.nickname} />

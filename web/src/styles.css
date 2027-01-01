@@ -656,6 +656,7 @@ html:has(.tabs) {
 }
 
 .club {
+  overflow-wrap: anywhere;
   display: flex;
   gap: 0.5rem;
   align-items: center;
@@ -835,6 +836,7 @@ html:has(.tabs) {
 
 .lineups h3 {
   margin: 0 0 0.5rem;
+  overflow-wrap: anywhere;
 }
 
 .lineup {

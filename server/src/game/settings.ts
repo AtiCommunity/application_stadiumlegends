@@ -77,6 +77,15 @@ export const SETTINGS = {
     winPopularity: 3,
   },
   club: {
+    places: 18,
+    /** In a club run by the game, everyone plays: no more real members than places in the side. */
+    gamePlaces: 11,
+    price: 1000,
+    /** After leaving a club they had chosen. */
+    waitHours: 24,
+    /** Without a visit for this long, a member is no longer active. */
+    activeDays: 14,
+    nameLength: 24,
     upgrades: { maxLevel: 20, basePrice: 500, priceGrowth: 1.12, percentPerLevel: 2 },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],

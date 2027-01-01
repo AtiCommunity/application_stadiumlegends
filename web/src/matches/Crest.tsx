@@ -18,7 +18,7 @@ const SHAPES = [
 const SYMBOLS: Record<string, ReactNode> = { ...FIRST, ...CREATURES, ...KIT, ...HOUSEHOLD };
 
 /** A crest. Decorative: the name of the club is written next to it. */
-export function Crest({ design }: { design: CrestDesign | undefined }) {
+export function Crest({ design }: { design: CrestDesign | null | undefined }) {
   if (!design) return null;
   const { shape, colours, symbol } = design;
   const { d, pattern } = SHAPES[shape];

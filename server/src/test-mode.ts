@@ -34,7 +34,8 @@ export const SHORTCUTS = {
     state.popularity = SETTINGS.popularity[popularityLevel(state.popularity)] ?? state.popularity;
   },
   /** What a new day brings, without moving the clock. */
-  day: async (_client, state) => {
+  day: async (client, state) => {
+    await client.query("UPDATE club_members SET left_at = NULL WHERE account_id = $1", [state.accountId]);
     state.energy = SETTINGS.energyPerDay;
     state.food = null;
     state.shopItems = drawShop(createRandom(randomUUID()), {

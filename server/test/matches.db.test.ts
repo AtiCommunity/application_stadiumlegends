@@ -1,11 +1,14 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Match, Me, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION, type Lineup, type PlayedMatch } from "../src/game/match.ts";
 import { migrate } from "../src/db/migrate.ts";
+import { readPlayer } from "../src/accounts/accounts.ts";
+import { SKILLS } from "../src/game/skills.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
+import { readMatch } from "../src/matches/read.ts";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame } from "./helpers/game.ts";
 
@@ -30,14 +33,15 @@ const count = async (pool: pg.Pool, table: string) => Number((await pool.query(`
 test("creating a player hires them and starts their welcome match", () => withSchema(async (pool) => {
   const { zoe } = await hired(pool);
   const { player: me } = (await zoe.send("GET", "/api/me")).json<Me>();
-  expect(Object.keys(CLUBS)).toContain(me!.club);
+  expect(me!.club).toMatchObject({ side: 1, name: null, members: 1 });
+  const { id, members, open, ...badge } = me!.club;
   const match = await latest(zoe);
   expect(match).toMatchObject({
     now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:01:00.000Z",
-    score: [0, 0], moments: [], halfTime: null, end: null, home: { club: me!.club }, you: { side: "home" },
+    score: [0, 0], moments: [], halfTime: null, end: null, home: { club: badge }, you: { side: "home" },
   });
-  expect(Object.keys(CLUBS)).toContain(match.away.club);
-  expect(match.away.club).not.toBe(match.home.club);
+  expect(CLUBS[match.away.club.game!]).toEqual(match.away.club.crest);
+  expect(match.away.club.game).not.toBe(match.home.club.game);
   expect((await progressOf(zoe)).match).toEqual({ id: match.id, endsAt: match.endsAt, settled: false });
 }));
 
@@ -177,15 +181,37 @@ test("matches are removed after 14 days, once everyone is paid", () => withSchem
   expect([await count(pool, "matches"), await count(pool, "match_players")]).toEqual([0, 0]);
 }));
 
-test("players who existed before this version are shared out between the clubs, without a match", () => withSchema(async (pool) => {
-  const { zoe } = await hired(pool);
-  await pool.query("DROP TABLE match_players, matches; DROP FUNCTION forget_player; ALTER TABLE players DROP COLUMN club");
-  await pool.query("DELETE FROM schema_migrations WHERE name = '006_matches.sql'");
+/** Applies the migrations up to this one, as an older version of the game did. */
+async function olderVersion(pool: pg.Pool, last: string) {
+  await pool.query("CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY)");
+  const folder = new URL("../src/db/migrations/", import.meta.url);
+  const done = (await pool.query<{ name: string }>("SELECT name FROM schema_migrations")).rows.map(({ name }) => name);
+  for (const name of readdirSync(folder).toSorted()) {
+    if (name > last || done.includes(name)) continue;
+    await pool.query(readFileSync(new URL(name, folder), "utf8"));
+    await pool.query("INSERT INTO schema_migrations (name) VALUES ($1)", [name]);
+  }
+}
+
+test("players and matches of older versions find their clubs again", () => withSchema(async (pool) => {
+  await olderVersion(pool, "005_z");
+  await pool.query("INSERT INTO accounts (created_at, last_seen_at) VALUES ('2027-01-01', '2027-01-04')");
+  await pool.query(
+    `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
+     SELECT id, 'Zoé', 'zoe', 'forward', '{}', created_at, 1000, 100, 100, '2027-01-01', 10, 10, 10, 10, 10 FROM accounts`);
+  await olderVersion(pool, "006_z");
+  const { rows: [old] } = await pool.query<{ account_id: number; club: string }>("SELECT account_id, club FROM players");
+  await pool.query(
+    `INSERT INTO matches (kind, kick_off, ends_at, home_club, away_club, home, away, result)
+     VALUES ('welcome', '2027-01-04T11:00:00Z', '2027-01-04T11:01:00Z', $1, 'mud', '{"players":[]}', '{"players":[]}',
+       '{"moments":[],"opening":0,"halfTime":0,"final":0,"grades":[[],[]],"score":[0,0]}')`, [old!.club]);
   await migrate(pool);
-  const { player: me } = (await zoe.send("GET", "/api/me")).json<Me>();
-  expect(Object.keys(CLUBS)).toContain(me!.club);
-  expect((await zoe.send("GET", "/api/matches/latest")).json()).toBeNull();
-  expect((await progressOf(zoe)).match).toBeNull();
-  const migration = readFileSync(new URL("../src/db/migrations/006_matches.sql", import.meta.url), "utf8");
-  for (const club of Object.keys(CLUBS).slice(0, 16)) expect(migration).toContain(`'${club}'`);
+
+  const badge = (id: string) => ({ game: id, side: 1, name: null, crest: CLUBS[id] });
+  expect((await readPlayer(pool, old!.account_id))!.club).toEqual({ id: expect.any(Number), members: 1, open: true, ...badge(old!.club) });
+  const { rows } = await pool.query("SELECT hired, joined_at FROM club_members");
+  expect(rows).toEqual([{ hired: true, joined_at: new Date("2027-01-01") }]);
+  const match = await readMatch(pool, old!.account_id, 1, new Date("2027-01-04T12:00:00Z"));
+  expect([match!.home.club, match!.away.club]).toEqual([badge(old!.club), badge("mud")]);
+  expect((await pool.query("SELECT game FROM clubs ORDER BY game")).rows.map(({ game }) => game)).toEqual(Object.keys(CLUBS).toSorted());
 }));

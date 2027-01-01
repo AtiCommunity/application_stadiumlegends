@@ -29,14 +29,16 @@ function isRefused(simple: string): boolean {
     || readings(whole).some((text) => REFUSED_ANYWHERE.some((word) => text.includes(word)));
 }
 
+/** What two names that look the same have in common. */
+export const keyOf = (name: string): string => simplify(name).split(SEPARATORS).join("");
+
 /** The nickname as shown, and its key: two nicknames with the same key are the same. Otherwise, why it is refused. */
-export function checkNickname(raw: string): { nickname: string; key: string } | "length" | "characters" | "refused" {
+export function checkNickname(raw: string, max = MAX): { nickname: string; key: string } | "length" | "characters" | "refused" {
   const nickname = raw.normalize("NFC").replaceAll("\u2019", "'").replace(/ +/g, " ").trim();
   const length = [...nickname].length;
-  if (length < MIN || length > MAX) return "length";
+  if (length < MIN || length > max) return "length";
   if (!ALLOWED.test(nickname)) return "characters";
-  const simple = simplify(nickname);
-  const key = simple.split(SEPARATORS).join("");
+  const key = keyOf(nickname);
   if (key === "") return "characters";
-  return isRefused(simple) ? "refused" : { nickname, key };
+  return isRefused(simplify(nickname)) ? "refused" : { nickname, key };
 }

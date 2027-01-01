@@ -13,6 +13,7 @@ import type { Mailer } from "./mail/mailer.ts";
 import { accountRoutes } from "./routes/account.ts";
 import { createActions } from "./progress/actions.ts";
 import { Refusal } from "./progress/refusal.ts";
+import { clubRoutes } from "./routes/clubs.ts";
 import { matchRoutes } from "./routes/matches.ts";
 import { playerRoutes } from "./routes/player.ts";
 import { progressRoutes } from "./routes/progress.ts";
@@ -131,6 +132,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   progressRoutes(app, deps, session, actions);
   shopRoutes(app, deps, session, actions);
   matchRoutes(app, deps, session);
+  clubRoutes(app, deps, session);
   if (deps.config.testMode) testRoutes(app, deps, session);
 
   return app;

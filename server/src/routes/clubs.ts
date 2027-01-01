@@ -1,0 +1,61 @@
+import type { FastifyInstance, FastifyReply } from "fastify";
+import { checkNickname } from "../accounts/nickname.ts";
+import type { Deps } from "../app.ts";
+import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
+import { listClubs, readClub } from "../clubs/read.ts";
+import { isCrest } from "../content/clubs.ts";
+import { SETTINGS } from "../game/settings.ts";
+import type { SessionCookie } from "../security/guard.ts";
+
+const creation = {
+  type: "object",
+  additionalProperties: false,
+  required: ["name", "crest", "open"],
+  // The content of a crest is checked by isCrest.
+  properties: { name: { type: "string", maxLength: 200 }, crest: { type: "object" }, open: { type: "boolean" } },
+};
+const searching = { type: "object", properties: { search: { type: "string", maxLength: 100 } } };
+
+/** Null for what cannot be the number of a club. */
+const numberIn = (id: string) => (/^[1-9]\d{0,14}$/.test(id) ? Number(id) : null);
+
+export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
+  const { pool } = deps;
+  const options = { preHandler: session.require, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } };
+
+  const show = async (reply: FastifyReply, accountId: number, id: number | null, now: Date) =>
+    (id === null ? null : await readClub(pool, accountId, id, now)) ?? reply.code(404).send({ error: "not_found" });
+
+  app.get<{ Querystring: { search?: string } }>("/api/clubs", { ...options, schema: { querystring: searching } }, (request) =>
+    listClubs(pool, request.query.search ?? ""));
+
+  app.get<{ Params: { id: string } }>("/api/clubs/:id", options, (request, reply) =>
+    show(reply, request.accountId!, numberIn(request.params.id), deps.now()));
+
+  app.post<{ Body: { name: string; crest: object; open: boolean } }>("/api/clubs", { ...options, schema: { body: creation } }, async (request, reply) => {
+    const { name, crest, open } = request.body;
+    if (!isCrest(crest)) return reply.code(400).send({ error: "invalid_request" });
+    const checked = checkNickname(name, SETTINGS.club.nameLength);
+    if (typeof checked === "string") return reply.code(400).send({ error: `club_name_${checked}` });
+    const now = deps.now();
+    const id = await foundClub(pool, request.accountId!, { name: checked.nickname, key: checked.key, crest, open }, now);
+    return show(reply.code(201), request.accountId!, id, now);
+  });
+
+  app.post<{ Params: { id: string } }>("/api/clubs/:id/join", options, async (request, reply) => {
+    const id = numberIn(request.params.id);
+    const now = deps.now();
+    return show(reply, request.accountId!, id !== null && await joinClub(pool, request.accountId!, id, now) ? id : null, now);
+  });
+
+  app.delete<{ Params: { id: string } }>("/api/clubs/:id/request", options, async (request, reply) => {
+    const id = numberIn(request.params.id);
+    if (id !== null) await withdrawRequest(pool, request.accountId!, id);
+    return show(reply, request.accountId!, id, deps.now());
+  });
+
+  app.post("/api/club/leave", options, async (request, reply) => {
+    const now = deps.now();
+    return show(reply, request.accountId!, await leaveClub(pool, request.accountId!, now), now);
+  });
+}

@@ -42,7 +42,7 @@ function useLines(match: MatchData): Line[] {
   lines.unshift(plain(0, `match.opening.${match.opening}`));
   if (end) {
     const lead = (score[0] - score[1]) * (side === "home" ? 1 : -1);
-    lines.push(plain(90, `match.final.${lead > 0 ? "win" : lead < 0 ? "loss" : "draw"}.${end.line}`, { club: t(clubName(match[side].club)) }));
+    lines.push(plain(90, `match.final.${lead > 0 ? "win" : lead < 0 ? "loss" : "draw"}.${end.line}`, { club: clubName(t, match[side].club) }));
   }
   return lines;
 }
@@ -53,7 +53,7 @@ function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
   const number = new Intl.NumberFormat(locale);
   return (
     <section>
-      <h3>{t(clubName(match[side].club))}</h3>
+      <h3>{clubName(t, match[side].club)}</h3>
       <ol className="lineup">
         {match[side].players.map(({ name, position }, place) => (
           <li key={place} className={match.you?.side === side && match.you.place === place ? "yours" : undefined}>
@@ -74,7 +74,7 @@ function Report({ match }: { match: MatchData }) {
   const last = lines.at(-1)!;
   const { you, end } = match;
   const number = new Intl.NumberFormat(locale);
-  useTitle(`${t(clubName(match.home.club))} – ${t(clubName(match.away.club))}`);
+  useTitle(`${clubName(t, match.home.club)} – ${clubName(t, match.away.club)}`);
   return (
     <main className="match">
       <Scoreboard match={match} />
