@@ -13,6 +13,7 @@ import { Create } from "./views/Create.tsx";
 import { Forgot } from "./views/Forgot.tsx";
 import { Hired } from "./views/Hired.tsx";
 import { Home } from "./views/Home.tsx";
+import { Jobs } from "./views/Jobs.tsx";
 import { Login } from "./views/Login.tsx";
 import { Match } from "./views/Match.tsx";
 import { NewClub } from "./views/NewClub.tsx";
@@ -21,7 +22,7 @@ import { Reset } from "./views/Reset.tsx";
 import { Settings } from "./views/Settings.tsx";
 import { Shop } from "./views/Shop.tsx";
 import { SignUp } from "./views/SignUp.tsx";
-import { Jobs, Training } from "./views/Training.tsx";
+import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
 import { Wardrobe } from "./views/Wardrobe.tsx";
 
@@ -54,7 +55,7 @@ function Screen() {
     if (clubId) return <Club key={clubId} id={Number(clubId)} player={player} guest={guest} />;
     switch (path) {
       case "/training": return <Training player={player} />;
-      case "/jobs": return <Jobs />;
+      case "/jobs": return <Jobs player={player} />;
       case "/shop": return <Shop player={player} />;
       case "/wardrobe": return <Wardrobe player={player} />;
       case "/look": return <Appearance player={player} />;
