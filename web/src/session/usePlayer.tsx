@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Me, NewPlayer, Player } from "../../../server/src/api.ts";
+import type { ClubCard, Me, NewPlayer, Player } from "../../../server/src/api.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import { navigate } from "../navigation.tsx";
 import { ApiError, call } from "./api.ts";
@@ -12,6 +12,8 @@ interface PlayerValue {
   update(changes: Partial<Pick<Player, "look" | "position">>): Promise<void>;
   /** The gear worn, as the server just said. */
   dress(outfit: Outfit): void;
+  /** The club they belong to, as the server just said. */
+  enter(club: ClubCard): void;
 }
 
 const PlayerContext = createContext<PlayerValue | null>(null);
@@ -31,9 +33,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  const enter = useCallback(({ id, game, side, name, crest, members, open }: ClubCard) => {
+    const club = { id, game, side, name, crest, members, open };
+    setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, club } }));
+  }, []);
+
   const value = useMemo<PlayerValue>(() => ({
     me,
     refresh,
+    enter,
     create: async (player) => {
       try {
         const created = await call<Player>("POST", "/api/player", player);
@@ -51,7 +59,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     dress: (outfit) =>
       setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, outfit } })),
-  }), [me, refresh]);
+  }), [me, refresh, enter]);
 
   return <PlayerContext value={value}>{children}</PlayerContext>;
 }

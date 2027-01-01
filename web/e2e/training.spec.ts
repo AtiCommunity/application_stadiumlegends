@@ -33,8 +33,9 @@ for (const width of [320, 390, 768, 1280]) {
 test("the navigation leads to every screen of the player", async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
   await serveProgress(page, PROGRESS);
+  await page.route("**/api/clubs/1", (route) => route.fulfill({ json: joined(player.club) }));
   await page.goto("/");
-  for (const [tab, title] of [["Training", "Training ground"], ["Shop", "Shop"], ["Dressing room", "Dressing room"], ["Settings", "Settings"], ["Pitch", "Zoé"]] as const) {
+  for (const [tab, title] of [["Training", "Training ground"], ["Shop", "Shop"], ["Dressing room", "Dressing room"], ["Club", "Siesta"], ["Pitch", "Zoé"]] as const) {
     await page.getByRole("navigation").getByRole("link", { name: tab }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
