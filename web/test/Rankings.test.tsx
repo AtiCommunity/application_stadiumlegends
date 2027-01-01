@@ -1,0 +1,118 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, expect, test, vi } from "vitest";
+import { App } from "../src/App.tsx";
+import { badge } from "./helpers/clubs.ts";
+import { MATCH } from "./helpers/match.ts";
+import { PROGRESS } from "./helpers/progress.ts";
+import { CLUB_RANKING, LEAGUE, PLAYERS } from "./helpers/rankings.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+const scrolled = vi.fn();
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  vi.stubGlobal("scrollTo", () => {});
+  scrolled.mockClear();
+  Element.prototype.scrollIntoView = function scrollIntoView() {
+    scrolled(this.textContent);
+    // As recent browsers do.
+    return Promise.resolve() as unknown as void;
+  };
+});
+
+const ok = (body: unknown) => ({ status: 200, body });
+const ALL = "GET /api/rankings/players?scope=all";
+
+function open(path: string, routes: Parameters<typeof serve>[0] = {}) {
+  const server = serve({ "GET /api/me": ok(ZOE), [ALL]: ok(PLAYERS), "GET /api/rankings/clubs": ok(CLUB_RANKING), "GET /api/leagues/2/1": ok(LEAGUE), ...routes });
+  history.replaceState(null, "", path);
+  render(<App />);
+  return server;
+}
+
+test("the ranking of the players marks the reader, in sight, and the players of the game", async () => {
+  open("/");
+  await userEvent.click(await screen.findByRole("link", { name: "Rankings" }));
+  const row = async (name: string) => (await screen.findByText(name, { selector: "strong" })).closest("li")!;
+  const own = await row("Zoé");
+  expect(within(own).getByText("You")).toBeTruthy();
+  expect(scrolled).toHaveBeenCalledExactlyOnceWith(own.textContent);
+  expect(within(await row("Toto Patatras")).getByText("Game character")).toBeTruthy();
+  expect(within(await row("Ada")).queryByText("Game character")).toBeNull();
+  expect(screen.getByText("Toto Patatras, 12 talent away")).toBeTruthy();
+  expect(screen.getByText("up 3 today")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Rankings" }).getAttribute("aria-current")).toBe("page");
+});
+
+test("the next page loads, and one button comes back to the reader", async () => {
+  const next = { ...PLAYERS, from: 51, players: PLAYERS.players.map((player, index) => ({ ...player, rank: 51 + index, nickname: `Later ${index}`, you: false })) };
+  const server = open("/rankings", { [`${ALL}&from=51`]: ok(next) });
+  await userEvent.click(await screen.findByRole("button", { name: "Next 50" }));
+  expect(await screen.findByText("Later 0")).toBeTruthy();
+  expect(screen.getByText("51 to 53 of 120")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Back to me" }));
+  expect(await screen.findByText("Ada")).toBeTruthy();
+  expect(server.sent(ALL)).toHaveLength(2);
+});
+
+test("a guest sees the rank they would have, and is invited to sign", async () => {
+  open("/rankings", { [ALL]: ok({ ...PLAYERS, you: { rank: 3, change: null, rival: null, guest: true }, players: PLAYERS.players.filter(({ you }) => !you) }) });
+  expect(await screen.findByText(/#3, if you sign up/)).toBeTruthy();
+  expect(within(screen.getByRole("main")).getAllByRole("link").some((link) => link.getAttribute("href") === "/sign-up")).toBe(true);
+  expect(screen.queryByRole("button", { name: "Back to me" })).toBeNull();
+});
+
+test("the ranking of the season may be empty, and a server out of reach is asked again", async () => {
+  open("/rankings", { "GET /api/rankings/players?scope=season": ["unreachable", ok({ from: 1, total: 0, you: null, players: [] })] });
+  await userEvent.click(await screen.findByRole("link", { name: "My season" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Try again" }));
+  expect(await screen.findByText("Nobody here yet. The first place is free.")).toBeTruthy();
+});
+
+test("the ranking of the clubs leads to the league of the reader, whose zones are written", async () => {
+  open("/rankings/clubs");
+  expect((await screen.findByText("Your club")).closest("li")!.textContent).toContain("34 pts");
+  await userEvent.click(screen.getByRole("link", { name: "My league" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Sunday Morning League, group 1" })).toBeTruthy();
+  expect(screen.getByText("Round 12 of 105. Final whistle on February 1.")).toBeTruthy();
+  const rows = screen.getAllByRole("row").slice(1);
+  expect(rows).toHaveLength(16);
+  expect(rows.map((row) => (within(row).queryByText("Going up") ? "up" : within(row).queryByText("Going down") ? "down" : "-")).join(" "))
+    .toBe("up up - - - - - - - - - - down down down down");
+  expect(within(rows[1]!).getByText("Your club")).toBeTruthy();
+  const around = within(screen.getByRole("navigation", { name: "Other leagues" }));
+  expect(around.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/leagues/1/1", "/leagues/3/1", "/leagues/3/2", "/rankings/clubs"]);
+});
+
+test("a league that does not exist is not found", async () => {
+  open("/leagues/9/9", { "GET /api/leagues/9/9": { status: 404, body: { error: "not_found" } } });
+  expect(await screen.findByRole("heading", { level: 1, name: /./ })).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
+});
+
+test("the home screen shows the rank, the rival, the league and the next opponent, and follows a training", async () => {
+  const before = { ...PROGRESS, standing: { rank: 12, change: -2, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false }, nextMatch: { ...PROGRESS.nextMatch, opponent: badge("mud") } };
+  const training = { ...before, activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:54:00.000Z", endsAt: "2027-01-04T12:00:00.000Z" } };
+  const after = { ...before, standing: { rank: 11, change: -1, rival: null, guest: false } };
+  open("/", { "GET /api/progress": ok(training), "POST /api/progress/collect": ok(after) });
+  expect(await screen.findByText("Nobody. Look behind you.")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "#11" }).getAttribute("href")).toBe("/rankings");
+  expect(screen.getByText("down 1 today")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "#5 in the Sunday Morning League, group 1" }).getAttribute("href")).toBe("/leagues/2/1");
+  expect(screen.getByText(/^Against /)).toBeTruthy();
+});
+
+test("the same talent as the rival is told, and a friendly too", async () => {
+  open("/", { "GET /api/progress": ok({ ...PROGRESS, standing: { rank: 2, change: 0, rival: { nickname: "Ada", talent: 50, gap: 0 }, guest: false }, nextMatch: { at: PROGRESS.nextMatch.at, league: false, opponent: null } }) });
+  expect(await screen.findByText("Ada, same talent but more popular")).toBeTruthy();
+  expect(screen.getByText("no change today")).toBeTruthy();
+  expect(screen.getByText(/^A friendly/)).toBeTruthy();
+});
+
+test.each([
+  [{ level: 9, division: 3, round: 7 }, "Basement League, floor -9, group 3, round 7"],
+  [null, "Friendly match"],
+])("a match says whether it counts for the league: %o", async (league, text) => {
+  open("/match/7", { "GET /api/matches/7": ok({ ...MATCH, league }) });
+  expect(await screen.findByText(text)).toBeTruthy();
+});

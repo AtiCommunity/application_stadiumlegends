@@ -5,7 +5,7 @@ import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { CoinIcon, JobsIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { CoinIcon, CupIcon, JobsIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
@@ -77,7 +77,7 @@ function Left({ end, ahead }: { end: string; ahead: number }) {
 
 /** Screens reached from another one of the bar. */
 const PARENT: Record<string, string> = { "/look": "/", "/wardrobe": "/" };
-const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : PARENT[path] ?? path);
+const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : /^\/(rankings|leagues)\//.test(path) ? "/rankings" : PARENT[path] ?? path);
 
 /** Moves between the player's screens: at the bottom of a phone, under the thumb. */
 export function Tabs({ player }: { player: Player }) {
@@ -93,6 +93,7 @@ export function Tabs({ player }: { player: Player }) {
     ["/club", "tab.club", <Crest design={player.club.crest} />],
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
+    ["/rankings", "rankings.title", <CupIcon />],
   ];
   return (
     <nav className="tabs" aria-label={t("tab.label")}>

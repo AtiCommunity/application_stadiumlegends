@@ -84,6 +84,16 @@ export const JobsIcon = () => (
   </Icon>
 );
 
+/** A cup with a bite taken out of it. */
+export const CupIcon = () => (
+  <Icon>
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke={INK} strokeWidth="9" />
+    <path d="M-15-18H-26Q-27-2-12 1M15-18H26Q27-2 12 1" fill="none" stroke="#ffcf33" strokeWidth="3.5" />
+    <Shape d="M-17-27H2Q3-21 8-22Q9-17 17-19Q17 6 4 9V17H13V28H-13V17H-4V9Q-17 6-17-27Z" fill="#ffcf33" shade="M6-30H22V32H2Q10 0 6-30Z" />
+    <path d="M-10-20V-9" stroke="#fff6c9" strokeWidth="4" strokeLinecap="round" />
+  </Icon>
+);
+
 /** The dressing room. */
 export const LockerIcon = () => (
   <Icon>

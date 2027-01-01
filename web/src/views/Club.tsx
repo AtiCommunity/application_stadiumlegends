@@ -16,6 +16,7 @@ import { may } from "../../../server/src/game/club.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Link, navigate } from "../navigation.tsx";
+import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -91,6 +92,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         <h1>{clubName(t, known)}</h1>
         {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
         <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
+        {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
       </div>
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
       <div className="club-house">
