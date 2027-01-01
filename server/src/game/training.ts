@@ -1,3 +1,4 @@
+import type { Position } from "../look.ts";
 import { SETTINGS } from "./settings.ts";
 import { SKILLS, type Skill } from "./skills.ts";
 
@@ -13,14 +14,37 @@ export function trainingPrice(skill: number, catchUp: boolean): number {
   return Math.round((basePrice + pricePerPoint * skill) * (catchUp ? 1 - catchUpDiscount : 1));
 }
 
-/** The skills that can be trained now: different ones, in their usual order. */
-export function drawTrainings(random: () => number): Skill[] {
+/** The skills that can be trained now: different ones, in their usual order, `wanted` always among them. */
+export function drawTrainings(random: () => number, wanted: Skill | null = null): Skill[] {
   const left: Skill[] = [...SKILLS];
   while (left.length > SETTINGS.training.offers) left.splice(Math.floor(random() * left.length), 1);
-  return left;
+  if (wanted === null || left.includes(wanted)) return left;
+  left[Math.floor(random() * left.length)] = wanted;
+  return SKILLS.filter((skill) => left.includes(skill));
 }
 
-/** What a training adds when it is the `count`th in a row, in hundredths of a point. */
+/** The order that makes a combo: after the last skill comes the first one again. Players have to find it. */
+const COMBOS: Record<Position, readonly Skill[]> = {
+  goalkeeper: ["reflexes", "stamina", "passing", "tackling"],
+  defender: ["tackling", "passing", "stamina", "reflexes"],
+  midfielder: ["passing", "shooting", "stamina", "tackling"],
+  forward: ["shooting", "stamina", "reflexes", "passing"],
+};
+
+/** The skill that continues a combo after `last`. Null when none does. */
+export function nextInCombo(position: Position, last: Skill | null): Skill | null {
+  const order = COMBOS[position];
+  const place = last === null ? -1 : order.indexOf(last);
+  return place < 0 ? null : order[(place + 1) % order.length]!;
+}
+
+/** How many links the combo has once `skill` is trained. Zero: this skill is in no combo of this position. */
+export function comboAfter(position: Position, combo: { last: Skill | null; count: number }, skill: Skill): number {
+  if (nextInCombo(position, combo.last) === skill) return combo.count + 1;
+  return COMBOS[position].includes(skill) ? 1 : 0;
+}
+
+/** What a training adds when it is the `count`th link of a combo, in hundredths of a point. */
 export function comboHundredths(count: number): number {
   const { percent, maxPercent } = SETTINGS.training.combo;
   return Math.min(Math.max(0, count - 1) * percent, maxPercent);

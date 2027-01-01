@@ -143,17 +143,17 @@ test("what is out of reach says why", async () => {
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
 });
 
-test("the combo shows what the next training gains, and what a job ends", async () => {
+test("the combo shows what the right choice gains, and what a job ends", async () => {
   const combo = answer({ ...PROGRESS, combo: { count: 2, nextPercent: 20 } });
   await open({ "GET /api/progress": combo });
-  expect(screen.getByText("Combo ×3: +20% points")).toBeTruthy();
+  expect(screen.getByText("Combo ×2: one of these three adds 20%")).toBeTruthy();
   await click(screen.getByRole("link", { name: "Jobs" }));
   expect(screen.getByText("Working ends your combo ×2.")).toBeTruthy();
 });
 
 test("without a combo, the training ground tells how to start one, and the job agency nothing", async () => {
   await open({});
-  expect(screen.getByText(/Two sessions in a row/)).toBeTruthy();
+  expect(screen.getByText(/find the right order/)).toBeTruthy();
   await click(screen.getByRole("link", { name: "Jobs" }));
   expect(screen.queryByText(/combo/i)).toBeNull();
 });

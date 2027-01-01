@@ -13,9 +13,9 @@ import { popularityLevel } from "../../src/game/popularity.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
-import { SKILLS, STARTING_SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
+import { SKILLS, STARTING_SKILLS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
-import { comboHundredths, drawTrainings, trainingPrice } from "../../src/game/training.ts";
+import { comboAfter, comboHundredths, drawTrainings, nextInCombo, trainingPrice } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
 
 const DAYS = 28;
@@ -27,7 +27,7 @@ const MATCHES_PER_DAY = 4;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player takes the one that helps most for its price, and works to pay for it.
+ * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its price, and works to pay for it.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items of the day that help more than training for the same coins, counting the pay lost
  * while training, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
@@ -41,7 +41,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
   let clubCoins = 0;
   let extra = 0;
-  let combo = 0;
+  let combo: { last: Skill | null; count: number } = { last: null, count: 0 };
   let worn: string[] = [];
   let bought = 0;
   let popularity = 0;
@@ -63,8 +63,8 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     const shop = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
     let donated = 0;
     while (energy > 0) {
-      const gain = (skill: (typeof SKILLS)[number]) =>
-        (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
+      const gain = (skill: Skill) =>
+        (1 + comboHundredths(comboAfter(position, combo, skill)) / 100) * (talentPoints({ ...skills, [skill]: skills[skill] + 1 }, position) - talentPoints(skills, position)) / trainingPrice(skills[skill], false);
       const best = trainings.toSorted((a, b) => gain(b) - gain(a))[0]!;
       const price = trainingPrice(skills[best], false);
       const lostPay = SETTINGS.training.energy * SETTINGS.jobs.coinsPerEnergy;
@@ -85,14 +85,15 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       } else if (!worthSaving && coins >= price && energy >= SETTINGS.training.energy) {
         coins -= price;
         energy -= SETTINGS.training.energy;
-        extra += coachThousandths(levels.coach) + 10 * comboHundredths(++combo);
+        combo = { last: best, count: comboAfter(position, combo, best) };
+        extra += coachThousandths(levels.coach) + 10 * comboHundredths(combo.count);
         skills[best] += 1 + Math.floor(extra / 1000);
         extra %= 1000;
-        trainings = drawTrainings(random);
+        trainings = drawTrainings(random, nextInCombo(position, best));
       } else {
         const offer = drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).findLast((job) => job.energy <= energy);
         if (!offer) break;
-        combo = 0;
+        combo = { last: null, count: 0 };
         energy -= offer.energy;
         const given = members && Math.round(offer.coins * DONATED);
         coins += offer.coins - given;

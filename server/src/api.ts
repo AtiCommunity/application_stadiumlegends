@@ -134,7 +134,7 @@ export interface Progress {
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   trainings: TrainingOffer[];
-  /** Trainings started in a row, and how many percent more points the next one gives. A job ends it. */
+  /** The links of the combo so far, and how many percent more points the training that continues it gives. The player has to find which one. */
   combo: { count: number; nextPercent: number };
 }
 

@@ -7,7 +7,7 @@ import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
-import { comboHundredths, drawTrainings, trainingPrice, type TrainingOffer } from "../game/training.ts";
+import { comboAfter, comboHundredths, drawTrainings, nextInCombo, trainingPrice, type TrainingOffer } from "../game/training.ts";
 import { move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -17,9 +17,9 @@ const MINUTE = 60_000;
 export const offersOf = (state: PlayerState): JobOffer[] =>
   drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus(state.levels.manager) });
 
-/** The same ones as long as no training starts. */
+/** The same ones as long as nothing starts. One of them always continues the combo. */
 export const trainingsOf = (state: PlayerState, catchUp: boolean): TrainingOffer[] =>
-  drawTrainings(createRandom(`training:${state.accountId}:${state.trainingDraw}`))
+  drawTrainings(createRandom(`training:${state.accountId}:${state.trainingDraw}`), nextInCombo(state.position, state.trainingLast))
     .map((skill) => ({ skill, price: trainingPrice(state.skills[skill], catchUp) }));
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
@@ -56,6 +56,7 @@ export async function startJob(client: pg.PoolClient, state: PlayerState, job: s
   if (!offer) throw new Refusal("offer_gone");
   await start(client, state, { kind: "job", subject: job, coins: offer.coins, ...after(now, offer.minutes) }, offer.energy);
   state.jobDraw++;
+  state.trainingLast = null;
   state.trainingCombo = 0;
 }
 
@@ -68,5 +69,6 @@ export async function startTraining(client: pg.PoolClient, state: PlayerState, s
   if (state.coins < offer.price) throw new Refusal("no_coins");
   await move(client, state, { currency: "coins", amount: -offer.price, reason: "training" }, now);
   state.trainingDraw++;
-  state.trainingCombo++;
+  state.trainingCombo = comboAfter(state.position, { last: state.trainingLast, count: state.trainingCombo }, skill);
+  state.trainingLast = skill;
 }
