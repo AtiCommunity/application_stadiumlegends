@@ -4,6 +4,9 @@ import { SETTINGS } from "./settings.ts";
 
 const { clubs: CLUBS, legs, days, up, down, points } = SETTINGS.league;
 
+/** Seasons change at the same hour as days. */
+export const SEASON_HOUR = 4;
+
 /** How many matches each club plays in a season. */
 export const ROUNDS = (CLUBS - 1) * legs;
 
@@ -14,7 +17,7 @@ export function seasonStart(now: Date): string {
 }
 
 /** When the season that started on this day is over, and the next one begins. */
-export const seasonEnd = (startsOn: string): Date => parisTime(dayAfter(startsOn, days), 4);
+export const seasonEnd = (startsOn: string): Date => parisTime(dayAfter(startsOn, days), SEASON_HOUR);
 
 /** The matches of a round, from 0, between places of a league: the first one is at home. */
 export function pairs(round: number): [home: number, away: number][] {

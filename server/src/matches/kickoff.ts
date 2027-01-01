@@ -3,9 +3,9 @@ import type pg from "pg";
 import { transaction } from "../db/pool.ts";
 import { parisTime } from "../game/day.ts";
 import { lastKickOff } from "../game/kickoffs.ts";
-import { pairs, ROUNDS } from "../game/season.ts";
+import { pairs, ROUNDS, SEASON_HOUR } from "../game/season.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { lockSeason, SEASON_HOUR } from "../leagues/seasons.ts";
+import { lockSeason } from "../leagues/seasons.ts";
 import { saveMatch, type Team } from "./create.ts";
 import { fictionalTeam, readSides, type Sides } from "./teams.ts";
 

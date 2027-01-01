@@ -4,7 +4,7 @@ import type { ClubBadge, PlayerRanking, PlayerStanding } from "../api.ts";
 import { activeSince, withCrest } from "../clubs/read.ts";
 import { parisTime } from "../game/day.ts";
 import { FORMATION } from "../game/formation.ts";
-import { SEASON_HOUR } from "../leagues/seasons.ts";
+import { SEASON_HOUR } from "../game/season.ts";
 
 type Db = pg.Pool | pg.PoolClient;
 export type Scope = "all" | "season";
@@ -17,14 +17,14 @@ const TALENT = "talent_points / 20";
  * Everybody who is ranked: $1 when someone must have been seen to be active, $2 and $3 when they arrived, $4 the places of the formation.
  * Without $2 and $3, fictional players too. They come after real ones of the same talent.
  */
-const RANKED = `ranked AS (
+export const RANKED = `ranked AS (
   SELECT account_id AS id, nickname, position, ${TALENT} AS talent, popularity, false AS fictional, club_id
   FROM players JOIN accounts a ON a.id = account_id JOIN club_members USING (account_id)
   WHERE email IS NOT NULL AND last_seen_at >= $1 AND ($2::timestamptz IS NULL OR a.created_at >= $2) AND ($3::timestamptz IS NULL OR a.created_at < $3)
   UNION ALL
   SELECT club_id * 11 + place, name, ($4::text[])[place + 1], ${TALENT}, -1, true, club_id
   FROM fictional_players JOIN league_places USING (club_id) WHERE talent_points IS NOT NULL AND $2::timestamptz IS NULL AND $3::timestamptz IS NULL)`;
-const ORDER = "talent DESC, popularity DESC, id";
+export const ORDER = "talent DESC, popularity DESC, id";
 
 /** When those who arrived in the same season as this player did. Both are null for everybody. */
 async function arrivals(db: Db, accountId: number, scope: Scope): Promise<[Date | null, Date | null]> {
