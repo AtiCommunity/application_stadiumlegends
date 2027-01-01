@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { serveProgress } from "./progress.ts";
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const overflow = (page: Page) =>
@@ -6,6 +7,7 @@ const overflow = (page: Page) =>
 
 /** The server of these tests has no database: the answers about the player are written here. */
 async function serve(page: Page) {
+  await serveProgress(page);
   let player: object | null = null;
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: player ? "guest" : "none" } }));
   await page.route("**/api/player", (route) => {

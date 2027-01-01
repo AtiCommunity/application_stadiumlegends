@@ -353,11 +353,186 @@ button.quiet {
   accent-color: var(--card);
 }
 
-.actions {
+.status {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 32rem;
+  min-height: 4.5rem;
+  margin: 0 auto;
+}
+
+.status dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  text-align: center;
+}
+
+.status dl div {
+  padding: 0.5rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.status dt {
+  color: var(--chalk-soft);
+  font-size: 0.85rem;
+}
+
+.status dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.status p {
+  margin: 0;
+}
+
+.activity,
+.reward,
+.tired {
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--card);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.activity {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.reward {
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.countdown {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.training {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+  width: 100%;
+  max-width: 64rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 1rem 3rem;
+}
+
+/* What is going on stays in sight while choosing below. */
+.training .status {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 0;
+  padding: 0.5rem 0;
+  background: var(--pitch);
+}
+
+html:has(.training) {
+  scroll-padding-top: 12rem;
+}
+
+.training h1 {
+  font-size: clamp(2rem, 9vw, 3.5rem);
+  text-align: center;
+}
+
+.training h2 {
+  margin: 1rem 0 0;
+}
+
+.tired {
+  margin: 0;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.choice :is(h3, p) {
+  margin: 0;
+}
+
+.choice .button {
+  justify-content: center;
+  margin-top: auto;
+}
+
+.facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  justify-content: center;
+  gap: 0.25rem 1rem;
+  font-weight: 700;
+}
+
+.obstacle {
+  color: #ffb3a3;
+  font-weight: 700;
+}
+
+/* The screens stop above the bar, and so does a field reached with the keyboard. */
+#root:has(.tabs) {
+  grid-template-rows: auto 1fr auto;
+}
+
+html:has(.tabs) {
+  scroll-padding-bottom: 5rem;
+}
+
+.tabs {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-evenly;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--ink);
+}
+
+.tabs a {
+  display: grid;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0 0.25rem;
+  border-top: 4px solid transparent;
+  color: var(--chalk-soft);
+  font-size: clamp(0.8rem, 3.6vw, 1rem);
+  text-decoration: none;
+}
+
+.tabs a[aria-current] {
+  border-color: var(--card);
+  color: var(--chalk);
+  font-weight: 700;
 }
 
 .invitation,

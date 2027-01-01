@@ -11,7 +11,7 @@ type Answer = { status: number; body?: unknown } | "unreachable";
 
 /** Replaces the network. Each address gives its answers in order, the last one again and again. */
 export function serve(routes: Record<string, Answer | Answer[]>) {
-  const all = { "GET /api/progress": { status: 200, body: PROGRESS }, ...routes };
+  const all: Record<string, Answer | Answer[]> = { "GET /api/progress": { status: 200, body: PROGRESS }, ...routes };
   const waiting = new Map(Object.entries(all).map(([route, answers]) => [route, [answers].flat()]));
   const calls: { route: string; body: unknown }[] = [];
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {

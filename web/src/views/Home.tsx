@@ -4,6 +4,7 @@ import { Character } from "../character/Character.tsx";
 import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Link } from "../navigation.tsx";
+import { Status } from "../progress/Status.tsx";
 import { useTitle } from "../useTitle.ts";
 
 export function Home({ player, guest }: { player: Player; guest: boolean }) {
@@ -18,10 +19,8 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       <Scene>
         <Character look={player.look} label={player.nickname} />
       </Scene>
-      <nav className="actions">
-        <Link className="button" href="/look">{t("look.title")}</Link>
-        <Link className="button plain" href="/settings">{t("settings.title")}</Link>
-      </nav>
+      <Status />
+      <Link className="button big" href="/training">{t("home.train")}</Link>
       {guest && <Invitation />}
     </main>
   );
