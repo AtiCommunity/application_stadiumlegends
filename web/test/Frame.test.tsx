@@ -58,3 +58,16 @@ test("a visitor has no purse, and the language at the top", async () => {
   expect(within(purse()).getByRole("button", { name: "Français" })).toBeTruthy();
   expect(within(purse()).queryByText("Coins")).toBeNull();
 });
+
+test("the player's sheet shows the skills with the gear, what is worn, and leads to the dressing room", async () => {
+  serve({ "GET /api/me": ok({ ...ZOE, player: { ...ZOE.player!, outfit: { shirt: "bin-bag" } } }) });
+  history.replaceState(null, "", "/");
+  render(<App />);
+  const sheet = await screen.findByRole("region", { name: "Your player" });
+  // The bin bag gives two points of stamina.
+  await vi.waitFor(() => expect(within(sheet).getByText("Stamina").closest("li")!.textContent).toBe("Stamina 12"));
+  expect(within(sheet).getByText("Shooting").closest("li")!.textContent).toBe("Shooting 10");
+  expect(within(sheet).getByRole("link", { name: "Head: nothing" })).toBeTruthy();
+  await userEvent.click(within(sheet).getByRole("link", { name: "Top: Bin bag" }));
+  expect(location.pathname).toBe("/wardrobe");
+});

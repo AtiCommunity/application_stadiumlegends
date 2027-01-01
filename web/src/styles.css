@@ -202,8 +202,7 @@ button.quiet {
   color: inherit;
 }
 
-/* Home and the two drawing screens. */
-.home,
+/* The two drawing screens. */
 .studio {
   display: grid;
   align-content: start;
@@ -215,7 +214,179 @@ button.quiet {
   padding: 0 1rem 3rem;
 }
 
-.home {
+.home.hired {
+  justify-items: center;
+}
+
+.home > h1,
+.closet .intro h1 {
+  font-size: clamp(1.5rem, 7vw, 2.5rem);
+  text-align: center;
+}
+
+.home,
+.closet {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  width: 100%;
+  max-width: 64rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 0.75rem 1rem;
+}
+
+.home > .invitation {
+  justify-self: center;
+}
+
+/* Portrait on the left, skills on the right, gear below. */
+.player-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.player-sheet :is(ul, p) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.player-sheet .scene {
+  align-items: end;
+  border-width: 3px;
+}
+
+.player-sheet .character {
+  height: clamp(11rem, 30dvh, 22rem);
+}
+
+.talent-badge {
+  position: absolute;
+  inset: auto 0 0;
+  background: rgb(0 0 0 / 65%);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.talent-badge b {
+  color: var(--card);
+}
+
+.bars {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.bars li {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 1.9rem;
+  padding: 0 0.6rem;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: #0b2117;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bars :is(span, b) {
+  position: relative;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+.slots {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.slots a {
+  display: grid;
+  place-items: center;
+  height: clamp(2.75rem, 11vw, 5rem);
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 30%);
+  color: var(--chalk-soft);
+}
+
+.slots .worn-slot {
+  background: #8ecbff;
+}
+
+.slots .locker {
+  background: #2f6fb5;
+}
+
+.slots .locker[aria-current] {
+  background: var(--card);
+}
+
+.slots svg {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0.15rem;
+  background: none;
+}
+
+.energy.popularity {
+  background: #062726;
+}
+
+.notebook {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: repeating-linear-gradient(180deg, #f3e7b4 0 1.9rem, #d9cb92 1.9rem 2rem);
+  color: var(--ink);
+}
+
+.notebook :is(dl, dd) {
+  margin: 0;
+}
+
+.notebook dl div {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  align-items: center;
+  min-height: 2rem;
+}
+
+.notebook dd {
+  font-weight: 700;
+}
+
+.notebook .club {
+  justify-content: start;
+  min-height: 2.75rem;
+  margin: 0;
+}
+
+.notebook .next {
+  display: grid;
+  gap: 0.5rem;
+  align-content: center;
   justify-items: center;
 }
 
@@ -419,55 +590,23 @@ button.quiet {
 .status {
   display: grid;
   gap: 0.75rem;
+  justify-items: center;
   width: 100%;
   max-width: 32rem;
-  min-height: 4.5rem;
   margin: 0 auto;
 }
 
-.status dl {
-  justify-self: center;
-  min-width: 8rem;
-  margin: 0;
-  text-align: center;
-}
-
-.status dl div {
-  padding: 0.5rem;
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 30%);
-}
-
-.status dt {
-  color: var(--chalk-soft);
-  font-size: 0.85rem;
-}
-
-.status dd {
-  margin: 0;
-  font-size: 1.1rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.status p {
+.status p,
+.reward {
   margin: 0;
 }
 
-.activity,
 .reward,
 .tired {
   padding: 0.75rem 1rem;
   border: 2px solid var(--card);
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 30%);
-}
-
-.activity {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  justify-content: space-between;
 }
 
 .reward {
@@ -737,6 +876,7 @@ button.quiet {
 }
 
 .item-drawing {
+  display: block;
   width: 100%;
   height: 7rem;
   padding: 0.5rem;
@@ -1466,7 +1606,7 @@ html:has(.bottom) {
     scroll-margin-top: 1rem;
   }
 
-  .studio :is(.intro, .status) {
+  .studio .intro {
     grid-column: 1 / -1;
   }
 

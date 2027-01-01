@@ -1,5 +1,6 @@
 /** The small drawings around every screen. All decorative: the link or the label says what they are. */
 import type { ReactNode } from "react";
+import type { Slot } from "../../server/src/game/gear.ts";
 import { Group, INK, Ink, Shape } from "./character/ink.tsx";
 import { KIT } from "./matches/symbols/kit.tsx";
 
@@ -59,3 +60,24 @@ export const JobsIcon = () => (
     <Shape d="M-5-1L5-1L5 8L-5 8Z" fill="#ffcf33" width={4} />
   </Icon>
 );
+
+/** The dressing room. */
+export const LockerIcon = () => (
+  <Icon>
+    <Shape d="M-20-29H20V25H-20Z" fill="#9fb4cc" shade="M8-32H24V30H8Z" />
+    <path d="M0-29V25M-14-20H-6M-14-14H-6M6-20H14M6-14H14M-5 0V7M5 0V7M-16 25V30M16 25V30" stroke={INK} strokeWidth="3.5" />
+  </Icon>
+);
+
+/** The silhouette of an empty slot. */
+const empty = (d: string) => <Icon><path d={d} fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="6 4" strokeLinejoin="round" /></Icon>;
+
+export const SLOT_ICONS: Record<Slot, ReactNode> = {
+  head: empty("M-22 10Q-22-20 0-20Q22-20 22 10ZM-28 10H28V17H-28Z"),
+  shirt: empty("M-9-20Q0-13 9-20L27-9L20 4L14 0V24H-14V0L-20 4L-27-9Z"),
+  shorts: empty("M-20-16H20L24 18H5L0-2L-5 18H-24Z"),
+  socks: empty("M-20-22H-5V8L4 14Q6 24-4 24H-20ZM8-22H22V10H12"),
+  boots: empty("M-22-16H-4V2L20 8Q26 20 20 20H-22Z"),
+  gloves: empty("M-14 24V-6Q-14-12-9-10V-20Q-4-25 0-20Q5-25 9-18V-2L17-8Q23-6 18 2L8 24Z"),
+  accessory: empty("M0-22L6-7L22-6L10 4L14 20L0 11L-14 20L-10 4L-22-6L-6-7Z"),
+};

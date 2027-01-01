@@ -5,14 +5,12 @@ import { ITEMS } from "../../../server/src/content/items.ts";
 import { foodEffect } from "../../../server/src/game/food.ts";
 import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
-import { Character } from "../character/Character.tsx";
-import { Scene } from "../character/Scene.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { ItemCard } from "../progress/ItemCard.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { Status } from "../progress/Status.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
@@ -97,15 +95,12 @@ export function Shop({ player }: { player: Player }) {
   };
 
   return (
-    <main className="studio">
+    <main className="closet">
       <div className="intro">
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
       </div>
-      <Status />
-      <Scene>
-        <Character look={player.look} outfit={{ ...player.outfit, ...tried }} label={player.nickname} />
-      </Scene>
+      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} />
       <div className="panel">
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
