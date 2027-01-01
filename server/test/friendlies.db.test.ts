@@ -133,7 +133,7 @@ test("whoever leaves during the match is still paid, once; whoever deletes their
 test("the stadium raises the coins of the match, for the club that owns it", () => withSchema(async (pool) => {
   const { game } = await ready(pool);
   await member(game, pool, "Ada");
-  await pool.query("UPDATE clubs SET stadium = 20 WHERE game IS NULL");
+  await pool.query("UPDATE clubs SET stadium = 80 WHERE game IS NULL");
   await playKickOff(pool, at(game, TWO));
   const { rows } = await pool.query<{ nickname: string; coins: number }>(
     "SELECT nickname, p.coins FROM match_players p JOIN matches m ON m.id = match_id JOIN players USING (account_id) WHERE kind = 'friendly'");

@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { ITEMS } from "../../src/content/items.ts";
 import { dayAfter } from "../../src/game/day.ts";
-import { clubBonus, coachHundredths, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
+import { clubBonus, coachThousandths, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { dailyGift, nextStreak } from "../../src/game/daily.ts";
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
@@ -85,9 +85,9 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       } else if (!worthSaving && coins >= price && energy >= SETTINGS.training.energy) {
         coins -= price;
         energy -= SETTINGS.training.energy;
-        extra += coachHundredths(levels.coach) + comboHundredths(++combo);
-        skills[best] += 1 + Math.floor(extra / 100);
-        extra %= 100;
+        extra += coachThousandths(levels.coach) + 10 * comboHundredths(++combo);
+        skills[best] += 1 + Math.floor(extra / 1000);
+        extra %= 1000;
         trainings = drawTrainings(random);
       } else {
         const offer = drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).findLast((job) => job.energy <= energy);
@@ -185,7 +185,7 @@ test.each([1, 5, 18])("a club of %i buys upgrades all season, without letting it
     evenings.forEach(({ talent: whole }, index) => expect(whole, `day ${index + 1}`).toBeLessThanOrEqual(2 * other[index]!.talent));
     const { upgrades } = evenings[27]!;
     expect(upgrades.stadium).toBeGreaterThan(0);
-    for (const upgrade of UPGRADES) expect(upgrades[upgrade]).toBeLessThan(20);
+    for (const upgrade of UPGRADES) expect(upgrades[upgrade]).toBeLessThan(SETTINGS.club.upgrades.maxLevel);
     expect(evenings[20]!.level).toBeLessThan(10);
   }
 });

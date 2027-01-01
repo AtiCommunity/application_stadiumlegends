@@ -30,7 +30,7 @@ export interface PlayerState {
   trainingDraw: number;
   /** Trainings started since the last job. */
   trainingCombo: number;
-  /** What combos and coaches added to trainings so far, in hundredths of a point. */
+  /** What combos and coaches added to trainings so far, in thousandths of a point. */
   trainingExtra: number;
   /** The upgrades of the club. */
   levels: Levels;

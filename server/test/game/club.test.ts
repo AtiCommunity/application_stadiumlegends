@@ -1,15 +1,15 @@
 import { expect, test } from "vitest";
-import { clubBonus, coachHundredths, may, upgradePrice, type ClubAction, type Role } from "../../src/game/club.ts";
+import { clubBonus, coachThousandths, may, upgradePrice, type ClubAction, type Role } from "../../src/game/club.ts";
 import { matchReward } from "../../src/game/grades.ts";
 
-test("an upgrade costs 500 coins, then 12% more each time, up to level 20", () => {
-  expect([0, 1, 2, 19].map(upgradePrice)).toEqual([500, 560, 627, 4306]);
-  expect(upgradePrice(20)).toBeNull();
+test("an upgrade costs 110 coins, then 3% more each time, up to level 100", () => {
+  expect([0, 1, 2, 99].map(upgradePrice)).toEqual([110, 113, 117, 2052]);
+  expect(upgradePrice(100)).toBeNull();
 });
 
-test("a level brings 2%", () => {
-  expect([0, 1, 20].map(clubBonus)).toEqual([0, 0.02, 0.4]);
-  expect([0, 1, 20].map(coachHundredths)).toEqual([0, 2, 40]);
+test("a level brings 0.5%", () => {
+  expect([0, 1, 100].map(clubBonus)).toEqual([0, 0.005, 0.5]);
+  expect([0, 1, 100].map(coachThousandths)).toEqual([0, 5, 500]);
 });
 
 test("only the president appoints, excludes, changes the club and spends; captains accept and set the line-up", () => {
@@ -22,6 +22,6 @@ test("only the president appoints, excludes, changes the club and spends; captai
 
 test("the stadium raises the coins of a match, the manager its popularity", () => {
   expect(matchReward(7, "win")).toEqual({ coins: 30, popularity: 10 });
-  expect(matchReward(7, "win", { stadium: 20, coach: 20, manager: 0 })).toEqual({ coins: 42, popularity: 10 });
-  expect(matchReward(7, "win", { stadium: 0, coach: 20, manager: 20 })).toEqual({ coins: 30, popularity: 14 });
+  expect(matchReward(7, "win", { stadium: 80, coach: 80, manager: 0 })).toEqual({ coins: 42, popularity: 10 });
+  expect(matchReward(7, "win", { stadium: 0, coach: 80, manager: 80 })).toEqual({ coins: 30, popularity: 14 });
 });
