@@ -15,6 +15,7 @@
     "test": "npm run test --workspaces",
     "typecheck": "npm run typecheck --workspaces",
     "test:all": "npm run test:all -w @stadium/server && npm test -w @stadium/web",
-    "build": "npm run build -w @stadium/web"
+    "build": "npm run build -w @stadium/web",
+    "e2e": "npm run e2e -w @stadium/web --"
   }
 }
