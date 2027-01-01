@@ -1,0 +1,20 @@
+/** Names of the fictional players. They read the same in both languages and say nothing about gender. */
+export const FIRST_NAMES = [
+  "Alex", "Andy", "Bibi", "Billie", "Camille", "Charlie", "Coco", "Dany", "Dodo", "Fifi",
+  "Frankie", "Gaby", "Gigi", "Jessie", "Jojo", "Kiki", "Kim", "Lolo", "Lou", "Lulu",
+  "Max", "Mika", "Mimi", "Momo", "Morgan", "Nini", "Noa", "Nono", "Pat", "Riri",
+  "Robin", "Roro", "Sacha", "Sam", "Teddy", "Toto", "Vic", "Vivi", "Ziggy", "Zuzu",
+] as const;
+
+export const LAST_NAMES = [
+  "Baguette", "Banana", "Bandage", "Biceps", "Bingo", "Blabla", "Bonbon", "Boomerang", "Cactus", "Catastrophe",
+  "Chorizo", "Confetti", "Corner", "Crampon", "Domino", "Dribble", "Fanfare", "Fiasco", "Karaoke", "Ketchup",
+  "Mayonnaise", "Moustache", "Omelette", "Patatras", "Penalty", "Ping-Pong", "Pivot", "Pompon", "Pyjama", "Rotula",
+  "Sandwich", "Saxophone", "Siesta", "Tibia", "Toboggan", "Tombola", "Tornado", "Trombone", "Volley", "Zigzag",
+] as const;
+
+/** `random` answers a number from 0 included to 1 excluded. */
+export function fictionalName(random: () => number): string {
+  const pick = (names: readonly string[]) => names[Math.floor(random() * names.length)]!;
+  return `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+}

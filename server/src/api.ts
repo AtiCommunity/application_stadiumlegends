@@ -4,6 +4,8 @@ import type { JobOffer } from "./game/jobs.ts";
 import type { Skill, Skills } from "./game/skills.ts";
 import type { Look, Position } from "./look.ts";
 
+export type { Moment } from "./game/match.ts";
+
 export interface Health {
   status: "ok" | "unavailable";
   version: string;
