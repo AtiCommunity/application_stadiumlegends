@@ -4,6 +4,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Me } from "../../server/src/api.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
+import { fr } from "../src/i18n/fr.ts";
 import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const EMAIL = "zoe@example.org";
@@ -47,16 +48,16 @@ test("a permanent player is not invited to sign up", async () => {
 
 test("signing up sends the language of the site and does not tell whether the address is known", async () => {
   const server = serve({ "GET /api/me": me(ZOE), "POST /api/account/sign-up": { status: 202 } });
+  localStorage.setItem("stadium:locale", "fr");
   open("/sign-up");
-  const email = await screen.findByLabelText("E-mail address");
-  const password = screen.getByLabelText("Password");
+  const email = await screen.findByLabelText(fr["field.email"]);
+  const password = screen.getByLabelText(fr["field.password"]);
   expect([email.getAttribute("autocomplete"), email.getAttribute("type")]).toEqual(["username", "email"]);
   expect([password.getAttribute("autocomplete"), password.getAttribute("type")]).toEqual(["new-password", "password"]);
-  await userEvent.click(screen.getByLabelText("Show the password"));
+  await userEvent.click(screen.getByLabelText(fr["field.password.show"]));
   expect(password.getAttribute("type")).toBe("text");
-  await fill("E-mail address", EMAIL);
-  await fill("Password", PHRASE);
-  await userEvent.click(screen.getByRole("button", { name: "Français" }));
+  await fill(fr["field.email"], EMAIL);
+  await fill(fr["field.password"], PHRASE);
   await press("Signer");
   expect(await screen.findByRole("heading", { name: "Regarde tes e-mails" })).toBeTruthy();
   expect(server.sent("POST /api/account/sign-up")).toEqual([{ email: EMAIL, password: PHRASE, locale: "fr" }]);

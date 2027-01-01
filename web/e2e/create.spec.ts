@@ -57,7 +57,7 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 800]]
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW a signé !");
     expect(await overflow(page), "contract").toBeLessThanOrEqual(0);
     await page.getByRole("link", { name: "Courir sur la pelouse" }).click();
-    await page.getByRole("link", { name: "Terrain", exact: true }).click();
+    await page.getByRole("link", { name: "Joueur", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW");
     expect(await overflow(page), "home").toBeLessThanOrEqual(0);
     await page.getByRole("link", { name: "Vestiaire" }).click();

@@ -31,6 +31,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
         <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
       )}
       {match && <Link className="button plain" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
+      <Link className="button plain" href="/wardrobe">{t("look.title")}</Link>
       <Link className="button big" href="/training">{t("home.train")}</Link>
       {guest && <Invitation />}
     </main>

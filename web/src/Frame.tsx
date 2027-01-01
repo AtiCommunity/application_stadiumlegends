@@ -1,0 +1,106 @@
+/** What stays around every screen: tools and purse at the top, energy and round buttons at the bottom. */
+import type { ReactNode } from "react";
+import type { Player } from "../../server/src/api.ts";
+import { SETTINGS } from "../../server/src/game/settings.ts";
+import { Portrait } from "./character/Character.tsx";
+import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
+import { useLocale } from "./i18n/useLocale.tsx";
+import { CoinIcon, JobsIcon, ShopIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { Crest } from "./matches/Crest.tsx";
+import { Link, usePath } from "./navigation.tsx";
+import { useTimeLeft } from "./progress/Countdown.tsx";
+import { useProgress } from "./progress/useProgress.tsx";
+
+export function LanguageSwitch() {
+  const { locale, setLocale, t } = useLocale();
+  return (
+    <fieldset className="languages" aria-label={t("language.label")}>
+      {(Object.keys(LOCALES) as Locale[]).map((code) => (
+        <button key={code} type="button" lang={code} aria-pressed={code === locale} onClick={() => setLocale(code)}>
+          {LOCALES[code]}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+function Purse() {
+  const { t, locale } = useLocale();
+  const { known } = useProgress();
+  if (typeof known !== "object") return null;
+  const number = new Intl.NumberFormat(locale);
+  const { coins, stars } = known.progress;
+  return (
+    <dl className="purse">
+      <div><dt><CoinIcon /><span className="unseen">{t("status.coins")}</span></dt><dd>{number.format(coins)}</dd></div>
+      <div><dt><StarIcon /><span className="unseen">{t("status.stars")}</span></dt><dd>{number.format(stars)}</dd></div>
+    </dl>
+  );
+}
+
+/** With a player, the language is in the settings: coins and stars take its place. */
+export function Top({ purse = false }: { purse?: boolean }) {
+  const { t } = useLocale();
+  const path = usePath();
+  return (
+    <header className="top">
+      {purse && (
+        <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
+          <WrenchIcon />
+        </Link>
+      )}
+      {purse && <p className="brand">Stadium<br />Legends</p>}
+      {purse ? <Purse /> : <LanguageSwitch />}
+    </header>
+  );
+}
+
+export function Energy() {
+  const { t } = useLocale();
+  const { known } = useProgress();
+  if (typeof known !== "object") return null;
+  const { energy } = known.progress;
+  return (
+    <div className="energy">
+      <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+        <rect width={(100 * energy) / SETTINGS.energyPerDay} height="1" fill="#c79a10" />
+      </svg>
+      <span>{t("energy.bar", { energy, all: SETTINGS.energyPerDay })}</span>
+    </div>
+  );
+}
+
+/** On the button of what the player is doing. For the eyes only: the screen itself has the timer. */
+function Left({ end, ahead }: { end: string; ahead: number }) {
+  return <span className="left" aria-hidden="true">{useTimeLeft(end, ahead)}</span>;
+}
+
+/** Screens reached from another one of the bar. */
+const PARENT: Record<string, string> = { "/look": "/", "/wardrobe": "/" };
+const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : PARENT[path] ?? path);
+
+/** Moves between the player's screens: at the bottom of a phone, under the thumb. */
+export function Tabs({ player }: { player: Player }) {
+  const { t } = useLocale();
+  const path = usePath();
+  const { known } = useProgress();
+  const activity = typeof known === "object" ? known.progress.activity : null;
+  const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
+  const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
+    ["/", "tab.home", <Portrait look={player.look} outfit={player.outfit} />],
+    ["/shop", "shop.title", <ShopIcon />],
+    ["/club", "tab.club", <Crest design={player.club.crest} />],
+    ["/training", "tab.training", <TrainingIcon />],
+    ["/jobs", "tab.jobs", <JobsIcon />],
+  ];
+  return (
+    <nav className="tabs" aria-label={t("tab.label")}>
+      {tabs.map(([href, name, icon]) => (
+        <Link key={href} href={href} aria-label={t(name)} title={t(name)} aria-current={tabOf(path) === href ? "page" : undefined}>
+          {icon}
+          {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
+        </Link>
+      ))}
+    </nav>
+  );
+}

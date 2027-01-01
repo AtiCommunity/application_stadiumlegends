@@ -8,30 +8,43 @@ import { Group, Palette } from "./ink.tsx";
 
 const NOTHING: Outfit = {};
 
+interface CharacterProps {
+  look: Look;
+  outfit?: Outfit;
+  label: string;
+}
+
 /** The player, drawn from the chosen look and the gear worn. `label` is what a screen reader says. */
-export function Character({ look, outfit = NOTHING, label }: { look: Look; outfit?: Outfit; label: string }) {
+export function Character({ label, ...drawn }: CharacterProps) {
+  return <svg className="character" viewBox="0 -16 320 534" role="img" aria-label={label}><Drawing {...drawn} /></svg>;
+}
+
+/** The head and shoulders only. Decorative: the name is written next to it. */
+export function Portrait(drawn: Omit<CharacterProps, "label">) {
+  return <svg className="portrait" viewBox="20 0 280 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Drawing {...drawn} /></svg>;
+}
+
+function Drawing({ look, outfit = NOTHING }: Omit<CharacterProps, "label">) {
   const choices = repairLook(look);
   return (
-    <svg className="character" viewBox="0 -16 320 534" role="img" aria-label={label}>
-      <Palette skin={choices.skin} hairColor={choices.hairColor}>
-        <Group x={160} y={314} scale={0.68}>
-          <Body outfit={outfit} />
-        </Group>
-        <Group x={160} y={316} scale={0.72}>
-          <Neck />
-        </Group>
-        <Group x={160} y={194}>
-          <BackHair hair={choices.hair} />
-          <Ears ears={choices.ears} />
-          <Skull head={choices.head} />
-          <Eyes eyes={choices.eyes} skin={choices.skin} />
-          <Mouth mouth={choices.mouth} skin={choices.skin} />
-          <FacialHair facialHair={choices.facialHair} />
-          <Nose nose={choices.nose} />
-          <FrontHair hair={choices.hair} />
-          <Layer slot="head" outfit={outfit} />
-        </Group>
-      </Palette>
-    </svg>
+    <Palette skin={choices.skin} hairColor={choices.hairColor}>
+      <Group x={160} y={314} scale={0.68}>
+        <Body outfit={outfit} />
+      </Group>
+      <Group x={160} y={316} scale={0.72}>
+        <Neck />
+      </Group>
+      <Group x={160} y={194}>
+        <BackHair hair={choices.hair} />
+        <Ears ears={choices.ears} />
+        <Skull head={choices.head} />
+        <Eyes eyes={choices.eyes} skin={choices.skin} />
+        <Mouth mouth={choices.mouth} skin={choices.skin} />
+        <FacialHair facialHair={choices.facialHair} />
+        <Nose nose={choices.nose} />
+        <FrontHair hair={choices.hair} />
+        <Layer slot="head" outfit={outfit} />
+      </Group>
+    </Palette>
   );
 }
