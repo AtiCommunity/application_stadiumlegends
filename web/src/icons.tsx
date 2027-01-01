@@ -34,14 +34,18 @@ export const ShopIcon = () => (
   </Icon>
 );
 
+const Ball = () => (
+  <Shape d="M0-14A14 14 0 1 1 0 14A14 14 0 1 1 0-14Z" fill="#fff" shade="M4-16L18-16L18 16L-4 16Q10 6 4-16Z">
+    <path d="M0-6L6-1.5L3.6 5.5L-3.6 5.5L-6-1.5ZM-3-15L3-15L0-10ZM14-5L14 3L10-1ZM-14-5L-14 3L-10-1ZM6 14L12 9L7 9ZM-6 14L-12 9L-7 9Z" fill={INK} />
+  </Shape>
+);
+
+export const BallIcon = () => <Icon><Group scale={1.6}><Ball /></Group></Icon>;
+
 export const TrainingIcon = () => (
   <Icon>
     <Group x={8} y={-4} scale={0.95}>{KIT["traffic-cone"]}</Group>
-    <Group x={-13} y={13}>
-      <Shape d="M0-14A14 14 0 1 1 0 14A14 14 0 1 1 0-14Z" fill="#fff" shade="M4-16L18-16L18 16L-4 16Q10 6 4-16Z">
-        <path d="M0-6L6-1.5L3.6 5.5L-3.6 5.5L-6-1.5ZM-3-15L3-15L0-10ZM14-5L14 3L10-1ZM-14-5L-14 3L-10-1ZM6 14L12 9L7 9ZM-6 14L-12 9L-7 9Z" fill={INK} />
-      </Shape>
-    </Group>
+    <Group x={-13} y={13}><Ball /></Group>
   </Icon>
 );
 
