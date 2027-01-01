@@ -14,6 +14,8 @@ export const PROGRESS: Progress = {
   popularity: { level: 1, points: 0, next: 50 },
   activity: null,
   reward: null,
+  waiting: false,
+  daily: null,
   match: null,
   nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: null },
   league: { level: 2, division: 1, rank: 5 },
