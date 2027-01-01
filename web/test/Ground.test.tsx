@@ -50,6 +50,16 @@ test.each(UPGRADES)("every level of the %s changes its drawing, and only its own
   expect(rest.size).toBe(1);
 });
 
+test("supporters keep coming, up to a full house", () => {
+  const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => {
+    const { unmount } = show(at({ stadium }));
+    const people = document.querySelectorAll("[data-supporter]").length;
+    unmount();
+    return people;
+  });
+  expect(crowd).toEqual(crowd.map((_, level) => level * 4));
+});
+
 test("a visitor, who does not know the levels, sees no staff", () => {
   show(visited(SQUIRRELS));
   expect(screen.queryAllByRole("img")).toHaveLength(0);

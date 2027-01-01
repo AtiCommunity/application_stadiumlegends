@@ -97,7 +97,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
       <div className="club-house">
-        <Ground club={known} player={player} />
+        <Ground club={known} />
         {inside && <Log club={known} movements={inside.movements} />}
         <Members club={known} nickname={player.nickname}>
           {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (

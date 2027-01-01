@@ -214,10 +214,10 @@ test("the home screen counts down to the next kick-off", async () => {
   expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
 });
 
-test("the ground shows the staff once there is one, and the log tells the next match", async () => {
+test("the ground shows the staff at the level of the club, not the player, and the log tells the next match", async () => {
   await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
-  screen.getByRole("img", { name: en["upgrade.coach"] });
-  screen.getByRole("img", { name: "Zoé" });
-  expect(screen.queryByRole("img", { name: en["upgrade.manager"] })).toBeNull();
+  screen.getByRole("img", { name: "The coach, training centre at level 2" });
+  screen.getByRole("img", { name: "The manager, press office at level 0" });
+  expect(screen.queryByRole("img", { name: "Zoé" })).toBeNull();
   await region(en["club.log"]).findByText(new RegExp(en["home.kickOff"]));
 });
