@@ -216,6 +216,7 @@ export const en = {
   "slot.boots": "Boots",
   "slot.gloves": "Gloves",
   "slot.accessory": "Accessory",
+  "popup.close": "Close",
   "wardrobe.gear": "Gear",
   "wardrobe.looks": "Looks",
   "wardrobe.empty": "One hanger, one moth, no clothes.",

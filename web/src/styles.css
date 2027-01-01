@@ -358,9 +358,11 @@ button.quiet {
   gap: 0.25rem;
 }
 
-.slots a {
+.slots :is(a, button) {
   display: grid;
   place-items: center;
+  width: 100%;
+  padding: 0;
   height: clamp(2.75rem, 7dvh, 4rem);
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
@@ -1296,8 +1298,24 @@ button.quiet {
 
 /* On a phone, the shop keeps its room for the shelves. */
 @media (width < 48rem) {
-  .closet.shop :is(.tagline, .slots) {
+  .closet.shop :is(.tagline, .slots li:not(:last-child)) {
     display: none;
+  }
+
+  /* Only the way to the locker is left, in a corner of the picture. */
+  .closet.shop :is(.scene, .slots) {
+    grid-area: 1 / 1;
+  }
+
+  .closet.shop .bars {
+    grid-area: 1 / 2;
+  }
+
+  .closet.shop .slots {
+    position: relative;
+    grid-template-columns: 2.75rem;
+    place-self: start;
+    margin: 0.35rem;
   }
 
   .closet.shop h1 {
@@ -1385,7 +1403,7 @@ button.quiet {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .closet .slots a {
+  .closet .slots :is(a, button) {
     height: 2.75rem;
   }
 }
@@ -1425,6 +1443,54 @@ button.quiet {
   font-size: 0.85rem;
   line-height: 1.3;
   text-align: center;
+}
+
+/* Above the screen, which stays as it was. */
+.popup {
+  width: min(100% - 1rem, 56rem);
+  height: min(100dvh - 1rem, 40rem);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden auto;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+  background: var(--pitch);
+  box-shadow: 0 0 0 4px var(--chalk);
+  color: inherit;
+}
+
+.popup::backdrop {
+  background: rgb(0 0 0 / 65%);
+}
+
+.popup-content {
+  min-height: 100%;
+  padding: 0.5rem 0.75rem 0.75rem;
+}
+
+/* A full locker scrolls on its shelves. On a very low window, all of it scrolls. */
+@media (min-height: 30rem) {
+  .popup-content {
+    height: 100%;
+  }
+}
+
+@media (min-width: 48rem) {
+  .popup-content {
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.5rem 0.75rem;
+  }
+}
+
+.popup header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.popup h2 {
+  margin: 0;
 }
 
 .actions {
