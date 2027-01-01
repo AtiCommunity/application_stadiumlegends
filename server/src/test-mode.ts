@@ -8,6 +8,7 @@ import { SETTINGS } from "./game/settings.ts";
 import { drawShop } from "./game/shop.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
+import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
 import { move, type PlayerState } from "./progress/player.ts";
 
@@ -37,7 +38,8 @@ export const SHORTCUTS = {
     state.popularity = SETTINGS.popularity[popularityLevel(state.popularity)] ?? state.popularity;
   },
   /** What a new day brings, without moving the clock. */
-  day: async (client, state) => {
+  day: async (client, state, now) => {
+    await renewRanking(client, now);
     await client.query("UPDATE club_members SET left_at = NULL WHERE account_id = $1", [state.accountId]);
     state.energy = SETTINGS.energyPerDay;
     state.food = null;

@@ -7,12 +7,14 @@ import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
 import { migrate } from "./db/migrate.ts";
 import { createPool, transaction } from "./db/pool.ts";
+import { gameDay } from "./game/day.ts";
 import { lastKickOff } from "./game/kickoffs.ts";
 import { arrangePlaces } from "./leagues/places.ts";
 import { countFinished, turnSeason } from "./leagues/seasons.ts";
 import { playKickOff } from "./matches/kickoff.ts";
 import { deleteOldMatches } from "./matches/clean.ts";
 import { smtpMailer } from "./mail/mailer.ts";
+import { startDay } from "./rankings/daily.ts";
 import { checkTestMode } from "./test-mode.ts";
 
 const HOUR = 3_600_000;
@@ -47,6 +49,7 @@ async function main(): Promise<void> {
   const cleaning = setInterval(() => void clean(), HOUR);
 
   let played = 0;
+  let started = "";
   let playing = false;
   const play = async () => {
     const now = new Date();
@@ -56,9 +59,12 @@ async function main(): Promise<void> {
     try {
       await countFinished(pool, now);
       if (await turnSeason(pool, now)) app.log.info("a new season starts");
-      if (played === kickOff) return;
+      const isNewDay = started !== gameDay(now);
       // Nobody plays against an empty place, and every fictional player has a name.
-      await transaction(pool, arrangePlaces);
+      if (isNewDay || played !== kickOff) await transaction(pool, arrangePlaces);
+      if (isNewDay) await startDay(pool, now);
+      started = gameDay(now);
+      if (played === kickOff) return;
       const matches = await playKickOff(pool, now);
       played = kickOff;
       if (matches > 0) app.log.info({ matches }, "kick-off");
