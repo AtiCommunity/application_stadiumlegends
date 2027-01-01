@@ -7,6 +7,7 @@ Run every command in the project folder. If Docker requires `sudo`, put it in fr
 - Docker with Compose.
 - A domain name whose DNS record points to the machine.
 - Ports 80 and 443 free and open. Caddy gets the HTTPS certificate by itself.
+- 2 processor cores, 4 GB of memory and 20 GB of disk are a comfortable start. This is an estimate, based on this test: 500 players acting during a kick-off used less than a fifth of one core and about 200 MB of memory for the game server. Most answers took a few milliseconds. When all 500 asked for the result within 0.3 seconds, the slowest waited less than a second. The test left out Caddy, encryption and the network.
 
 ## First start
 
@@ -78,7 +79,9 @@ git pull --ff-only
 docker compose up -d --build --wait
 ```
 
-The server updates the database by itself. An older version of the game refuses a newer database: to go back, restore the backup made before the update.
+The server updates the database by itself. An older version of the game refuses a newer database. To go back, run `git checkout` with the previous version, `docker compose build`, then [restore](#restore) the backup made before the update. `git checkout main` comes back to the latest version.
+
+From time to time, `docker image prune` deletes the images that updates leave behind.
 
 ## Backup
 
@@ -88,9 +91,28 @@ The server updates the database by itself. An older version of the game refuses 
 
 Copy the file to another machine.
 
+### Every night
+
+`deploy/backup.sh` writes the backup of the day in `backups/`, then deletes those older than two weeks. If it fails, it keeps the older ones and says why. Add it to the tasks of a user who can run Docker, with `crontab -e`:
+
+```cron
+17 3 * * * /path/to/the/game/deploy/backup.sh >> /path/to/the/game/backups/log.txt 2>&1
+```
+
+Run it once by hand first: this also creates the folder.
+
+A backup on the same machine is lost with it. From **another** machine, fetch the folder every day, and delete old copies there too, as the privacy page promises:
+
+```sh
+rsync -a user@game.example.com:/path/to/the/game/backups/ stadium-backups/
+find stadium-backups -name 'stadium-*.dump' -mtime +13 -delete
+```
+
+Try a [restore](#restore) before the opening, then from time to time: a backup nobody has restored proves nothing.
+
 ## Restore
 
-This replaces the current database with the backup.
+This replaces the current database with the backup. On a new machine, do the [first start](#first-start) before.
 
 ```sh
 docker compose stop server
@@ -160,3 +182,70 @@ To remove it: `sudo tailscale serve --https=443 off`, then `docker compose down 
 ```sh
 docker compose logs --tail 100 server
 ```
+
+Logs keep the last 30 MB of each service.
+
+## What to watch
+
+- **The game answers**: have a monitoring service, on another machine, open `https://game.example.com/api/health` every few minutes. It answers 503 when the database is down.
+- **The disk**: `df -h` and `docker system df`. A full disk stops the database. Backups take the most room in the long run.
+- **Errors**: this should print nothing.
+
+  ```sh
+  docker compose logs --since 24h server | grep '"level":50'
+  ```
+
+- **Kick-offs**: four lines a day.
+
+  ```sh
+  docker compose logs --since 24h server | grep '"msg":"kick-off"'
+  ```
+
+- **Last night's backup**: `ls -l backups`, on both machines.
+- **Security updates** of the machine, and once a month `docker compose pull db caddy`, `docker compose build --pull server`, then `docker compose up -d --wait`. Make a backup first.
+
+## After an attack
+
+If you think that someone got into the machine or the database:
+
+1. Close the game: `docker compose stop caddy`. Nobody reaches it any more, and nothing is lost.
+2. Keep the evidence, before anything else changes:
+
+   ```sh
+   (umask 077; docker compose logs --no-color --timestamps > "attack-$(date +%F).txt")
+   (umask 077; docker compose exec -T db pg_dump -U stadium -d stadium -Fc > "attack-$(date +%F).dump")
+   ```
+
+   Do not use `deploy/backup.sh` here: it would replace the backup of the night, perhaps the last clean one. Copy both to another machine, next to the older backups.
+3. Find the way in and close it. If someone got into the machine itself, do not repair it: install a new one, and restore a backup made before the attack.
+4. Change the password of the database, and log everybody out:
+
+   ```sh
+   new=$(openssl rand -hex 32)
+   docker compose exec -T db psql -U stadium -d stadium -c "ALTER USER stadium PASSWORD '$new'" -c "DELETE FROM sessions" -c "DELETE FROM tokens"
+   sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$new/" .env
+   docker compose up -d --wait
+   ```
+
+   This also opens the game again. **Guests lose their player**: without an account, nothing but their browser knew them. Change the password of the mail server too, at your mail provider, then in `.env`.
+5. If personal data leaked (addresses, passwords even though they are stored hashed), European law gives you **72 hours** to tell the authority, in France the [CNIL](https://www.cnil.fr/fr/notifier-une-violation-de-donnees-personnelles), unless players risk nothing. If they risk a lot, tell them as well.
+
+## Opening day
+
+Before:
+
+- [ ] `https://game.example.com/api/health` answers `"status":"ok"`, without any certificate warning.
+- [ ] The log of the last start has no line about mail or legal pages: `docker compose logs server | grep '"level":40'`.
+- [ ] `/legal` and `/privacy` show the right information, and a message sent to `CONTACT_EMAIL` arrives.
+- [ ] A real account works from end to end: create a player, sign up, open the link received, log out, forget the password, log in. Look in the spam folder.
+- [ ] The game has been tried on a real iPhone and a real Android phone, also from the home screen.
+- [ ] A backup has been made by the nightly task, copied to another machine, and restored once.
+- [ ] The monitoring service sends its alert: try it with `docker compose stop caddy`, then `docker compose start caddy`.
+- [ ] `docker compose exec server node src/admin.ts reports` answers.
+- [ ] `TEST_MODE` is nowhere: the game shows no "Test mode" panel.
+
+The first week:
+
+- [ ] Look at the errors, the kick-offs and the disk every day.
+- [ ] Read the reports every day.
+- [ ] On the Monday after the first four weeks, check that the new season has started.
