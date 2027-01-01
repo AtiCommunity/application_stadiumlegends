@@ -13,7 +13,7 @@ export function Tabs() {
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
       {TABS.map(([href, name]) => (
-        <Link key={href} href={href} aria-current={(PARENT[path] ?? path) === href ? "page" : undefined}>{t(name)}</Link>
+        <Link key={href} href={href} aria-current={(path.startsWith("/match/") ? "/" : PARENT[path] ?? path) === href ? "page" : undefined}>{t(name)}</Link>
       ))}
     </nav>
   );

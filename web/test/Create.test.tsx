@@ -17,14 +17,14 @@ const nickname = () => screen.findByLabelText<HTMLInputElement>("Nickname");
 const button = (name: string) => screen.getByRole("button", { name });
 const drawing = () => screen.getByRole("img").innerHTML.replace(/_r_\w+?_/g, "");
 
-test("a visitor draws a player, names it and lands on the home screen", async () => {
+test("a visitor draws a player, names it and signs with a club", async () => {
   const server = serve({ "GET /api/me": { status: 200, body: VISITOR }, [CREATE]: { status: 201, body: ZOE.player } });
   render(<App />);
   await userEvent.type(await nickname(), "Zoé");
   await userEvent.click(button("Next: Nose"));
   await userEvent.click(screen.getByRole("radio", { name: /Goalkeeper/ }));
   await userEvent.click(button("Walk onto the pitch"));
-  expect(await screen.findByRole("heading", { name: "Zoé" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
   expect(server.sent(CREATE)).toEqual([{ nickname: "Zoé", position: "goalkeeper", look: { ...ZOE.player!.look, nose: 1 } }]);
 });
 
@@ -75,7 +75,7 @@ test("a double tap creates one player", async () => {
   render(<App />);
   await userEvent.type(await nickname(), "Zoé");
   await userEvent.dblClick(button("Walk onto the pitch"));
-  await screen.findByRole("heading", { name: "Zoé" });
+  await screen.findByRole("heading", { name: /^Zoé/ });
   expect(server.sent(CREATE)).toHaveLength(1);
 });
 
@@ -86,7 +86,7 @@ test("an unreachable server loses nothing: the same button tries again", async (
   await userEvent.click(button("Walk onto the pitch"));
   expect((await screen.findByRole("alert")).textContent).toBe(en["error.unreachable"]);
   await userEvent.click(button("Walk onto the pitch"));
-  expect(await screen.findByRole("heading", { name: "Zoé" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
 });
 
 test("a browser that already has a player shows it instead of a second creation", async () => {
@@ -97,5 +97,5 @@ test("a browser that already has a player shows it instead of a second creation"
   render(<App />);
   await userEvent.type(await nickname(), "Other");
   await userEvent.click(button("Walk onto the pitch"));
-  expect(await screen.findByRole("heading", { name: "Zoé" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
 });

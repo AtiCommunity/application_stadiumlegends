@@ -39,13 +39,13 @@ test("a player is created with the keyboard only, on the smallest phone", async 
   }
   await page.keyboard.type("Zoé");
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "Zoé" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Zoé has signed!" })).toBeVisible();
   // The content policy did not block anything in the drawing.
   expect(errors).toEqual([]);
 });
 
 for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 800]] as const) {
-  test(`creation, home and dressing room fit in ${width} px`, async ({ page }) => {
+  test(`creation, contract, home and dressing room fit in ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await serve(page);
     await page.goto("/");
@@ -53,6 +53,10 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 800]]
     expect(await overflow(page), "creation").toBeLessThanOrEqual(0);
     await page.getByLabel("Pseudo").fill("WWWWWWWWWWWWWWWWWWWW");
     await page.getByRole("button", { name: "Entrer sur le terrain" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW a signé !");
+    expect(await overflow(page), "contract").toBeLessThanOrEqual(0);
+    await page.getByRole("link", { name: "Courir sur la pelouse" }).click();
+    await page.getByRole("link", { name: "Terrain", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW");
     expect(await overflow(page), "home").toBeLessThanOrEqual(0);
     await page.getByRole("link", { name: "Vestiaire" }).click();

@@ -1,0 +1,132 @@
+/** A match, live then finished. */
+import { useState } from "react";
+import type { Match as MatchData } from "../../../server/src/api.ts";
+import type { MessageKey } from "../i18n/index.ts";
+import { useLocale } from "../i18n/useLocale.tsx";
+import { clubName } from "../matches/club.ts";
+import { momentText } from "../matches/commentary.ts";
+import { Scoreboard } from "../matches/Scoreboard.tsx";
+import { useMatch } from "../matches/useMatch.ts";
+import { Link } from "../navigation.tsx";
+import { useTitle } from "../useTitle.ts";
+
+interface Line {
+  minute: number;
+  text: string;
+  /** A goal changes the score, and is written larger. */
+  goal: boolean;
+  yours: boolean;
+}
+
+/** Everything told so far, oldest first. */
+function useLines(match: MatchData): Line[] {
+  const { t } = useLocale();
+  const { you, score, end } = match;
+  const side = you?.side ?? "home";
+  const plain = (minute: number, key: string, params = {}): Line =>
+    ({ minute, text: t(key as MessageKey, params), goal: false, yours: false });
+
+  const lines = match.moments.map((moment): Line => ({
+    minute: moment.minute,
+    text: momentText(t, moment, match),
+    goal: moment.action === "goal",
+    yours: you !== null && you.place === (moment.side === you.side ? moment.actor : moment.rival),
+  }));
+  if (match.halfTime !== null) {
+    lines.splice(match.moments.filter(({ minute }) => minute <= 45).length, 0, plain(45, `match.halfTime.${match.halfTime}`));
+  }
+  lines.unshift(plain(0, `match.opening.${match.opening}`));
+  if (end) {
+    const lead = (score[0] - score[1]) * (side === "home" ? 1 : -1);
+    lines.push(plain(90, `match.final.${lead > 0 ? "win" : lead < 0 ? "loss" : "draw"}.${end.line}`, { club: t(clubName(match[side].club)) }));
+  }
+  return lines;
+}
+
+function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
+  const { t, locale } = useLocale();
+  const grades = match.end?.grades[side === "home" ? 0 : 1];
+  const number = new Intl.NumberFormat(locale);
+  return (
+    <section>
+      <h3>{t(clubName(match[side].club))}</h3>
+      <ol className="lineup">
+        {match[side].players.map(({ name, position }, place) => (
+          <li key={place} className={match.you?.side === side && match.you.place === place ? "yours" : undefined}>
+            <span className="name">{name}</span> <span className="hint">{t(`position.${position}`)}</span>
+            {grades && <> <b aria-label={t("match.grade", { grade: number.format(grades[place]!) })}>{number.format(grades[place]!)}</b></>}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Report({ match }: { match: MatchData }) {
+  const { t, locale } = useLocale();
+  const lines = useLines(match);
+  // A screen reader hears what happens from now on, once. The rest is there to be read.
+  const [already] = useState(lines.length);
+  const last = lines.at(-1)!;
+  const { you, end } = match;
+  const number = new Intl.NumberFormat(locale);
+  useTitle(`${t(clubName(match.home.club))} – ${t(clubName(match.away.club))}`);
+  return (
+    <main className="match">
+      <Scoreboard match={match} />
+      <p className="unseen" role="status" aria-label={t("match.live")}>
+        {lines.length > already ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
+      </p>
+      {you && end?.reward && (
+        <section className="yourMatch" aria-labelledby="your-match">
+          <h2 id="your-match">{t("match.yours")}</h2>
+          <dl>
+            <div><dt>{t("match.yourGrade")}</dt><dd>{number.format(end.grades[you.side === "home" ? 0 : 1][you.place]!)}</dd></div>
+            <div><dt>{t("status.coins")}</dt><dd>+{end.reward.coins}</dd></div>
+            <div><dt>{t("match.popularity")}</dt><dd>+{end.reward.popularity}</dd></div>
+          </dl>
+          <Link className="button big" href="/training">{t("home.train")}</Link>
+        </section>
+      )}
+      <ol className="commentary" reversed aria-label={t("match.commentary")}>
+        {lines.map((line, index) => (
+          <li key={index} className={[line.goal && "goal", line.yours && "yours"].filter(Boolean).join(" ")}>
+            <span className="minute">{line.minute}'</span> <span>{line.text}</span>
+          </li>
+        )).reverse()}
+      </ol>
+      <h2>{t("match.lineups")}</h2>
+      <div className="lineups">
+        <Lineup match={match} side="home" />
+        <Lineup match={match} side="away" />
+      </div>
+    </main>
+  );
+}
+
+function Missing() {
+  const { t } = useLocale();
+  useTitle(t("match.missing"));
+  return (
+    <main className="page">
+      <h1>{t("match.missing")}</h1>
+      <Link className="button" href="/">{t("notFound.home")}</Link>
+    </main>
+  );
+}
+
+export function Match({ id }: { id: string }) {
+  const { t } = useLocale();
+  const { match, refresh } = useMatch(id);
+  if (match === "loading") return <main aria-busy="true" />;
+  if (match === "missing") return <Missing />;
+  if (match === "unreachable") {
+    return (
+      <main className="page">
+        <p>{t("error.unreachable")}</p>
+        <button type="button" className="button" onClick={() => void refresh()}>{t("error.retry")}</button>
+      </main>
+    );
+  }
+  return <Report match={match} />;
+}
