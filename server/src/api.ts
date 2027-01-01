@@ -141,6 +141,8 @@ export interface ClubCard extends ClubBadge {
   members: number;
   /** Closed clubs are joined on request. */
   open: boolean;
+  /** Null for a moment when the club is just arriving. */
+  league: { level: number; division: number; rank: number } | null;
 }
 
 /** `clubs` are run by players: those that were searched, otherwise open ones with room. */

@@ -26,7 +26,11 @@ export const withCrest = <T extends ClubBadge>(club: T): T =>
 export const copyOf = ({ game, side, name, crest }: ClubBadge): ClubBadge => ({ game, side, name, crest: game === null ? crest : null });
 
 const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
-  (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members`;
+  (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members,
+  (SELECT jsonb_build_object('level', p.level, 'division', p.division, 'rank', 1 + (
+     SELECT count(*) FROM league_places o WHERE (o.level, o.division) = (p.level, p.division)
+       AND (o.points, o.scored - o.conceded, o.scored, -o.slot) > (p.points, p.scored - p.conceded, p.scored, -p.slot)))
+   FROM league_places p WHERE p.club_id = c.id) AS league`;
 
 /** When someone who left a club then may choose another one. Null: now. */
 export function waitUntil(leftAt: Date | null, now: Date): Date | null {
@@ -57,7 +61,7 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
         [SETTINGS.club.places, LISTED])
       : pool.query<ClubCard>(
         `SELECT ${CARD} FROM clubs c WHERE name_key LIKE '%' || $1 || '%' AND $1 <> '' ORDER BY length(name_key), id LIMIT $2`, [key, LISTED]),
-    pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE game IS NOT NULL ORDER BY side, id`),
+    pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE game IS NOT NULL AND EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ORDER BY side, id`),
   ]);
   return { clubs: clubs.rows, gameRun: gameRun.rows.map(withCrest) };
 }

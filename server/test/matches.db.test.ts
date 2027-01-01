@@ -35,7 +35,7 @@ test("creating a player hires them and starts their welcome match", () => withSc
   const { zoe } = await hired(pool);
   const { player: me } = (await zoe.send("GET", "/api/me")).json<Me>();
   expect(me!.club).toMatchObject({ side: 1, name: null, members: 1 });
-  const { id, members, open, ...badge } = me!.club;
+  const { id, members, open, league, ...badge } = me!.club;
   const match = await latest(zoe);
   expect(match).toMatchObject({
     now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:01:00.000Z",
@@ -207,7 +207,7 @@ test("players and matches of older versions find their clubs again", () => withS
   await migrate(pool);
 
   const badge = (id: string) => ({ game: id, side: 1, name: null, crest: CLUBS[id] });
-  expect((await readPlayer(pool, old!.account_id))!.club).toEqual({ id: expect.any(Number), members: 1, open: true, ...badge(old!.club) });
+  expect((await readPlayer(pool, old!.account_id))!.club).toEqual({ id: expect.any(Number), members: 1, open: true, league: expect.any(Object), ...badge(old!.club) });
   const { rows } = await pool.query("SELECT hired, joined_at FROM club_members");
   expect(rows).toEqual([{ hired: true, joined_at: new Date("2027-01-01") }]);
   const match = await readMatch(pool, old!.account_id, 1, new Date("2027-01-04T12:00:00Z"));

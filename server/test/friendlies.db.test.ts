@@ -32,7 +32,12 @@ const TWO = "2027-01-04T13:00:00Z";
 
 test("every club with an active member plays once, against another; an odd one meets a club run by the game", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
-  const all = [zoe, ...await Promise.all(["Ada", "Bob", "Dan", "Eve"].map((name) => guest(game, name)))];
+  const all = [zoe];
+  for (const name of ["Ada", "Bob", "Dan", "Eve"]) {
+    const browser = await member(game, pool, name);
+    expect((await found(browser, `Club of ${name}`)).statusCode).toBe(201);
+    all.push(browser);
+  }
   expect(await playKickOff(pool, at(game, TWO))).toBe(3);
   const matches = await friendlies(pool);
   const clubs = matches.flatMap(({ home_club: home, away_club: away }) => [home.game ?? home.name, away.game ?? away.name]);

@@ -100,7 +100,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 ## Clubs
 
-- On arrival, a **game-run club hires the player** right after creation, so that they play the same day. It is a game-run club of the lowest level with the fewest real members.
+- On arrival, a **game-run club hires the player** right after creation, so that they play the same day. Game-run clubs of the lowest level hire newcomers by four, one club after another, so that nobody is alone and clubs without real members are left for those who found their own.
 - The player can leave at any time to create their own club or join another one. Leaving this first club has no waiting time.
 - The first club a player creates is free; the next ones cost about three days of coins. A club has a unique name, a crest made from provided shapes, and at most 18 members. It is removed after 14 days without an active member.
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).

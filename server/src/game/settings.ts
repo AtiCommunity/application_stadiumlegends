@@ -81,6 +81,8 @@ export const SETTINGS = {
     places: 18,
     /** In a club run by the game, everyone plays: no more real members than places in the side. */
     gamePlaces: 11,
+    /** Clubs run by the game hire newcomers up to this many, one club after another. */
+    newcomers: 4,
     price: 1000,
     /** After leaving a club they had chosen. */
     waitHours: 24,
