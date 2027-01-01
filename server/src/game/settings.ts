@@ -17,6 +17,14 @@ export const SETTINGS = {
     pricePerPoint: 2,
     catchUpDiscount: 0.3,
   },
+  gear: {
+    basePrice: 150,
+    /** Each level costs this many times the one before. */
+    priceGrowth: 1.4,
+    /** Points shared between the skills of the item. */
+    bonusPerLevel: 2,
+    dodgyBonus: 0.25,
+  },
   /** Popularity points needed for each level, from level 1. */
   popularity: [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000],
 } as const;
