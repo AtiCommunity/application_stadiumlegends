@@ -18,6 +18,8 @@ interface ProgressValue {
   accept(progress: Progress): void;
   startJob(job: string, hours: number): Promise<void>;
   startTraining(skill: string): Promise<void>;
+  /** Stops what is under way, without its reward. */
+  cancel(): Promise<void>;
   seePhysio(): Promise<void>;
   /** The gift of the day, until the player has seen it. */
   daily: DailyReward | null;
@@ -92,6 +94,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       failure,
       startJob: (job, hours) => start("/api/jobs", { job, hours }),
       startTraining: (skill) => start("/api/training", { skill }),
+      cancel: () => start("/api/progress/cancel"),
       seePhysio: () => start("/api/physio"),
     };
   }, [known, refresh, daily, trophies, failure, send, ask]);

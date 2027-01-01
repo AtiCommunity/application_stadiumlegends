@@ -62,6 +62,14 @@ async function start(client: pg.PoolClient, state: PlayerState, activity: NonNul
     [state.accountId, activity.kind, activity.subject, activity.coins, activity.points, activity.popularity, activity.startedAt, activity.endsAt]);
 }
 
+/** Stops what is under way: it gives nothing, and the energy of a training is not given back. */
+export async function cancelActivity(client: pg.PoolClient, state: PlayerState): Promise<void> {
+  await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
+  state.activity = null;
+  state.trainingLast = null;
+  state.trainingCombo = 0;
+}
+
 const after = (now: Date, minutes: number) => ({ startedAt: now, endsAt: new Date(now.getTime() + minutes * MINUTE) });
 
 /** Working takes time but no energy: it is what a tired player can still do. */
