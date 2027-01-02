@@ -9,7 +9,7 @@ export const SETTINGS = {
     offers: 1,
     /** The player chooses how long to work, from one hour up to this many. */
     maxHours: 10,
-    coinsPerHour: 27,
+    coinsPerHour: 54,
     popularityPerHour: 1,
     /** The chance, for each hour worked, to come home with something to wear. */
     clothesPerHour: 0.02,
@@ -22,9 +22,9 @@ export const SETTINGS = {
   training: {
     /** How many skills are offered at a time. */
     offers: 3,
-    /** How long an offer can last, and what it pays to a beginner: ten minutes pay the most for the energy they take. */
-    sessions: [{ minutes: 5, coins: 3 }, { minutes: 10, coins: 8 }, { minutes: 15, coins: 10 }, { minutes: 20, coins: 12 }],
-    /** How much of the growth of job pay it gets with popularity. Energy limits trainings, and jobs must stay the way to earn. */
+    /** How long an offer can last, and what it pays to a beginner, who can buy a garment after three trainings or three hours of work: ten minutes pay the most for the energy they take. */
+    sessions: [{ minutes: 5, coins: 15 }, { minutes: 10, coins: 40 }, { minutes: 15, coins: 50 }, { minutes: 20, coins: 60 }],
+    /** How much of the growth of job pay it gets with popularity. A day of energy pays less than a night of work, and ever less in comparison: jobs must stay the way to earn. */
     payShare: 0.5,
     energyPerMinute: 1,
     /** Stamina tires twice as much. */

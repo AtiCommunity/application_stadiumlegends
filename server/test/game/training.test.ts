@@ -109,15 +109,22 @@ test("a training gives whole points, at least one, and the rest counts for the n
   expect(skill).toBe(220);
 });
 
-test("trainings pay more with popularity, and a known player earns more by working as long", () => {
+test("trainings pay more with popularity, and a day of energy always less than a night of work", () => {
   const pay = (level: number, index: number) => drawSession(createRandom(`session ${index}`), level);
   for (let index = 0; index < 50; index++) {
     for (const [level, next] of [[1, 5], [5, 10], [10, 50], [50, 300]] as const) expect(pay(next, index).coins).toBeGreaterThan(pay(level, index).coins);
-    for (const level of [50, 300]) {
+    for (const level of [1, 10, 50, 300]) {
       const { minutes, coins } = pay(level, index);
-      expect(coins).toBeLessThan(SETTINGS.jobs.coinsPerHour * payAt(level) * minutes / 60);
+      const day = coins * SETTINGS.energyPerDay / trainingEnergy("shooting", minutes);
+      expect(day).toBeLessThan(SETTINGS.jobs.maxHours * SETTINGS.jobs.coinsPerHour * payAt(level));
     }
   }
+});
+
+test("a beginner can pay for a garment with three trainings of a quarter of an hour, or three hours of work", () => {
+  const { coins } = SETTINGS.training.sessions.find(({ minutes }) => minutes === 15)!;
+  expect(3 * coins).toBeGreaterThanOrEqual(SETTINGS.gear.basePrice);
+  expect(3 * SETTINGS.jobs.coinsPerHour).toBeGreaterThanOrEqual(SETTINGS.gear.basePrice);
 });
 
 test("one draw out of ten has a star, on any of its offers", () => {
