@@ -2,6 +2,7 @@
 import type { Profile as ProfileData } from "../../../server/src/api.ts";
 import { Character } from "../character/Character.tsx";
 import { Nationality } from "../character/Nationality.tsx";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
@@ -46,7 +47,7 @@ function Sheet({ profile: { nickname, look, position, nationality, passingStyle,
         </Scene>
         <section className="notebook" aria-label={t("home.notebook")}>
           <dl>
-            <div><dt>{t("position.label")}</dt><dd>{t(`position.${position}`)}</dd></div>
+            <div><dt>{t("position.label")}</dt><dd><PositionName position={position} /></dd></div>
             {nationality && <div><dt>{t("nationality.label")}</dt><dd><Nationality country={nationality} /></dd></div>}
             {position !== "goalkeeper" && <div><dt>{t("style.label")}</dt><dd>{t(`style.line.${passingStyle}`)}, {t(`style.line.${tacklingStyle}`)}</dd></div>}
             <div><dt>{t("profile.popularity")}</dt><dd>{t("profile.level", { level })}</dd></div>
