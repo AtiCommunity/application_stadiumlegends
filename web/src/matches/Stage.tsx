@@ -47,7 +47,7 @@ function drawnOf(match: Match, { side, place }: Who, shirt: Kit) {
 /** Not the name of the side: `home` is also a page. */
 const edgeOf = ({ side }: Who) => (side === "home" ? "left" : "right");
 
-/** Below the scene, at the edge of their side: nobody is hidden. */
+/** At the foot of the frame, at the edge of their side: nobody is hidden. */
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
   const yours = match.you?.side === who.side && match.you.place === who.place;
   const { name, number } = match[who.side].players[who.place]!;
@@ -197,39 +197,41 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
     : ` after-${before.shot === "freeKick" ? "kick after-kick-" : ""}${before.result}${before.pass ? ` after-pass-${before.pass}` : ""}`;
   return (
     <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}${long ? " long" : ""}${passage.pass ? ` pass-${passage.pass}` : ""}${passage.far ? " match-far" : ""}${passage.header ? " match-headed" : ""}${after}`} style={style} aria-hidden="true">
-      <div className="stage-view">
-        <div ref={scenery} className="stage-crowd" style={{ transform: sceneryAt(view) }}><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
-        {/* The same elements as in the passage before. */}
-        {leaver && <Fighter key={`${leaver.side} ${leaver.place} ${count - 1}`} match={match} who={leaver} role="leaver" shirt={colours[leaver.side]} />}
-        {shot !== "freeKick" ? (
-          <>
-            {beaten && <Fighter key={`${beaten.side} ${beaten.place} ${count}`} match={match} who={beaten} role="beaten" shirt={colours[beaten.side]} />}
-            {/* Whoever won the ball stays where they are for the next passage. */}
-            {rival && <Fighter key={`${rival.side} ${rival.place} ${count}`} match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
-            {friend && <Fighter key={`${friend.side} ${friend.place} ${count}`} match={match} who={friend} role="receiver" shirt={colours[friend.side]} />}
-            <Fighter key={`${carrier.side} ${carrier.place} ${since}`} match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-            {shot === "tackle" && <Turf key={`turf ${count}`} />}
-            {shot === "kickOff" && <Referee key={`referee ${count}`} />}
-          </>
-        ) : (
-          <div className="stage-wide" key={`wide ${count}`}>
-            {rival && <Runner match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
-            {wall.length > 0 && (
-              <div className="wall">
-                {wall.map((place) => <Runner key={place} match={match} who={{ side: otherSide(carrier.side), place }} role="waller" shirt={colours[otherSide(carrier.side)]} />)}
-              </div>
-            )}
-            <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-          </div>
-        )}
-        <div className="stage-ball" key={`ball ${count}`}><div className="sizing"><Ball /></div></div>
-        {foul && <p className="stage-foul" key={`foul ${count}`}><Burst /><span>{t("match.shout.foul")}</span></p>}
-        {!before && count > 0 && <div className="stage-cut" key={`cut ${count}`} />}
-        {revealed && <p className="stage-shout">{t(`match.shout.${result}` as MessageKey)}</p>}
+      <div className="stage-frame">
+        <div className="stage-view">
+          <div ref={scenery} className="stage-crowd" style={{ transform: sceneryAt(view) }}><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
+          {/* The same elements as in the passage before. */}
+          {leaver && <Fighter key={`${leaver.side} ${leaver.place} ${count - 1}`} match={match} who={leaver} role="leaver" shirt={colours[leaver.side]} />}
+          {shot !== "freeKick" ? (
+            <>
+              {beaten && <Fighter key={`${beaten.side} ${beaten.place} ${count}`} match={match} who={beaten} role="beaten" shirt={colours[beaten.side]} />}
+              {/* Whoever won the ball stays where they are for the next passage. */}
+              {rival && <Fighter key={`${rival.side} ${rival.place} ${count}`} match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
+              {friend && <Fighter key={`${friend.side} ${friend.place} ${count}`} match={match} who={friend} role="receiver" shirt={colours[friend.side]} />}
+              <Fighter key={`${carrier.side} ${carrier.place} ${since}`} match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
+              {shot === "tackle" && <Turf key={`turf ${count}`} />}
+              {shot === "kickOff" && <Referee key={`referee ${count}`} />}
+            </>
+          ) : (
+            <div className="stage-wide" key={`wide ${count}`}>
+              {rival && <Runner match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
+              {wall.length > 0 && (
+                <div className="wall">
+                  {wall.map((place) => <Runner key={place} match={match} who={{ side: otherSide(carrier.side), place }} role="waller" shirt={colours[otherSide(carrier.side)]} />)}
+                </div>
+              )}
+              <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
+            </div>
+          )}
+          <div className="stage-ball" key={`ball ${count}`}><div className="sizing"><Ball /></div></div>
+          {foul && <p className="stage-foul" key={`foul ${count}`}><Burst /><span>{t("match.shout.foul")}</span></p>}
+          {!before && count > 0 && <div className="stage-cut" key={`cut ${count}`} />}
+          {revealed && <p className="stage-shout">{t(`match.shout.${result}` as MessageKey)}</p>}
+        </div>
+        <p className="stage-names">
+          {[carrier, rival ?? beaten].map((who) => who && <Name key={`${who.side} ${who.place}`} match={match} who={who} />)}
+        </p>
       </div>
-      <p className="stage-names">
-        {[carrier, rival ?? beaten].map((who) => who && <Name key={`${who.side} ${who.place}`} match={match} who={who} />)}
-      </p>
       <div className="stage-field"><Field /><i ref={spot} style={{ transform: ballAt(end) }}><Ball /></i></div>
     </div>
   );

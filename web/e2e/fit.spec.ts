@@ -5,7 +5,7 @@ import { MATCH, OVER } from "../test/helpers/match.ts";
 import { SHOP } from "../test/helpers/progress.ts";
 import { PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
-import { LONG, open, PAGED, PLAYER, serveAll } from "./screens.ts";
+import { open, PAGED, PLAYER, serveAll } from "./screens.ts";
 
 /** What is left of the screen of a phone and of a laptop, between the bars of the browser. */
 const WINDOWS = { "phone": { width: 390, height: 664 }, "laptop": { width: 1366, height: 650 } };
@@ -21,9 +21,10 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.setViewportSize(viewport);
     await serveAll(page, true);
     for (const path of PLAYER) {
-      if (viewport.width < 560 && [...PAGED, ...LONG].includes(path)) continue;
       await open(page, path);
-      expect.soft(await hidden(page), path).toEqual([0, 0]);
+      // On a phone these scroll, and so does the screen behind a window.
+      const scrolls = viewport.width < 560 && [...PAGED, "/wardrobe", "/look"].includes(path);
+      if (!scrolls) expect.soft(await hidden(page), path).toEqual([0, 0]);
       for (const window_ of await page.getByRole("dialog").all()) {
         expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
       }

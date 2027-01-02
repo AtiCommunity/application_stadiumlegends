@@ -48,6 +48,101 @@
     inset: 7% 0 0;
   }
 
+  /* The player in their room, then what the sheet says: on their own screen, on that of another, and behind their folder in a shop. */
+  .player-sheet:has(> .stage-front) {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-height: none;
+  }
+
+  .player-sheet > .stage-front {
+    width: auto;
+    max-width: none;
+    height: min(74vw, 43dvh);
+    border-width: 0 0 3px;
+    border-radius: 0;
+  }
+
+  .player-sheet > .stage-front .character {
+    top: 5%;
+    height: 95%;
+  }
+
+  .stage-front .change-looks {
+    border-radius: 0;
+  }
+
+  .stage-front .change-looks svg {
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .name-plate {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 1.35rem;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .name-plate > b {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name-plate .talent-badge {
+    position: static;
+    flex: none;
+    padding: 0.25rem 0.7rem;
+    border-radius: 2rem;
+    background: #10202c;
+    font-size: 1rem;
+  }
+
+  .player-sheet:has(> .stage-front) .bars {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .player-sheet:has(> .stage-front) .bars li {
+    min-height: 2.1rem;
+    font-size: 1rem;
+  }
+
+  .player-sheet:has(> .stage-front) .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .player-sheet:has(> .stage-front) .slots :is(button, .worn-slot, .empty-slot) {
+    width: 100%;
+    height: 4.5rem;
+    border-width: 3px;
+  }
+
+  .home {
+    gap: 0.6rem;
+    padding: 0 0.5rem 0.5rem;
+  }
+
+  .home > .popularity {
+    display: grid;
+    align-content: center;
+    min-height: 2.1rem;
+  }
+
+  /* The seller is already in sight. */
+  .stall > .player-sheet > .stage-front {
+    display: none;
+  }
+
   /* Always at hand, whatever has scrolled. */
   .paged .folders {
     position: sticky;
@@ -231,32 +326,11 @@
     margin: 0;
   }
 
-  /* The player behind their folder: large, then the skills, then what is worn. */
-  .stall > .player-sheet {
-    grid-template-rows: none;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.6rem;
-    max-height: none;
-  }
-
-  .stall > .player-sheet .scene {
-    height: 55vw;
-  }
-
-  .stall > .player-sheet .slots {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .stall > .player-sheet .slots button {
-    width: 100%;
-    height: 4.5rem;
-  }
-
-  /* One page below the other, held by the rings between them. */
+  /* One page below the other, without the rings. */
   .notebook {
+    flex: none;
     grid-template-columns: minmax(0, 1fr);
-    gap: 1.4rem;
+    gap: 0.9rem;
   }
 
   .notebook::after {
