@@ -59,6 +59,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(locker).toBeHidden();
     await serveAll(page, true);
     await open(page, "/club");
+    const actions = page.getByRole("button", { name: "Actions", exact: true });
+    if (await actions.isVisible()) await actions.click();
     await page.getByRole("button", { name: "Chat", exact: true }).click();
     const chat = page.getByRole("dialog", { name: "Chat du club" });
     // The latest message and the field below it are in sight.

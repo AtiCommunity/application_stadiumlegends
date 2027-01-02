@@ -117,7 +117,7 @@ test("leaving asks first and says what it costs, then shows the next club", asyn
     "POST /api/club/leave": ok(visited(card("mud", 4), { you: { role: "member", hired: true } })),
   }, signed(SQUIRRELS));
   await press(en["club.leave"]);
-  const box = screen.getByRole("group", { name: en["club.leave.title"] });
+  const box = screen.getByRole("dialog", { name: en["club.leave.title"] });
   expect(box.textContent).toContain("24 hours");
   expect(server.sent("POST /api/club/leave")).toHaveLength(0);
   await userEvent.click(within(box).getByRole("button", { name: en["club.leave.confirm"] }));
