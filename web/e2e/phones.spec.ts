@@ -166,7 +166,7 @@ for (const [name, viewport] of Object.entries({ ...SCREENS, computer: { width: 1
       return [...document.querySelectorAll(".purse, .tabs a")].map((element) => element.getBoundingClientRect())
         .filter((box) => box.right > shown.left + 1 && box.left < shown.right - 1 && box.bottom > shown.top + 1 && box.top < shown.bottom - 1).length;
     });
-    for (const tab of ["Gains", "Player", "Club", "Other"]) {
+    for (const tab of ["Gains", "Joueur", "Club", "Autre"]) {
       await page.locator(".test-window").getByRole("button", { name: tab, exact: true }).click();
       expect.soft(await hidden(), tab).toBe(0);
       const small = await page.locator(".test-window button").evaluateAll((all) => all.map((button) => button.getBoundingClientRect())
