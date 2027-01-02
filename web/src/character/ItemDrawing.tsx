@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { itemOf } from "../../../server/src/game/gear.ts";
 import type { Slot } from "../../../server/src/game/gear.ts";
 import { finishOf } from "./finish.ts";
@@ -25,7 +26,7 @@ const PAIRS: Partial<Record<Slot, Pair>> = {
 };
 
 /** An item on its own, for the shop. Decorative: its name is written next to it. */
-export function ItemDrawing({ item }: { item: string }) {
+export const ItemDrawing = memo(function ItemDrawing({ item }: { item: string }) {
   const known = itemOf(item);
   if (!known) return null;
   return (
@@ -37,4 +38,4 @@ export function ItemDrawing({ item }: { item: string }) {
       </Palette>
     </svg>
   );
-}
+});

@@ -53,6 +53,51 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
   });
 }
 
+for (const path of ["/shop", "/snacks"]) test(`on ${path}, an item let go leaves the mouse, and what is dropped during a purchase is bought next`, async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await serveAll(page, true);
+  await serveProgress(page, { coins: 9_999_999, stars: 9 });
+  // The strongest looks: gems and crowns lie under the mouse.
+  const gear = ["bobble-hat+30", "pyjama-top+4", "holey-socks+30"];
+  const food = ["cold-chips+30", "volcano-curry+30"];
+  let shop = { ...SHOP, items: gear as (string | null)[], drinks: [], snacks: { ...SHOP.snacks, items: food as (string | null)[] } };
+  const sent: string[] = [];
+  await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
+  await page.route("**/api/shop/*", async (route) => {
+    const { item, food } = route.request().postDataJSON();
+    sent.push(item ?? food);
+    await new Promise((done) => setTimeout(done, 300));
+    const left = (items: (string | null)[]) => items.map((id) => (id === (item ?? food) ? null : id));
+    shop = { ...shop, items: left(shop.items), snacks: { ...shop.snacks, items: left(shop.snacks.items) } };
+    await route.fulfill({ json: { shop, progress: { ...PROGRESS, coins: 9_999_999, stars: 9 } } });
+  });
+  await open(page, path);
+  const items = page.locator(".shelves li > button");
+  const middles = [];
+  for (const item of await items.all()) {
+    const { x, y, width, height } = (await item.boundingBox())!;
+    middles.push([x + width / 2, y + height / 2] as const);
+  }
+  const drag = async ([x, y]: readonly [number, number], toX: number, toY: number) => {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(toX, toY, { steps: 5 });
+    await expect(page.locator(".dragged")).toBeVisible();
+    await page.mouse.up();
+  };
+  for (const middle of middles) {
+    await drag(middle, 683, 400);
+    await page.mouse.move(middle[0] + 5, middle[1] + 5, { steps: 3 });
+    await expect(page.locator(".bubble"), "a glance, as before the drag").toHaveCount(1);
+    await expect(page.locator(".dragged")).toHaveCount(0);
+  }
+  expect(sent).toEqual([]);
+  await drag(middles[0]!, 500, 200);
+  await drag(middles[1]!, 500, 200);
+  await expect.poll(() => sent).toEqual((path === "/shop" ? gear : food).slice(0, 2));
+  await expect(page.locator(".shelves .sold")).toHaveCount(2);
+});
+
 for (const hasTouch of [false, true]) test.describe(hasTouch ? "two taps" : "a double click", () => {
   test.use({ hasTouch });
   test("buys an item, and still asks for a legendary one or another drink", async ({ page }) => {
