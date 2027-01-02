@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Match, Me, Profile, Progress } from "../src/api.ts";
+import type { Match, Me, PlayerMatch, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { WAYS } from "../src/game/actions.ts";
@@ -157,6 +157,23 @@ test("a finished match counts once in the record, before and after it is settled
   await deleteOldMatches(pool, game.clock.now);
   expect(await count(pool, "matches")).toBe(0);
   expect(await shown()).toEqual([record, record]);
+}));
+
+test("the last matches of a player are told to everybody, once over and as long as they can be opened", () => withSchema(async (pool) => {
+  const { game, zoe } = await hired(pool);
+  const other = game.browser();
+  await other.send("POST", "/api/player", player("Rival"));
+  const seen = async (nickname = "zo%C3%A9") => (await other.send("GET", `/api/players/${nickname}/matches`)).json<{ matches: PlayerMatch[] }>().matches;
+  game.wait(179 * SECOND);
+  expect(await seen()).toEqual([]);
+  game.wait(SECOND);
+  const { id, kickOff, score, away, end, you } = await latest(zoe);
+  expect(await seen()).toEqual([{ match: id, at: kickOff, league: false, home: true, opponent: away.club, score, grade: end!.grades[0][you!.place] }]);
+  await pool.query("UPDATE match_players SET side = 'away' WHERE match_id = $1", [id]);
+  expect((await seen())[0]).toMatchObject({ home: false, score: score.toReversed(), grade: end!.grades[1][you!.place] });
+  expect(await seen("nobody")).toEqual([]);
+  game.wait(15);
+  expect(await seen()).toEqual([]);
 }));
 
 test("matches from before the record count in it as they do now", () => withSchema(async (pool) => {
