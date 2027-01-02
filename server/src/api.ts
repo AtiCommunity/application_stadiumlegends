@@ -129,6 +129,19 @@ export interface Profile extends Player {
   trophies: Omit<Trophy, "stars">[];
 }
 
+/** One of the last matches of a player, as they played it. */
+export interface PlayerMatch {
+  match: number;
+  at: string;
+  league: boolean;
+  home: boolean;
+  opponent: ClubBadge;
+  /** Theirs first. */
+  score: [number, number];
+  /** From 1 to 10 by halves. */
+  grade: number;
+}
+
 /** What the wheel of the day gave: one of the prizes. */
 export interface DailyReward {
   /** How many days in a row, from 1 to 7. */
