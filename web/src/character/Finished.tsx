@@ -14,7 +14,8 @@ const RAMPS: Record<Metal, readonly string[]> = {
   space: ["#0d0a24", "#3a1490", "#7a22d0", "#e23fd0", "#8a4cff", "#55e0ff", "#f4ffff"],
 };
 
-const channel = (ramp: readonly string[], at: number) => ramp.map((color) => (Number.parseInt(color.slice(at, at + 2), 16) / 255).toFixed(3)).join(" ");
+/** The ink comes twice, so that outlines stay black. */
+const channel = (ramp: readonly string[], at: number) => [ramp[0]!, ...ramp].map((color) => (Number.parseInt(color.slice(at, at + 2), 16) / 255).toFixed(3)).join(" ");
 
 /** Light only. The dark colours are lifted, so that a black item shines as much as a white one; the ink stays black. */
 const LIGHT = ".4 .68 .28 0 .02 ".repeat(3);
