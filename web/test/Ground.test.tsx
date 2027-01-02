@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Club } from "../../server/src/api.ts";
 import { UPGRADES, type Levels } from "../../server/src/game/club.ts";
@@ -15,10 +16,15 @@ const at = (levels: Partial<Levels>): Club => {
   return { ...club, inside: { ...club.inside!, levels: { ...NONE, ...levels } } };
 };
 const show = (club: Club) => render(<LocaleProvider><Ground club={club} onOpen={() => {}} /></LocaleProvider>);
-/** The drawing of one upgrade, without the generated names of its gradients and its label. */
-const drawn = (upgrade: string) => {
-  const drawing = document.querySelector(`[data-upgrade="${upgrade}"]`)!;
-  return drawing.outerHTML.replace(/(id="|url\(#)[^")]*/g, "$1").replace(/aria-label="[^"]*"/, "");
+/** The drawing of one upgrade, without the generated names of its gradients and its label. Written without a page: there are three hundred of them. */
+const written = (levels: Partial<Levels>) => renderToStaticMarkup(<LocaleProvider><Ground club={at(levels)} onOpen={() => {}} /></LocaleProvider>);
+const drawings = (levels: Partial<Levels>) => {
+  const page = written(levels);
+  return Object.fromEntries(UPGRADES.map((upgrade) => {
+    const start = page.indexOf(`data-upgrade="${upgrade}"`);
+    expect(start).toBeGreaterThan(0);
+    return [upgrade, page.slice(start, page.indexOf("</button>", start)).replace(/(id="|url\(#)[^")]*/g, "$1").replace(/aria-label="[^"]*"/, "")];
+  }));
 };
 
 test("an upgrade changes its look ten times, at regular levels, the last one for the last level", () => {
@@ -40,34 +46,23 @@ test.each(UPGRADES)("every level of the %s changes its drawing, and only its own
   const seen = new Set<string>();
   const rest = new Set<string>();
   for (let level = 0; level <= LAST; level++) {
-    const { unmount } = show(at({ [upgrade]: level }));
-    seen.add(drawn(upgrade));
-    rest.add(others.map(drawn).join(""));
-    unmount();
+    const drawn = drawings({ [upgrade]: level });
+    seen.add(drawn[upgrade]!);
+    rest.add(others.map((other) => drawn[other]).join(""));
   }
   expect(seen.size).toBe(LAST + 1);
   expect(rest.size).toBe(1);
 });
 
 test("supporters come at every level, up to a full house", () => {
-  const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => {
-    const { unmount } = show(at({ stadium }));
-    const people = document.querySelectorAll("[data-supporter]").length;
-    unmount();
-    return people;
-  });
+  const crowd = Array.from({ length: LAST + 1 }, (_, stadium) => written({ stadium }).split("data-supporter").length - 1);
   expect(crowd[0]).toBe(0);
   for (const [level, people] of crowd.slice(1).entries()) expect(people, `level ${level + 1}`).toBeGreaterThan(crowd[level]!);
   expect(crowd[LAST]).toBe(150);
 });
 
 test("the pitch is mud at first, and only the pitch of the last level has golden lines", () => {
-  const scenery = (stadium: number) => {
-    const { unmount } = show(at({ stadium }));
-    const { innerHTML } = document.querySelector(".scenery")!;
-    unmount();
-    return innerHTML;
-  };
+  const scenery = (stadium: number) => /<svg class="scenery".*?<\/svg>/.exec(written({ stadium }))![0];
   const golden = Array.from({ length: LAST + 1 }, (_, level) => scenery(level).includes("#ffcf33"));
   expect(golden.indexOf(true)).toBe(LAST);
   expect(scenery(0)).toContain("#6e4520");
