@@ -10,8 +10,9 @@ import { PROGRESS } from "./helpers/progress.ts";
 import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const SECOND = 1000;
-/** From the news of a moment to its result, in a match of one minute. */
-const DUEL = 1.5 * SECOND;
+/** In seconds, in a match of one minute: the longest wait for the end of a passage, then from the start of a moment to its result. */
+const PASSAGE = 2;
+const DUEL = 1.5;
 const LATEST = "GET /api/matches/latest";
 
 beforeEach(() => {
@@ -27,6 +28,10 @@ afterEach(() => {
 
 const ok = (body: Match | Progress | null) => ({ status: 200, body });
 const settle = (ms = 0) => act(() => vi.advanceTimersByTimeAsync(ms));
+/** Lets passages follow one another: each one starts its timers once it is drawn. */
+const watch = async (seconds: number) => {
+  for (let tick = 0; tick < seconds * 4; tick++) await settle(SECOND / 4);
+};
 const playing = (settled: boolean): Progress => ({ ...PROGRESS, now: MATCH.now, match: { id: 7, endsAt: MATCH.endsAt, settled } });
 
 async function open(path: string, routes: Parameters<typeof serve>[0]) {
@@ -71,18 +76,24 @@ test("a moment appears by itself at its time, the score with it, and is announce
   expect(lines()).toHaveLength(2);
   // What was already there on arrival is read on demand, not announced.
   expect(screen.getByRole("status", { name: "Live" }).textContent).toBe("");
-  await settle(9.9 * SECOND);
+  await watch(9.75);
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
-  await settle(SECOND);
+  await watch(1);
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
-  // First comes the duel, whose end is still a secret.
+  // The passage under way is not cut short.
   const stage = document.querySelector(".match-stage")!;
+  const ball = stage.querySelector(".stage-ball");
+  expect(stage.querySelector(".carrier")!.textContent).not.toBe("27 Zoé");
+  await watch(0.75);
+  expect(stage.querySelector(".stage-ball")).toBe(ball);
+  await watch(0.75);
+  // First comes the duel, whose end is still a secret.
   expect(stage.querySelector(".carrier")!.textContent).toBe("27 Zoé");
   expect(stage.querySelector(".rival")!.textContent).toBe("1 Away 0");
   expect(stage.textContent).not.toContain(en["match.shout.goal"]);
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(2);
-  await settle(DUEL);
+  await watch(DUEL);
   expect(stage.textContent).toContain(en["match.shout.goal"]);
   expect(score()).toBe("1 - 0");
   // The latest line comes first. A goal shows the score it leads to.
@@ -104,10 +115,9 @@ test("back on the page after the phone slept, the match catches up at once", asy
 
 test("a lost connection is retried, and what is on screen stays", async () => {
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), "unreachable", ok(GOAL)] });
-  await settle(11 * SECOND);
+  await watch(11);
   expect(lines()).toHaveLength(2);
-  await settle(10 * SECOND);
-  await settle(DUEL);
+  await watch(10 + PASSAGE + DUEL);
   expect(score()).toBe("1 - 0");
 });
 
@@ -128,7 +138,7 @@ test("a real player has their own face in the scene, and the shirt of the club",
   const drawn = { look: { ...ZOE.player!.look, skin: 5 } };
   const home = { ...MATCH.home, players: MATCH.home.players.map((one) => (one.name === "Zoé" ? { ...one, drawn } : one)) };
   await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, home }), ok({ ...GOAL, home })] });
-  await settle(11 * SECOND);
+  await watch(10.25 + PASSAGE);
   const carrier = document.querySelector(".match-stage .carrier")!;
   expect(carrier.textContent).toBe("27 Zoé");
   expect(carrier.querySelector("linearGradient[id$=skin] stop")!.getAttribute("stop-color")).toBe(SKIN_TONES[5]!.light);
@@ -136,10 +146,6 @@ test("a real player has their own face in the scene, and the shirt of the club",
 });
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
-/** Lets passages follow one another: each one starts its timers once it is drawn. */
-const watch = async (seconds: number) => {
-  for (let tick = 0; tick < seconds * 4; tick++) await settle(SECOND / 4);
-};
 
 test("a finished match can be watched again, until its result comes back", async () => {
   const server = await open("/match/7", { "GET /api/matches/7": ok(OVER) });
@@ -219,12 +225,35 @@ test("the final whistle during a break waits too, and whoever is in a hurry goes
   expect(score()).toBe("1 - 0");
 });
 
-test("the final whistle during a duel tells everything at once", async () => {
+test("the final whistle lets the last moment finish", async () => {
   const soon = { ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 500).toISOString() };
-  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(soon), ok(OVER)] });
-  await settle(11.5 * SECOND);
+  const server = await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(soon), ok(OVER)] });
+  await watch(11.5);
+  expect(server.sent("GET /api/matches/7")).toHaveLength(3);
+  expect(score()).toBe("0 - 0");
+  await watch(2.5);
   expect(score()).toBe("1 - 0");
+  expect(document.querySelector(".match-stage.goal")).toBeTruthy();
+  await watch(PASSAGE);
   expect(screen.getByText("Full time")).toBeTruthy();
+});
+
+test("whoever won the ball leaves the scene when a moment begins with somebody else", async () => {
+  await open("/match/7", { "GET /api/matches/7": ok(OVER) });
+  press("Watch the match again");
+  let left = 0;
+  for (let tick = 0; tick < 200; tick++) {
+    const before = document.querySelector(".match-stage");
+    const winner = before?.matches(".lost, .block") && before.querySelector(".fighter.rival");
+    await watch(0.25);
+    const after = document.querySelector(".match-stage");
+    if (!winner || !after || after.matches(".lost, .block") && after.contains(winner) && winner.matches(".rival")) continue;
+    // The same element goes on: as the carrier, or on its way out.
+    expect(after.contains(winner)).toBe(true);
+    expect(winner.className).toMatch(/carrier|leaver/);
+    left++;
+  }
+  expect(left).toBeGreaterThan(0);
 });
 
 test("the end shows the result, the grades, the coins and the popularity", async () => {

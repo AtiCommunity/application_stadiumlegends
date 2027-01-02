@@ -93,7 +93,8 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
         });
         // Almost over: at their very end, movements would start again after the break.
         for (const animation of animations) animation.currentTime = 4 * beat - 1;
-        return { shot: stage.className, way: Number(stage.style.getPropertyValue("--way")), track };
+        // Not what the passage before was.
+        return { shot: stage.className.replace(/ after-\S+/g, ""), way: Number(stage.style.getPropertyValue("--way")), track };
       });
       const forward = (what: keyof (typeof track)[number], way: number, from: number, to: number) => {
         for (let step = from + 1; step <= to; step++) expect((track[step]![what] - track[step - 1]![what]) * way, `${what}, ${shot}, step ${step}`).toBeGreaterThan(-1);
@@ -101,7 +102,8 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
       };
       if (!/freeKick|kickOff/.test(shot)) {
         seen.add(shot);
-        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, 2, 22), `${what}, ${shot}`).toBeGreaterThan(3);
+        // A loose ball only follows the carrier once they have run up to it.
+        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, what === "ball" ? 6 : 2, 22), `${what}, ${shot}`).toBeGreaterThan(3);
         // Then whoever won it starts the other way.
         if (/lost(?! foul)|block/.test(shot)) for (const what of ["ball", "rival", "scenery", "small"] as const) expect(forward(what, -way, 28, 40), `${what}, ${shot}, won`).toBeGreaterThan(3);
       }
@@ -110,5 +112,87 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
       while (await ball!.evaluate((before) => before.isConnected)) await page.clock.runFor(500);
     }
     for (const shot of ["pass", "kept", "lost", "block", "goal", "save", "foul"]) expect([...seen].join()).toContain(shot);
+  });
+}
+
+/** Every action of a match, for one side then the other. */
+const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flatMap((action) =>
+  [{ side: "home", line: 2 }, { side: "away", line: 11 }, ...(action === "block" ? [] : [{ side: "home", line: 2, foul: { by: 3, line: 1 } }])]
+    .map((moment) => ({ action, actor: 9, rival: action === "block" ? 2 : 0, ...moment })))
+  .map((moment, index) => ({ ...moment, minute: 3 + index * 6 }));
+
+for (const [width, height] of [[390, 664], [820, 1180], [1366, 650]] as const) {
+  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} px`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page);
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments: EVERYTHING } }));
+    await page.clock.install();
+    await page.goto("/match/7");
+    await page.getByRole("button", { name: "Revoir le match" }).click();
+    /** Looks at the passage under way, a fortieth of a beat after another, and leaves it at its end. */
+    const look = () => page.evaluate(() => {
+      const stage = document.querySelector<HTMLElement>(".match-stage")!;
+      const view = stage.querySelector(".stage-view")!.getBoundingClientRect();
+      const beat = parseFloat(stage.style.getPropertyValue("--beat"));
+      const beats = /freeKick|goal|save|miss|woodwork/.test(stage.className) ? 5 : 4;
+      const animations = stage.getAnimations({ subtree: true });
+      const frames = [];
+      for (let step = 0; step <= beats * 40; step++) {
+        // A movement at its very end would start again after the break.
+        for (const animation of animations) animation.currentTime = Math.min(step * beat / 40, beats * beat - 1, Number(animation.effect!.getComputedTiming().endTime) - 1);
+        const at = (element: Element) => {
+          const { left, top, width, height } = element.getBoundingClientRect();
+          return { x: (left + width / 2 - view.left) / view.width, y: (top + height / 2 - view.top) / view.width, size: height / view.width };
+        };
+        const things: Record<string, { x: number; y: number; size: number; seen: number }> = {
+          ball: { ...at(stage.querySelector(".stage-ball svg")!), seen: 1 },
+          scenery: { ...at(stage.querySelector(".stage-crowd")!), seen: 1 },
+          small: { ...at(stage.querySelector(".stage-field i svg")!), seen: 1 },
+        };
+        stage.querySelectorAll(".fighter, .runner, .referee").forEach((one, index) => {
+          const drawing = one.querySelector("svg")!;
+          if (getComputedStyle(drawing).visibility === "hidden") return;
+          const box = drawing.getBoundingClientRect();
+          const wide = Math.min(box.right, view.right) - Math.max(box.left, view.left);
+          const high = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
+          const seen = wide > 0 && high > 0 ? wide * high / box.width / box.height : 0;
+          things[one.querySelector(".stage-name")?.textContent ?? `${one.className} ${index}`] = { ...at(drawing), seen };
+        });
+        frames.push(things);
+      }
+      return { shot: stage.className, frames };
+    });
+    type Frame = Awaited<ReturnType<typeof look>>["frames"][number];
+    const jumps = new Set<string>();
+    const compare = (before: Frame, after: Frame, most: number, where: string) => {
+      for (const thing of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        const [one, two] = [before[thing], after[thing]];
+        // Out of sight, everybody goes wherever they like.
+        if ((one?.seen ?? 0) < 0.08 && (two?.seen ?? 0) < 0.08) continue;
+        if (!one || !two) jumps.add(`${where}: ${thing} ${one ? "vanishes" : "appears"}`);
+        else {
+          const gone = Math.max(Math.hypot(two.x - one.x, two.y - one.y), Math.abs(two.size - one.size));
+          if (gone > most) jumps.add(`${where}: ${thing} jumps by ${Math.round(gone * 100)}% of the scene`);
+        }
+      }
+    };
+    let last: Awaited<ReturnType<typeof look>> | null = null;
+    const seen = new Set<string>();
+    for (;;) {
+      await page.getByRole("button", { name: "Pause" }).click();
+      const now = await look();
+      now.frames.slice(1).forEach((frame, index) => compare(now.frames[index]!, frame, 0.12, `${now.shot}, beat ${(index + 1) / 40}`));
+      if (last) compare(last.frames.at(-1)!, now.frames[0]!, 0.015, `${last.shot} > ${now.shot}`);
+      seen.add(now.shot);
+      last = now;
+      const ball = await page.locator(".stage-ball").elementHandle();
+      await page.getByRole("button", { name: "Reprendre" }).click();
+      while (await ball!.evaluate((before) => before.isConnected)) await page.clock.runFor(250);
+      if (await page.locator(".match-stage").count() === 0) break;
+    }
+    for (const shot of ["kickOff", "pass", "kept", "lost", "block", "goal", "save", "miss", "woodwork", "foul", "freeKick"]) expect([...seen].join()).toContain(shot);
+    expect([...jumps]).toEqual([]);
   });
 }
