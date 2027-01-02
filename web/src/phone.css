@@ -263,15 +263,15 @@
     display: none;
   }
 
-  .notebook .leaf > * {
+  .notebook .folio > * {
     padding-inline: 0.75rem;
   }
 
-  .leaf > .band {
+  .folio > .band {
     min-height: 2.75rem;
   }
 
-  .leaf > dl:not(.career) div:not(.playing-style, .popup div) {
+  .folio > dl:not(.career) div:not(.playing-style, .popup div) {
     min-height: 2.5rem;
   }
 
@@ -279,7 +279,12 @@
     font-size: 0.95rem;
   }
 
-  .leaf > .own-words {
+  /* What does not wait comes first. */
+  .folio > dl > .soonest {
+    order: -1;
+  }
+
+  .folio > .own-words {
     min-height: 2.75rem;
   }
 

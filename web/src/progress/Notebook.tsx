@@ -15,7 +15,7 @@ import { Career } from "./Career.tsx";
 import { fameOf } from "./fame.ts";
 
 /** One fact: its name on the left of the line, what it says on the right. */
-export const Fact = ({ name, children }: { name: string; children: ReactNode }) => <div><dt>{name}</dt><dd>{children}</dd></div>;
+export const Fact = ({ name, className, children }: { name: string; className?: string; children: ReactNode }) => <div className={className}><dt>{name}</dt><dd>{children}</dd></div>;
 
 interface NotebookProps {
   player: Player;
@@ -45,7 +45,7 @@ export function Notebook({ player, clubHref, league, level, record, rank, nation
   const { nickname, club, position } = player;
   return (
     <section className="notebook" aria-label={t("home.notebook")}>
-      <div className="leaf">
+      <div className="folio">
         <div className="band">
           <span>{t("notebook.player")}</span>
           <h1 ref={title} tabIndex={-1}>{nickname}</h1>
@@ -60,7 +60,7 @@ export function Notebook({ player, clubHref, league, level, record, rank, nation
           {children}
         </dl>
       </div>
-      <div className="leaf">
+      <div className="folio">
         <div className="band">
           <h2>{t("career.title")}</h2>
           {corner}

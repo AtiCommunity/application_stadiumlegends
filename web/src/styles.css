@@ -933,7 +933,7 @@ button.quiet {
   pointer-events: none;
 }
 
-.leaf {
+.folio {
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -943,20 +943,20 @@ button.quiet {
   box-shadow: 0 2px 0 #d9cb92, 0 4px 0 #b9a868;
 }
 
-.leaf > * {
+.folio > * {
   padding-inline: 0.75rem;
 }
 
 /* The side of the rings has their holes. */
-.leaf:first-child > * {
+.folio:first-child > * {
   padding-right: 1.1rem;
 }
 
-.leaf:last-child > * {
+.folio:last-child > * {
   padding-left: 1.1rem;
 }
 
-.leaf > .band {
+.folio > .band {
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -967,13 +967,13 @@ button.quiet {
   line-height: 1.2;
 }
 
-.leaf > .band > span {
+.folio > .band > span {
   flex: none;
   font-size: 0.8rem;
   opacity: 0.85;
 }
 
-.leaf > .band :is(h1, h2) {
+.folio > .band :is(h1, h2) {
   flex: 1;
   min-width: 0;
   margin: 0;
@@ -983,7 +983,7 @@ button.quiet {
 }
 
 /* The question takes the whole page, and not more room than it. */
-.leaf:last-child {
+.folio:last-child {
   position: relative;
 }
 
@@ -993,6 +993,8 @@ button.quiet {
   z-index: 1;
   align-content: center;
   overflow-y: auto;
+  gap: 0.4rem;
+  padding-block: 0.25rem;
   background: #3d2412;
   color: var(--chalk);
 }
@@ -1039,13 +1041,13 @@ button.quiet {
 }
 
 /* One fact a line. The lines share what is left of the page, without the same height for all: the longest would push the others out. */
-.leaf > dl:not(.career) {
+.folio > dl:not(.career) {
   display: flex;
   flex: 1;
   flex-direction: column;
 }
 
-.leaf > dl:not(.career) div:not(.playing-style, .popup div) {
+.folio > dl:not(.career) div:not(.playing-style, .popup div) {
   display: flex;
   flex: 1 0 auto;
   gap: 0.75rem;
@@ -1056,7 +1058,7 @@ button.quiet {
   line-height: 1.15;
 }
 
-.leaf > dl:not(.career) dt {
+.folio > dl:not(.career) dt {
   flex: none;
 }
 
@@ -1064,7 +1066,7 @@ button.quiet {
   white-space: nowrap;
 }
 
-.leaf > dl:not(.career) dd {
+.folio > dl:not(.career) dd {
   text-align: end;
 }
 
@@ -1091,13 +1093,13 @@ button.quiet {
   text-align: end;
 }
 
-.leaf > .own-words {
+.folio > .own-words {
   display: flex;
   align-items: center;
   min-height: 1.5rem;
 }
 
-.leaf > .own-words:empty {
+.folio > .own-words:empty {
   min-height: 0.35rem;
 }
 
@@ -1175,7 +1177,7 @@ button.quiet {
   text-align: end;
 }
 
-.leaf > .foot {
+.folio > .foot {
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -1194,15 +1196,15 @@ button.quiet {
 }
 
 @media (pointer: coarse) {
-  .foot > .button {
-    min-height: 2.75rem;
+  .foot > :is(.button, .quiet) {
+    min-height: max(44px, 2.2rem);
   }
 }
 
 /* A tablet held upright: everything is larger there, and a page is narrow. */
 @media (width >= 560px) and (orientation: portrait) {
   .notebook :is(dt, dd, .fame, .words),
-  .leaf > .band > span,
+  .folio > .band > span,
   .foot > .button {
     font-size: 0.7rem;
   }
@@ -1216,27 +1218,27 @@ button.quiet {
     column-gap: 0.6rem;
   }
 
-  .leaf > .band :is(h1, h2) {
+  .folio > .band :is(h1, h2) {
     font-size: 1rem;
   }
 }
 
-/* A low window of a computer. */
-@media (--wide) and (height < 700px) and (pointer: fine) {
+/* A low window of a computer, and a tablet on its side, where everything is larger. */
+@media (--wide) and (height < 700px), (--wide) and (pointer: coarse) {
   .notebook {
     padding: 0.3rem;
     outline-offset: -0.25rem;
   }
 
-  .leaf {
+  .folio {
     padding-bottom: 0.15rem;
   }
 
-  .leaf > .band {
+  .folio > .band {
     min-height: 1.5rem;
   }
 
-  .leaf > .band :is(h1, h2) {
+  .folio > .band :is(h1, h2) {
     font-size: 1.05rem;
   }
 
@@ -1244,20 +1246,46 @@ button.quiet {
     margin-top: 0.15rem;
   }
 
-  .leaf > dl:not(.career) div:not(.playing-style, .popup div) {
-    min-height: 1.2rem;
+  .folio > dl:not(.career) div:not(.playing-style, .popup div) {
+    min-height: 1.15rem;
   }
 
-  .leaf > .own-words {
-    min-height: 1.35rem;
+  .career {
+    row-gap: 0;
   }
 
-  .leaf > .foot {
+  .folio > .own-words {
+    min-height: 1.3rem;
+  }
+
+  .folio > .foot {
     padding-top: 0.15rem;
   }
 
+}
+
+@media (--wide) and (pointer: coarse) {
+  .foot > :is(.button, .quiet) {
+    min-height: 44px;
+  }
+
+  .notebook .career dd {
+    line-height: 1rem;
+  }
+
+  .folio > dl:not(.career) div:not(.playing-style, .popup div) {
+    min-height: 1.05rem;
+  }
+
+  .notebook dd .crest {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+@media (--wide) and (height < 700px) and (pointer: fine) {
   .foot > .button {
-    min-height: 1.6rem;
+    min-height: 1.5rem;
   }
 }
 
@@ -1275,8 +1303,8 @@ button.quiet {
     display: none;
   }
 
-  .leaf > dl:not(.career) div:not(.playing-style, .popup div) {
-    min-height: 2rem;
+  .folio > dl:not(.career) div:not(.playing-style, .popup div) {
+    min-height: 2.9rem;
   }
 }
 
@@ -4781,29 +4809,29 @@ html:has(.bottom) {
   background: #b3261e;
 }
 
-/* On a computer, a match a line. */
+/* On a computer, a match a line, where there is room. */
 @media (min-width: 1024px) {
-  .results li a {
+  .results:not(.past) li a {
     grid-template-columns: auto minmax(0, 1fr) 4.2rem 2.6rem 6.7rem;
     min-height: 1.75rem;
   }
 
-  .results .opponent span {
+  .results:not(.past) .opponent span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .results :is(time, small) {
+  .results:not(.past) :is(time, small) {
     grid-column: auto;
     grid-row: auto;
   }
 
-  .results time {
+  .results:not(.past) time {
     text-align: end;
   }
 
-  .outcome {
+  .results:not(.past) .outcome {
     grid-row: auto;
     line-height: 1.5rem;
   }

@@ -169,6 +169,7 @@ export const fr: Record<MessageKey, string> = {
   "career.cleanSheets": "Sans but encaissé",
   "notebook.player": "Fiche du joueur",
   "notebook.next": "Prochain match",
+  "notebook.now": "En ce moment",
   "notebook.trophies": "Trophées",
   "notebook.matches": "Matchs joués",
   "notebook.matches.none": "Pas encore un seul match. Le banc est encore chaud.",

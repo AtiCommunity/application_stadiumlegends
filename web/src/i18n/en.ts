@@ -167,6 +167,7 @@ export const en = {
   "career.cleanSheets": "Clean sheets",
   "notebook.player": "Player's sheet",
   "notebook.next": "Next match",
+  "notebook.now": "Right now",
   "notebook.trophies": "Trophies",
   "notebook.matches": "Past matches",
   "notebook.matches.none": "Not a single match yet. The bench is still warm.",

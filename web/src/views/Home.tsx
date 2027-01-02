@@ -60,15 +60,16 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
         )}
         nationality={player.nationality ? <Nationality country={player.nationality} /> : <Link href="/look">{t("nationality.choose")}</Link>}
         words={<OwnWords player={player} />}
-        foot={match && <Link className="button" href={`/match/${match.id}`}>{t(match.settled ? "home.match.report" : "home.match.live")}</Link>}
+        foot={match?.settled && <Link className="button" href={`/match/${match.id}`}>{t("home.match.report")}</Link>}
         title={title}
       >
         <PlayingStyle player={player} />
         {typeof known === "object" && match?.settled !== false && (
-          <Fact name={t("notebook.next")}>
+          <Fact name={t("notebook.next")} className="soonest">
             <NextOpponent match={known.progress.nextMatch} /> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} />
           </Fact>
         )}
+        {match?.settled === false && <Fact name={t("notebook.now")} className="soonest"><Link href={`/match/${match.id}`}>{t("home.match.live")}</Link></Fact>}
       </Notebook>
       {guest && <Invitation />}
       {open && <OwnWardrobe key={open} player={player} first={open} onClose={shut} />}
