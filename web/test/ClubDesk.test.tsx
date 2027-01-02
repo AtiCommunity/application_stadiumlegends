@@ -258,7 +258,7 @@ test("handing over the club is confirmed too", async () => {
 });
 
 test("what is on the ground of the club is not in the list of actions too", async () => {
-  await open(desk("member"));
+  await open(desk("president"));
   const actions = region(en["club.actions"]);
   expect(actions.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([en["clubs.others"], en["club.leave"]]);
   await click(actions.getByRole("button", { name: en["club.leave"] }));
@@ -267,7 +267,8 @@ test("what is on the ground of the club is not in the list of actions too", asyn
 
 test("the president changes the crest and the door", async () => {
   const server = await open(desk("president"), { "PATCH /api/club": ok({ ...desk("president"), open: false }) });
-  await click(screen.getByRole("button", { name: en["edit.open"] }));
+  // Pressed on the picture of the club.
+  await click(within(document.querySelector<HTMLElement>(".ground")!).getByRole("button", { name: en["edit.open"] }));
   await click(screen.getByRole("button", { name: "Next: Symbol" }));
   await click(screen.getByRole("radio", { name: new RegExp(en["club.closed"]) }));
   await userEvent.type(screen.getByRole("textbox", { name: en["edit.words"] }), "We bite");

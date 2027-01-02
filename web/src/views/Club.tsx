@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Club as ClubState, Player } from "../../../server/src/api.ts";
-import { Actions, type ClubAction } from "../clubs/Actions.tsx";
+import { Actions } from "../clubs/Actions.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Chat } from "../clubs/Chat.tsx";
 import { Edit } from "../clubs/Edit.tsx";
@@ -78,7 +78,7 @@ function Leave({ club, act, sending }: PartProps) {
 
 type Page = "ground" | "chat" | "members" | "lineup" | "shirt";
 /** What opens above the screen. */
-type Above = Exclude<Spot | ClubAction, "lineup" | "shirt">;
+type Above = Exclude<Spot, "lineup" | "shirt"> | "leave";
 const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
 
 /** A club: one's own without `id`. */
@@ -90,7 +90,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
   const [spot, setSpot] = useState<Above | null>(null);
-  const open = (pressed: Spot | ClubAction) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed));
+  const open = (pressed: Spot) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed));
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -153,7 +153,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             )}
           </Members>
         </div>
-        {known.you && <Actions club={known} onOpen={open} />}
+        {known.you && <Actions club={known} onLeave={() => setSpot("leave")} />}
       </div>
       {spot && (
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>

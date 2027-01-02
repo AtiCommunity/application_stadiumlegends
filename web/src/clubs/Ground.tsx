@@ -1,9 +1,9 @@
 /** The ground of a club: its stadium, its staff, the board and the piggy bank. Like in the original game, each of them is pressed to open it. */
 import type { Club } from "../../../server/src/api.ts";
-import type { Upgrade } from "../../../server/src/game/club.ts";
+import { may, type Upgrade } from "../../../server/src/game/club.ts";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { BoardIcon, CoinIcon, StarIcon } from "../icons.tsx";
+import { BoardIcon, CoinIcon, PencilIcon, StarIcon } from "../icons.tsx";
 import { Crest } from "../matches/Crest.tsx";
 import { Hanger } from "../matches/Jersey.tsx";
 import { shirtOf } from "../matches/shirts.ts";
@@ -15,12 +15,13 @@ import { stageOf } from "./stage.ts";
 /** What grows on the pitch, for each look of the stadium. */
 const TURFS = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5];
 
-/** What opens from the ground: the board, the shirt, the piggy bank, or what can be improved. */
-export type Spot = "lineup" | "shirt" | "donation" | "stars" | Upgrade;
+/** What opens from the ground: the board, the shirt, the piggy bank, the settings, or what can be improved. */
+export type Spot = "edit" | "lineup" | "shirt" | "donation" | "stars" | Upgrade;
 
 export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The reader may change the shirt. */ dresses?: boolean; onOpen(spot: Spot): void }) {
   const { t, locale } = useLocale();
-  const { inside } = club;
+  const { inside, you } = club;
+  const edits = you !== null && club.game === null && club.crest !== null && may(you.role, "edit");
   // In full in what opens: there is no room here for a fortune.
   const short = (amount: number) => new Intl.NumberFormat(locale, amount < 100_000 ? {} : { notation: "compact" }).format(amount);
   return (
@@ -36,7 +37,9 @@ export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The 
           <Manager level={inside.levels.manager} label={t("ground.manager", { level: inside.levels.manager })} onPress={() => onOpen("manager")} />
         </div>
       )}
-      <Crest design={club.crest} />
+      {edits
+        ? <button type="button" className="crest-button" aria-label={t("edit.open")} title={t("edit.open")} onClick={() => onOpen("edit")}><Crest design={club.crest} /><PencilIcon /></button>
+        : <Crest design={club.crest} />}
       {club.words && <Words words={club.words} />}
       {inside && (
         <div className="spots">
