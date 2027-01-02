@@ -3,6 +3,7 @@ import type { Player, Progress } from "../../../server/src/api.ts";
 import { itemOf, itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
+import { Boutique } from "../character/Counters.tsx";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -101,6 +102,7 @@ export function Shop({ player }: { player: Player }) {
                 onLook={look}
                 onDrop={(item) => drop(item, progress)}
                 seller={<Seller />}
+                setting={<Boutique />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 tag={prices.tag}
                 facts={(item) => [prices.price(item)]}

@@ -6,6 +6,7 @@ import { SKILL_OF } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { FoodDrawing } from "../character/Food.tsx";
 import { foodLine, foodName } from "../progress/names.ts";
+import { Canteen } from "../character/Counters.tsx";
 import { Cook } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -103,6 +104,7 @@ export function Snacks({ player }: { player: Player }) {
                   kind={(id) => (foodOf(id)!.kind === "dish" ? "dish" : "drink")}
                   tag={(id) => String(costOf(id))}
                   seller={<Cook />}
+                  setting={<Canteen />}
                   counter={<Renew free={snacks.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
                   onLook={look}
                   onDrop={(id) => sending || (missing(id) === null && take(id))}
