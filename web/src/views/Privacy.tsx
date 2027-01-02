@@ -7,14 +7,14 @@ import { Contact, Publisher, useLegal } from "./Legal.tsx";
 const COMPLAINTS = "https://www.cnil.fr/fr/plaintes";
 
 /** What the server keeps. Each line says what, why and how long: change it along with the code. */
-const KEPT: MessageKey[] = ["privacy.kept.player", "privacy.kept.account", "privacy.kept.matches", "privacy.kept.session", "privacy.kept.links", "privacy.kept.address", "privacy.kept.reports", "privacy.kept.decisions", "privacy.kept.log"];
+const KEPT: MessageKey[] = ["privacy.kept.player", "privacy.kept.account", "privacy.kept.matches", "privacy.kept.messages", "privacy.kept.session", "privacy.kept.links", "privacy.kept.address", "privacy.kept.reports", "privacy.kept.decisions", "privacy.kept.log"];
 
 export function Privacy() {
   const { t } = useLocale();
   const known = useLegal("privacy.title");
-  const { kept, match, moderation } = SETTINGS;
+  const { kept, match, moderation, club } = SETTINGS;
   const days = {
-    "privacy.kept.player": kept.guestDays, "privacy.kept.matches": match.daysKept, "privacy.kept.session": kept.sessionDays, "privacy.kept.reports": moderation.keptDays, "privacy.kept.decisions": moderation.logDays,
+    "privacy.kept.player": kept.guestDays, "privacy.kept.matches": match.daysKept, "privacy.kept.messages": club.chat.daysKept, "privacy.kept.session": kept.sessionDays, "privacy.kept.reports": moderation.keptDays, "privacy.kept.decisions": moderation.logDays,
   } as Partial<Record<MessageKey, number>>;
   return (
     <main className="account legal">

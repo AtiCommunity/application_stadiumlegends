@@ -1,6 +1,6 @@
 /** Every screen with its answers, for the tests that go through all of them. */
 import { expect, type Page } from "@playwright/test";
-import type { Profile } from "../../server/src/api.ts";
+import type { Chat, Profile } from "../../server/src/api.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
 import { OVER } from "../test/helpers/match.ts";
@@ -23,6 +23,11 @@ const ada: Profile = {
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const president = joined(own, "president");
+/** More than a window holds, with the widest nickname and a word that nothing cuts. */
+const CHAT: Chat["messages"] = Array.from({ length: 12 }, (_, n) => ({
+  id: n + 1, at: "2027-01-04T12:00:00.000Z", nickname: n % 3 === 1 ? "Zoé" : "W".repeat(20), yours: n % 3 === 1, removable: true,
+  text: n === 11 ? "W".repeat(200) : n % 2 ? "C'est la chèvre." : "Qui a encore pris mes crampons ? Ils étaient sous le banc, à côté du fromage.",
+}));
 
 export async function serveAll(page: Page, known: boolean, testMode = false) {
   await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org", testMode } : { player: null, account: "none" } }));
@@ -31,6 +36,7 @@ export async function serveAll(page: Page, known: boolean, testMode = false) {
     [/\/api\/shop$/, { ...SHOP, drinks: ["triple-coffee", "golden-smoothie", "tornado-shake"].map((id) => ({ id, until: "2027-01-05T12:00:00.000Z" })), owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],
     [/\/api\/clubs(\?.*)?$/, { clubs: [SQUIRRELS], gameRun: [card("nap", 7), card("mud", 8)] }],
     [/\/api\/clubs\/1$/, { ...president, inside: { ...president.inside!, requests: [{ id: 90, nickname: "Bo", position: "goalkeeper", talent: 99 }] } }],
+    [/\/api\/clubs\/1\/messages$/, { messages: CHAT }],
     [/\/api\/clubs\/50$/, visited(SQUIRRELS)],
     [/\/api\/matches\/7$/, OVER],
     [/\/api\/rankings\/players\?/, PLAYERS],

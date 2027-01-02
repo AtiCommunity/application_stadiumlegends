@@ -1,0 +1,126 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import type { Chat as ChatState } from "../../../server/src/api.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
+import { useLocale } from "../i18n/useLocale.tsx";
+import { PlayerLink } from "../rankings/PlayerLink.tsx";
+import { ApiError, call } from "../session/api.ts";
+import { useSend } from "../useSend.ts";
+
+const EVERY_MS = 5000;
+/** How far from the last message still counts as reading it, in pixels. */
+const NEAR = 40;
+
+/** What the members write to each other, asked for again while it is open. `onGone`: the reader is no longer one of them. */
+export function Chat({ club, onGone }: { club: number; onGone(): void }) {
+  const { t, locale } = useLocale();
+  const { send, sending, failure } = useSend();
+  const [chat, setChat] = useState<ChatState | "loading" | "unreachable">("loading");
+  const [text, setText] = useState("");
+  const [removing, setRemoving] = useState<number | null>(null);
+  const path = `/api/clubs/${club}/messages`;
+  /** The request whose answer is the latest: one that left before is out of date. */
+  const latest = useRef(0);
+  const list = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const following = useRef(true);
+
+  const gone = useRef(onGone);
+  useEffect(() => {
+    gone.current = onGone;
+  });
+
+  const load = useCallback(async () => {
+    const request = ++latest.current;
+    try {
+      const next = await call<ChatState>("GET", path);
+      if (request === latest.current) setChat(next);
+    } catch (error) {
+      if (request !== latest.current) return;
+      if (error instanceof ApiError && error.code === "not_found") gone.current();
+      else setChat((before) => (typeof before === "object" ? before : "unreachable"));
+    }
+  }, [path]);
+
+  useEffect(() => {
+    void load();
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") void load();
+    }, EVERY_MS);
+    return () => {
+      clearInterval(timer);
+      latest.current++;
+    };
+  }, [load]);
+
+  // New messages and the question before removing one come into sight, unless older ones are being read.
+  useLayoutEffect(() => {
+    if (following.current && list.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [chat, removing]);
+
+  const change = (method: "POST" | "DELETE", address: string, body?: object) => send(async () => {
+    const next = await call<ChatState>(method, address, body);
+    latest.current++;
+    setChat(next);
+  });
+
+  const write = async (event: FormEvent) => {
+    event.preventDefault();
+    if (text.trim() === "") return;
+    following.current = true;
+    if (await change("POST", path, { text })) setText("");
+    field.current?.focus();
+  };
+  const remove = async (id: number) => {
+    await change("DELETE", `${path}/${id}`);
+    setRemoving(null);
+  };
+
+  const time = (at: string) => {
+    const date = new Date(at);
+    const today = date.toDateString() === new Date().toDateString();
+    return new Intl.DateTimeFormat(locale, { ...(!today && { day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit" }).format(date);
+  };
+
+  return (
+    <div className="chat">
+      <div
+        ref={list} className="messages" role="log" aria-label={t("chat.title")} aria-busy={chat === "loading"} tabIndex={0}
+        onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
+          following.current = scrollHeight - scrollTop - clientHeight < NEAR;
+        }}
+      >
+        {chat === "unreachable" && <p className="hint">{t("error.unreachable")}</p>}
+        {typeof chat === "object" && chat.messages.length === 0 && <p className="hint">{t("chat.empty")}</p>}
+        {typeof chat === "object" && chat.messages.map(({ id, at, nickname, text: said, yours, removable }) => (
+          <article key={id} className={yours ? "yours" : undefined}>
+            <header>
+              <PlayerLink nickname={nickname} />
+              <time dateTime={at}>{time(at)}</time>
+              {removable && removing !== id && (
+                <button type="button" className="remove" aria-label={t("chat.remove")} title={t("chat.remove")} onClick={() => setRemoving(id)}>×</button>
+              )}
+            </header>
+            <p>{said}</p>
+            {removing === id && (
+              <div className="actions">
+                <button type="button" className="button" aria-disabled={sending} onClick={() => void remove(id)}>{t("chat.remove.confirm")}</button>
+                <button type="button" className="button plain" onClick={() => setRemoving(null)}>{t("confirmation.cancel")}</button>
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <form onSubmit={(event) => void write(event)}>
+        <div className="field">
+          <label htmlFor="message" className="unseen">{t("chat.label")}</label>
+          <input
+            ref={field} id="message" type="text" autoComplete="off" enterKeyHint="send" placeholder={t("chat.label")}
+            maxLength={SETTINGS.club.chat.length} value={text} onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        <button type="submit" className="button" aria-disabled={sending}>{t("chat.send")}</button>
+      </form>
+    </div>
+  );
+}

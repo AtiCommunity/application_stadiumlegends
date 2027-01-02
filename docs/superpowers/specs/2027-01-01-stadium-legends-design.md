@@ -19,7 +19,7 @@ What brought Antoine back to the original every day: "the urge to improve the ch
 
 ## Non-goals for this version
 
-Payments, app stores, chat between players, languages other than English and French, notifications, paid transfers between clubs, matches steered live by the player, going live (Antoine handles hosting).
+Payments, app stores, chat between clubs or private messages, languages other than English and French, notifications, paid transfers between clubs, matches steered live by the player, going live (Antoine handles hosting).
 
 ## Anti-goals
 
@@ -120,6 +120,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Shirt**: a club run by players designs its own, with a pattern and two colours; until then it wears the colours of its crest. The president changes it, and so do the members the president allows. All its players wear it, on every screen and in matches. Two sides in the same colour: the visitors change.
+- **Chat**: the members of a club write to each other, in a window above the club screen. 200 characters a message, ten a minute, without insults. Each member removes their own messages, the president and captains any. The last 50 are shown, and each is deleted after 30 days. Who leaves the club no longer reads it.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
 - **Three upgrades**, levels 0 to 100, a new look every 10 levels, with the effects of the original: stadium (the side is stronger at home), coach (trainings take less energy), manager (jobs pay more). The original has 50 levels worth 1%, 1% and 2% each; ours are worth half as much, so that the last one brings the same. As in the original, the upper half also costs stars, which the members give: 1 for each level from 51 to 60, 2 from 61 to 70, up to 5 from 91 to 100.
 - **Line-up**: 1 goalkeeper and ten players in the formation that president and captains choose: 5-4-1, 5-3-2, 4-5-1, 4-4-2, 4-3-3 (the usual one, and that of game-run clubs), 3-5-2 or 3-4-3. Compared with 4-3-3, each defender more or less changes what stops an attack by 5%, each midfielder how often the club attacks by 4%, each forward what beats the goalkeeper by 5%: between equals no formation is better than another, it has to suit the members. Places are filled automatically (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
