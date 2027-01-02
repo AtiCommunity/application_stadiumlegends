@@ -219,7 +219,7 @@ const goalpostGuard: Staging = {
       }
     >
       <Moving x={222} y={428} motion="do-swing">
-        <path d="M30-12L420-150V110L30 12Z" fill="#fff6c9" opacity=".35" />
+        <path d="M30-12L1100-420V330L30 12Z" fill="#fff6c9" opacity=".35" />
         <Shape d="M-20-9H16L32-18V18L16 9H-20Z" fill="#e8413a" width={4} />
       </Moving>
     </Act>
