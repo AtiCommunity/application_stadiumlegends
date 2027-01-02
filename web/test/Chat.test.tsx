@@ -25,8 +25,7 @@ async function open(routes: Parameters<typeof serve>[0]) {
   const server = serve({ "GET /api/me": ok(ME), "GET /api/clubs/50": ok(joined(SQUIRRELS)), ...routes });
   history.replaceState(null, "", "/club");
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: en["chat.open"] }));
-  return { server, window: within(screen.getByRole("dialog", { name: en["chat.title"] })) };
+  return { server, window: within(await screen.findByRole("region", { name: en["chat.title"] })) };
 }
 
 test("a member reads the chat and writes in it", async () => {
@@ -95,8 +94,6 @@ test("someone who is no longer a member sees the club as it is now", async () =>
   const server = serve({ "GET /api/me": ok(ME), "GET /api/clubs/50": ok(joined(SQUIRRELS)), [`GET ${PATH}`]: { status: 404, body: { error: "not_found" } } });
   history.replaceState(null, "", "/club");
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: en["chat.open"] }));
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   await waitFor(() => expect(server.sent("GET /api/clubs/50").length).toBeGreaterThan(1));
 });
 
@@ -105,5 +102,5 @@ test("visitors have no chat", async () => {
   history.replaceState(null, "", "/clubs/50");
   render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Squirrel Rovers" });
-  expect(screen.queryByRole("button", { name: en["chat.open"] })).toBeNull();
+  expect(screen.queryByRole("region", { name: en["chat.title"] })).toBeNull();
 });

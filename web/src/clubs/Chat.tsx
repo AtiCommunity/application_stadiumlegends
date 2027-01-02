@@ -11,8 +11,8 @@ const EVERY_MS = 5000;
 /** How far from the last message still counts as reading it, in pixels. */
 const NEAR = 40;
 
-/** What the members write to each other, asked for again while it is open. `onGone`: the reader is no longer one of them. */
-export function Chat({ club, onGone }: { club: number; onGone(): void }) {
+/** What the members write to each other, asked for again while it is in sight. `page`: the one of the club that is open, which may hide it. `onGone`: the reader is no longer one of them. */
+export function Chat({ club, page, onGone }: { club: number; page: string; onGone(): void }) {
   const { t, locale } = useLocale();
   const { send, sending, failure } = useSend();
   const [chat, setChat] = useState<ChatState | "loading" | "unreachable">("loading");
@@ -44,22 +44,24 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
   }, [path]);
 
   useEffect(() => {
-    void load();
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") void load();
-    }, EVERY_MS);
+    // On a phone, another page of the club may hide it: nobody reads it then.
+    const look = () => {
+      if (document.visibilityState === "visible" && (list.current?.checkVisibility?.() ?? true)) void load();
+    };
+    look();
+    const timer = setInterval(look, EVERY_MS);
     return () => {
       clearInterval(timer);
       latest.current++;
     };
-  }, [load]);
+  }, [load, page]);
 
   // New messages come into sight, unless older ones are being read or a question is asked about one. The question itself does too.
   useLayoutEffect(() => {
     if (!list.current) return;
     if (asking) list.current.querySelector(".actions, .thanks")?.scrollIntoView?.({ block: "nearest" });
     else if (following.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [chat, asking]);
+  }, [chat, asking, page]);
 
   const change = (method: "POST" | "DELETE", address: string, body?: object) => send(async () => {
     const next = await call<ChatState>(method, address, body);
@@ -86,9 +88,10 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
   const time = useWhen();
 
   return (
-    <div className="chat">
+    <section className="chat" aria-labelledby="chat">
+      <h2 id="chat" className="unseen">{t("chat.title")}</h2>
       <div
-        ref={list} className="messages" role="log" aria-label={t("chat.title")} aria-busy={chat === "loading"} tabIndex={0}
+        ref={list} className="messages" role="log" aria-label={t("chat.title")} tabIndex={0}
         onScroll={({ currentTarget: { scrollHeight, scrollTop, clientHeight } }) => {
           following.current = scrollHeight - scrollTop - clientHeight < NEAR;
         }}
@@ -98,8 +101,8 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
         {typeof chat === "object" && chat.messages.map(({ id, at, nickname, text: said, yours, removable }) => (
           <article key={id} className={yours ? "yours" : undefined}>
             <header>
-              <PlayerLink nickname={nickname} />
               <time dateTime={at}>{time(at)}</time>
+              <PlayerLink nickname={nickname} />
               {asking?.id !== id && (
                 <span className="about">
                   {!yours && <button type="button" aria-label={t("chat.report")} title={t("chat.report")} onClick={() => setAsking({ id, what: "report" })}>!</button>}
@@ -129,6 +132,6 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
         </div>
         <button type="submit" className="button" aria-disabled={sending}>{t("chat.send")}</button>
       </form>
-    </div>
+    </section>
   );
 }
