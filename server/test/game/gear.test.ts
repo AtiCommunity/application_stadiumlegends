@@ -1,10 +1,10 @@
 import { expect, test } from "vitest";
 import { FOODS } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
-import { itemBonus, itemOf, itemPrice, itemsAt, outfitOf, SLOTS, totalSkills, type Item } from "../../src/game/gear.ts";
+import { grownAt, itemBonus, itemOf, itemPrice, itemsAt, keptAs, outfitOf, resalePrice, SLOTS, totalSkills, type Item } from "../../src/game/gear.ts";
 import { payAt } from "../../src/game/jobs.ts";
-import { POSITIONS } from "../../src/look.ts";
-import { SKILL_OF, SKILLS, SKILLS_OF, STARTING_SKILLS } from "../../src/game/skills.ts";
+import { POSITIONS, type Position } from "../../src/look.ts";
+import { SKILL_OF, SKILLS, SKILLS_OF, STARTING_SKILLS, talentPoints } from "../../src/game/skills.ts";
 
 const items = Object.values(ITEMS);
 const total = (item: Item) => Object.values(itemBonus(item, "forward")).reduce((sum, points) => sum + points, 0);
@@ -16,10 +16,10 @@ test.each(SLOTS)("%s: 7 items for coins, two of them for beginners, and 1 legend
   expect(own.filter((item) => item.rarity !== "legendary" && item.level === 1)).toHaveLength(2);
 });
 
-test.each(POSITIONS)("an item helps one or two skills, by whole points: %s", (position) => {
+test.each(POSITIONS)("an item helps one or two skills, a legendary one all five, by whole points: %s", (position) => {
   for (const item of items) {
     const bonus = Object.entries(itemBonus(item, position));
-    expect([1, 2]).toContain(bonus.length);
+    expect(item.rarity === "legendary" ? [5] : [1, 2]).toContain(bonus.length);
     for (const [skill, points] of bonus) {
       expect(SKILLS_OF[position]).toContain(skill);
       expect(Number.isInteger(points) && points > 0).toBe(true);
@@ -36,7 +36,6 @@ test("a better level never gives less nor costs less; dodgy items give more", ()
   const item = (level: number, rarity: Item["rarity"]): Item => ({ slot: "head", level, rarity, traits: ["finishing", "vision"] });
   for (let level = 1; level <= 10; level++) {
     expect(total(item(level, "dodgy"))).toBeGreaterThan(total(item(level, "plain")));
-    expect(total(item(level, "legendary"))).toBeLessThanOrEqual(total(item(level, "dodgy")));
     if (level === 1) continue;
     expect(total(item(level, "plain"))).toBeGreaterThan(total(item(level - 1, "plain")));
     expect(itemPrice(item(level, "plain"))!).toBeGreaterThan(itemPrice(item(level - 1, "plain"))!);
@@ -89,4 +88,33 @@ test("the gear keeps its share of the skills, which grow like the square of the 
   const best = (level: number) => total({ slot: "head", level, rarity: "plain", traits: ["finishing"] });
   expect([10, 20, 30, 50].map(best)).toEqual([20, 80, 180, 500]);
   for (let level = 2; level < 60; level++) expect(best(level)).toBeGreaterThan(best(level - 1));
+});
+
+/** What these items add to the talent of a player without any skill, as the rankings count it. */
+const worthOf = (outfit: readonly string[], position: Position) =>
+  talentPoints(totalSkills(STARTING_SKILLS, outfitOf(outfit), position), position) - talentPoints(STARTING_SKILLS, position);
+
+test.each(POSITIONS)("a legendary item grows with its owner, and beats all that is sold for its slot by a quarter at any level: %s", (position) => {
+  for (const [id, { slot, level: first }] of Object.entries(ITEMS).filter(([, { rarity }]) => rarity === "legendary")) {
+    let before = 0;
+    for (let level = 1; level <= 120; level++) {
+      const own = worthOf([grownAt(id, level)], position);
+      const sold = itemsAt(level).filter(([, item]) => item.slot === slot && item.rarity !== "legendary").map(([other]) => worthOf([other], position));
+      expect(own, `${id} at ${level}`).toBeGreaterThanOrEqual(1.25 * Math.max(...sold));
+      expect(own, `${id} at ${level}`)[level > first ? "toBeGreaterThan" : "toBeGreaterThanOrEqual"](before);
+      before = own;
+    }
+  }
+});
+
+test("a legendary item carries the level of its owner, never below its own; the others stay as they are", () => {
+  expect([1, 3, 4, 37].map((level) => grownAt("wire-halo", level))).toEqual(["wire-halo", "wire-halo", "wire-halo+4", "wire-halo+37"]);
+  expect(itemOf("wire-halo+37")).toEqual({ ...ITEMS["wire-halo"], level: 37 });
+  expect([grownAt("bin-bag+2", 37), grownAt("gone", 37)]).toEqual(["bin-bag+2", "gone"]);
+  // A player keeps the item, not its level of the moment.
+  expect(["wire-halo+37", "wire-halo", "bin-bag+2", "gone+2", "constructor"].map(keptAs)).toEqual(["wire-halo", "wire-halo", "bin-bag+2", "gone+2", "constructor"]);
+});
+
+test("a legendary item is sold back for more as it grows, like a plain one of its level", () => {
+  for (const level of [4, 10, 37, 100]) expect(resalePrice(itemOf(grownAt("wire-halo", level))!)).toBe(Math.floor(itemPrice({ ...ITEMS["bin-bag"]!, level })! * 0.3));
 });
