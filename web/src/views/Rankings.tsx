@@ -16,6 +16,7 @@ import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { Room } from "../rankings/Room.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useLoad } from "../useLoad.ts";
+import { showRow } from "../usePhone.ts";
 import { useTitle } from "../useTitle.ts";
 
 export type RankingKind = "players" | "season" | "nation" | "clubs";
@@ -54,8 +55,7 @@ function address(path: string, asked: Record<string, string | number | null>): s
 function useOwnRow() {
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    // Nothing returned: recent browsers answer a promise, which React would take for a clean-up.
-    row.current?.scrollIntoView?.({ block: "center" });
+    showRow(row.current);
   }, []);
   return row;
 }

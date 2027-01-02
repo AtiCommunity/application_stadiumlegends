@@ -5,6 +5,7 @@ import { INK, Ink, Shape } from "../character/ink.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Link } from "../navigation.tsx";
+import { useSwipe } from "../useSwipe.ts";
 import { leaguePath } from "./league.ts";
 
 export type BoardName = "league" | "players" | "season" | "nation" | "clubs";
@@ -54,6 +55,7 @@ function Trophies() {
 export function Room({ title, text, current, player, children }: { title: string; text: string; current: BoardName; player: Player; children: ReactNode }) {
   const { t } = useLocale();
   const { league } = player.club;
+  const { row } = useSwipe<HTMLElement>(current);
   const boards = league ? [["league", leaguePath(league), "home.league"] as const, ...BOARDS] : BOARDS;
   return (
     <main className="clubs rankings" data-board={current}>
@@ -61,7 +63,7 @@ export function Room({ title, text, current, player, children }: { title: string
         <h1>{title}</h1>
         <p className="tagline">{text}</p>
       </div>
-      <nav className="folders" aria-label={t("rankings.title")}>
+      <nav ref={row} className="folders" aria-label={t("rankings.title")}>
         {boards.map(([name, href, label]) => <Link key={name} href={href} aria-current={name === current ? "page" : undefined}>{t(label)}</Link>)}
       </nav>
       <div className="room">
