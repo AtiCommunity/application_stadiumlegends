@@ -172,6 +172,16 @@
   margin-right: -0.9rem;
 }
 
+@media (height < 480px) and (width >= 560px) {
+  .edge.after .ready {
+    margin: -1.1rem 0 0;
+  }
+
+  .edge.before .ready {
+    margin: 0 0 -1.1rem;
+  }
+}
+
 .edge .ready .tick {
   top: -0.35rem;
   right: -0.35rem;
