@@ -2,13 +2,12 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../server/src/api.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
-import { LetterBox } from "./letters/Letters.tsx";
 import { useNewMatch } from "./news.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { Help } from "./Help.tsx";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { BackIcon, CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { BackIcon, CoinIcon, CupIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { shirtOn } from "./matches/shirts.ts";
 import { goBack, Link, usePath } from "./navigation.tsx";
@@ -68,7 +67,6 @@ export function Top({ purse = false }: { purse?: boolean }) {
           <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
             <WrenchIcon />
           </Link>
-          <LetterBox key={path} />
           {parent !== null && (
             <button type="button" className="tool" aria-label={t("back")} title={t("back")} onClick={() => goBack(parent)}>
               <BackIcon />
@@ -111,17 +109,20 @@ export function Tabs({ player }: { player: Player }) {
   const played = useNewMatch(progress?.match ?? null, path);
   const activity = typeof known === "object" ? known.progress.activity : null;
   const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
+  const unread = progress?.news.letters ?? 0;
   /** Where something happened that the player has not seen. */
   const called = new Set([
     played && "/",
     untold && (reward?.kind === "job" ? "/jobs" : "/training"),
     (progress?.news.chat || progress?.news.requests) && "/club",
+    unread > 0 && "/mail",
   ]);
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
     ["/", "tab.home", <Portrait look={player.look} shirt={shirtOn(player)} />],
     ["/snacks", "snacks.title", <SnacksIcon />],
     ["/shop", "shop.title", <ShopIcon />],
     ["/club", "tab.club", <Crest design={player.club.crest} />],
+    ["/mail", "letters.title", <LetterIcon />],
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
     ["/physio", "physio.title", <PhysioIcon />],
@@ -134,9 +135,10 @@ export function Tabs({ player }: { player: Player }) {
         return (
           <Link
             key={href} href={href} title={t(name)} aria-current={current ? "page" : undefined}
-            aria-label={called.has(href) ? t("tab.news", { screen: t(name) }) : t(name)} className={called.has(href) ? "news" : undefined}
+            aria-label={!called.has(href) ? t(name) : href === "/mail" ? t("letters.waiting", { count: unread }) : t("tab.news", { screen: t(name) })} className={called.has(href) ? "news" : undefined}
           >
             {icon}
+            {href === "/mail" && unread > 0 && <span className="count" aria-hidden="true">{unread}</span>}
             {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
             {current && <span className="here" aria-hidden="true">{t(name)}</span>}
           </Link>

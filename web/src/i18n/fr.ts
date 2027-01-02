@@ -1102,6 +1102,7 @@ export const fr: Record<MessageKey, string> = {
   "tab.news": "{screen} : du nouveau",
   "letters.title": "Courrier",
   "letters.waiting": "Courrier, non lus : {count}",
+  "letters.choose": "Choisis une lettre. Elles ne s'ouvrent pas toutes seules.",
   "letters.write": "Écrire",
   "letters.writeTo": "Écrire à {nickname}",
   "letters.new": "Nouvelle lettre",
