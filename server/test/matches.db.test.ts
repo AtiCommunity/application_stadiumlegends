@@ -1,10 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Match, Me, Progress } from "../src/api.ts";
+import type { Match, Me, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
-import { type Lineup, type PlayedMatch } from "../src/game/match.ts";
+import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { readPlayer } from "../src/accounts/accounts.ts";
 import { SKILLS } from "../src/game/skills.ts";
@@ -117,6 +117,55 @@ test("coins and popularity are credited once after the final whistle, whatever t
     expect(answer).toMatchObject({ coins: 100 + end!.reward!.coins, popularity: { points: end!.reward!.popularity }, match: { settled: true } });
   }
   expect((await pool.query("SELECT amount FROM ledger WHERE reason = 'match'")).rows).toEqual([{ amount: end!.reward!.coins }]);
+}));
+
+test("a finished match counts once in the record, before and after it is settled, and when it is deleted", () => withSchema(async (pool) => {
+  const { game, zoe } = await hired(pool);
+  const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0 };
+  const shown = async () => [(await progressOf(zoe)).record, (await zoe.send("GET", "/api/players/Zo%C3%A9")).json<Profile>().record];
+  game.wait(59 * SECOND);
+  // Nothing gives the score away.
+  expect(await shown()).toEqual([none, none]);
+  game.wait(SECOND);
+  const { score, you, moments } = await latest(zoe);
+  const [own, other] = you!.side === "home" ? score : [score[1], score[0]];
+  const attacks = moments.filter((moment) => moment.side === you!.side && moment.actor === you!.place && moment.action !== "block");
+  const record = {
+    ...none, won: Number(own! > other!), drawn: Number(own === other), lost: Number(own! < other!),
+    goals: attacks.filter(({ action }) => action === "goal").length, shots: attacks.length,
+  };
+  expect(await shown()).toEqual([record, record]);
+  await Promise.all(Array.from({ length: 3 }, () => collect(zoe)));
+  expect(await shown()).toEqual([record, record]);
+  game.wait(15);
+  await deleteOldMatches(pool, game.clock.now);
+  expect(await count(pool, "matches")).toBe(0);
+  expect(await shown()).toEqual([record, record]);
+}));
+
+test("matches from before the record count in it as they do now", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const players = [];
+  for (const position of ["goalkeeper", "defender", "midfielder", "forward"]) {
+    for (let number = 0; number < 4; number++) {
+      const browser = game.browser();
+      await browser.send("POST", "/api/player", { ...player(`My ${position} ${number}`), position });
+      players.push(browser);
+    }
+  }
+  // Everybody does a bit of everything, and not as often as their neighbour.
+  const moments = (["home", "away"] as const).flatMap((side) => ACTIONS.flatMap((action, often) =>
+    Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor }))).flat()));
+  await pool.query("UPDATE matches SET result = jsonb_set(result, '{moments}', $1)", [JSON.stringify(moments)]);
+  game.wait(60 * SECOND);
+  for (const browser of players) await collect(browser);
+  const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets FROM players ORDER BY account_id")).rows;
+  const before = await kept();
+  for (const figure of ["goals", "shots", "saves", "blocks"]) expect(before.some((row) => row[figure] > 0), figure).toBe(true);
+  await pool.query("ALTER TABLE players DROP won, DROP drawn, DROP lost, DROP goals, DROP shots, DROP saves, DROP blocks, DROP clean_sheets");
+  await pool.query("DELETE FROM schema_migrations WHERE name = '031_match_record.sql'");
+  await migrate(pool);
+  expect(await kept()).toEqual(before);
 }));
 
 test("whoever leaves before the end is paid on their next visit", () => withSchema(async (pool) => {

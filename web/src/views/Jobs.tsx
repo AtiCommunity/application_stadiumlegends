@@ -13,11 +13,32 @@ import { Place } from "../progress/Place.tsx";
 import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
+/** How long to work, one hour at a time or by sliding. */
+function Hours({ hours, max, onChange }: { hours: number; max: number; onChange(hours: number): void }) {
+  const { t } = useLocale();
+  return (
+    <div className="hours" role="group" aria-labelledby="hours">
+      <p><span id="hours">{t("jobs.hours")}</span> <output>{t("sheet.hours", { hours })}</output></p>
+      <button type="button" className="step" aria-label={t("jobs.hours.less")} disabled={hours <= 1} onClick={() => onChange(hours - 1)}>−</button>
+      <div className="scale">
+        <input type="range" min={1} max={max} value={hours} aria-labelledby="hours" aria-valuetext={t("sheet.hours", { hours })}
+          onChange={(event) => onChange(Number(event.target.value))} />
+        <div className="marks" aria-hidden="true">{Array.from({ length: max }, (_, index) => <span key={index}>{index + 1}</span>)}</div>
+      </div>
+      <button type="button" className="step" aria-label={t("jobs.hours.more")} disabled={hours >= max} onClick={() => onChange(hours + 1)}>+</button>
+    </div>
+  );
+}
+
 export function Jobs({ player }: { player: Player }) {
   const { t, locale } = useLocale();
-  const time = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  const { maxHours } = SETTINGS.jobs;
   const { known, startJob } = useProgress();
   const [hours, setHours] = useState(1);
+  const ahead = typeof known === "object" ? known.ahead : 0;
+  /** When the work would be over, drinks included. */
+  const end = (speed: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" })
+    .format(Date.now() + ahead + hours * (1 - speed) * 3_600_000);
   const working = typeof known === "object" && known.progress.activity?.kind === "job";
   return (
     <Place
@@ -40,15 +61,9 @@ export function Jobs({ player }: { player: Player }) {
             [t("sheet.hourly"), t("sheet.coins", { coins: coinsPerHour })],
             [t("sheet.pay"), t("sheet.coins", { coins: coinsPerHour * hours })],
             [t("sheet.fame"), t("sheet.points", { points: SETTINGS.jobs.popularityPerHour * hours })],
+            [t("jobs.end"), end(progress.speed)],
           ],
-          setting: (
-            <label className="hours">
-              <span>{t("sheet.minutes")}</span>
-              <input type="range" min={1} max={SETTINGS.jobs.maxHours} value={hours} aria-valuetext={t("sheet.hours", { hours: time(hours * (1 - progress.speed)) })}
-                onChange={(event) => setHours(Number(event.target.value))} />
-              <output>{t("sheet.hours", { hours: time(hours * (1 - progress.speed)) })}</output>
-            </label>
-          ),
+          setting: <Hours hours={hours} max={maxHours} onChange={setHours} />,
           obstacle: null,
           onStart: () => void startJob(job, hours),
         };

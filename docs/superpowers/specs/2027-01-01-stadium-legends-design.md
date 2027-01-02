@@ -91,6 +91,10 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 
 **Daily login**: days 1 to 4 give coins, day 5 a dish, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
 
+## The record
+
+Every finished match, friendlies included, stays in the record of its players once the match itself is deleted: won, drawn, lost, and figures told by position. Goalkeeper: saves and clean sheets. Defender: attacks stopped and clean sheets. Midfielder and forward: goals and shots. The public profile shows it all; the player's own notebook sums up the matches and leads there.
+
 ## The player ranking
 
 There are no duels: a midfielder against a goalkeeper makes little sense, and no trace of duels was found in the original. Old player posts do mention a total score per player, called talent.
