@@ -928,7 +928,8 @@ button.quiet {
 .notebook::after {
   position: absolute;
   inset: 1.5rem calc(50% - 1.05rem);
-  background: repeating-linear-gradient(180deg, transparent 0 0.9rem, var(--ink) 0.9rem 0.98rem, #f2f5f9 0.98rem 1.1rem, #98a3b3 1.1rem 1.25rem, var(--ink) 1.25rem 1.33rem, transparent 1.33rem 2.2rem);
+  /* As many whole rings as the height holds. */
+  background: linear-gradient(180deg, transparent 41%, var(--ink) 0 44.5%, #f2f5f9 0 50%, #98a3b3 0 56.5%, var(--ink) 0 60%, transparent 0) 0 0 / 100% 2.2rem no-repeat round;
   content: "";
   pointer-events: none;
 }
