@@ -1615,15 +1615,8 @@ button.quiet {
 }
 
 .under-way .cast {
-  width: min(70%, 24rem, 45dvh);
+  width: 100%;
   min-height: 12rem;
-}
-
-.under-way .prop {
-  position: absolute;
-  right: -18%;
-  bottom: 2%;
-  width: 36%;
 }
 
 .progress-sheet {
@@ -1700,18 +1693,6 @@ button.quiet {
   .sheet {
     grid-area: 2 / 2;
     align-self: end;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .under-way .prop {
-    animation: bounce 0.5s ease-in infinite alternate-reverse;
-  }
-
-  @keyframes bounce {
-    to {
-      transform: translateY(-60%);
-    }
   }
 }
 
@@ -2660,6 +2641,7 @@ html:has(.bottom) {
 
 /* One folder at a time. */
 .one-club[data-page="lineup"] :is(.ground, .log, .office),
+.one-club[data-page="shirt"] :is(.ground, .log, .office),
 .one-club:not([data-page="lineup"]) .tactics,
 .one-club:has(> .office :is(form, .confirmation)) > .club-house {
   display: none;
@@ -2706,6 +2688,53 @@ html:has(.bottom) {
   padding: 0 0.75rem;
   font-size: 0.9rem;
   line-height: 1.1;
+}
+
+/* The player tries the shirt on, above the choices. */
+.shirt-maker {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.shirt-maker header {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.shirt-maker h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+
+.shirt-maker .scene {
+  flex: 1 1 12rem;
+  min-height: 11rem;
+}
+
+/* The shirt up close, next to the player who wears it. */
+.shirt-maker .scene > :is(svg:not([class]), .character) {
+  position: absolute;
+  top: 0;
+  right: 2%;
+  width: 46%;
+  height: 100%;
+}
+
+.shirt-maker .scene > svg:not([class]) {
+  top: 12%;
+  right: auto;
+  left: 4%;
+  height: 76%;
+}
+
+.shirt-maker .features {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .field-board {
@@ -2930,7 +2959,7 @@ html:has(.bottom) {
 
 @media (width < 768px) {
   .one-club:not([data-page="members"], :not([data-page])) .people,
-  .one-club[data-page="lineup"] > .folders,
+  .one-club:is([data-page="lineup"], [data-page="shirt"]) > .folders,
   .one-club[data-page="members"] .plot,
   .one-club[data-page="members"] > .office {
     display: none;

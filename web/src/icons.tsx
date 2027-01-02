@@ -72,8 +72,6 @@ export const SnacksIcon = () => (
   </Icon>
 );
 
-export const BallIcon = () => <Icon><Group scale={1.6}><Ball /></Group></Icon>;
-
 export const TrainingIcon = () => (
   <Icon>
     <Group x={8} y={-4} scale={0.95}>{KIT["traffic-cone"]}</Group>

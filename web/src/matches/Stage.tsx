@@ -5,11 +5,12 @@ import { createRandom } from "../../../server/src/game/random.ts";
 import { randomLook } from "../../../server/src/look.ts";
 import { Bust, Figure } from "../character/Character.tsx";
 import { INK } from "../character/ink.tsx";
+import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
 import { beatOf, otherSide, type Who } from "./passages.ts";
-import { shirts, type Colours } from "./shirts.ts";
+import { shirts } from "./shirts.ts";
 import { rateOf, type Story } from "./useStory.ts";
 
 const Ball = () => (
@@ -35,7 +36,7 @@ interface OnStage {
   match: Match;
   who: Who;
   role: "carrier" | "rival";
-  shirt: Colours;
+  shirt: Kit;
 }
 
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
@@ -102,7 +103,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
   return (
     <div ref={stage} className={`match-stage ${shot} ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
-        <div className="stage-crowd"><Crowd home={colours.home[0]} away={colours.away[0]} /></div>
+        <div className="stage-crowd"><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
         {shot === "close" ? (
           <>
             {/* Whoever won the ball stays where they are for the next passage. */}

@@ -4,8 +4,8 @@ import type { Deps } from "../app.ts";
 import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
 import { buyUpgrade, donate } from "../clubs/money.ts";
 import { listClubs, readCard, readClub } from "../clubs/read.ts";
-import { answerRequest, appoint, editClub, exclude, setLineup } from "../clubs/roles.ts";
-import { isCrest } from "../content/clubs.ts";
+import { allowShirt, answerRequest, appoint, changeShirt, editClub, exclude, setLineup } from "../clubs/roles.ts";
+import { isCrest, isShirt } from "../content/clubs.ts";
 import { UPGRADES, type Currency, type Role, type Upgrade } from "../game/club.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -96,6 +96,18 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     "/api/club/members/:id/role", { ...options, schema: body({ role: { enum: ["president", "captain", "member"] } }) }, async (request, reply) =>
       show(reply, request.accountId!, await appoint(pool, request.accountId!, numberIn(request.params.id) ?? 0, request.body.role), deps.now()),
   );
+
+  app.post<{ Params: { id: string }; Body: { allowed: boolean } }>(
+    "/api/club/members/:id/shirt", { ...options, schema: body({ allowed: { type: "boolean" } }) }, async (request, reply) =>
+      show(reply, request.accountId!, await allowShirt(pool, request.accountId!, numberIn(request.params.id) ?? 0, request.body.allowed), deps.now()),
+  );
+
+  // The content of a shirt is checked by isShirt.
+  app.put<{ Body: { shirt: object } }>("/api/club/shirt", { ...options, schema: body({ shirt: { type: "object" } }) }, async (request, reply) => {
+    const { shirt } = request.body;
+    if (!isShirt(shirt)) return reply.code(400).send({ error: "invalid_request" });
+    return show(reply, request.accountId!, await changeShirt(pool, request.accountId!, shirt), deps.now());
+  });
 
   app.delete<{ Params: { id: string } }>("/api/club/members/:id", options, async (request, reply) => {
     const now = deps.now();

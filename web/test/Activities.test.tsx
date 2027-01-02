@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
+import { JOBS } from "../../server/src/content/jobs.ts";
+import type { Staging } from "../src/activities/Act.tsx";
 import { drillOf } from "../src/activities/drills.tsx";
+import { shiftOf } from "../src/activities/shifts.tsx";
 import { App } from "../src/App.tsx";
 import { card } from "./helpers/clubs.ts";
 import { PROGRESS, TRAINING } from "./helpers/progress.ts";
@@ -9,8 +12,7 @@ import { LOOK, serve, ZOE } from "./helpers/server.ts";
 const PLAYER = { nickname: "Zoé", look: LOOK, club: card("nap") };
 
 /** The place and the scene, without the identifiers, which change on every drawing. */
-function draw(skill: string) {
-  const { Place, Scene } = drillOf(skill);
+function draw({ Place, Scene }: Staging) {
   const { container, unmount } = render(<><Place /><Scene player={PLAYER} /></>);
   const drawn = [...container.children].map(({ outerHTML }) => outerHTML.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()"));
   expect(container.querySelector("[style], image"), "refused by the content policy").toBeNull();
@@ -22,12 +24,22 @@ function draw(skill: string) {
 const DRAWN = ["shooting", "passing", "tackling", "reflexes", "stamina"];
 
 test("every training that is drawn has its own place and its own scene", () => {
-  const drawn = DRAWN.map(draw);
+  const drawn = DRAWN.map((skill) => draw(drillOf(skill)));
   for (const part of [0, 1]) expect(new Set(drawn.map((drill) => drill[part])).size).toBe(DRAWN.length);
 });
 
 test("a skill without a scene borrows one", () => {
-  expect(draw("gone")).toEqual(draw("shooting"));
+  expect(draw(drillOf("gone"))).toEqual(draw(drillOf("shooting")));
+});
+
+test("every job has its own scene, in at least ten places", () => {
+  const drawn = JOBS.map((job) => draw(shiftOf(job)));
+  expect(new Set(drawn.map(([, scene]) => scene)).size).toBe(JOBS.length);
+  expect(new Set(drawn.map(([place]) => place)).size).toBeGreaterThanOrEqual(10);
+});
+
+test.each(["gone", "constructor"])("a job that left the game still has a scene: %s", (job) => {
+  expect(draw(shiftOf(job))).toHaveLength(2);
 });
 
 test("the scene of the training that goes on shows the player at it", async () => {
