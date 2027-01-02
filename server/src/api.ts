@@ -47,13 +47,18 @@ export interface Player extends Styles {
   club: ClubCard;
   /** On the shirt, from 1 to 99. Nobody else has it in the club; it changes with the club. */
   number: number;
+  /** What they say about themselves. Absent: nothing. */
+  words?: string;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club" | "number" | "nationality" | keyof Styles> & { nationality: string };
+export type NewPlayer = Omit<Player, "outfit" | "club" | "number" | "nationality" | "words" | keyof Styles> & { nationality: string };
 
 /** What can change later. */
-export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles>;
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles> & {
+  /** Empty to say nothing any more. */
+  words?: string;
+};
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {

@@ -9,6 +9,7 @@ import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
 import { Career } from "../progress/Career.tsx";
 import { Sheet } from "../progress/PlayerSheet.tsx";
+import { Words } from "../progress/Words.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { Trophies } from "../rankings/Trophies.tsx";
 import { useLoad } from "../useLoad.ts";
@@ -33,7 +34,7 @@ export function Profile({ nickname, me }: { nickname: string; me: string }) {
 
 /** Laid out like the reader's own screen: the sheet, then the notebook. */
 function Seen({ profile, own }: { profile: ProfileData; own: boolean }) {
-  const { nickname, position, nationality, passingStyle, tacklingStyle, rank, level, club, record, trophies } = profile;
+  const { nickname, position, nationality, passingStyle, tacklingStyle, rank, level, club, record, trophies, words } = profile;
   const { t, locale } = useLocale();
   useTitle(nickname);
   return (
@@ -42,7 +43,10 @@ function Seen({ profile, own }: { profile: ProfileData; own: boolean }) {
       <div className="energy popularity"><span>{t("profile.popularity")}{t("sheet.colon")} {t("profile.level", { level })}</span></div>
       <section className="notebook open-book" aria-label={t("home.notebook")}>
         <div className="leaflet">
-          <h1>{nickname}</h1>
+          <div className="who">
+            <h1>{nickname}</h1>
+            {words && <Words words={words} />}
+          </div>
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>
             {club.league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(club.league)}>{t("home.place", { rank: club.league.rank, name: leagueName(t, club.league) })}</Link></dd></div>}

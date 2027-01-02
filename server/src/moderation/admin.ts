@@ -69,21 +69,21 @@ async function unlessTaken(rule: string, work: Promise<string>): Promise<string>
 }
 
 async function listReports(pool: pg.Pool): Promise<string> {
-  const { rows } = await pool.query<{ id: number; kind: string; name: string; current: string | null; since: Date; reasons: Record<string, number>; message: string | null }>(
-    `SELECT min(id) AS id, kind, (array_agg(name ORDER BY id DESC))[1] AS name, min(since) AS since, jsonb_object_agg(reason, times) AS reasons, min(message) AS message,
+  const { rows } = await pool.query<{ id: number; kind: string; name: string; current: string | null; since: Date; reasons: Record<string, number>; message: string | null; words: string | null }>(
+    `SELECT min(id) AS id, kind, (array_agg(name ORDER BY id DESC))[1] AS name, min(since) AS since, jsonb_object_agg(reason, times) AS reasons, min(message) AS message, (array_agg(words ORDER BY id DESC))[1] AS words,
        CASE kind WHEN 'player' THEN (SELECT nickname FROM players WHERE account_id = target_id)
          WHEN 'message' THEN (SELECT nickname FROM players WHERE account_id = min(author_id)) ELSE (SELECT c.name FROM clubs c WHERE c.id = target_id) END AS current
-     FROM (SELECT min(id) AS id, kind, target_id, (array_agg(name ORDER BY id DESC))[1] AS name, reason, count(*)::int AS times, min(created_at) AS since, min(author_id) AS author_id, min(message) AS message
+     FROM (SELECT min(id) AS id, kind, target_id, (array_agg(name ORDER BY id DESC))[1] AS name, reason, count(*)::int AS times, min(created_at) AS since, min(author_id) AS author_id, min(message) AS message, (array_agg(words ORDER BY id DESC))[1] AS words
            FROM reports WHERE closed_at IS NULL GROUP BY kind, target_id, reason) by_reason
      GROUP BY kind, target_id ORDER BY sum(times) DESC, min(id)`);
   if (rows.length === 0) return "No open report.";
   return [
-    ...rows.map(({ id, kind, name, current, since, reasons, message }) => {
+    ...rows.map(({ id, kind, name, current, since, reasons, message, words }) => {
       const today = current === null ? " (gone)" : current === name ? "" : ` (now "${current}")`;
-      return `${id}  ${kind}${message === null ? "" : " by"} "${name}"${today}: ${Object.entries(reasons).map(([reason, times]) => `${reason} ${times}`).join(", ")}. First on ${day(since)}${message === null ? "" : `\n     ${message}`}`;
+      return `${id}  ${kind}${message === null ? "" : " by"} "${name}"${today}: ${Object.entries(reasons).map(([reason, times]) => `${reason} ${times}`).join(", ")}. First on ${day(since)}${message === null ? "" : `\n     ${message}`}${words === null ? "" : `\n     Says: ${words}`}`;
     }),
     "",
-    "Then: rename-player, rename-club, suspend, delete-guest, or delete-message and dismiss with the number in front.",
+    "Then: rename-player, clear-words, rename-club, suspend, delete-guest, or delete-message and dismiss with the number in front.",
   ].join("\n");
 }
 
@@ -126,6 +126,14 @@ const renamePlayer = (pool: pg.Pool, from: string, to: string, now: Date) => unl
   await note(client, now, "rename-player", player.nickname, nickname);
   return `"${player.nickname}" is now called "${nickname}".`;
 }));
+
+const clearWords = (pool: pg.Pool, nickname: string, now: Date) => transaction(pool, async (client) => {
+  const player = await findPlayer(client, nickname, now);
+  await client.query("UPDATE players SET words = NULL WHERE account_id = $1", [player.id]);
+  await closeReports(client, "player", player.id, now);
+  await note(client, now, "clear-words", player.nickname);
+  return `What "${player.nickname}" said about themselves is gone.`;
+});
 
 const renameClub = (pool: pg.Pool, from: string, to: string, now: Date) => unlessTaken("one_club_per_name", transaction(pool, async (client) => {
   const { nickname: name, key } = readName(to, SETTINGS.club.nameLength);
@@ -179,6 +187,7 @@ const COMMANDS: Record<string, Command> = {
   dismiss: { args: "<number>", about: "closes the reports about the same name or message, which stays", run: (pool, [number], now) => dismissReports(pool, number!, now) },
   "delete-message": { args: "<number>", about: "removes the reported message from the chat of its club", run: (pool, [number], now) => deleteMessage(pool, number!, now) },
   "rename-player": { args: "<nickname> <new nickname>", about: "also in past matches", run: (pool, [from, to], now) => renamePlayer(pool, from!, to!, now) },
+  "clear-words": { args: "<nickname>", about: "removes what a player says about themselves", run: (pool, [nickname], now) => clearWords(pool, nickname!, now) },
   "rename-club": { args: "<name> <new name>", about: "a club run by players, also in past matches", run: (pool, [from, to], now) => renameClub(pool, from!, to!, now) },
   suspend: { args: "<nickname> <days>", about: "a player with an account can no longer play", run: (pool, [nickname, days], now) => suspend(pool, nickname!, days!, now) },
   restore: { args: "<nickname>", about: "ends a suspension", run: (pool, [nickname], now) => restore(pool, nickname!, now) },

@@ -17,7 +17,7 @@ beforeEach(() => {
 const ok = (body: unknown) => ({ status: 200, body });
 const ALL = "GET /api/rankings/players?scope=all";
 const ADA: Profile = {
-  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: { head: "colander" }, club: card("nap"), talent: 1234, skills: PROGRESS.skills, rank: 57, level: 4, record: RECORD,
+  nickname: "Ada d'Été", words: "Raised by goats", position: "defender", look: LOOK, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: { head: "colander" }, club: card("nap"), talent: 1234, skills: PROGRESS.skills, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const ADDRESS = `/players/${encodeURIComponent(ADA.nickname)}`;
@@ -33,7 +33,7 @@ test("a profile shows the player, their club and their trophies", async () => {
   open(ADDRESS, { [`GET /api${ADDRESS}`]: ok(ADA) });
   expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
   expect(screen.getByRole("img", { name: ADA.nickname })).toBeTruthy();
-  for (const text of ["Popularity: level 4", "#57", "1234", "Defender", "France", "mixed, normal"]) expect(screen.getByText(text)).toBeTruthy();
+  for (const text of ["Popularity: level 4", "#57", "1234", "Defender", "Raised by goats", "France", "mixed, normal"]) expect(screen.getByText(text)).toBeTruthy();
   // The same sheet as the reader's own, with what each item gives.
   expect(screen.getByText("Tackling").closest("li")!.textContent).toMatch(/\d/);
   expect(screen.queryByRole("button", { name: en["look.title"] })).toBeNull();
@@ -104,4 +104,16 @@ test("the profile of a goalkeeper says nothing of passes and tackles", async () 
   open(ADDRESS, { [`GET /api${ADDRESS}`]: ok({ ...ADA, position: "goalkeeper" }) });
   await screen.findByRole("heading", { level: 1, name: ADA.nickname });
   expect(screen.queryByText(en["style.label"])).toBeNull();
+});
+
+test("the notebook keeps what the player says about themselves, and a refusal leaves the window open", async () => {
+  const server = open("/", { "GET /api/progress": ok(PROGRESS), "PATCH /api/player": [{ status: 400, body: { error: "message_refused" } }, ok({ ...ZOE.player!, words: "Born on the bench" })] });
+  await userEvent.click(await screen.findByRole("button", { name: "Write something about you" }));
+  await userEvent.type(screen.getByRole("textbox"), "Born on the bench");
+  await userEvent.click(screen.getByRole("button", { name: "Write it down" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(en["error.message_refused"]);
+  await userEvent.click(screen.getByRole("button", { name: "Write it down" }));
+  expect(await screen.findByRole("button", { name: "Say something else than: Born on the bench" })).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(server.sent("PATCH /api/player")).toEqual([{ words: "Born on the bench" }, { words: "Born on the bench" }]);
 });

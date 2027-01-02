@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { readSides } from "../src/matches/teams.ts";
+import { member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame } from "./helpers/game.ts";
 
@@ -138,4 +139,20 @@ test("one address creates at most 30 accounts an hour, and a taken nickname does
   const refused = await game.browser().send("POST", "/api/player", player("One more"));
   expect([refused.statusCode, refused.json()]).toEqual([429, { error: "too_many_requests" }]);
   expect((await game.browser("203.0.113.2").send("POST", "/api/player", player("One more"))).statusCode).toBe(201);
+}));
+
+test("a player says something about themselves, which the others read, or nothing any more", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const [ana, zoe] = [await member(game, pool, "Ana"), await member(game, pool, "Zoé")];
+  const say = (words: string) => zoe.send("PATCH", "/api/player", { words });
+  const read = async () => (await ana.send("GET", "/api/players/zoe")).json<{ words?: string }>().words;
+  expect((await say("  Born \n to be on the bench ")).json()).toMatchObject({ words: "Born to be on the bench" });
+  expect(await read()).toBe("Born to be on the bench");
+  expect((await say("what a b1tch")).json()).toEqual({ error: "message_refused" });
+  expect((await say("a".repeat(201))).json()).toEqual({ error: "message_length" });
+  // Another change leaves it there.
+  await zoe.send("PATCH", "/api/player", { position: "defender" });
+  expect(await read()).toBe("Born to be on the bench");
+  expect((await say(" ")).json()).not.toHaveProperty("words");
+  expect(await read()).toBeUndefined();
 }));

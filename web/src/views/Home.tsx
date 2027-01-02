@@ -13,6 +13,7 @@ import { PlayingStyle } from "../progress/PlayingStyle.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { Daily } from "../progress/Daily.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
+import { OwnWords } from "../progress/Words.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { SeasonEnd } from "../rankings/SeasonEnd.tsx";
@@ -47,7 +48,10 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
       <section className="notebook open-book" aria-label={t("home.notebook")}>
         {/* Who the player is, then how it goes. */}
         <div className="leaflet">
-          <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
+          <div className="who">
+            <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
+            <OwnWords player={player} />
+          </div>
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
             {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
