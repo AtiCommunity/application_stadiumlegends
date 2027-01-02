@@ -33,9 +33,9 @@ export const PROGRESS: Progress = {
     { job: "mole-negotiator", coinsPerHour: 25 },
   ],
   trainings: [
-    { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5 },
-    { skill: "sprint", minutes: 5, energy: 5, coins: 2, level: 10, points: 2 },
-    { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10 },
+    { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5, stars: 0 },
+    { skill: "sprint", minutes: 5, energy: 5, coins: 2, level: 10, points: 2, stars: 0 },
+    { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10, stars: 0 },
   ],
   combo: { count: 0, nextPercent: 0 },
   speed: 0,

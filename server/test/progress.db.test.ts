@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress, Shop } from "../src/api.ts";
+import { gameDay } from "../src/game/day.ts";
 import { SETTINGS } from "../src/game/settings.ts";
 import { SKILLS_OF, STARTING_SKILLS, type Skill } from "../src/game/skills.ts";
 import { nextInCombo, trainingEnergy, trainingThousandths } from "../src/game/training.ts";
@@ -116,6 +117,38 @@ test("the third training of a day brings a star, and only that one", () => withS
   game.wait(1);
   expect((await read(zoe)).trainingsToday).toBe(0);
   expect([await finish(), await finish(), await finish()]).toEqual([[0, 1, 1], [0, 1, 2], [1, 2, 3]]);
+}));
+
+test("now and then an offer brings a star, which cancelling neither draws nor loses", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  const starred = async () => (await read(zoe)).trainings.find(({ stars }) => stars > 0);
+  const begin = async (skill: Skill) => {
+    await pool.query("UPDATE players SET energy = 100");
+    expect((await zoe.send("POST", "/api/training", { skill })).statusCode).toBe(200);
+  };
+  await pool.query("UPDATE players SET trainings_today = 10, energy_day = $1", [gameDay(game.clock.now)]);
+  const without = [];
+  while (!await starred()) {
+    without.push(1);
+    // However many are started then cancelled, no star comes.
+    if (without.length === 1) {
+      for (let time = 0; time < 30; time++) {
+        await begin((await read(zoe)).trainings[0]!.skill);
+        await zoe.send("POST", "/api/progress/cancel");
+        expect(await starred()).toBeUndefined();
+      }
+    }
+    await pool.query("UPDATE players SET trainings_today = trainings_today + 1");
+  }
+  await begin((await starred())!.skill);
+  await zoe.send("POST", "/api/progress/cancel");
+  expect((await read(zoe)).stars).toBe(0);
+
+  await begin((await starred())!.skill);
+  game.wait(20 * MINUTE);
+  const { reward, stars } = await collect(zoe);
+  expect([reward?.kind === "training" && reward.stars, stars]).toEqual([1, 1]);
+  await checkLedger(pool);
 }));
 
 test("trainings in the right order make a combo, which a wrong one or a job ends", () => withSchema(async (pool) => {

@@ -44,7 +44,7 @@ export function Gains({ gains, combo = 0 }: { gains: Reward; combo?: number }) {
     rows.push({ to: "player", icon: <MegaphoneIcon />, amount: gains.popularity, label: t("sheet.fame") });
     if (gains.item !== null) rows.push({ to: "player", icon: <ItemDrawing item={gains.item} />, label: t("gains.item", { item: itemName(t, gains.item) }) });
   }
-  if (gains.kind === "training" && gains.stars > 0) rows.push({ to: "stars", icon: <StarIcon />, amount: gains.stars, label: t("gains.star") });
+  if (gains.kind === "training" && gains.stars > 0) rows.push({ to: "stars", icon: <StarIcon />, amount: gains.stars, label: t("status.stars") });
   return (
     <>
       <Confetti />

@@ -12,6 +12,8 @@ export interface TrainingOffer {
   level: number;
   /** What it gives, without the combo: whole points, one at least. */
   points: number;
+  /** Now and then, one of the offers brings a star. */
+  stars: number;
 }
 
 /** What a training of this much energy adds to a skill, in thousandths of a point: fewer and fewer as it grows. `bonus`: 0.1 gives 10% more. */
@@ -46,6 +48,10 @@ export const drawSession = (random: () => number, level: number): { minutes: num
   const { minutes, coins } = sessions[Math.floor(random() * sessions.length)]!;
   return { minutes, coins: Math.round(coins * (1 + payShare * (payAt(level) - 1))) };
 };
+
+/** Which of the offers brings a star, if any. */
+export const drawStar = (random: () => number): number | null =>
+  random() < SETTINGS.training.starChance ? Math.floor(random() * SETTINGS.training.offers) : null;
 
 /** The skills that can be trained now: different ones of this position, in their usual order, `wanted` always among them. */
 export function drawTrainings(random: () => number, position: Position, wanted: Skill | null = null): Skill[] {

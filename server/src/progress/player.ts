@@ -19,6 +19,8 @@ interface Times {
   coins: number;
   /** Of a skill, in thousandths. */
   points: number;
+  /** The star that its offer carried. */
+  stars: number;
   popularity: number;
   startedAt: Date;
   endsAt: Date;
@@ -45,6 +47,8 @@ export interface PlayerState {
   physioVisits: number;
   /** The energy of the last visit, until the player collects it. */
   physioWaiting: number;
+  /** The day of the game now. */
+  today: string;
   /** Trainings finished today. */
   trainingsToday: number;
   /** The last day something was saved, and the trainings finished on that day. */
@@ -88,7 +92,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
-    `SELECT kind, subject, coins, points, popularity, started_at AS "startedAt", ends_at AS "endsAt", gains FROM activities WHERE account_id = $1`, [accountId]);
+    `SELECT kind, subject, coins, points, stars, popularity, started_at AS "startedAt", ends_at AS "endsAt", gains FROM activities WHERE account_id = $1`, [accountId]);
   const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
     "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
   const { rows: [levels] } = await db.query<Levels>(
@@ -120,6 +124,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     energy: energyNow({ energy: row.energy, at: row.energy_at }, activity?.endsAt ?? null, now),
     physioVisits: row.energy_day === today ? row.physio_visits : 0,
     physioWaiting: row.physio_waiting,
+    today,
     trainingsToday: row.energy_day === today ? row.trainings_today : 0,
     saved: { day: row.energy_day, trainings: row.trainings_today },
     jobDraw: row.job_draw,

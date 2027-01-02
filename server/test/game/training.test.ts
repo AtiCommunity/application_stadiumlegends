@@ -4,7 +4,7 @@ import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, SKILLS_OF, WEIGHTS } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
 import { SETTINGS } from "../../src/game/settings.ts";
-import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, wholePoints } from "../../src/game/training.ts";
+import { comboAfter, comboHundredths, drawSession, drawStar, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, wholePoints } from "../../src/game/training.ts";
 
 const draws = Array.from({ length: 1000 }, (_, index) => drawTrainings(createRandom(`training:1:${index}`), "midfielder"));
 const OWN = SKILLS_OF.midfielder;
@@ -118,4 +118,10 @@ test("trainings pay more with popularity, and a known player earns more by worki
       expect(coins).toBeLessThan(SETTINGS.jobs.coinsPerHour * payAt(level) * minutes / 60);
     }
   }
+});
+
+test("one draw out of ten has a star, on any of its offers", () => {
+  const stars = Array.from({ length: 10_000 }, (_, index) => drawStar(createRandom(`star ${index}`))).filter((star) => star !== null);
+  expect(stars.length / 10_000).toBeCloseTo(0.1, 1);
+  expect([...new Set(stars)].toSorted()).toEqual([0, 1, 2]);
 });
