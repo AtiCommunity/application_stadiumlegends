@@ -10,9 +10,9 @@ import { PROGRESS } from "./helpers/progress.ts";
 import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const SECOND = 1000;
-/** In seconds, in a match of one minute: the longest wait for the end of a passage, then from the start of a moment to its result. */
-const PASSAGE = 2.75;
-const DUEL = 1.5;
+/** In seconds: the longest passage, and from the start of a moment to its result. */
+const PASSAGE = 6;
+const DUEL = 3;
 const LATEST = "GET /api/matches/latest";
 
 beforeEach(() => {
@@ -80,16 +80,7 @@ test("a moment appears by itself at its time, the score with it, and is announce
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
   await watch(1);
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
-  // The passage under way is not cut short.
   const stage = document.querySelector(".match-stage")!;
-  const ball = stage.querySelector(".stage-ball");
-  expect(stage.querySelector(".carrier")!.textContent).not.toBe("27 Zoé");
-  let waited = 0;
-  while (stage.querySelector(".stage-ball") === ball) {
-    await watch(0.25);
-    waited += 0.25;
-  }
-  expect(waited).toBeLessThanOrEqual(PASSAGE);
   // First comes the duel, whose end is still a secret.
   expect(stage.querySelector(".carrier")!.textContent).toBe("27 Zoé");
   expect(stage.querySelector(".rival")!.textContent).toBe("1 Away 0");
@@ -120,20 +111,22 @@ test("a lost connection is retried, and what is on screen stays", async () => {
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), "unreachable", ok(GOAL)] });
   await watch(11);
   expect(lines()).toHaveLength(2);
-  await watch(10 + PASSAGE + DUEL);
+  // Meanwhile the ball went elsewhere.
+  await watch(10 + 2 * PASSAGE + DUEL);
   expect(score()).toBe("1 - 0");
 });
 
 test("between two moments the ball goes from one player to another, until the final whistle", async () => {
-  await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, nextAt: MATCH.endsAt }), ok({ ...OVER, moments: MATCH.moments, score: [0, 0] })] });
+  await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, nextAt: MATCH.endsAt, next: null }), ok({ ...OVER, moments: MATCH.moments, score: [0, 0] })] });
   const seen = new Set<string>();
   for (let second = 0; second < 40; second++) {
     seen.add(document.querySelector(".match-stage .carrier")!.textContent!);
-    await settle(SECOND);
+    await watch(1);
   }
   expect(seen.size).toBeGreaterThan(5);
   expect(lines()).toHaveLength(2);
-  await settle(11 * SECOND);
+  // The last passage goes to its end.
+  await watch(11 + PASSAGE);
   expect(document.querySelector(".match-stage")).toBeNull();
 });
 
@@ -174,15 +167,15 @@ test("a finished match can be watched again, until its result comes back", async
 test("a replay can be stopped, sped up, started again and skipped", async () => {
   await open("/match/7", { "GET /api/matches/7": ok(OVER) });
   press("Watch the match again");
-  await watch(18);
+  await watch(16);
   press("Pause");
   await watch(30);
   expect(lines()).toHaveLength(1);
   press("Resume");
   press("Speed: ×1");
   press("Speed: ×2");
-  // Six seconds were left at most.
-  await watch(1.5);
+  // A few seconds were left.
+  await watch(2);
   expect(lines()).toHaveLength(2);
   press("Start again from kick-off");
   expect(lines()).toHaveLength(1);
@@ -228,6 +221,22 @@ test("the final whistle during a break waits too, and whoever is in a hurry goes
   press("Skip to the result");
   expect(screen.getByText("Full time")).toBeTruthy();
   expect(score()).toBe("1 - 0");
+});
+
+test("the players who attack next are known in time: they have the ball when the news come", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
+  const stage = document.querySelector(".match-stage")!;
+  const zoe = () => [...stage.querySelectorAll(".fighter")].find((one) => one.textContent === "27 Zoé");
+  let [before, waited] = [zoe(), 0];
+  for (; !stage.className.includes("goal"); waited += 0.25) {
+    before = zoe();
+    await watch(0.25);
+  }
+  // At the time of the news, and the same Zoé as in the scene before.
+  expect(waited).toBeGreaterThan(9.5);
+  expect(waited).toBeLessThan(12);
+  expect(before).toBeTruthy();
+  expect(stage.querySelector(".fighter.carrier")).toBe(before);
 });
 
 test("the final whistle lets the last moment finish", async () => {

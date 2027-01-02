@@ -247,6 +247,8 @@ export interface Match {
   moments: Moment[];
   /** When to ask again. Null once the match is over. */
   nextAt: string | null;
+  /** Who attacks next and when, for the scene to bring them the ball in time. How it ends stays a secret until then. */
+  next: Pick<Moment, "side" | "actor" | "foul"> & { at: string } | null;
   end: MatchEnd | null;
 }
 
