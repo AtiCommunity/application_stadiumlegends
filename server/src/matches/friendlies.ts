@@ -14,11 +14,14 @@ import { around, fictionalTeam, readSides } from "./teams.ts";
 
 const { clubSeconds, friendlyStars, welcomeSeconds } = SETTINGS.match;
 
-/** One short match at once for a club, in the test mode. */
+/** One short match at once for a club, in the test mode: against a club run by the game, as strong as it is shown. */
 export async function playNow(client: pg.PoolClient, clubId: number, now: Date): Promise<void> {
-  const { teams, level } = await readSides(client, [clubId], now);
+  const { rows: [opponent] } = await client.query<{ id: number }>(
+    `SELECT id FROM clubs c JOIN league_places ON club_id = id WHERE game IS NOT NULL AND id <> $1
+       AND NOT EXISTS (SELECT 1 FROM club_members m WHERE m.club_id = c.id) ORDER BY random() LIMIT 1`, [clubId]);
+  const { teams, level } = await readSides(client, [clubId, ...opponent ? [opponent.id] : []], now);
   const team = teams.get(clubId);
-  if (team) await saveMatch(client, [team, fictionalTeam([team.club.game], level)], { kind: "friendly", kickOff: now, seconds: welcomeSeconds });
+  if (team) await saveMatch(client, [team, (opponent && teams.get(opponent.id)) ?? fictionalTeam([team.club.game], level)], { kind: "friendly", kickOff: now, seconds: welcomeSeconds });
 }
 
 /**
