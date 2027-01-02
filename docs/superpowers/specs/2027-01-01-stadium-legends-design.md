@@ -104,8 +104,9 @@ Every finished match, friendlies included, stays in the record of its players on
 There are no duels: a midfielder against a goalkeeper makes little sense, and no trace of duels was found in the original. Old player posts do mention a total score per player, called talent.
 
 - **Overall**: every registered active player, by talent. Equal talent: higher popularity first. It is never reset.
-- **My season**: the same score, only among players who arrived during the same season, so that a newcomer has a ranking they can win.
-- **My country**: the same score, only among players of one nationality, without the fictional ones, who have none. It opens on the country of the player, and every country that has a ranked player can be read. It brings no reward, since the nationality is free to change.
+- **My season**: the same score, only among players who arrived during the same season, and the fictional ones, who belong to every season. Without them, a newcomer has a ranking they can win.
+- **My country**: the same score, only among players of one nationality. Fictional players have one too, three times out of four among the usual countries of `server/src/content/names.ts`. It opens on the country of the player, and every country that has a ranked player can be read. It brings no reward, since the nationality is free to change.
+- **Show game characters**: a checkbox above every ranking, checked at first and remembered by the browser. Unchecked, real players are ranked between themselves, without the change of the day, and the ranking of the clubs only keeps those with a real member.
 - All of them update as soon as the talent changes.
 - **Rival**: the player just above, with the gap to close.
 - The home screen shows the rank, its change since yesterday and the rival.

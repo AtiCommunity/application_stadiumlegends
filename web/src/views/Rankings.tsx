@@ -18,6 +18,34 @@ import { useTitle } from "../useTitle.ts";
 export type RankingKind = "players" | "season" | "nation" | "clubs";
 
 const PAGE = 50;
+const STORAGE_KEY = "stadium:game-characters";
+
+/** Whether the players of the game are shown, remembered by this browser, which may refuse. */
+function useGameCharacters(): [shown: boolean, show: (shown: boolean) => void] {
+  const [shown, setShown] = useState(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY) !== "hidden";
+    } catch {
+      return true;
+    }
+  });
+  return [shown, (next) => {
+    // The page being read is not the same one without them.
+    history.replaceState({ ...history.state, from: null }, "");
+    setShown(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next ? "shown" : "hidden");
+    } catch {
+      // The choice then lasts until the reader leaves the rankings.
+    }
+  }];
+}
+
+/** The address of a page, with what the reader asked. */
+function address(path: string, asked: Record<string, string | number | null>): string {
+  const query = new URLSearchParams(Object.entries(asked).flatMap(([name, value]) => (value === null ? [] : [[name, String(value)]])));
+  return query.size > 0 ? `${path}?${query}` : path;
+}
 
 /** The reader's row is in sight when the page opens. */
 function useOwnRow() {
@@ -96,7 +124,7 @@ function Pages({ from, total, size, yours, turn }: { from: number; total: number
   );
 }
 
-function Ranking<T extends ClubRanking | PlayerRanking>({ path, children }: { path: string; children(page: T, turn: (from: number | null) => void): ReactNode }) {
+function Ranking<T extends ClubRanking | PlayerRanking>({ path, asked, children }: { path: string; asked: Record<string, string | null>; children(page: T, turn: (from: number | null) => void): ReactNode }) {
   const { t } = useLocale();
   // Kept in the history of the browser: coming back from a profile shows the same page.
   const [from, setFrom] = useState<number | null>(() => (history.state as { from?: number } | null)?.from ?? null);
@@ -104,7 +132,7 @@ function Ranking<T extends ClubRanking | PlayerRanking>({ path, children }: { pa
     history.replaceState({ ...history.state, from: page }, "");
     setFrom(page);
   };
-  const { data, load } = useLoad<T>(from === null ? path : `${path}${path.includes("?") ? "&" : "?"}from=${from}`);
+  const { data, load } = useLoad<T>(address(path, { ...asked, from }));
   if (data === "loading") return <p role="status">{t("rankings.loading")}</p>;
   if (typeof data !== "object") {
     return (
@@ -139,20 +167,20 @@ function CountryChoice({ country, countries, onChange }: NonNullable<PlayerRanki
   );
 }
 
-function Nation() {
+function Nation({ fictional }: { fictional: string | null }) {
   // Kept in the history like the page.
   const [country, setCountry] = useState<string | null>(() => (history.state as { country?: string } | null)?.country ?? null);
   const choose = (chosen: string) => {
     history.replaceState({ ...history.state, country: chosen, from: null }, "");
     setCountry(chosen);
   };
-  return <Players key={country} path={`/api/rankings/nation${country ? `?country=${country}` : ""}`} onCountry={choose} />;
+  return <Players key={country} path="/api/rankings/nation" asked={{ country, fictional }} onCountry={choose} />;
 }
 
-function Players({ path, onCountry }: { path: string; onCountry?(country: string): void }) {
+function Players({ path, asked, onCountry }: { path: string; asked: Record<string, string | null>; onCountry?(country: string): void }) {
   const { t, locale } = useLocale();
   return (
-    <Ranking<PlayerRanking> path={path}>
+    <Ranking<PlayerRanking> path={path} asked={asked}>
       {({ from, total, you, players, nation }, turn) => {
         const pages = <Pages from={from} total={total} size={players.length} yours={you && !you.guest ? you.rank : null} turn={turn} />;
         return (
@@ -177,10 +205,18 @@ function Players({ path, onCountry }: { path: string; onCountry?(country: string
 export function Rankings({ kind, player }: { kind: RankingKind; player: Player }) {
   const { t } = useLocale();
   useTitle(t("rankings.title"));
+  const [shown, show] = useGameCharacters();
+  const fictional = shown ? null : "hidden";
+  // A new key starts again from the page of the reader.
+  const key = `${kind}.${shown}`;
   return (
     <Room title={t("rankings.title")} text={t(`rankings.${kind}.text`)} current={kind} player={player}>
+      <label className="check">
+        <input type="checkbox" checked={shown} onChange={(event) => show(event.target.checked)} />
+        {t("rankings.show")}
+      </label>
       {kind === "clubs" ? (
-        <Ranking<ClubRanking> path="/api/rankings/clubs">
+        <Ranking<ClubRanking> key={key} path="/api/rankings/clubs" asked={{ fictional }}>
           {({ from, total, yours, clubs }, turn) => (
             <>
               <ClubRows key={from} clubs={clubs} yours={yours} />
@@ -188,7 +224,7 @@ export function Rankings({ kind, player }: { kind: RankingKind; player: Player }
             </>
           )}
         </Ranking>
-      ) : kind === "nation" ? <Nation /> : <Players key={kind} path={`/api/rankings/players?scope=${kind === "season" ? "season" : "all"}`} />}
+      ) : kind === "nation" ? <Nation key={key} fictional={fictional} /> : <Players key={key} path="/api/rankings/players" asked={{ scope: kind === "season" ? "season" : "all", fictional }} />}
     </Room>
   );
 }
