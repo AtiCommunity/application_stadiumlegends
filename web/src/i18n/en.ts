@@ -230,6 +230,7 @@ export const en = {
   "slot.boots": "Boots",
   "slot.gloves": "Gloves",
   "slot.accessory": "Accessory",
+  "back": "Back",
   "popup.close": "Close",
   "wardrobe.gear": "Gear",
   "wardrobe.looks": "Looks",
