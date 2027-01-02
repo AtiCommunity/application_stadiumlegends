@@ -102,6 +102,15 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
   });
 }
 
+test("small phone: every feature of the looks is in sight, below the player", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await serveAll(page, true);
+  await open(page, "/look");
+  const looks = page.getByRole("dialog", { name: "Apparence" });
+  expect(await looks.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)).toBe(0);
+  for (const row of await looks.locator(".features li").all()) await expect(row).toBeInViewport({ ratio: 1 });
+});
+
 test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
