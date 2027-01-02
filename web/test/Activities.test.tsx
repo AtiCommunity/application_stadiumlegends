@@ -4,6 +4,7 @@ import { JOBS } from "../../server/src/content/jobs.ts";
 import type { Staging } from "../src/activities/Act.tsx";
 import { drillOf } from "../src/activities/drills.tsx";
 import { shiftOf } from "../src/activities/shifts.tsx";
+import { Character } from "../src/character/Character.tsx";
 import { App } from "../src/App.tsx";
 import { card } from "./helpers/clubs.ts";
 import { PROGRESS, TRAINING } from "./helpers/progress.ts";
@@ -26,6 +27,13 @@ const DRAWN = ["shooting", "passing", "tackling", "reflexes", "stamina"];
 test("every training that is drawn has its own place and its own scene", () => {
   const drawn = DRAWN.map((skill) => draw(drillOf(skill)));
   for (const part of [0, 1]) expect(new Set(drawn.map((drill) => drill[part])).size).toBe(DRAWN.length);
+});
+
+test("the arms and legs move in a scene, with what the hands hold, and nowhere else", () => {
+  const { Scene } = shiftOf("ball-ironer");
+  const scene = render(<Scene player={PLAYER} />).container;
+  for (const limb of ["arm", "leg"]) for (const side of ["left", "right"]) expect(scene.querySelector(`.${limb}.${side}`), `${side} ${limb}`).toBeTruthy();
+  expect(render(<Character look={LOOK} label="Zoé" />).container.querySelector(".arm, .leg")).toBeNull();
 });
 
 test("a skill without a scene borrows one", () => {

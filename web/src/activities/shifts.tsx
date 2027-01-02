@@ -10,18 +10,31 @@ import { Bubble, FoamHand, Note, PieWhole, Pigeon, Puff, Sock, Steam, Table } fr
 const ballIroner: Staging = {
   Place: Laundry,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-sway">
-      <path d="M300 410L400 505M400 410L300 505" stroke={INK} strokeWidth="13" strokeLinecap="round" />
-      <path d="M300 410L400 505M400 410L300 505" stroke="#dfe5ee" strokeWidth="6" strokeLinecap="round" />
-      <Shape d="M240 392Q250 384 280 384H446V408H280Q250 408 240 392Z" fill="#8fd14f" width={4} />
-      <Shape d="M312 330H384V384H312Z" fill="#fff" shade="M364 330H384V384H364Z" width={4}>
-        <path d="M348 342L362 352L357 368H339L334 352ZM308 326H326L312 342ZM370 326H388V342ZM308 372L322 388H308ZM388 372L374 388H388Z" fill={INK} />
-      </Shape>
-      <Steam x={348} y={290} />
-      <Moving x={348} y={328} motion="do-slide">
-        <Shape d="M-44 0Q-38-28 4-28H40V0Z" fill="#ff5a4d" shade="M-44-8H42V2H-44Z" width={4} />
-        <path d="M-12-28Q-10-50 10-50H30Q38-50 36-28" fill="none" stroke={INK} strokeWidth="9" strokeLinejoin="round" />
-      </Moving>
+    <Act
+      player={player}
+      motion="do-sway arm-across"
+      held={{
+        right: (
+          <g transform="rotate(84)">
+            <path d="M-14 34Q-16 0 4 0H18Q28 0 26 34" fill="none" stroke={INK} strokeWidth="9" strokeLinejoin="round" />
+            <Shape d="M-44 52Q-38 24 4 24H40V52Z" fill="#ff5a4d" shade="M-44 44H42V54H-44Z" width={4} />
+          </g>
+        ),
+      }}
+      behind={
+        <>
+          <g transform="translate(20 -18)">
+          <path d="M290 450L390 524M390 450L290 524" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+          <path d="M290 450L390 524M390 450L290 524" stroke="#dfe5ee" strokeWidth="6" strokeLinecap="round" />
+          <Shape d="M240 448Q250 440 280 440H446V462H280Q250 462 240 448Z" fill="#8fd14f" width={4} />
+          <Shape d="M268 392H332V440H268Z" fill="#fff" shade="M314 392H332V440H314Z" width={4}>
+            <path d="M300 402L313 412L308 427H292L287 412ZM264 388H280L268 402ZM320 388H336V402ZM264 430L276 444H264ZM336 430L324 444H336Z" fill={INK} />
+          </Shape>
+          </g>
+        </>
+      }
+    >
+      <Steam x={360} y={350} />
     </Act>
   ),
 };
@@ -31,7 +44,7 @@ const benchWarmer: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-shuffle"
+      motion="do-shuffle arms-flap"
       behind={
         <>
           <Shape d="M-110 190Q160 130 440 190V216H-110Z" fill="#3f8bff" shade="M-110 204H440V220H-110Z" width={5} />
@@ -56,15 +69,22 @@ const benchWarmer: Staging = {
 const bladeCounter: Staging = {
   Place: Outskirts,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-stoop">
+    <Act
+      player={player}
+      motion="do-stoop arm-low"
+      held={{
+        right: (
+          <>
+            <path d="M0-12V34" stroke={INK} strokeWidth="16" strokeLinecap="round" /><path d="M0-12V34" stroke="#a5622f" strokeWidth="8" strokeLinecap="round" />
+            <circle cy="72" r="38" fill="#cfeaff" fillOpacity=".55" stroke={INK} strokeWidth="13" />
+            <circle cy="72" r="38" fill="none" stroke="#ffcf33" strokeWidth="6" />
+          </>
+        ),
+      }}
+    >
       {[276, 300, 322, 348, 410, 434].map((x, index) => (
         <Moving key={x} x={x} y={510} motion="do-sway"><Shape d={`M-9 0Q-8-40 ${index % 2 ? 12 : -12} ${-70 - (index % 3) * 18}Q8-40 9 0Z`} fill={index % 2 ? "#8fd14f" : "#3fae22"} width={4} /></Moving>
       ))}
-      <Moving x={304} y={430} motion="do-slide">
-        <path d="M-30 30L-62 66" stroke={INK} strokeWidth="18" strokeLinecap="round" /><path d="M-30 30L-62 66" stroke="#a5622f" strokeWidth="10" strokeLinecap="round" />
-        <circle cx="0" cy="0" r="40" fill="#cfeaff" fillOpacity=".55" stroke={INK} strokeWidth="13" />
-        <circle cx="0" cy="0" r="40" fill="none" stroke="#ffcf33" strokeWidth="6" />
-      </Moving>
       <Moving x={390} y={508} motion="do-peck"><Pigeon /></Moving>
     </Act>
   ),
@@ -77,7 +97,7 @@ const confettiSorter: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-stoop"
+      motion="do-stoop arms-flap"
       behind={["", " later", " last"].map((delay, batch) => (
         <Moving key={batch} y={100} motion={`do-fall${delay}`}>
           {Array.from({ length: 22 }, (_, piece) => <rect key={piece} x={((piece * 67 + batch * 29) % 620) - 150} y={(piece * 41 + batch * 17) % 260} width="14" height="9" transform={`rotate(${(piece * 23) % 50 - 25} ${((piece * 67 + batch * 29) % 620) - 150} ${(piece * 41) % 260})`} fill={CONFETTI[piece % 5]} stroke={INK} strokeWidth="2" />)}
@@ -99,8 +119,8 @@ const confettiSorter: Staging = {
 const cornerFlagWalker: Staging = {
   Place: Track,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-walk">
-      <path d="M216 430Q280 496 352 396" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
+    <Act player={player} motion="do-walk arm-low legs-run">
+      <path d="M276 402Q310 470 352 396" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
       <Moving x={360} y={508} motion="do-walk later">
         <Shape d="M-7 0L-9-240H5L9 0Z" fill="#f2e6c8" width={4} />
         <Shape d="M6-238Q36-256 54-234Q72-222 92-236L88-170Q66-158 50-172Q30-186 6-172Z" fill="#ffce1f" width={4} />
@@ -118,18 +138,24 @@ const crossbarDuster: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-sway"
-      behind={<path d="M-96 506V16H430V506" fill="none" stroke={INK} strokeWidth="28" strokeLinejoin="round" />}
+      motion="do-sway arm-up"
+      held={{
+        right: (
+          <g transform="rotate(132)">
+            <path d="M0 24V-200" stroke={INK} strokeWidth="14" strokeLinecap="round" /><path d="M0 24V-200" stroke="#d9a05c" strokeWidth="7" strokeLinecap="round" />
+            <g transform="translate(0 -62)"><Shape d="M0-130Q-40-140-30-174Q-46-210-14-220Q0-250 16-220Q46-210 30-174Q40-140 0-130Z" fill="#ff7ab8" shade="M4-240H50V-130H10Z" width={4} />
+            <Ink strokes={[[-16, -160, -12, -174, -18, -190], [12, -154, 10, -170, 16, -186]]} /></g>
+          </g>
+        ),
+      }}
+      behind={
+        <>
+          <path d="M-96 506V16H430V506" fill="none" stroke={INK} strokeWidth="28" strokeLinejoin="round" />
+          <path d="M-96 504V16H430V504" fill="none" stroke="#fff" strokeWidth="18" strokeLinejoin="round" />
+        </>
+      }
     >
-      <path d="M-96 504V16H430V504" fill="none" stroke="#fff" strokeWidth="18" strokeLinejoin="round" />
       <Steam x={330} y={20} color="#d9cdb4" />
-      <Moving x={222} y={436} motion="do-swing">
-        <g transform="rotate(16)">
-          <path d="M0 10V-360" stroke={INK} strokeWidth="14" strokeLinecap="round" /><path d="M0 10V-360" stroke="#d9a05c" strokeWidth="7" strokeLinecap="round" />
-          <Shape d="M0-340Q-40-350-30-384Q-46-420-14-430Q0-460 16-430Q46-420 30-384Q40-350 0-340Z" fill="#ff7ab8" shade="M4-450H50V-340H10Z" width={4} />
-          <Ink strokes={[[-16, -370, -12, -384, -18, -400], [12, -364, 10, -380, 16, -396]]} />
-        </g>
-      </Moving>
     </Act>
   ),
 };
@@ -137,13 +163,20 @@ const crossbarDuster: Staging = {
 const crowdNoiseTuner: Staging = {
   Place: Terraces,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-sway">
+    <Act
+      player={player}
+      motion="do-sway arm-across"
+      held={{
+        right: (
+          <g transform="rotate(84)"><g className="do-jiggle">
+            <Shape d="M-5 16V-46Q-26-52-26-74V-140H-14V-76Q-14-62 0-62Q14-62 14-76V-140H26V-74Q26-52 5-46V16Z" fill="#dfe5ee" shade="M8-144H30V-42H8Z" width={4} />
+          </g></g>
+        ),
+      }}
+    >
       <Moving x={300} y={200} motion="do-rise"><Note color="#ffcf33" /></Moving>
       <Moving x={410} y={170} motion="do-rise later"><Note color="#ff5a4d" /></Moving>
       <Moving x={350} y={130} motion="do-rise last"><Note color="#8fd14f" /></Moving>
-      <Moving x={226} y={440} motion="do-jiggle">
-        <g transform="rotate(26) scale(.9)"><Shape d="M-6 10V-70Q-34-76-34-104V-190H-20V-106Q-20-88 0-88Q20-88 20-106V-190H34V-104Q34-76 6-70V10Z" fill="#dfe5ee" shade="M10-194H38V-66H10Z" width={4} /></g>
-      </Moving>
       <path d="M372 400L336 506M372 400L408 506M372 400V500" stroke={INK} strokeWidth="9" strokeLinecap="round" />
       <Moving x={372} y={372} motion="do-jiggle">
         <Shape d="M40-16L-20-52Q-46 0-20 52L40 16Z" fill="#ff5a4d" shade="M40 2L-36 10L-20 56L44 18Z" width={4} />
@@ -159,7 +192,7 @@ const diveCoach: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-dive"
+      motion="do-dive arms-flail"
       behind={<Shape d="M-126 488H330V516H-126Z" fill="#3f8bff" shade="M-126 504H330V520H-126Z" width={4} />}
     >
       <Moving x={388} y={300} motion="do-pop">
@@ -176,7 +209,7 @@ const Crumpled = () => <Shape d="M-16 4L-20-8L-6-18L8-16L18-6L16 10L4 18L-10 14Z
 const excuseWriter: Staging = {
   Place: Study,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-stoop">
+    <Act player={player} motion="do-stoop arm-think">
       <Shape d="M-40 410H-20V508H-40ZM286 410H306V508H286Z" fill="#6e4520" width={4} />
       <Shape d="M-60 394H326V420H-60Z" fill="#a5622f" shade="M-60 410H326V424H-60Z" width={4} />
       <Shape d="M96 396L120 366H226L236 396Z" fill="#fff" width={4} />
@@ -205,7 +238,15 @@ const goalpostGuard: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-shuffle"
+      motion="do-shuffle arm-search"
+      held={{
+        right: (
+          <g transform="rotate(84)">
+            <path d="M30-12L1100-420V330L30 12Z" fill="#fff6c9" opacity=".35" />
+            <Shape d="M-20-9H16L32-18V18L16 9H-20Z" fill="#e8413a" width={4} />
+          </g>
+        ),
+      }}
       behind={
         <>
           <Moving x={-70} y={330} motion="do-blink"><Eyes /></Moving>
@@ -218,10 +259,6 @@ const goalpostGuard: Staging = {
         </>
       }
     >
-      <Moving x={222} y={428} motion="do-swing">
-        <path d="M30-12L1100-420V330L30 12Z" fill="#fff6c9" opacity=".35" />
-        <Shape d="M-20-9H16L32-18V18L16 9H-20Z" fill="#e8413a" width={4} />
-      </Moving>
     </Act>
   ),
 };
@@ -231,17 +268,24 @@ const Orange = () => <Shape d="M0-22A22 22 0 1 1 0 22A22 22 0 1 1 0-22Z" fill="#
 const orangePeeler: Staging = {
   Place: ChangingRoom,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-sway">
+    <Act
+      player={player}
+      motion="do-sway arm-across"
+      held={{
+        right: (
+          <g transform="rotate(84)">
+            <Shape d="M14-7L66-16Q74-4 62 6L14 8Z" fill="#dfe5ee" width={4} />
+            <Shape d="M-18-8H16V10H-18Z" fill="#8a5a30" width={4} />
+          </g>
+        ),
+      }}
+    >
       <Table />
-      {[[370, 376], [412, 376], [391, 340]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><Orange /></g>)}
-      <Moving x={300} y={340} motion="do-spin"><Group scale={1.5}><Orange /></Group></Moving>
-      <Moving x={286} y={370} motion="do-jiggle">
+      {[[384, 376], [426, 376], [405, 340]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><Orange /></g>)}
+      <Moving x={342} y={350} motion="do-spin"><Group scale={1.4}><Orange /></Group></Moving>
+      <Moving x={334} y={384} motion="do-jiggle">
         <path d="M0 0Q-30 14-4 28Q26 40-2 56Q-30 70 0 86Q20 96 6 110" fill="none" stroke={INK} strokeWidth="17" strokeLinecap="round" />
         <path d="M0 0Q-30 14-4 28Q26 40-2 56Q-30 70 0 86Q20 96 6 110" fill="none" stroke="#ffb84d" strokeWidth="9" strokeLinecap="round" />
-      </Moving>
-      <Moving x={246} y={336} motion="do-slide">
-        <Shape d="M0-5L54-18Q62-4 50 6L0 8Z" fill="#dfe5ee" width={4} />
-        <Shape d="M-40-8H2V10H-40Z" fill="#8a5a30" width={4} />
       </Moving>
     </Act>
   ),
@@ -257,8 +301,11 @@ const Boot = () => (
 const laceUntangler: Staging = {
   Place: ChangingRoom,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-tug">
-      <path d="M200 430Q250 400 300 372" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M200 430Q250 400 300 372" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" />
+    <Act
+      player={player}
+      motion="do-tug arm-across"
+      held={{ right: <><path d="M0-10Q-14 30 6 74" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M0-10Q-14 30 6 74" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></> }}
+    >
       <Moving x={356} y={360} motion="do-jiggle">
         {["M-56 0C-60-60 60-70 52 0C50 60-50 60-40-10C-30-50 40-40 30 20", "M-44 34C-70-30 10-80 46-34C70 10 0 70-30 30C-50-10 0-40 20-10", "M-20 52C20 66 66 20 30-44M-56-20C-20-60 20 30 54 30"].map((d, index) => (
           <g key={d} fill="none" strokeLinecap="round"><path d={d} stroke={INK} strokeWidth="17" /><path d={d} stroke={["#fff", "#ffcf33", "#ff5a4d"][index]} strokeWidth="9" /></g>
@@ -304,7 +351,7 @@ const mascotStandIn: Staging = {
 const moleNegotiator: Staging = {
   Place: Field,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-stoop">
+    <Act player={player} motion="do-stoop arms-offer">
       <clipPath id="burrow"><path d="M240 200H480V486H240Z" /></clipPath>
       <g clipPath="url(#burrow)">
         <Moving x={356} y={490} motion="do-peek">
@@ -329,9 +376,9 @@ const moleNegotiator: Staging = {
 const offsideLinePainter: Staging = {
   Place: Track,
   Scene: ({ player }) => (
-    <Act player={player} motion="running" behind={<path d="M-600 512H360" stroke="#fff" strokeWidth="15" />}>
+    <Act player={player} motion="running arm-low" behind={<path d="M-600 512H360" stroke="#fff" strokeWidth="15" />}>
       <Moving x={340} y={506} motion="do-jiggle">
-        <path d="M-10-60L-120-84" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M-10-60L-120-84" stroke="#dfe5ee" strokeWidth="6" strokeLinecap="round" />
+        <path d="M-10-60L-62-106" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M-10-60L-62-106" stroke="#dfe5ee" strokeWidth="6" strokeLinecap="round" />
         <Shape d="M-34-106H46L36-34H-24Z" fill="#fff" shade="M20-108H50V-32H14Z" width={5}><path d="M-36-88H50V-66H-36Z" fill="#ff5a4d" /></Shape>
         {[-22, 34].map((x) => <g key={x} transform={`translate(${x} -16)`}><g className="do-spin"><circle r="17" fill="#4a4356" stroke={INK} strokeWidth="5" /><path d="M-10 0H10M0-10V10" stroke="#dfe5ee" strokeWidth="4" /></g></g>)}
       </Moving>
@@ -344,7 +391,7 @@ const offsideLinePainter: Staging = {
 const pieTaster: Staging = {
   Place: Galley,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-chew">
+    <Act player={player} motion="do-chew arms-flap">
       <Shape d="M-50 410H-30V508H-50ZM404 410H424V508H404Z" fill="#8a5a30" width={4} />
       <Shape d="M-70 412H446V436H-70Z" fill="#fff" shade="M-70 428H446V440H-70Z" width={4} />
       {[[300, 402], [384, 402], [342, 364], [-20, 402]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><PieWhole /></g>)}
@@ -357,7 +404,7 @@ const pieTaster: Staging = {
 const puddleInspector: Staging = {
   Place: Bog,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-hop" behind={<ellipse cx="160" cy="506" rx="170" ry="18" fill="#9fc4d8" stroke={INK} strokeWidth="4" />}>
+    <Act player={player} motion="do-hop arms-up legs-apart" behind={<ellipse cx="160" cy="506" rx="170" ry="18" fill="#9fc4d8" stroke={INK} strokeWidth="4" />}>
       <Moving x={160} y={508} motion="do-splash">
         <Shape d="M-150 4Q-160-60-120-40Q-110-96-84-44Q-50-70-40-16Q0-34 40-16Q54-70 84-44Q112-96 120-40Q160-60 150 4Z" fill="#8ecbff" shade="M-150-8H150V8H-150Z" width={4} />
       </Moving>
@@ -374,7 +421,8 @@ const refereeOptician: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-sway"
+      motion="do-sway arm-pointing"
+      held={{ left: <><path d="M0-10V70" stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d="M0-10V70" stroke="#d9a05c" strokeWidth="5" strokeLinecap="round" /></> }}
       behind={
         <Group x={-62} y={200}>
           <Shape d="M-56-90H56V100H-56Z" fill="#fff" width={5} />
@@ -396,7 +444,7 @@ const refereeOptician: Staging = {
 const sockMatchmaker: Staging = {
   Place: Backstreet,
   Scene: ({ player }) => (
-    <Act player={player} motion="do-sway">
+    <Act player={player} motion="do-sway arms-offer">
       <Table cloth="#e8413a" />
       <Moving x={300} y={396} motion="do-meet"><g transform="scale(-1 1)"><Sock color="#3f8bff" stripe="#fff" /></g></Moving>
       <Moving x={404} y={396} motion="do-meet other"><Sock color="#ff8a3d" stripe="#8fd14f" /></Moving>
@@ -412,13 +460,8 @@ const waveStarter: Staging = {
   Scene: ({ player }) => (
     <Act
       player={player}
-      motion="do-hop"
-      worn={
-        <>
-          <Group x={46} y={392} rotate={-16} flip><FoamHand color="#ff5a4d" /></Group>
-          <Group x={280} y={392} rotate={16}><FoamHand color="#ff5a4d" /></Group>
-        </>
-      }
+      motion="do-hop arms-up legs-apart"
+      held={{ left: <g transform="rotate(180)"><FoamHand color="#ff5a4d" /></g>, right: <g transform="rotate(180) scale(-1 1)"><FoamHand color="#ff5a4d" /></g> }}
     >
       <Moving x={376} y={508} motion="do-hop last"><Pigeon /></Moving>
     </Act>

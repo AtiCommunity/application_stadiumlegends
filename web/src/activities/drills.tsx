@@ -1,7 +1,7 @@
 /** One scene for each training: where it takes place, and what the player goes through. */
 import { Group, Ink, INK, Shape } from "../character/ink.tsx";
 import { Ball } from "../icons.tsx";
-import { Act, Moving, type Staging } from "./Act.tsx";
+import { Act, Coach, Moving, type Staging } from "./Act.tsx";
 import { Backstreet, Bog, Gymnasium, Outskirts, Track } from "./places.tsx";
 
 export const BigBall = () => <Group scale={1.5}><Ball /></Group>;
@@ -43,27 +43,13 @@ const shooting: Staging = {
   ),
 };
 
-/** A team-mate who never complains: a bucket, a broom and the shirt of the club. */
-const Mate = () => (
-  <>
-    <Shape d="M-40 0Q-36-16 0-16Q36-16 40 0Z" fill="#8a5a30" width={4} />
-    <Shape d="M-6-12V-130H6V-12Z" fill="#d9a05c" width={4} />
-    <Shape d="M-70-196H70V-180H-70Z" fill="#d9a05c" width={4} />
-    <Shape d="M-30-206L30-206L66-186L56-150L38-158L42-88H-42L-38-158L-56-150L-66-186Z" fill="#3f8bff" shade="M14-208H70V-84H20Z" width={5} />
-    <path d="M-14-166L-4-174V-116M8-172H24L14-150Q28-150 26-132Q20-116 6-122" fill="none" stroke="#fff" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />
-    <Shape d="M-44-292H44L34-206H-34Z" fill="#94a9bf" shade="M12-294H48V-204H8Z" width={5} />
-    <path d="M-44-292Q0-334 44-292" fill="none" stroke={INK} strokeWidth="5" />
-    <circle cx="-15" cy="-260" r="6" fill={INK} /><circle cx="17" cy="-260" r="6" fill={INK} />
-    <path d="M-20-238Q0-218 22-240" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-  </>
-);
-
+/** The coach shows where the ball should go. Not there. */
 const passing: Staging = {
   Place: Backstreet,
   Scene: ({ player }) => (
-    <Act player={player} motion="passer">
-      <Moving x={384} y={505} motion="mate"><Mate /></Moving>
-      <Moving x={246} y={484} motion="back-and-forth"><g className="rolling"><BigBall /></g></Moving>
+    <Act player={player} motion="passer" behind={<Moving x={362} y={505} motion=""><Coach motion="coached" /></Moving>}>
+      <Moving x={252} y={484} motion="in-the-face"><BigBall /></Moving>
+      <Moving x={336} y={222} motion="ouch"><Burst color="#ffcf33" /></Moving>
     </Act>
   ),
 };
