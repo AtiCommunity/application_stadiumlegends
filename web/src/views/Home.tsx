@@ -7,6 +7,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
+import { PlayingStyle } from "../progress/PlayingStyle.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { Daily } from "../progress/Daily.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
@@ -63,6 +64,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
               <div><dt>{t("home.record")}</dt><dd><Link href={`/players/${encodeURIComponent(player.nickname)}`}>{t("home.record.line", { won: progress.record.won, drawn: progress.record.drawn, lost: progress.record.lost })}</Link></dd></div>
             </dl>
           )}
+          <PlayingStyle player={player} />
           <div className="next">
             {typeof known === "object" && match?.settled !== false && (
               <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>

@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { FORMATION, FORMATIONS, type Formation } from "../../src/game/formation.ts";
 import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
 import { knownTactics, TACTICS, type Tactic } from "../../src/game/tactics.ts";
+import { PASSING_STYLES, TACKLING_STYLES, type Styles } from "../../src/game/styles.ts";
 import type { Position } from "../../src/look.ts";
 
 const MATCHES = 4000;
@@ -167,4 +168,29 @@ test("total football helps a little, possession attacks more, and a defensive ma
 
 test("the coach teaches the tactics one after another", () => {
   expect([0, 5, 29, 50].map((level) => knownTactics(level).length)).toEqual([1, 2, 4, 6]);
+});
+
+const styled = (styles: Partial<Styles>): Lineup => ({ players: side(100).players.map((player) => ({ ...player, ...styles })) });
+/** What the home side does on average in a match, of each action. */
+const perMatch = (matches: PlayedMatch[], team: "home" | "away", action: string) =>
+  mean(matches.map(({ moments }) => moments.filter((moment) => moment.side === team && moment.action === action).length));
+
+test("between equals, every way to pass and to tackle scores and concedes as much as another", () => {
+  for (const passingStyle of PASSING_STYLES) for (const tacklingStyle of TACKLING_STYLES) {
+    const matches = play(styled({ passingStyle, tacklingStyle }), side(100));
+    const goals = (team: "home" | "away") => perMatch(matches, team, "goal") / perMatch(equal, team, "goal");
+    expect(goals("home"), `${passingStyle} ${tacklingStyle}`).toBeGreaterThan(0.93);
+    expect(goals("home"), `${passingStyle} ${tacklingStyle}`).toBeLessThan(1.07);
+    expect(goals("away"), `${passingStyle} ${tacklingStyle}`).toBeGreaterThan(0.93);
+    expect(goals("away"), `${passingStyle} ${tacklingStyle}`).toBeLessThan(1.07);
+  }
+});
+
+test("long passes go past the defenders but miss more, hard tackles stop more attacks", () => {
+  const passing = (passingStyle: Styles["passingStyle"]) => play(styled({ passingStyle }), side(100));
+  const [short, long] = [passing("short"), passing("long")];
+  expect(perMatch(long, "home", "block")).toBeLessThan(0.8 * perMatch(short, "home", "block"));
+  expect(perMatch(long, "home", "miss")).toBeGreaterThan(1.3 * perMatch(short, "home", "miss"));
+  const tackling = (tacklingStyle: Styles["tacklingStyle"]) => play(styled({ tacklingStyle }), side(100));
+  expect(perMatch(tackling("hard"), "away", "block")).toBeGreaterThan(1.3 * perMatch(tackling("soft"), "away", "block"));
 });

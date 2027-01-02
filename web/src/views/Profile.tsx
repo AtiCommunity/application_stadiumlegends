@@ -32,7 +32,7 @@ export function Profile({ nickname, me }: { nickname: string; me: string }) {
   return <Sheet profile={data} own={data.nickname === me} />;
 }
 
-function Sheet({ profile: { nickname, look, position, nationality, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
+function Sheet({ profile: { nickname, look, position, nationality, passingStyle, tacklingStyle, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   useTitle(nickname);
@@ -48,6 +48,7 @@ function Sheet({ profile: { nickname, look, position, nationality, talent, rank,
           <dl>
             <div><dt>{t("position.label")}</dt><dd>{t(`position.${position}`)}</dd></div>
             {nationality && <div><dt>{t("nationality.label")}</dt><dd><Nationality country={nationality} /></dd></div>}
+            {position !== "goalkeeper" && <div className="wide"><dt>{t("style.label")}</dt><dd>{t(`style.line.${passingStyle}`)}, {t(`style.line.${tacklingStyle}`)}</dd></div>}
             <div><dt>{t("profile.popularity")}</dt><dd>{t("profile.level", { level })}</dd></div>
             <div><dt>{t("home.rank")}</dt><dd>{rank === null ? t("profile.unranked") : t("rankings.rank", { rank: number.format(rank) })}</dd></div>
             <div className="wide"><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>

@@ -5,6 +5,7 @@ import { createGuest, nicknameIsFree, readPlayer, updatePlayer } from "../accoun
 import { findById } from "../accounts/permanent.ts";
 import { checkNickname } from "../accounts/nickname.ts";
 import { COUNTRIES } from "../content/countries.ts";
+import { PASSING_STYLES, TACKLING_STYLES } from "../game/styles.ts";
 import { isLook, POSITIONS } from "../look.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
@@ -19,7 +20,7 @@ const creation = {
   required: ["nickname", "position", "look", "nationality"],
   properties: { nickname: { type: "string", maxLength: 200 }, position, look, nationality },
 };
-const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look, nationality } };
+const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look, nationality, passingStyle: { type: "string", enum: PASSING_STYLES }, tacklingStyle: { type: "string", enum: TACKLING_STYLES } } };
 
 export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
   const { pool, now } = deps;

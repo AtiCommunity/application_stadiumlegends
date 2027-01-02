@@ -6,7 +6,7 @@ import { PROGRESS, SHOP } from "./progress.ts";
 
 export const LOOK = Object.fromEntries(FEATURES.map((feature) => [feature, 0])) as Look;
 export const VISITOR: Me = { player: null, account: "none" };
-export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK, nationality: "FR", outfit: {}, club: card("nap") }, account: "guest" };
+export const ZOE: Me = { player: { nickname: "Zoé", position: "forward", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap") }, account: "guest" };
 
 type Answer = { status: number; body?: unknown } | "unreachable";
 

@@ -3,6 +3,7 @@ import { FOODS, type MatchDrink } from "../content/foods.ts";
 import { outfitOf } from "../game/gear.ts";
 import type { Candidate } from "../game/lineup.ts";
 import { SKILLS, type Skills } from "../game/skills.ts";
+import type { Styles } from "../game/styles.ts";
 import type { Position } from "../look.ts";
 import { activeSince } from "./read.ts";
 
@@ -20,10 +21,10 @@ export interface Squad {
 
 /** Who can play now in each of these clubs, as they are at this moment. Clubs without anyone are left out. */
 export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], now: Date): Promise<Map<number, Squad>> {
-  const { rows } = await db.query<Skills & {
+  const { rows } = await db.query<Skills & Styles & {
     club_id: number; place: number | null; account_id: number; nickname: string; position: Position; worn: string[]; drink: string | null;
   }>(
-    `SELECT club_id, place, p.account_id, nickname, position, ${SKILLS.join(", ")},
+    `SELECT club_id, place, p.account_id, nickname, position, passing_style AS "passingStyle", tackling_style AS "tacklingStyle", ${SKILLS.join(", ")},
        ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn,
        CASE WHEN (drinks #>> '{match,until}')::timestamptz > $2 THEN drinks #>> '{match,id}' END AS drink
      FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id
@@ -40,6 +41,7 @@ export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], n
       skills: Object.fromEntries(SKILLS.map((skill) => [skill, row[skill]])) as Skills,
       outfit: outfitOf(row.worn),
       drink: matchDrink(row.drink),
+      styles: { passingStyle: row.passingStyle, tacklingStyle: row.tacklingStyle },
     });
   }
   return squads;

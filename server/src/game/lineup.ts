@@ -3,6 +3,7 @@ import { POSITIONS, type Position } from "../look.ts";
 import { FORMATION } from "./formation.ts";
 import { totalSkills, type Outfit } from "./gear.ts";
 import type { Skills } from "./skills.ts";
+import type { Styles } from "./styles.ts";
 import { strength } from "./strength.ts";
 
 export interface Candidate {
@@ -14,6 +15,8 @@ export interface Candidate {
   position: Position;
   /** The one that is still active. */
   drink: MatchDrink | null;
+  /** Only matters once on the field. */
+  styles?: Styles;
 }
 
 /** What this player is worth in this position, which also decides what the gear improves. */

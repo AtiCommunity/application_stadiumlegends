@@ -9,6 +9,7 @@ import { matchReward } from "../game/grades.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { playMatch } from "../game/match.ts";
 import { createRandom } from "../game/random.ts";
+import type { Styles } from "../game/styles.ts";
 import type { Tactic } from "../game/tactics.ts";
 
 /** One side: who plays in each place of the formation, and how strong anyone else is. */
@@ -19,7 +20,7 @@ export interface Team {
   formation: Formation;
   tactic: Tactic;
   /** Without an account: a player of a club run by the game. */
-  players: ({ accountId: number | null; name: string; strength: number } | null)[];
+  players: ({ accountId: number | null; name: string; strength: number; styles?: Styles } | null)[];
   substitute(random: () => number): number;
 }
 
@@ -42,8 +43,8 @@ export async function saveMatch(
     tactic,
     players: FORMATIONS[formation].map((position, place) => {
       const player = players[place];
-      const { name, strength } = player ?? { name: newName(), strength: Math.round(substitute(random)) };
-      return { name, position, strength: strength * (1 + advantage) };
+      const { name, strength, styles } = player ?? { name: newName(), strength: Math.round(substitute(random)), styles: undefined };
+      return { name, position, strength: strength * (1 + advantage), ...styles };
     }),
   });
   const [home, away] = [lineup(teams[0], clubBonus("stadium", teams[0].stadium ?? 0)), lineup(teams[1], 0)];

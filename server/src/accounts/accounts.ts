@@ -23,7 +23,7 @@ export interface NewPlayer {
   nationality: string;
 }
 
-const COLUMNS = "nickname, position, look, nationality";
+const COLUMNS = 'nickname, position, look, nationality, passing_style AS "passingStyle", tackling_style AS "tacklingStyle"';
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
   const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club"> & { worn: string[] }>(
@@ -77,6 +77,8 @@ export async function updatePlayer(
   const done = await changeState(pool, accountId, now, async (state, client) => {
     state.position = changes.position ?? state.position;
     if (changes.look) await client.query("UPDATE players SET look = $2 WHERE account_id = $1", [accountId, changes.look]);
+    if (changes.passingStyle) await client.query("UPDATE players SET passing_style = $2 WHERE account_id = $1", [accountId, changes.passingStyle]);
+    if (changes.tacklingStyle) await client.query("UPDATE players SET tackling_style = $2 WHERE account_id = $1", [accountId, changes.tacklingStyle]);
     if (changes.nationality) await client.query("UPDATE players SET nationality = $2 WHERE account_id = $1", [accountId, changes.nationality]);
   });
   return done && readPlayer(pool, accountId);
