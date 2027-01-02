@@ -31,9 +31,9 @@ export function trainingsOf(state: PlayerState): TrainingOffer[] {
 /** The skill with the part of the next point already earned. */
 const levelOf = (state: PlayerState, skill: Skill): number => state.skills[skill] + (state.skillParts[skill] ?? 0) / 1000;
 
-/** In thousandths. */
+/** In thousandths. What the coach saves does not count: it gives as much for less energy. */
 const pointsOf = (state: PlayerState, skill: Skill, minutes: number, comboPercent: number): number =>
-  trainingThousandths(levelOf(state, skill), minutes, comboPercent / 100);
+  trainingThousandths(levelOf(state, skill), trainingEnergy(skill, minutes), comboPercent / 100);
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
 export async function collect(client: pg.PoolClient, state: PlayerState, now: Date): Promise<Reward | null> {

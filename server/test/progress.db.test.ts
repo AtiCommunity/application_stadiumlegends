@@ -2,7 +2,7 @@ import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress } from "../src/api.ts";
 import { SKILLS_OF, STARTING_SKILLS, type Skill } from "../src/game/skills.ts";
-import { nextInCombo } from "../src/game/training.ts";
+import { nextInCombo, trainingEnergy, trainingThousandths } from "../src/game/training.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame, train } from "./helpers/game.ts";
@@ -45,7 +45,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   });
   expect(progress.jobs).toHaveLength(1);
   expect(progress.trainings.map(({ level }) => level)).toEqual([10, 10, 10]);
-  for (const { minutes, points } of progress.trainings) expect(points).toBe(minutes / 2);
+  for (const { skill, minutes, points } of progress.trainings) expect(points).toBe(trainingThousandths(10, trainingEnergy(skill, minutes)) / 1000);
   await checkLedger(pool);
 }));
 
@@ -99,11 +99,11 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
     const { reward } = await collect(zoe);
     points.push(reward?.kind === "training" && reward.points);
   }
-  // The fifth is the first skill again, from 15 on: 4 points and 40%.
-  expect(points).toEqual([5, 5.5, 6, 6.5, 5.6]);
+  // Stamina takes twice the energy, and gives more than twice the points. The fifth is the first skill again, from 15 on.
+  expect(points).toEqual([5, 10.92, 5.8, 6.2, 5.2]);
   // What is over a whole point is kept.
-  expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 15, sprint: 16, heading: 16 });
-  expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 600, stamina: 500, sprint: 0, heading: 500 } }]);
+  expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 20, sprint: 15, heading: 16 });
+  expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 200, stamina: 920, sprint: 800, heading: 200 } }]);
   const { combo, jobs } = await read(zoe);
   expect(combo).toEqual({ count: 5, nextPercent: 50 });
   expect((await work(zoe, "no-such-job")).statusCode).toBe(409);
