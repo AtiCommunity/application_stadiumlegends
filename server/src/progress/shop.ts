@@ -4,7 +4,9 @@ import type pg from "pg";
 import type { Shop } from "../api.ts";
 import { FOODS, type Dish } from "../content/foods.ts";
 import { ITEMS } from "../content/items.ts";
+import { gameDay } from "../game/day.ts";
 import { dishPoints, drawSnacks, foodPrice } from "../game/food.ts";
+import { SKILL_OF } from "../game/skills.ts";
 import { itemPrice, resalePrice } from "../game/gear.ts";
 import { legendaryOf } from "../game/weekly.ts";
 import { popularityLevel } from "../game/popularity.ts";
@@ -20,14 +22,20 @@ const HOUR = 3_600_000;
 const without = (items: (string | null)[], bought: string) => items.map((item) => (item === bought ? null : item));
 const left = (items: (string | null)[]) => items.filter((item) => item !== null);
 
-export function showShop({ shop, snacks, owned, drinks, eaten }: PlayerState, now: Date): Shop {
+type Counter = "gear" | "snacks";
+
+const isFree = ({ freeRenewals }: Pick<PlayerState, "freeRenewals">, counter: Counter, now: Date) => freeRenewals[counter] !== gameDay(now);
+
+export function showShop(state: PlayerState, now: Date): Shop {
+  const { shop, snacks, owned, drinks, eaten } = state;
   const { item, until } = legendaryOf(now);
   return {
     items: shop.items,
     renewsAt: shop.until.toISOString(),
+    freeRenewal: isFree(state, "gear", now),
     legendary: { item, until: until.toISOString() },
     owned,
-    snacks: { items: snacks.items, renewsAt: snacks.until.toISOString() },
+    snacks: { items: snacks.items, renewsAt: snacks.until.toISOString(), freeRenewal: isFree(state, "snacks", now) },
     drinks: Object.values(drinks).map(({ id, until }) => ({ id, until: until.toISOString() })),
     eaten,
   };
@@ -60,11 +68,16 @@ export async function buy(client: pg.PoolClient, state: PlayerState, item: strin
   await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
 }
 
-/** Other items or snacks at once, for a star. The next ones then come ten hours later. */
-export async function renew(client: pg.PoolClient, state: PlayerState, counter: "gear" | "snacks", now: Date): Promise<void> {
+/** Other items or snacks at once: free once a day, then for a star. The next ones then come ten hours later. */
+export async function renew(client: pg.PoolClient, state: PlayerState, counter: Counter, now: Date): Promise<void> {
   const { renewalStars } = SETTINGS.shop;
-  if (state.stars < renewalStars) throw new Refusal("no_stars");
-  await move(client, state, { currency: "stars", amount: -renewalStars, reason: "renewal" }, now);
+  if (isFree(state, counter, now)) {
+    state.freeRenewals[counter] = gameDay(now);
+    await client.query("UPDATE players SET free_renewals = $2 WHERE account_id = $1", [state.accountId, state.freeRenewals]);
+  } else {
+    if (state.stars < renewalStars) throw new Refusal("no_stars");
+    await move(client, state, { currency: "stars", amount: -renewalStars, reason: "renewal" }, now);
+  }
   (counter === "gear" ? restock : restockSnacks)(state, now);
 }
 
@@ -102,18 +115,19 @@ export async function wear(client: pg.PoolClient, state: PlayerState, item: stri
 
 /** The points are the player's for good. */
 export function eatDish(state: PlayerState, dish: Dish): void {
-  state.skills[dish.skill] += dishPoints(dish);
+  state.skills[SKILL_OF[state.position][dish.trait]] += dishPoints(dish);
 }
 
 /** A dish gives its points. A drink replaces the one of the same kind, whose effect stops. */
 export async function eat(client: pg.PoolClient, state: PlayerState, id: string, now: Date): Promise<void> {
   const food = state.snacks.items.includes(id) ? FOODS[id]! : null;
   if (!food) throw new Refusal("not_for_sale");
-  await pay(client, state, foodPrice(food, state.eaten), "food", now);
+  await pay(client, state, foodPrice(food, state.position, state.eaten), "food", now);
   state.snacks.items = without(state.snacks.items, id);
   if (food.kind === "dish") {
     eatDish(state, food);
-    state.eaten[food.skill] = (state.eaten[food.skill] ?? 0) + dishPoints(food);
+    const skill = SKILL_OF[state.position][food.trait];
+    state.eaten[skill] = (state.eaten[skill] ?? 0) + dishPoints(food);
   } else {
     state.drinks[food.kind] = { id, until: new Date(now.getTime() + SETTINGS.food.drinks.hours * HOUR) };
   }

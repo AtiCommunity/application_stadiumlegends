@@ -1,18 +1,19 @@
 import { expect, test } from "vitest";
 import { createRandom } from "../../src/game/random.ts";
-import { SKILLS, WEIGHTS } from "../../src/game/skills.ts";
+import { SKILLS, SKILLS_OF, WEIGHTS } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths } from "../../src/game/training.ts";
 
-const draws = Array.from({ length: 1000 }, (_, index) => drawTrainings(createRandom(`training:1:${index}`)));
+const draws = Array.from({ length: 1000 }, (_, index) => drawTrainings(createRandom(`training:1:${index}`), "midfielder"));
+const OWN = SKILLS_OF.midfielder;
 
 test("three different skills are offered, in their usual order", () => {
-  for (const skills of draws) expect(skills).toEqual(SKILLS.filter((skill) => skills.includes(skill)));
+  for (const skills of draws) expect(skills).toEqual(OWN.filter((skill) => skills.includes(skill)));
   expect(new Set(draws.map((skills) => skills.length))).toEqual(new Set([3]));
 });
 
 test("every skill comes up as often as the others", () => {
-  for (const skill of SKILLS) {
+  for (const skill of OWN) {
     const share = draws.filter((skills) => skills.includes(skill)).length / draws.length;
     expect(share, skill).toBeGreaterThan(0.54);
     expect(share, skill).toBeLessThan(0.66);
@@ -20,9 +21,9 @@ test("every skill comes up as often as the others", () => {
 });
 
 test("the skill that continues a combo is always offered, without changing the others more than needed", () => {
-  for (const skill of SKILLS) for (const [index, without] of draws.entries()) {
-    const skills = drawTrainings(createRandom(`training:1:${index}`), skill);
-    expect(skills).toEqual(SKILLS.filter((other) => skills.includes(other)));
+  for (const skill of OWN) for (const [index, without] of draws.entries()) {
+    const skills = drawTrainings(createRandom(`training:1:${index}`), "midfielder", skill);
+    expect(skills).toEqual(OWN.filter((other) => skills.includes(other)));
     expect(skills).toContain(skill);
     expect(skills).toHaveLength(3);
     if (without.includes(skill)) expect(skills).toEqual(without);
@@ -31,10 +32,10 @@ test("the skill that continues a combo is always offered, without changing the o
 });
 
 test.each(POSITIONS)("the combo of a %s is a loop of its four most useful skills", (position) => {
-  const useless = SKILLS.toSorted((a, b) => WEIGHTS[position][a] - WEIGHTS[position][b])[0]!;
+  const useless = SKILLS_OF[position].toSorted((a, b) => WEIGHTS[position][a]! - WEIGHTS[position][b]!)[0]!;
   expect(nextInCombo(position, useless)).toBeNull();
   expect(nextInCombo(position, null)).toBeNull();
-  const seen = [SKILLS.find((skill) => skill !== useless)!];
+  const seen = [SKILLS_OF[position].find((skill) => skill !== useless)!];
   for (let link = 1; link < 4; link++) seen.push(nextInCombo(position, seen.at(-1)!)!);
   expect(new Set(seen).size).toBe(4);
   expect(nextInCombo(position, seen.at(-1)!)).toBe(seen[0]);
@@ -46,8 +47,8 @@ test("positions have different combos", () => {
 
 test("the choice of the training makes, grows or breaks the combo", () => {
   const next = nextInCombo("forward", "shooting")!;
-  const wrong = SKILLS.find((skill) => skill !== next && nextInCombo("forward", skill) !== null)!;
-  const useless = SKILLS.find((skill) => nextInCombo("forward", skill) === null)!;
+  const wrong = SKILLS_OF.forward.find((skill) => skill !== next && nextInCombo("forward", skill) !== null)!;
+  const useless = SKILLS_OF.forward.find((skill) => nextInCombo("forward", skill) === null)!;
   expect(comboAfter("forward", { last: null, count: 0 }, "shooting")).toBe(1);
   expect(comboAfter("forward", { last: "shooting", count: 1 }, next)).toBe(2);
   expect(comboAfter("forward", { last: "shooting", count: 5 }, next)).toBe(6);

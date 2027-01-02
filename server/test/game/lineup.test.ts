@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pickLineup, type Candidate } from "../../src/game/lineup.ts";
+import { worthIn, pickLineup, type Candidate } from "../../src/game/lineup.ts";
 import { FORMATION, FORMATIONS, moveWishes } from "../../src/game/formation.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, STARTING_SKILLS, type Skills } from "../../src/game/skills.ts";
@@ -10,7 +10,7 @@ const beginner = strength(STARTING_SKILLS, "forward", null);
 const nobody = FORMATION.map(() => null);
 
 const player = (accountId: number, position: Position, skills: Partial<Skills> = {}): Candidate =>
-  ({ accountId, name: `Player ${accountId}`, position, skills: { ...STARTING_SKILLS, ...skills }, drink: null });
+  ({ accountId, name: `Player ${accountId}`, position, skills: { ...STARTING_SKILLS, ...skills }, outfit: {}, drink: null });
 
 /** A club of up to 18 players, each rather good at what their position asks. */
 function randomClub(random: () => number): Candidate[] {
@@ -20,7 +20,7 @@ function randomClub(random: () => number): Candidate[] {
 
 const total = (club: Candidate[], lineup: (number | null)[]) => lineup.reduce<number>((sum, id, place) => {
   const found = club.find(({ accountId }) => accountId === id);
-  return sum + (found ? strength(found.skills, FORMATION[place]!, found.drink) : beginner);
+  return sum + (found ? worthIn(found, FORMATION[place]!) : beginner);
 }, 0);
 
 test("everyone plays in their own position when there is room, even beginners who are all worth the same", () => {
@@ -38,7 +38,7 @@ test("the best of two goalkeepers keeps the goal, and the other stays out of a f
 });
 
 test("the drink still active counts", () => {
-  const coffee: Candidate["drink"] = { kind: "match", skill: "reflexes", level: 4 };
+  const coffee: Candidate["drink"] = { kind: "match", trait: "speed", level: 4 };
   const lineup = pickLineup([player(1, "goalkeeper"), { ...player(2, "goalkeeper"), drink: coffee }], nobody);
   expect(lineup[0]).toBe(2);
 });
@@ -83,4 +83,11 @@ test("in another formation, wishes keep their position, and those without room a
   expect(moved).toHaveLength(11);
   const of = (position: Position) => moved.filter((_, place) => FORMATIONS["3-5-2"][place] === position).filter((id) => id !== null);
   expect([of("goalkeeper"), of("defender"), of("midfielder"), of("forward")]).toEqual([[1], [2, 3, 4], [5], [6, 7]]);
+});
+
+test("the gear helps in the position played, whatever the usual one", () => {
+  const boots = { ...player(1, "forward"), outfit: { boots: "rabbit-slippers" } };
+  // Two points for what finishes: the shooting of a forward, the dribbling of a defender.
+  expect(worthIn(boots, "forward")).toBe(55);
+  expect(worthIn(boots, "defender")).toBe(50.5);
 });

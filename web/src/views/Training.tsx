@@ -30,7 +30,7 @@ export function Training({ player }: { player: Player }) {
         id: skill,
         name: t(`skill.${skill}`),
         note: number(level),
-        text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points: number(level), percent: WEIGHTS[player.position][skill] })}`,
+        text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points: number(level), percent: WEIGHTS[player.position][skill] ?? 0 })}`,
         facts: [
           [t("sheet.minutes"), t("sheet.time", { minutes: number(minutes * (1 - progress.speed)) })],
           [t("sheet.energy"), `−${number(energy)}`],
