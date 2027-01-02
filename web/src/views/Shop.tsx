@@ -30,6 +30,7 @@ export function Shop({ player }: { player: Player }) {
   const { shop, load, deal: ask, sending, failure } = useShop();
   const short = useShort();
   const [tried, setTried] = useState<Outfit>({});
+  const [looked, setLooked] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   useTitle(t("shop.title"));
 
@@ -52,7 +53,7 @@ export function Shop({ player }: { player: Player }) {
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
       </div>
-      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} onLocker={() => setOpen(true)} />
+      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
       <div className="panel">
         {!open && refusal}
         <ShopGate shop={shop} known={known} onRetry={load}>
@@ -65,6 +66,7 @@ export function Shop({ player }: { player: Player }) {
                 label={t("shop.title")}
                 player={player}
                 progress={progress}
+                onLook={setLooked}
                 seller={<Seller />}
                 counter={(
                   <button

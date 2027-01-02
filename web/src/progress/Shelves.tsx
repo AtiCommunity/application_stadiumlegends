@@ -22,11 +22,13 @@ interface ShelvesProps {
   special?: { item: string; tag: string | null; sheet: ReactNode } | null;
   /** Under what is on the counter. */
   counter?: ReactNode;
+  /** Told which item was pressed. */
+  onLook?(item: string): void;
   /** The buttons of the sheet. */
   children(item: string, about: string): ReactNode;
 }
 
-export function Shelves({ items, label, player, progress, tag, facts, seller, special, counter, children }: ShelvesProps) {
+export function Shelves({ items, label, player, progress, tag, facts, seller, special, counter, onLook, children }: ShelvesProps) {
   const { t } = useLocale();
   const [wanted, setWanted] = useState<string | null>(null);
   const onCounter = special != null && (wanted === special.item || items.length === 0);
@@ -36,8 +38,12 @@ export function Shelves({ items, label, player, progress, tag, facts, seller, sp
   useEffect(() => {
     if (wanted !== null) sheet.current?.scrollIntoView?.({ block: "nearest" });
   }, [wanted]);
+  const look = (item: string) => {
+    setWanted(item);
+    onLook?.(item);
+  };
   const button = (item: string, note: string | null) => (
-    <button type="button" aria-label={t(`item.${item}` as MessageKey)} title={t(`item.${item}` as MessageKey)} aria-pressed={item === chosen} onClick={() => setWanted(item)}>
+    <button type="button" aria-label={t(`item.${item}` as MessageKey)} title={t(`item.${item}` as MessageKey)} aria-pressed={item === chosen} onClick={() => look(item)}>
       <ItemDrawing item={item} />
       {note !== null && <span aria-hidden="true">{note}</span>}
     </button>
