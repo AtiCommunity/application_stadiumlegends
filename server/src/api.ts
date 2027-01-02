@@ -1,11 +1,12 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
-import type { CrestDesign } from "./content/clubs.ts";
+import type { CrestDesign, ShirtDesign } from "./content/clubs.ts";
 import type { Currency, Levels, Role, Upgrade } from "./game/club.ts";
 import type { Formation } from "./game/formation.ts";
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Moment } from "./game/match.ts";
 import type { Skill, Skills } from "./game/skills.ts";
+import type { Styles } from "./game/styles.ts";
 import type { Tactic } from "./game/tactics.ts";
 import type { TrainingOffer } from "./game/training.ts";
 import type { Look, Position } from "./look.ts";
@@ -34,7 +35,7 @@ export interface LegalDetails {
 /** Languages of the player-facing game. */
 export type Locale = "en" | "fr";
 
-export interface Player {
+export interface Player extends Styles {
   nickname: string;
   position: Position;
   look: Look;
@@ -46,10 +47,10 @@ export interface Player {
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality"> & { nationality: string };
+export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality" | keyof Styles> & { nationality: string };
 
 /** What can change later. */
-export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality">>;
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles>;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {
@@ -251,6 +252,8 @@ export interface ClubBadge {
   name: string | null;
   /** Null when the club left the game since. */
   crest: CrestDesign | null;
+  /** Only where players are drawn. Without one, they wear the colours of the crest. */
+  shirt?: ShirtDesign | null;
 }
 
 export interface ClubCard extends ClubBadge {
@@ -347,5 +350,7 @@ export interface Club extends ClubCard {
     lineup: { id: number | null; wished: boolean; strength: number }[];
     /** For those who may answer them. */
     requests: { id: number; nickname: string; position: Position; talent: number }[] | null;
+    /** Who may change the shirt, besides the president. */
+    tailors: number[];
   } | null;
 }

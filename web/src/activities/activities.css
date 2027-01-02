@@ -1,4 +1,4 @@
-/* The scene of a training that goes on. Without motion, each one is a still picture that makes sense. */
+/* The scene of a training or a job that goes on. Without motion, each one is a still picture that makes sense. */
 .under-way .act {
   position: absolute;
   inset: 0;
@@ -7,15 +7,108 @@
   overflow: visible;
 }
 
-.under-way .cast:has(.act) {
-  width: 100%;
-}
-
-:is(.crash, .splat, .mud) {
+:is(.crash, .splat, .mud, .ouch, .caught, .stars) {
   opacity: 0;
 }
 
+/* Arms and legs: an angle is outwards on both sides. At 90 degrees an arm is level, at 180 it points up. */
+.kicking .leg.right, .passer .leg.right { transform: rotate(52deg); }
+.kicking .arm, .passer .arm { transform: rotate(38deg); }
+.coached .arm.left { transform: rotate(74deg); }
+.sliding .leg.right { transform: rotate(24deg); }
+.sliding .arm, .arms-flail .arm { transform: rotate(140deg); }
+.arm-across .arm.right, .arm-search .arm.right { transform: rotate(84deg); }
+.arm-low .arm.right { transform: rotate(50deg); }
+.arm-up .arm.right, .arms-up .arm { transform: rotate(118deg); }
+.arm-think .arm.left { transform: rotate(128deg); }
+.arm-pointing .arm.left { transform: rotate(118deg); }
+.arms-offer .arm { transform: rotate(56deg); }
+.arms-flap .arm { transform: rotate(34deg); }
+.waiting .arm, .weaving .arm, .stealing .arm, .jumping-at-it .arm { transform: rotate(70deg); }
+.point-blank .arm { transform: rotate(40deg); }
+.shooter .leg.left, .passes-by .leg.left, .stealing .leg.right { transform: rotate(40deg); }
+.legs-apart .leg { transform: rotate(20deg); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .kicking .leg.right { animation: kick 2.6s ease-in-out infinite; }
+  .passer .leg.right { animation: kick 2.4s ease-in-out infinite; }
+  .kicking .arm { animation: balance 2.6s ease-in-out infinite; }
+  .passer .arm { animation: balance 2.4s ease-in-out infinite; }
+  .coached .arm { animation: flinch 2.4s ease-out infinite; }
+  .sliding .leg.right { animation: lead 3s ease-in-out infinite; }
+  .sliding .arm { animation: tumble 3s ease-in-out infinite; }
+  .dodging .arm { animation: dodge-arms 4.5s ease-in-out infinite; }
+  .dodging .leg { animation: dodge-legs 4.5s ease-in-out infinite; }
+  :is(.running, .legs-run) .leg.left { animation: stride 0.7s ease-in-out infinite; }
+  :is(.running, .legs-run) .leg.right { animation: stride 0.7s ease-in-out -0.35s infinite; }
+  .running .arm.left { animation: pump 0.7s ease-in-out -0.35s infinite; }
+  .running:not(.arm-low) .arm.right { animation: pump 0.7s ease-in-out infinite; }
+  .arm-across .arm.right { --from: 78deg; --to: 92deg; animation: between 0.7s ease-in-out infinite alternate; }
+  .arm-search .arm.right { --from: 66deg; --to: 108deg; animation: between 1.9s ease-in-out infinite alternate; }
+  .arm-up .arm.right { --from: 112deg; --to: 128deg; animation: between 0.5s ease-in-out infinite alternate; }
+  .arm-think .arm.left { --from: 124deg; --to: 132deg; animation: between 0.25s ease-in-out infinite alternate; }
+  .arm-pointing .arm.left { --from: 104deg; --to: 128deg; animation: between 1.2s ease-in-out infinite alternate; }
+  .arms-offer .arm { --from: 44deg; --to: 70deg; animation: between 0.9s ease-in-out infinite alternate; }
+  .arms-flap .arm { --from: 12deg; --to: 58deg; animation: between 0.45s ease-in-out infinite alternate; }
+  .arms-up .arm { --from: 96deg; --to: 126deg; animation: between 0.45s ease-in-out infinite alternate; }
+  .arms-flail .arm { animation: tumble 4s ease-in-out infinite; }
+
+  @keyframes between {
+    from { transform: rotate(var(--from)); }
+    to { transform: rotate(var(--to)); }
+  }
+
+  @keyframes kick {
+    0%, 50%, 100% { transform: none; }
+    17% { transform: rotate(-14deg); }
+    26% { transform: rotate(68deg); }
+    36% { transform: rotate(44deg); }
+  }
+
+  @keyframes balance {
+    0%, 55%, 100% { transform: rotate(8deg); }
+    17%, 30% { transform: rotate(62deg); }
+  }
+
+  @keyframes flinch {
+    0%, 40%, 92%, 100% { transform: rotate(70deg); }
+    48%, 60% { transform: rotate(150deg); }
+    74% { transform: rotate(20deg); }
+  }
+
+  @keyframes lead {
+    0%, 20%, 72%, 100% { transform: none; }
+    35%, 58% { transform: rotate(30deg); }
+  }
+
+  @keyframes tumble {
+    0%, 12%, 90%, 100% { transform: rotate(6deg); }
+    28%, 58% { transform: rotate(146deg); }
+    72% { transform: rotate(60deg); }
+  }
+
+  @keyframes dodge-arms {
+    0%, 4%, 28%, 36%, 62%, 74%, 100% { transform: rotate(14deg); }
+    10%, 17% { transform: rotate(128deg); }
+    46%, 54% { transform: rotate(50deg); }
+    78%, 90% { transform: rotate(104deg); }
+  }
+
+  @keyframes dodge-legs {
+    0%, 4%, 24%, 100% { transform: none; }
+    10%, 17% { transform: rotate(34deg); }
+  }
+
+  @keyframes stride {
+    0%, 50%, 100% { transform: none; }
+    25% { transform: translateY(-34px) rotate(16deg); }
+  }
+
+  @keyframes pump {
+    0%, 50%, 100% { transform: rotate(10deg); }
+    25% { transform: rotate(66deg); }
+  }
+
   /* Shooting: 2.6 s, the foot meets the ball at 25%, the ball meets the car at 50%. */
   .kicking {
     animation: kicking 2.6s ease-in-out infinite;
@@ -62,42 +155,48 @@
     72%, 100% { transform: scale(1.3); opacity: 0; }
   }
 
-  /* Passing: 1.8 s there and back. */
-  .back-and-forth {
-    animation: there 0.9s ease-in-out infinite alternate;
-  }
-
-  .rolling {
-    animation: rolling 0.9s ease-in-out infinite alternate;
-  }
-
+  /* Passing: 2.4 s, the foot meets the ball at 25%, the ball meets the coach at 42%. */
   .passer {
-    animation: passer 1.8s ease-in-out infinite;
+    animation: passer 2.4s ease-in-out infinite;
   }
 
-  .mate {
-    animation: mate 1.8s ease-out infinite;
+  .in-the-face {
+    animation: in-the-face 2.4s linear infinite;
   }
 
-  @keyframes there {
-    to { transform: translateX(84px); }
+  .coached {
+    animation: coached 2.4s ease-out infinite;
   }
 
-  @keyframes rolling {
-    to { transform: rotate(230deg); }
+  .ouch {
+    animation: ouch 2.4s linear infinite;
   }
 
   @keyframes passer {
-    0%, 100% { transform: rotate(-5deg); }
-    35%, 70% { transform: rotate(3deg); }
+    0%, 50%, 100% { transform: none; }
+    17% { transform: translateX(-14px) rotate(6deg); }
+    26% { transform: rotate(-9deg); }
   }
 
-  @keyframes mate {
-    0%, 48%, 100% { transform: none; }
-    56% { transform: rotate(11deg); }
-    68% { transform: rotate(-7deg); }
-    80% { transform: rotate(4deg); }
-    90% { transform: rotate(-2deg); }
+  @keyframes in-the-face {
+    0%, 24% { transform: none; }
+    42%, 48% { transform: translate(92px, -236px) rotate(400deg); }
+    62% { transform: translate(70px, -100px) rotate(300deg); animation-timing-function: ease-in; }
+    76% { transform: translate(46px, 0) rotate(160deg); }
+    92%, 100% { transform: none; }
+  }
+
+  @keyframes coached {
+    0%, 41%, 100% { transform: none; }
+    48% { transform: rotate(13deg); }
+    62% { transform: rotate(-6deg); }
+    76% { transform: rotate(4deg); }
+  }
+
+  @keyframes ouch {
+    0%, 41% { transform: scale(0.2); opacity: 0; }
+    45%, 52% { transform: none; opacity: 1; }
+    60%, 100% { transform: scale(1.3); opacity: 0; }
   }
 
   /* Tackling: 3 s, the contact is at 35%. */
@@ -253,5 +352,333 @@
 
   @keyframes crawling {
     to { transform: scaleX(0.86); }
+  }
+
+  /* Jobs: the same few motions, for the player and for what is around. */
+  .do-sway { animation: do-sway 1.3s ease-in-out infinite alternate; }
+  .do-walk { animation: do-walk 1.1s ease-in-out infinite; }
+  .do-stoop { animation: do-stoop 3s ease-in-out infinite; }
+  .do-tug { animation: do-tug 1.2s ease-in-out infinite; }
+  .do-chew { animation: do-chew 0.35s ease-in-out infinite alternate; }
+  .do-hop { animation: do-hop 1.8s linear infinite; }
+  .do-splash { animation: do-splash 1.8s ease-out infinite; }
+  .do-shuffle { animation: do-shuffle 0.9s ease-in-out infinite alternate; }
+  .do-dive { animation: do-dive 4s ease-in infinite; }
+  .do-slide { animation: do-slide 1s ease-in-out infinite alternate; }
+  .do-swing { animation: do-swing 1.4s ease-in-out infinite alternate; }
+  .do-jiggle { animation: do-jiggle 0.3s ease-in-out infinite alternate; }
+  .do-rise { animation: do-rise 2.4s ease-out infinite backwards; }
+  .do-fall { animation: do-fall 3s linear infinite backwards; }
+  .do-pop { animation: do-pop 4s ease-out infinite; }
+  .do-peek { animation: do-peek 4s ease-in-out infinite; }
+  .do-peck { animation: do-peck 1.2s ease-in-out infinite; }
+  .do-toss { animation: do-toss 3s linear infinite; }
+  .do-bite { animation: do-bite 2s ease-in infinite; }
+  .do-spin { animation: do-spin 3s linear infinite; }
+  .do-blink { animation: do-blink 3.4s linear infinite; }
+  .do-meet { animation: do-meet 4s ease-in-out infinite; }
+  .later { animation-delay: 0.8s; }
+  .last { animation-delay: 1.6s; }
+
+  @keyframes do-sway {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(4deg); }
+  }
+
+  @keyframes do-walk {
+    0%, 50%, 100% { transform: none; }
+    25% { transform: translateY(-14px) rotate(-5deg); }
+    75% { transform: translateY(-14px) rotate(5deg); }
+  }
+
+  @keyframes do-stoop {
+    0%, 20%, 90%, 100% { transform: none; }
+    35%, 75% { transform: rotate(13deg); }
+    55% { transform: rotate(17deg); }
+  }
+
+  @keyframes do-tug {
+    0%, 100% { transform: none; }
+    45%, 60% { transform: translateX(-16px) rotate(-10deg); }
+  }
+
+  @keyframes do-chew {
+    to { transform: scale(1.02, 0.97); }
+  }
+
+  @keyframes do-hop {
+    0%, 62%, 100% { transform: none; }
+    12% { transform: scale(1.06, 0.86); animation-timing-function: ease-out; }
+    36% { transform: translateY(-110px) scale(0.97, 1.06); animation-timing-function: ease-in; }
+    56% { transform: scale(1.08, 0.84); }
+  }
+
+  @keyframes do-splash {
+    0%, 52% { transform: scale(0.3); opacity: 0; }
+    60% { transform: none; opacity: 1; }
+    82%, 100% { transform: scale(1.3, 0.3); opacity: 0; }
+  }
+
+  @keyframes do-shuffle {
+    from { transform: translateX(-22px) rotate(-2deg); }
+    to { transform: translateX(22px) rotate(2deg); }
+  }
+
+  @keyframes do-dive {
+    0%, 10%, 100% { transform: none; }
+    18% { transform: rotate(7deg); animation-timing-function: ease-in; }
+    36% { transform: translate(170px, -92px) rotate(-88deg); }
+    40% { transform: translate(170px, -92px) rotate(-80deg); }
+    44%, 84% { transform: translate(170px, -92px) rotate(-88deg); }
+  }
+
+  @keyframes do-slide {
+    from { transform: translateX(-38px); }
+    to { transform: translateX(38px); }
+  }
+
+  @keyframes do-swing {
+    from { transform: rotate(-13deg); }
+    to { transform: rotate(13deg); }
+  }
+
+  @keyframes do-jiggle {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+  }
+
+  @keyframes do-rise {
+    0% { transform: translateY(30px) scale(0.4); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translate(14px, -110px) scale(1.2); opacity: 0; }
+  }
+
+  @keyframes do-fall {
+    from { transform: translateY(-620px); }
+    to { transform: translateY(620px); }
+  }
+
+  @keyframes do-pop {
+    0%, 42% { transform: scale(0.1); opacity: 0; }
+    48% { transform: scale(1.2); opacity: 1; }
+    54%, 86% { transform: none; opacity: 1; }
+    92%, 100% { transform: scale(0.1); opacity: 0; }
+  }
+
+  @keyframes do-peek {
+    0%, 12%, 92%, 100% { transform: translateY(150px); }
+    22%, 82% { transform: none; }
+    40%, 60% { transform: rotate(-5deg); }
+    50%, 70% { transform: rotate(5deg); }
+  }
+
+  @keyframes do-peck {
+    0%, 30%, 70%, 100% { transform: none; }
+    50% { transform: rotate(-28deg); }
+  }
+
+  @keyframes do-toss {
+    0%, 30% { transform: none; }
+    45% { transform: translate(110px, -210px) rotate(300deg); }
+    60%, 99% { transform: translate(196px, 60px) rotate(600deg); opacity: 1; }
+    100% { transform: none; opacity: 0; }
+  }
+
+  @keyframes do-bite {
+    0%, 20% { transform: none; opacity: 1; }
+    50% { transform: translate(-4px, -160px) scale(0.9); opacity: 1; }
+    64% { transform: translate(-4px, -160px) scale(0.1); opacity: 0; }
+    65%, 90% { transform: none; opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+
+  @keyframes do-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes do-blink {
+    0%, 88%, 96%, 100% { transform: none; }
+    92% { transform: scaleY(0.1); }
+  }
+
+  @keyframes do-meet {
+    0%, 15%, 95%, 100% { transform: translateX(var(--away, -46px)); }
+    42%, 88% { transform: none; }
+  }
+
+  .do-meet.other { --away: 46px; }
+
+  /* Long shots: 5 s, the ball is there at 74%. */
+  .waiting { animation: waiting 5s ease-in-out infinite; }
+  .waiting .arm { animation: waiting-arms 5s ease-in-out infinite; }
+  .waiting .leg { animation: knees 0.16s linear infinite alternate; }
+  .from-afar { animation: from-afar 5s ease-in infinite; }
+  .caught { animation: caught 5s linear infinite; }
+
+  @keyframes waiting {
+    0%, 30%, 60% { transform: translateX(-18px) rotate(-3deg); }
+    15%, 45% { transform: translateX(18px) rotate(3deg); }
+    70%, 90%, 100% { transform: none; }
+    76% { transform: translateY(6px) scale(1.06, 0.9) rotate(-5deg); }
+  }
+
+  @keyframes waiting-arms {
+    0%, 30%, 60%, 100% { transform: rotate(56deg); }
+    15%, 45% { transform: rotate(92deg); }
+    72%, 92% { transform: rotate(-26deg); }
+  }
+
+  @keyframes knees {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(5deg); }
+  }
+
+  @keyframes from-afar {
+    0% { transform: translate(0, 0) scale(0.08); opacity: 1; }
+    50% { transform: translate(20px, -350px) scale(0.55) rotate(400deg); }
+    74% { transform: translate(-170px, -44px) scale(1.5) rotate(700deg); opacity: 1; }
+    75%, 100% { transform: translate(-170px, -44px) scale(1.5); opacity: 0; }
+  }
+
+  @keyframes caught {
+    0%, 74% { opacity: 0; }
+    75%, 94% { transform: none; opacity: 1; }
+    76% { transform: scale(1.15, 0.85); }
+    97%, 100% { transform: translateY(70px); opacity: 0; }
+  }
+
+  /* Close shots: 1.8 s, shot at 25%, in the stomach at 33%. */
+  .point-blank { animation: point-blank 1.8s ease-out infinite; }
+  .point-blank .arm { animation: wince 1.8s ease-out infinite; }
+  .shooter .leg.left { animation: kick 1.8s ease-in-out infinite; }
+  .shooter .arm { animation: balance 1.8s ease-in-out infinite; }
+  .bullet { animation: bullet 1.8s linear infinite; }
+  .ouch.early { animation: ouch-early 1.8s linear infinite; }
+
+  @keyframes point-blank {
+    0%, 32%, 88%, 100% { transform: none; }
+    42% { transform: translateX(-44px) rotate(-13deg) scale(1.05, 0.9); }
+    62% { transform: translateX(-12px) rotate(5deg); }
+  }
+
+  @keyframes wince {
+    0%, 32%, 100% { transform: rotate(62deg); }
+    42%, 62% { transform: rotate(-30deg); }
+  }
+
+  @keyframes bullet {
+    0%, 24% { transform: none; }
+    33% { transform: translate(-98px, -92px) scale(1.1, 0.8); }
+    60% { transform: translate(-50px, 0) rotate(-200deg); }
+    82%, 100% { transform: none; }
+  }
+
+  @keyframes ouch-early {
+    0%, 32% { transform: scale(0.2); opacity: 0; }
+    37%, 44% { transform: none; opacity: 1; }
+    54%, 100% { transform: scale(1.3); opacity: 0; }
+  }
+
+  /* Clearances: the kick of the shooting, a much higher ball. */
+  .cleared { animation: cleared 2.6s linear infinite; }
+
+  @keyframes cleared {
+    0%, 24% { transform: none; opacity: 1; animation-timing-function: ease-out; }
+    38% { transform: translate(64px, -560px) rotate(500deg) scale(0.8); animation-timing-function: ease-in; }
+    50% { transform: translate(122px, -180px) rotate(900deg) scale(0.9); opacity: 1; }
+    51%, 82% { transform: none; opacity: 0; }
+    88%, 100% { transform: none; opacity: 1; }
+  }
+
+  /* Dribbling: 2.8 s, there and back between the cones. One of them wins. */
+  .weaving { animation: weaving 2.8s ease-in-out infinite; }
+  .weaving .leg.left { animation: stride 0.7s ease-in-out infinite; }
+  .weaving .leg.right { animation: stride 0.7s ease-in-out -0.35s infinite; }
+  .close-control { animation: close-control 2.8s ease-in-out infinite; }
+  .tripped { animation: tripped 2.8s ease-in-out infinite; }
+
+  @keyframes weaving {
+    0%, 100% { transform: translateX(-70px) rotate(-6deg); }
+    25%, 75% { transform: rotate(0deg); }
+    46%, 50% { transform: translateX(84px) rotate(14deg); }
+  }
+
+  @keyframes close-control {
+    0%, 100% { transform: translateX(-120px); }
+    44% { transform: translateX(70px); }
+    52% { transform: translateX(96px); }
+  }
+
+  @keyframes tripped {
+    0%, 42%, 74%, 100% { transform: none; }
+    50% { transform: rotate(16deg); }
+    58% { transform: rotate(-12deg); }
+    66% { transform: rotate(6deg); }
+  }
+
+  /* Interceptions: 2.4 s, the pass leaves at 26% and is stolen at 42%. */
+  .stealing { animation: stealing 2.4s ease-in-out infinite; }
+  .stealing .leg.right { animation: lunge-leg 2.4s ease-in-out infinite; }
+  .stealing .arm { animation: balance 2.4s ease-in-out infinite; }
+  .passes-by .leg.left { animation: kick 2.4s ease-in-out infinite; }
+  .passes-by .arm { animation: flinch 2.4s ease-out infinite; }
+  .stolen { animation: stolen 2.4s ease-in-out infinite; }
+
+  @keyframes stealing {
+    0%, 22%, 80%, 100% { transform: translateX(-16px); }
+    40%, 52% { transform: translateX(22px) rotate(-14deg); }
+  }
+
+  @keyframes lunge-leg {
+    0%, 22%, 72%, 100% { transform: none; }
+    40%, 52% { transform: rotate(56deg); }
+  }
+
+  @keyframes stolen {
+    0%, 25% { transform: none; }
+    41% { transform: translate(-36px, -14px); }
+    60%, 78% { transform: translateX(-86px) rotate(-200deg); }
+    96%, 100% { transform: none; }
+  }
+
+  /* Heading: 1.8 s, the ball comes back at 36%. */
+  .jumping-at-it { animation: header 1.8s linear infinite; }
+  .jumping-at-it .arm { animation: dodge-legs 1.8s ease-in-out 0.45s infinite; }
+  .hanging { animation: hanging 1.8s ease-in-out infinite; }
+  .stars { animation: stars 1.8s ease-out infinite; }
+
+  @keyframes header {
+    0%, 62%, 100% { transform: none; }
+    14% { transform: scale(1.08, 0.88); animation-timing-function: ease-out; }
+    32% { transform: translateY(-46px) rotate(-7deg); }
+    38% { transform: translateY(-44px) rotate(9deg); animation-timing-function: ease-in; }
+    54% { transform: scale(1.06, 0.92); }
+  }
+
+  @keyframes hanging {
+    0%, 100% { transform: rotate(-14deg); }
+    36% { transform: rotate(8deg); }
+    44% { transform: rotate(0deg); }
+    66% { transform: rotate(-18deg); }
+  }
+
+  @keyframes stars {
+    0%, 36% { transform: translateY(20px) scale(0.2); opacity: 0; }
+    46%, 60% { transform: none; opacity: 1; }
+    80%, 100% { transform: translateY(-50px) rotate(60deg); opacity: 0; }
+  }
+
+  /* Sprint: everything goes faster, above all the bus. */
+  .passing-by.fast { animation-duration: 2.4s; }
+  .do-spin.quick { animation-duration: 0.5s; }
+  .flat-out, .flat-out .leg, .flat-out .arm { animation-duration: 0.36s; }
+  .flat-out .leg.right, .flat-out .arm.left { animation-delay: -0.18s; }
+  .missed { animation: missed 5s ease-in-out infinite; }
+
+  @keyframes missed {
+    0%, 12% { transform: translateX(40px); }
+    40%, 52% { transform: none; }
+    56% { transform: translateX(-12px); }
+    90%, 100% { transform: translateX(620px); }
   }
 }

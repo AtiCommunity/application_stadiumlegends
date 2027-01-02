@@ -37,7 +37,7 @@ for (const width of [320, 390, 768, 1280]) {
       if (message.type() === "error") errors.push(message.text());
     });
     await page.setViewportSize({ width, height: 700 });
-    const player = { nickname: WIDE, position: "forward", look, nationality: "FR", outfit: {}, club: card("odd-socks") };
+    const player = { nickname: WIDE, position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("odd-socks") };
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "permanent", email: "zoe@example.org" } }));
     await serveProgress(page, PROGRESS);
     const gameRun = ["odd-socks", "cheese", "submarine", "parachute", "nap", "mud", "snail", "kite", "iron"].map((game, n) => card(game, n + 1));
@@ -73,6 +73,10 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await fits("the line-up");
     await page.getByRole("button", { name: "Annuler", exact: true }).click();
+    await page.getByRole("button", { name: "Fermer" }).click();
+    await page.locator(".ground").getByRole("button", { name: "Maillot" }).click();
+    for (let press = 0; press < 4; press++) await page.getByRole("button", { name: "Suivant : Motif" }).click();
+    await fits("the shirt");
     await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     if (width < 768) await folder(/^Effectif/);

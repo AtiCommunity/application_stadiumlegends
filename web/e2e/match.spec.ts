@@ -6,7 +6,7 @@ import { serveProgress } from "./progress.ts";
 test.use({ locale: "fr-FR" });
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, nationality: "FR", outfit: {}, club: card("odd-socks") };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("odd-socks") };
 const LONGEST = { name: player.nickname, position: "midfielder" };
 
 for (const width of [320, 390, 768, 1280]) {

@@ -13,7 +13,8 @@ export const SETTINGS = {
     popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
-    bonusPerLevel: 0.05,
+    /** Each popularity level pays this many times the one before. */
+    payGrowth: 1.12,
   },
   training: {
     /** How many skills are offered at a time. */
@@ -91,6 +92,17 @@ export const SETTINGS = {
       possession: { coach: 20, defender: -0.05, midfielder: 0.1, forward: -0.05 },
       counter: { coach: 30, defender: 0.05, midfielder: -0.1, forward: 0.05 },
       total: { coach: 50, defender: 0.02, midfielder: 0.02, forward: 0.02 },
+    },
+    /** What the way a player attacks and the way a defender tackles add to the chances above. Every style scores and concedes as much as another between equals. */
+    passing: {
+      short: { block: 0.05, miss: -0.05 },
+      mixed: { block: 0, miss: 0 },
+      long: { block: -0.05, miss: 0.04 },
+    },
+    tackling: {
+      soft: { block: -0.05, goal: -0.025 },
+      normal: { block: 0, goal: 0 },
+      hard: { block: 0.05, goal: 0.03 },
     },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,

@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Club, Progress } from "../src/api.ts";
+import { transaction } from "../src/db/pool.ts";
 import { FORMATIONS } from "../src/game/formation.ts";
 import type { Lineup } from "../src/game/match.ts";
 import { playNow } from "../src/matches/friendlies.ts";
@@ -296,4 +297,43 @@ test("a club run by the game spends its donations on the cheapest upgrade by its
   expect((await clubOf(zoe)).inside!.movements.filter(({ nickname }) => nickname === null)).toHaveLength(3);
   expect(code(await lineUp(zoe, NOBODY))).toEqual([409, "not_allowed"]);
   await balanced(pool);
+}));
+
+test("the president changes the shirt, and lets the members of their choice do it", () => withSchema(async (pool) => {
+  const { zoe, ada, bob, id, ids } = await team(pool);
+  const shirt = { pattern: "dots", colours: 3, trim: 7 };
+  const wear = (browser: Browser, what: object = shirt) => browser.send("PUT", "/api/club/shirt", { shirt: what });
+  const allow = (browser: Browser, member: number, allowed: boolean) => browser.send("POST", `/api/club/members/${member}/shirt`, { allowed });
+  expect((await clubOf(zoe)).shirt).toBeNull();
+  expect((await wear(zoe)).json<Club>().shirt).toEqual(shirt);
+  // Everyone in the club wears it.
+  expect((await me(bob)).club.shirt).toEqual(shirt);
+  expect((await wear(zoe, { ...shirt, pattern: "invisible" })).statusCode).toBe(400);
+
+  // An armband is not enough.
+  await appoint(zoe, ids.Ada, "captain");
+  for (const browser of [ada, bob]) expect(code(await wear(browser))).toEqual([409, "not_allowed"]);
+  expect(code(await allow(ada, ids.Bob, true))).toEqual([409, "not_allowed"]);
+  expect((await allow(zoe, ids.Bob, true)).json<Club>().inside!.tailors).toEqual([ids.Bob]);
+  expect((await wear(bob, { ...shirt, trim: 1 })).json<Club>().shirt).toEqual({ ...shirt, trim: 1 });
+  expect((await allow(zoe, ids.Bob, false)).json<Club>().inside!.tailors).toEqual([]);
+  expect(code(await wear(bob))).toEqual([409, "not_allowed"]);
+
+  // The right stays in the club when its owner leaves.
+  await allow(zoe, ids.Bob, true);
+  await leave(bob);
+  expect(code(await wear(bob))).toEqual([409, "not_allowed"]);
+  await pool.query("UPDATE club_members SET left_at = NULL");
+  await join(bob, id);
+  expect((await clubOf(bob)).inside!.tailors).toEqual([]);
+}));
+
+test("a match keeps the shirt of the day it was played", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await team(pool);
+  const shirt = { pattern: "sash", colours: 2, trim: 5 };
+  await zoe.send("PUT", "/api/club/shirt", { shirt });
+  await transaction(pool, (client) => playNow(client, id, game.clock.now));
+  await zoe.send("PUT", "/api/club/shirt", { shirt: { ...shirt, pattern: "plain" } });
+  const { rows } = await pool.query("SELECT home_club, away_club FROM matches WHERE kind = 'friendly' ORDER BY id DESC LIMIT 1");
+  expect([rows[0].home_club.shirt, rows[0].away_club.shirt]).toContainEqual(shirt);
 }));

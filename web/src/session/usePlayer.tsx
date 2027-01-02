@@ -36,8 +36,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SUSPENDED, ask);
   }, [refresh]);
 
-  const enter = useCallback(({ id, game, side, name, crest, members, open, league }: ClubCard) => {
-    const club = { id, game, side, name, crest, members, open, league };
+  const enter = useCallback(({ id, game, side, name, crest, shirt, members, open, league }: ClubCard) => {
+    const club = { id, game, side, name, crest, ...(shirt && { shirt }), members, open, league };
     setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, club } }));
   }, []);
 

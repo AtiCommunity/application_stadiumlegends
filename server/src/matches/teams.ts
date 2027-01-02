@@ -48,7 +48,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
   const ids = [...new Set(active.map((row) => row.club_id))];
   const squads = await readSquads(client, ids, now);
   const { rows: clubs } = await client.query<ClubBadge & { id: number; stadium: number; formation: Formation; tactic: Tactic }>(
-    `SELECT id, game, side, name, crest, stadium, formation, tactic FROM clubs c
+    `SELECT id, game, side, name, crest, shirt, stadium, formation, tactic FROM clubs c
      WHERE id = ANY ($1) OR CASE WHEN $2::bigint[] IS NULL THEN EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ELSE id = ANY ($2) END
      ORDER BY id`, [ids, only]);
   const { rows: fictional } = await client.query<{ club_id: number; place: number; name: string; form: number; level: number; levels: number }>(
@@ -63,7 +63,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes, FORMATIONS[formation]) : [];
     const players: Team["players"] = FORMATIONS[formation].map((position, place) => {
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
-      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position) } : null;
+      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position), styles: player.styles } : null;
     });
     return [club.id, { club, stadium, formation, tactic, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
   }));

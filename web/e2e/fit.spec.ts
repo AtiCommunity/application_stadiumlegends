@@ -67,6 +67,10 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
     expect.soft(await hidden(page), "the line-up").toEqual([0, 0]);
     await page.getByRole("button", { name: "Fermer" }).click();
+    await page.locator(".ground").getByRole("button", { name: "Maillot" }).click();
+    expect.soft(await hidden(page), "the shirt").toEqual([0, 0]);
+    expect.soft(await page.locator(".shirt-maker").evaluate((panel) => panel.scrollHeight - panel.clientHeight), "the choices of the shirt").toBe(0);
+    await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.locator(".ground")).toBeVisible();
   });
 }

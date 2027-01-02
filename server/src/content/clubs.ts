@@ -93,3 +93,25 @@ export function isCrest(value: unknown): value is CrestDesign {
   const { shape, colours, symbol, ...rest } = value as Record<string, unknown>;
   return isIndex(shape, SHAPE_COUNT) && isIndex(colours, COLOURS.length) && SYMBOLS.includes(symbol as string) && Object.keys(rest).length === 0;
 }
+
+export const SHIRT_PATTERNS = ["plain", "stripes", "hoops", "sash", "halves", "chequers", "dots", "chevron"] as const;
+export type ShirtPattern = (typeof SHIRT_PATTERNS)[number];
+
+/** What the players of a club wear. */
+export interface ShirtDesign {
+  pattern: ShirtPattern;
+  /** An index of `SHIRT_COLOURS`. */
+  colours: number;
+  /** The collar and the pattern, another one. */
+  trim: number;
+}
+
+/** Light and dark sides of a cloth: the colours of the crests, then white and black. */
+export const SHIRT_COLOURS: readonly (readonly [string, string])[] = [...COLOURS, ["#ffffff", "#bcc5d6"], ["#3b3947", "#1d1b26"]];
+
+/** True for a shirt that the site can draw, and nothing more in it. */
+export function isShirt(value: unknown): value is ShirtDesign {
+  if (typeof value !== "object" || value === null) return false;
+  const { pattern, colours, trim, ...rest } = value as Record<string, unknown>;
+  return (SHIRT_PATTERNS as readonly unknown[]).includes(pattern) && isIndex(colours, SHIRT_COLOURS.length) && isIndex(trim, SHIRT_COLOURS.length) && Object.keys(rest).length === 0;
+}
