@@ -61,3 +61,53 @@ test("a replay stops and goes on with every movement, even those still to come",
   await page.getByRole("button", { name: "Reprendre" }).click();
   expect(await states()).toEqual([["running", 2]]);
 });
+
+for (const [width, height] of [[390, 664], [1366, 650]] as const) {
+  test(`whoever has the ball goes towards the goal they attack, with the scenery and the small pitch, in ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page);
+    const moments = (["save", "block", "goal", "miss", "woodwork", "block"] as const).map((action, index) =>
+      ({ minute: 5 + index * 10, side: index % 2 ? "home" : "away", action, line: index === 1 ? 11 : 2, actor: 9, rival: 2, ...(index === 3 && { foul: { by: 3, line: 1 } }) }));
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments } }));
+    await page.goto("/match/7");
+    await page.getByRole("button", { name: "Revoir le match" }).click();
+    for (const speed of [1, 2]) await page.getByRole("button", { name: `Vitesse : ×${speed}` }).click();
+    const seen = new Set<string>();
+    for (let passage = 0; passage < 19; passage++) {
+      await page.getByRole("button", { name: "Pause" }).click();
+      // Every instant of the passage, one after another.
+      const { shot, way, track } = await page.evaluate(() => {
+        const stage = document.querySelector<HTMLElement>(".match-stage")!;
+        const middle = (selector: string) => {
+          const { left, width } = stage.querySelector(selector)!.getBoundingClientRect();
+          return left + width / 2;
+        };
+        const beat = parseFloat(stage.style.getPropertyValue("--beat"));
+        const animations = stage.getAnimations({ subtree: true });
+        const times = animations.map(({ currentTime }) => currentTime);
+        const track = Array.from({ length: 41 }, (_, step) => {
+          for (const animation of animations) animation.currentTime = step * beat / 10;
+          const scenery = stage.querySelector(".stage-crowd")!.getBoundingClientRect().left;
+          return { ball: middle(".stage-ball svg") - scenery, carrier: middle(stage.querySelector(".fighter.carrier") ? ".fighter.carrier" : ".runner.carrier") - scenery, rival: stage.querySelector(".fighter.rival") ? middle(".fighter.rival") - scenery : 0, scenery: -scenery, small: middle(".stage-field i svg") };
+        });
+        animations.forEach((animation, index) => { animation.currentTime = times[index]!; });
+        return { shot: stage.className, way: Number(stage.style.getPropertyValue("--way")), track };
+      });
+      const forward = (what: keyof (typeof track)[number], way: number, from: number, to: number) => {
+        for (let step = from + 1; step <= to; step++) expect((track[step]![what] - track[step - 1]![what]) * way, `${what}, ${shot}, step ${step}`).toBeGreaterThan(-1);
+        return (track[to]![what] - track[from]![what]) * way;
+      };
+      if (!/freeKick|kickOff/.test(shot)) {
+        seen.add(shot);
+        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, 2, 22), `${what}, ${shot}`).toBeGreaterThan(3);
+        // Then whoever won it starts the other way.
+        if (/lost(?! foul)|block/.test(shot)) for (const what of ["ball", "rival", "scenery", "small"] as const) expect(forward(what, -way, 28, 40), `${what}, ${shot}, won`).toBeGreaterThan(3);
+      }
+      const ball = await page.locator(".stage-ball").elementHandle();
+      await page.getByRole("button", { name: "Reprendre" }).click();
+      await page.waitForFunction((before) => !before!.isConnected, ball, { polling: 20, timeout: 10_000 });
+    }
+    for (const shot of ["pass", "kept", "lost", "block", "goal", "save", "foul"]) expect([...seen].join()).toContain(shot);
+  });
+}

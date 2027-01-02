@@ -9,7 +9,7 @@ import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
-import { beatOf, otherSide, type Who } from "./passages.ts";
+import { beatOf, BEATS, otherSide, type Passage, type Who } from "./passages.ts";
 import { shirts } from "./shirts.ts";
 import { rateOf, type Story } from "./useStory.ts";
 
@@ -105,11 +105,47 @@ const Referee = () => (
   </div>
 );
 
+const sceneryAt = (view: number) => `translateX(calc((100cqw - 100%) * ${view / 100}))`;
+const ballAt = (ball: number) => `translateX(${ball}%)`;
+
+/** When the ball is at its furthest, in beats: when it is won or shot, otherwise at the end of the passage. */
+const turnOf = (result: Passage["result"]) => (result === "pass" || result === "kept" ? BEATS.passage : 2.4);
+
+/** Moves the scenery and the ball of the small pitch along with the carrier, from wherever they are, or puts them there at once. */
+function travel(element: Element, [there, end]: [string, string], result: Passage["result"], duration: number) {
+  const moving = duration > 0;
+  const from = getComputedStyle(element).transform;
+  for (const animation of element.getAnimations()) animation.cancel();
+  const turn = turnOf(result) / BEATS.passage;
+  // Kept once it is over: the next one starts from there.
+  element.animate([{ transform: moving ? from : end }, ...(turn < 1 && moving ? [{ transform: there, offset: turn }] : []), { transform: end }], { duration, fill: "forwards" });
+}
+
+const MOVING = "(prefers-reduced-motion: no-preference)";
+
 export function Stage({ match, story }: { match: Match; story: Story }) {
   const { t } = useLocale();
   const { passage, count, held, revealed } = story;
+  const { carrier, rival, beaten, foul, result, shot, wall, ball, end } = passage;
   const rate = rateOf(story);
   const stage = useRef<HTMLDivElement>(null);
+  const beat = beatOf(match);
+  // From one goal to the other. A shot is taken in front of the goal, and so is a free kick.
+  const atGoal = shot === "freeKick" || ["goal", "save", "miss", "woodwork"].includes(result);
+  const goal = carrier.side === "home" ? 100 : 0;
+  const view = atGoal ? [goal, goal] as const : [ball, end] as const;
+  const scenery = useRef<HTMLDivElement>(null);
+  const spot = useRef<HTMLElement>(null);
+  const seen = useRef(-1);
+  useLayoutEffect(() => {
+    // The kick-off is a new picture, and so is a free kick: the wall is already there.
+    const moves = seen.current >= 0 && (shot === "close" || shot === "tackle");
+    if (seen.current === count || scenery.current!.animate === undefined || !matchMedia(MOVING).matches) return;
+    seen.current = count;
+    const duration = moves ? beat * BEATS.passage : 0;
+    travel(scenery.current!, [sceneryAt(view[0]), sceneryAt(view[1])], result, duration);
+    travel(spot.current!, [ballAt(ball), ballAt(end)], result, duration);
+  });
   // Movements under way follow breaks and changes of speed too, which a style could not do.
   useLayoutEffect(() => {
     for (const animation of stage.current?.getAnimations?.({ subtree: true }) ?? []) {
@@ -122,15 +158,12 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
       }
     }
   }, [count, revealed, rate]);
-  const { carrier, rival, beaten, foul, result, shot, wall, ball } = passage;
-  // A shot is taken in front of the goal, and so is a free kick.
-  const atGoal = shot === "freeKick" || ["goal", "save", "miss", "woodwork"].includes(result);
   const colours = shirts(match);
-  const style = { "--beat": `${beatOf(match)}ms`, "--ball": ball, "--view": atGoal ? (carrier.side === "home" ? 100 : 0) : ball, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
+  const style = { "--beat": `${beat}ms`, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
   return (
     <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
-        <div className="stage-crowd"><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
+        <div ref={scenery} className="stage-crowd" style={{ transform: sceneryAt(view[1]) }}><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
         {shot !== "freeKick" ? (
           <>
             {beaten && <Fighter key={`${beaten.side} ${beaten.place} ${count}`} match={match} who={beaten} role="beaten" shirt={colours[beaten.side]} />}
@@ -157,7 +190,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
         {foul && <p className="stage-foul" key={`foul ${count}`}><Burst /><span>{t("match.shout.foul")}</span></p>}
         {revealed && <p className="stage-shout">{t(`match.shout.${result}` as MessageKey)}</p>}
       </div>
-      <div className="stage-field"><Field /><i><Ball /></i></div>
+      <div className="stage-field"><Field /><i ref={spot} style={{ transform: ballAt(end) }}><Ball /></i></div>
     </div>
   );
 }
