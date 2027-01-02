@@ -24,7 +24,7 @@ export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The 
   // Only the members know the levels: a visitor sees the first look.
   const level = inside?.levels.stadium ?? 0;
   // In full in what opens: there is no room here for a fortune.
-  const short = (amount: number) => new Intl.NumberFormat(locale, amount < 100_000 ? {} : { notation: "compact" }).format(amount);
+  const short = (amount: number) => new Intl.NumberFormat(locale, amount < 10_000 ? {} : { notation: "compact" }).format(amount);
   return (
     <div className="ground">
       <Pitch flag={false} turf={TURFS[stageOf(level)]!} />

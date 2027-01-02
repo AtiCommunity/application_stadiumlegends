@@ -3908,6 +3908,27 @@ html:has(.bottom) {
   line-height: 1;
 }
 
+/* A narrow picture: the coach is close. */
+@container (width < 20rem) {
+  .purses button {
+    gap: 0.2rem;
+    font-size: 0.95rem;
+  }
+
+  .purses svg {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+
+/* A low picture: side by side, below the manager. */
+@container (height < 15rem) {
+  .purses {
+    display: flex;
+    gap: 0.75rem;
+  }
+}
+
 .one-club .members {
   gap: 0.25rem;
 }
