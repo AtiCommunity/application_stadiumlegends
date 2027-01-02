@@ -379,6 +379,8 @@
 
   .account .button {
     min-height: 2.75rem;
+  }
+}
 
 /* A phone on its side: the country takes the line, and the folder above already says what it is. */
 @media (width >= 560px) and (height < 480px) {
