@@ -198,6 +198,8 @@ export const fr: Record<MessageKey, string> = {
   "words.title": "Ton mot",
   "words.label": "Tout le monde le lit dans ton carnet. Vide, il ne dit rien.",
   "words.save": "Noter",
+  "home.room": "Vestiaire",
+  "home.room.text": "Ton crochet, ton banc, et une odeur que personne n'assume.",
   "home.notebook": "Carnet",
   "home.popularity": "Popularité : niveau {level} ({points} / {next})",
   "sheet.minutes": "Durée",
