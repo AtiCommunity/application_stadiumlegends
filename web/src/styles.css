@@ -1090,6 +1090,11 @@ button.quiet {
   .features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  /* The last one is alone: it takes the whole row. */
+  .features li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* What the position is about takes two lines there: the feet stay above it. */
@@ -5712,7 +5717,8 @@ html:has(.bottom) {
 
   .studio .character {
     height: clamp(16rem, 62dvh, 36rem);
-    margin-left: 0;
+    /* Beside the positions, between two arrows that touch neither. */
+    margin-left: 5rem;
   }
 
   .roles {
@@ -5722,15 +5728,87 @@ html:has(.bottom) {
   }
 
   .surprise {
-    width: 4.5rem;
+    width: 3.5rem;
   }
 
   .surprise.before {
-    left: calc(50% - 10.5rem);
+    left: 5rem;
   }
 
   .surprise.after {
-    left: calc(50% + 6rem);
+    right: 0.25rem;
+    left: auto;
+  }
+}
+
+/* The looks fill their window: the player grows first on a phone, the features on a computer. */
+@media (min-height: 480px) {
+  .popup-content.studio {
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    align-content: stretch;
+  }
+
+  .popup-content.studio .scene {
+    height: 100%;
+    /* Two rows of positions, above what the chosen one is about. */
+    min-height: 9rem;
+  }
+
+  .popup-content.studio .character {
+    position: absolute;
+    inset: 0 0 0 6rem;
+    width: calc(100% - 6rem);
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 480px) {
+  .popup-content.studio {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .popup-content.studio .character {
+    inset: 0 0 0 5rem;
+    width: calc(100% - 5rem);
+    padding-top: 0.5rem;
+  }
+
+  .popup-content.studio .panel {
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 0.75rem;
+  }
+
+  .popup-content.studio .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(2.75rem, 1fr);
+    gap: 0.5rem;
+  }
+
+  .popup-content.studio .features li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .popup-content.studio .features li {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .popup-content.studio .features output {
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  /* As large as its row: easier to press, and to see. */
+  .popup-content.studio .arrow {
+    width: 3.5rem;
+    height: 100%;
+    font-size: 1.75rem;
   }
 }
 

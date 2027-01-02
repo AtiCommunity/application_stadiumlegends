@@ -125,6 +125,24 @@ test("small phone: every feature of the looks is in sight, below the player", as
   for (const row of await looks.locator(".features li").all()) await expect(row).toBeInViewport({ ratio: 1 });
 });
 
+for (const viewport of [{ width: 360, height: 640 }, { width: 412, height: 760 }, { width: 800, height: 600 }, { width: 920, height: 660 }, { width: 1366, height: 650 }]) {
+  test(`${viewport.width} px: the looks fill their window, and nothing covers the positions`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await serveAll(page, true);
+    await open(page, "/look");
+    const looks = page.getByRole("dialog", { name: "Apparence" });
+    expect(await looks.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)).toBe(0);
+    const box = (await looks.boundingBox())!;
+    const save = (await looks.getByRole("button", { name: "Enregistrer" }).boundingBox())!;
+    expect(box.y + box.height - save.y - save.height, "nothing left empty at the bottom").toBeLessThan(30);
+    const arrow = (await looks.locator(".surprise.before").boundingBox())!;
+    for (const role of await looks.locator(".roles label").all()) {
+      const { x, width } = (await role.boundingBox())!;
+      expect(x + width).toBeLessThanOrEqual(arrow.x + 1);
+    }
+  });
+}
+
 test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
