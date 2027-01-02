@@ -10,7 +10,7 @@ import { useLocale } from "./i18n/useLocale.tsx";
 import { BackIcon, CoinIcon, CupIcon, GiftIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { shirtOn } from "./matches/shirts.ts";
-import { goBack, Link, usePath } from "./navigation.tsx";
+import { goBack, Link, navigate, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { gainsAt } from "./progress/gains.ts";
 import { useProgress } from "./progress/useProgress.tsx";
@@ -157,15 +157,17 @@ export function Tabs({ player }: { player: Player }) {
   const { row, sight, slide } = useSwipe<HTMLDivElement>(tabOf(path));
   /** What happens behind an edge shows on that edge. The links say it all to a screen reader. */
   const edge = (way: 1 | -1) => {
-    const beyond = tabs.slice(...(way === 1 ? [sight.last + 1] : [0, sight.first])).map(([href]) => href);
+    const beyond = tabs.slice(...(way === 1 ? [sight.last + 1] : [0, sight.first]));
     if (beyond.length === 0) return null;
+    /** Its own drawing then shines there, and leads to it. */
+    const over = beyond.find(([href]) => ready.has(href));
     return (
       <button
-        type="button" tabIndex={-1} aria-hidden="true" onClick={() => slide(way)}
-        className={`edge ${way === 1 ? "after" : "before"}${beyond.some((href) => called.has(href) || ready.has(href)) ? " news" : ""}`}
+        type="button" tabIndex={-1} aria-hidden="true" onClick={() => (over ? navigate(over[0]) : slide(way))}
+        className={`edge ${way === 1 ? "after" : "before"}${!over && beyond.some(([href]) => called.has(href)) ? " news" : ""}`}
       >
-        <i />
-        {activity && !activity.gains && typeof known === "object" && beyond.includes(doing!) && <Left end={activity.endsAt} ahead={known.ahead} />}
+        {over ? <span className="ready">{over[2]}<Ready /></span> : <i />}
+        {activity && !activity.gains && typeof known === "object" && beyond.some(([href]) => href === doing) && <Left end={activity.endsAt} ahead={known.ahead} />}
       </button>
     );
   };
