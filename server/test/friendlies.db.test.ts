@@ -5,7 +5,9 @@ import { deleteAccount } from "../src/accounts/permanent.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { type Lineup } from "../src/game/match.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
+import { arrangePlaces } from "../src/leagues/places.ts";
 import { playKickOff } from "../src/matches/kickoff.ts";
+import { readSides } from "../src/matches/teams.ts";
 import { type Browser, clubOf, code, crowd, found, type Game, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
@@ -50,8 +52,10 @@ test("every club with an active member plays once, against another; an odd one m
     expect(match[match.you!.side].players[match.you!.place]!.name).toBe((await me(browser)).nickname);
   }
   for (const { home, away } of matches) {
-    expect(new Set([...home.players, ...away.players].map(({ name }) => name)).size).toBe(22);
-    for (const side of [home, away]) expect(side.players.map(({ position }) => position)).toEqual(FORMATION);
+    for (const side of [home, away]) {
+      expect(new Set(side.players.map(({ name }) => name)).size).toBe(11);
+      expect(side.players.map(({ position }) => position)).toEqual(FORMATION);
+    }
   }
 }));
 
@@ -85,14 +89,19 @@ test("after a day of interruption, only the latest kick-off is played", () => wi
   expect((await latest(zoe)).end).not.toBeNull();
 }));
 
-test("empty places: beginners in a club run by players, players around the usual level in the others", () => withSchema(async (pool) => {
+test("empty places: substitutes half as good as the best member in a club run by players, players around the usual level in the others", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   await pool.query("UPDATE players SET shooting = 60, heading = 60, dribbling = 60, sprint = 60, stamina = 60, talent_points = 6000");
   await playKickOff(pool, at(game, TWO));
   const [{ home_club: homeClub, home, away }] = await friendlies(pool) as [Stored];
   const [own, other] = homeClub.name === "Les Bidons" ? [home, away] : [away, home];
   const { you } = await latest(zoe);
-  own.players.forEach(({ strength }, place) => expect(strength).toBe(place === you!.place ? 300 : 50));
+  own.players.forEach(({ strength }, place) => expect(strength).toBe(place === you!.place ? 300 : 150));
+  // The same ones come back for the next match.
+  const names = (players: Lineup["players"]) => players.filter((_, place) => place !== you!.place).map(({ name }) => name);
+  await playKickOff(pool, at(game, "2027-01-04T17:00:00Z"));
+  const next = (await friendlies(pool)).at(-1)!;
+  expect(names((next.home_club.name === "Les Bidons" ? next.home : next.away).players)).toEqual(names(own.players));
   for (const { strength } of other.players) {
     expect(strength).toBeGreaterThanOrEqual(120);
     expect(strength).toBeLessThanOrEqual(360);
@@ -225,4 +234,18 @@ test("two members ask at once: one match, one star", () => withSchema(async (poo
   const answers = await Promise.all([ask(zoe, other), ask(bob, other)]);
   expect(answers.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
   expect(await friendlies(pool)).toHaveLength(1);
+}));
+
+test("in a club run by the game too, nobody is worth less than half the best member", () => withSchema(async (pool) => {
+  const { game } = await ready(pool);
+  const ada = await guest(game, "Ada");
+  const { club } = await me(ada);
+  await pool.query("UPDATE players SET shooting = 200, heading = 200, dribbling = 200, sprint = 200, stamina = 200 WHERE nickname = 'Ada'");
+  const client = await pool.connect();
+  await arrangePlaces(client);
+  const { teams } = await readSides(client, [club.id], game.clock.now);
+  client.release();
+  const strengths = teams.get(club.id)!.players.map((player) => player!.strength);
+  expect(Math.max(...strengths)).toBe(1000);
+  expect(Math.min(...strengths)).toBeGreaterThanOrEqual(500);
 }));

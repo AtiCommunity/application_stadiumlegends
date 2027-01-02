@@ -5,6 +5,7 @@ import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
 import { fictionalLevel } from "../game/fiction.ts";
 import { STARTING_SKILLS, talentPoints } from "../game/skills.ts";
+import { sharedLevel } from "../game/substitutes.ts";
 import { keepRanks } from "./read.ts";
 
 const BEGINNER = talentPoints(STARTING_SKILLS, "forward");
@@ -15,12 +16,14 @@ export async function renewRanking(client: pg.PoolClient, now: Date): Promise<vo
     `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY talent_points) AS median
      FROM players JOIN accounts a ON a.id = account_id WHERE last_seen_at >= $1`, [activeSince(now)]);
   const median = Math.max(BEGINNER, active!.median ?? 0);
-  const { rows } = await client.query<{ club_id: number; place: number; form: number; level: number; levels: number }>(
-    "SELECT club_id, place, form, level, (SELECT max(level) FROM league_places) AS levels FROM fictional_players JOIN league_places USING (club_id)");
+  const { rows } = await client.query<{ club_id: number; place: number; form: number; level: number; levels: number; best: number | null }>(
+    `SELECT club_id, place, form, level, (SELECT max(level) FROM league_places) AS levels, best FROM fictional_players JOIN league_places USING (club_id)
+     LEFT JOIN (SELECT club_id, max(talent_points) AS best FROM club_members JOIN players USING (account_id) JOIN accounts a ON a.id = account_id
+       WHERE last_seen_at >= $1 GROUP BY club_id) members USING (club_id)`, [activeSince(now)]);
   await client.query(
     `UPDATE fictional_players f SET talent_points = t.points FROM unnest($1::bigint[], $2::integer[], $3::integer[]) AS t (club_id, place, points)
      WHERE (f.club_id, f.place) = (t.club_id, t.place)`,
-    [rows.map((row) => row.club_id), rows.map(({ place }) => place), rows.map(({ level, levels, form }) => Math.round(median * fictionalLevel(level, levels, form)))]);
+    [rows.map((row) => row.club_id), rows.map(({ place }) => place), rows.map(({ level, levels, form, best }) => Math.max(Math.round(median * fictionalLevel(level, levels, form)), sharedLevel(best)))]);
   await keepRanks(client, now);
 }
 

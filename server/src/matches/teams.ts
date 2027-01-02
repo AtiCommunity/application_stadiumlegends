@@ -1,22 +1,20 @@
 /** The sides of the clubs at a kick-off. */
 import type pg from "pg";
 import type { ClubBadge } from "../api.ts";
-import { readSquads } from "../clubs/lineup.ts";
+import { bestOf, readSquads } from "../clubs/lineup.ts";
 import { activeSince } from "../clubs/read.ts";
 import { CLUBS } from "../content/clubs.ts";
+import { elevenNames } from "../content/names.ts";
 import { fictionalLevel } from "../game/fiction.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { pickLineup, worthIn } from "../game/lineup.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { STARTING_SKILLS } from "../game/skills.ts";
-import { strength } from "../game/strength.ts";
+import { BEGINNER, sharedLevel, substituteLevel } from "../game/substitutes.ts";
 import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
 import type { Team } from "./create.ts";
 
 const { fictionalSpread } = SETTINGS.match;
-
-export const BEGINNER = strength(STARTING_SKILLS, "forward", null);
 
 const pick = <T>(values: readonly T[]): T => values[Math.floor(Math.random() * values.length)]!;
 
@@ -57,18 +55,21 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
 
   const all = [...squads.values()].flatMap(({ candidates }) => candidates.map((candidate) => worthIn({ ...candidate, drink: null }, candidate.position))).toSorted((a, b) => a - b);
   const level = Math.max(BEGINNER, all[Math.floor(all.length / 2)] ?? 0);
+  const names = new Map(clubs.flatMap(({ id, game }) => (game === null ? [[id, elevenNames(id)] as const] : [])));
+  const best = (id: number) => bestOf(squads.get(id)?.candidates ?? []);
   const teams = new Map(clubs.map(({ stadium, formation, tactic, ...club }): [number, Team] => {
     const squad = squads.get(club.id);
     const candidates = squad?.candidates.filter(({ accountId }) => there.has(accountId)) ?? [];
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes, FORMATIONS[formation]) : [];
     const players: Team["players"] = FORMATIONS[formation].map((position, place) => {
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
-      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position), styles: player.styles } : null;
+      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position), styles: player.styles }
+        : club.game === null ? { accountId: null, name: names.get(club.id)![place]!, strength: substituteLevel(best(club.id)) } : null;
     });
-    return [club.id, { club, stadium, formation, tactic, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
+    return [club.id, { club, stadium, formation, tactic, players, substitute: around(level) }];
   }));
   for (const { club_id: id, place, name, form, level: of, levels } of fictional) {
-    teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.round(level * fictionalLevel(of, levels, form)) };
+    teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.max(Math.round(level * fictionalLevel(of, levels, form)), sharedLevel(best(id))) };
   }
   return { teams, active: ids.filter((id) => teams.has(id)), level };
 }

@@ -173,6 +173,8 @@ export const SETTINGS = {
     gamePlaces: 11,
     /** Clubs run by the game hire newcomers up to this many, one club after another. */
     newcomers: 4,
+    /** What substitutes are worth, as a share of the talent of the best active member. */
+    substitutes: 0.5,
     price: 1000,
     /** After leaving a club they had chosen. */
     waitHours: 24,

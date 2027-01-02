@@ -5,11 +5,12 @@ import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
 import { FORMATION } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
+import { BEGINNER } from "../game/substitutes.ts";
 import type { Position } from "../look.ts";
 import { changeState, move } from "../progress/player.ts";
 import { Refusal } from "../progress/refusal.ts";
 import { saveMatch } from "./create.ts";
-import { around, BEGINNER, fictionalTeam, readSides } from "./teams.ts";
+import { around, fictionalTeam, readSides } from "./teams.ts";
 
 const { clubSeconds, friendlyStars, welcomeSeconds } = SETTINGS.match;
 

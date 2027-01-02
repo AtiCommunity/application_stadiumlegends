@@ -7,10 +7,11 @@ import { may, upgradePrice, type Currency, type Levels, type Role, type Upgrade 
 import { pickLineup, worthIn } from "../game/lineup.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { STARTING_SKILLS, talent } from "../game/skills.ts";
+import { talent } from "../game/skills.ts";
+import { substituteLevel } from "../game/substitutes.ts";
 import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
-import { readSquads } from "./lineup.ts";
+import { bestOf, readSquads } from "./lineup.ts";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -120,7 +121,7 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     tactic,
     lineup: pickLineup(candidates, wishes, FORMATIONS[formation]).map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
-      const worth = worthIn(player ?? { skills: STARTING_SKILLS, outfit: {}, drink: null }, FORMATIONS[formation][place]!);
+      const worth = player ? worthIn(player, FORMATIONS[formation][place]!) : substituteLevel(bestOf(candidates));
       return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(worth) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,

@@ -1,3 +1,4 @@
+import { createRandom } from "../game/random.ts";
 import { COUNTRIES } from "./countries.ts";
 
 /** Names of the fictional players. They read the same in both languages and say nothing about gender. */
@@ -19,6 +20,16 @@ export const LAST_NAMES = [
 export function fictionalName(random: () => number): string {
   const pick = (names: readonly string[]) => names[Math.floor(random() * names.length)]!;
   return `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
+}
+
+export const ELEVEN = 11;
+
+/** The substitutes of a club run by players, one for each place of its formation: always the same ones, without storing them. */
+export function elevenNames(club: number): string[] {
+  const random = createRandom(`substitutes ${club}`);
+  const names = new Set<string>();
+  while (names.size < ELEVEN) names.add(fictionalName(random));
+  return [...names];
 }
 
 /** Where most fictional players come from, so that the countries of most readers have some company. */
