@@ -17,17 +17,38 @@ export interface Held {
   right?: ReactNode;
 }
 
-/** Given: every arm and leg gets a class of its own, to move around the shoulder or the hip. */
-export const LimbsContext = createContext<Held | null>(null);
+/** One angle for the left side of the screen, one for the right. Positive goes outwards, on both sides. */
+type Angles = readonly [left: number, right: number];
+
+/** How someone stands in a still picture. */
+export interface Pose {
+  /** Around the shoulders: at 90 degrees an arm is level. */
+  arms?: Angles;
+  /** Negative brings the hands back to the body. */
+  elbows?: Angles;
+  /** Around the hips. */
+  legs?: Angles;
+  /** The gloves of a goalkeeper, in this colour. */
+  mitts?: string;
+  /** Between the body and the hands, in the coordinates of the body. */
+  hugged?: ReactNode;
+}
+
+/** Given: every arm and leg gets a class of its own, to move around the shoulder or the hip, unless a pose holds them. */
+export const LimbsContext = createContext<Held & { pose?: Pose } | null>(null);
 
 const JOINTS = { arm: [-62, 32], leg: [-34, 186] } as const;
 
+const turn = (angles: Angles | undefined, right: boolean, [x, y]: readonly [number, number]) => `rotate(${angles?.[right ? 1 : 0] ?? 0} ${x} ${y})`;
+
 /** One side, then its mirror. `limb`: what it is a part of. Turning a limb by a positive angle takes it outwards, on both sides. */
 export function Both({ limb, children }: { limb?: keyof typeof JOINTS; children: (right: boolean) => ReactNode }) {
-  const moving = useContext(LimbsContext) !== null && limb;
+  const limbs = useContext(LimbsContext);
+  const moving = limbs !== null && limb;
   return [false, true].map((right) => {
     const drawn = children(right);
     if (!moving) return <Group key={String(right)} flip={right}>{drawn}</Group>;
+    if (limbs.pose) return <Group key={String(right)} flip={right}><g transform={turn(limbs.pose[`${moving}s`], right, JOINTS[moving])}>{drawn}</g></Group>;
     const [x, y] = JOINTS[moving];
     return (
       <Group key={String(right)} flip={right}>
@@ -120,6 +141,12 @@ function Shorts() {
   );
 }
 
+/** From the elbow to the fingers. Without a pose, arms are straight. */
+function Forearm({ right, children }: { right: boolean; children: ReactNode }) {
+  const pose = useContext(LimbsContext)?.pose;
+  return pose ? <g transform={turn(pose.elbows, right, [-76, 84])}>{children}</g> : children;
+}
+
 const ARM_HAIRS: readonly Stroke[] = [[-86, 108, -89, 112, -88, 116], [-80, 120, -83, 124, -82, 128], [-84, 132, -87, 136, -86, 140]];
 
 function Arms() {
@@ -127,14 +154,14 @@ function Arms() {
   return (
     <Both limb="arm">
       {(right) => (
-        <>
+        <Forearm right={right}>
           <Shape
             d="M-88 70C-96 100 -98 126 -94 152L-74 152C-70 126 -64 104 -62 78Z"
             fill={paint("skin")}
             shade={right ? "M-130 70L-88 70C-94 110 -94 130 -86 160L-130 160Z" : "M-76 70C-80 110 -84 130 -76 160L-50 160L-50 70Z"}
           />
           <Ink width={2.2} strokes={ARM_HAIRS} />
-        </>
+        </Forearm>
       )}
     </Both>
   );
@@ -146,13 +173,19 @@ function Hands() {
   return (
     <Both limb="arm">
       {(right) => (
-        <>
+        <Forearm right={right}>
           {held && <Group x={-83} y={176} flip={right}>{right ? held.right : held.left}</Group>}
           <Group x={-83} y={168} rotate={6}>
             <Shape d="M-9 -18L10 -18C18 -6 18 12 10 24C2 32 -12 28 -14 18C-22 14 -18 -2 -13 -6Z" fill={paint("skin")} width={4.4} />
             <Ink width={3.4} strokes={[[-5, 26, -8, 14, -4, 6], [3, 26, 2, 16, 4, 8]]} />
+            {held?.pose?.mitts && (
+              <Shape
+                d="M-15 -26H15L16 -10C26 -14 32 -2 24 8C26 24 20 34 10 36C0 42 -14 38 -19 28C-26 16 -22 0 -16 -8Z"
+                fill={held.pose.mitts} shade="M6 -30H40V46H2Z" width={4.4}
+              ><path d="M-20 -30H20V-16H-20Z" fill="#fff" /></Shape>
+            )}
           </Group>
-        </>
+        </Forearm>
       )}
     </Both>
   );
@@ -160,6 +193,7 @@ function Hands() {
 
 function Shirt({ trim, pattern, number }: Partial<Kit>) {
   const paint = usePaint();
+  const posed = useContext(LimbsContext)?.pose;
   return (
     <>
       <Shape
@@ -172,6 +206,8 @@ function Shirt({ trim, pattern, number }: Partial<Kit>) {
         <Pattern pattern={pattern} trim={trim} />
         <Mud spots={[[-30, 120, 9], [-20, 128, 5], [34, 58, 6]]} />
       </Shape>
+      {/* Bent, they come in front of the body. */}
+      {posed && <Arms />}
       <Both limb="arm">
         {(right) => (
           <>
@@ -193,15 +229,17 @@ function Shirt({ trim, pattern, number }: Partial<Kit>) {
 
 /** Everything under the neck. Empty slots show the plain football kit. */
 export function Body({ outfit, shirt }: { outfit: Outfit; shirt?: Kit | undefined }) {
+  const pose = useContext(LimbsContext)?.pose;
   return (
     <>
       <Legs />
       <Layer slot="socks" outfit={outfit}><Socks /></Layer>
       <Layer slot="boots" outfit={outfit}><Boots /></Layer>
       <Layer slot="shorts" outfit={outfit}><Shorts /></Layer>
-      <Arms />
+      {!pose && <Arms />}
       <Layer slot="shirt" outfit={outfit}><Shirt {...shirt} /></Layer>
       <Layer slot="accessory" outfit={outfit} />
+      {pose?.hugged}
       <Hands />
       <Layer slot="gloves" outfit={outfit} />
     </>
