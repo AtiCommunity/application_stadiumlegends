@@ -1,4 +1,4 @@
-import { controls, goesPast, KINDS, saves, shoots, skillOf, stops, WAYS, type Kind, type Way } from "./actions.ts";
+import { controlOf, goesPast, KINDS, saves, shoots, stops, WAYS, type Kind, type Way } from "./actions.ts";
 import { OPEN_PLAY } from "../content/commentary.ts";
 import type { Position } from "../look.ts";
 import { duel, playDuels, type Duels } from "./duels.ts";
@@ -6,7 +6,7 @@ import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
-import type { Skill, Skills } from "./skills.ts";
+import type { Skills } from "./skills.ts";
 import type { Styles } from "./styles.ts";
 import type { Tactic } from "./tactics.ts";
 
@@ -72,10 +72,9 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
   const take = (values: number[]) => values.splice(below(values.length), 1)[0]!;
 
   const lines = [linesOf(home), linesOf(away)] as const;
-  const attacks = (minute: number) => {
-    const [own, other] = [home, away].map(({ players }, team) => controls(players, minute) * lines[team]!.midfielder.edge);
-    return duel(own!, other!, 0.5);
-  };
+  const controls = [controlOf(home.players), controlOf(away.players)] as const;
+  /** The chance that the home side attacks. */
+  const attacks = (minute: number) => duel(controls[0](minute) * lines[0].midfielder.edge, controls[1](minute) * lines[1].midfielder.edge, 0.5);
   const score: [number, number] = [0, 0];
   const linesLeft = Object.fromEntries(ACTIONS.map((action) => [action, numbers(rules.lines)])) as Record<Action, number[]>;
 
@@ -98,7 +97,7 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     const passing = rules.passing[attacker.passingStyle ?? "mixed"];
     const side = team === 0 ? "home" as const : "away" as const;
     /** What this player does best, more often than the rest. */
-    const way = draw(WAYS, (one) => 1 + skillOf(attacker, (Object.keys(rules.skills.ways[one].attack) as Skill[])[0]!));
+    const way = draw(WAYS, (one) => 1 + goesPast(attacker, one, 0));
 
     let hard: number = 0;
     for (const line of ["midfielder", "defender"] as const) {
