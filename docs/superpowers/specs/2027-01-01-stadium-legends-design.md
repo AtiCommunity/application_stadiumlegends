@@ -97,7 +97,8 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 - **Overall**: every registered active player, by talent. Equal talent: higher popularity first. It is never reset.
 - **My season**: the same score, only among players who arrived during the same season, so that a newcomer has a ranking they can win.
-- Both update as soon as the talent changes.
+- **My country**: the same score, only among players of one nationality, without the fictional ones, who have none. It opens on the country of the player, and every country that has a ranked player can be read. It brings no reward, since the nationality is free to change.
+- All of them update as soon as the talent changes.
 - **Rival**: the player just above, with the gap to close.
 - The home screen shows the rank, its change since yesterday and the rival.
 - Changing position recomputes the talent with the new weights.

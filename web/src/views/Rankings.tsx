@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ClubRanking, Player, PlayerRanking } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
+import { countryName } from "../character/countries.ts";
+import { Flag } from "../character/Nationality.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -13,7 +15,7 @@ import { Change, Rival } from "../rankings/Standing.tsx";
 import { useLoad } from "../useLoad.ts";
 import { useTitle } from "../useTitle.ts";
 
-export type RankingKind = "players" | "season" | "clubs";
+export type RankingKind = "players" | "season" | "nation" | "clubs";
 
 const PAGE = 50;
 
@@ -115,14 +117,47 @@ function Ranking<T extends ClubRanking | PlayerRanking>({ path, children }: { pa
   return children(data, turn);
 }
 
-function Players({ scope }: { scope: "all" | "season" }) {
+/** The countries that have someone in the ranking, and the one being read. */
+function CountryChoice({ country, countries, onChange }: NonNullable<PlayerRanking["nation"]> & { onChange(country: string): void }) {
+  const { t, locale } = useLocale();
+  const listed = country === null || countries.some(({ code }) => code === country) ? countries : [...countries, { code: country, players: 0 }];
+  const named = listed.map(({ code, players }) => ({ code, players, name: countryName(code, locale) })).toSorted((a, b) => a.name.localeCompare(b.name, locale));
+  return (
+    <>
+      {country === null && <p>{t("rankings.nation.none")} <Link href="/look">{t("nationality.choose")}</Link></p>}
+      <div className="field">
+        <label htmlFor="country">{t("nationality.label")}</label>
+        <div className="country">
+          {country && <Flag country={country} />}
+          <select id="country" value={country ?? ""} onChange={(event) => onChange(event.target.value)}>
+            {country === null && <option value="" disabled>{t("nationality.choose")}</option>}
+            {named.map(({ code, name, players }) => <option key={code} value={code}>{t("rankings.nation.count", { country: name, players })}</option>)}
+          </select>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Nation() {
+  // Kept in the history like the page.
+  const [country, setCountry] = useState<string | null>(() => (history.state as { country?: string } | null)?.country ?? null);
+  const choose = (chosen: string) => {
+    history.replaceState({ ...history.state, country: chosen, from: null }, "");
+    setCountry(chosen);
+  };
+  return <Players key={country} path={`/api/rankings/nation${country ? `?country=${country}` : ""}`} onCountry={choose} />;
+}
+
+function Players({ path, onCountry }: { path: string; onCountry?(country: string): void }) {
   const { t, locale } = useLocale();
   return (
-    <Ranking<PlayerRanking> path={`/api/rankings/players?scope=${scope}`}>
-      {({ from, total, you, players }, turn) => {
+    <Ranking<PlayerRanking> path={path}>
+      {({ from, total, you, players, nation }, turn) => {
         const pages = <Pages from={from} total={total} size={players.length} yours={you && !you.guest ? you.rank : null} turn={turn} />;
         return (
           <>
+            {nation && onCountry && <CountryChoice {...nation} onChange={onCountry} />}
             {you && (
               <p className="standing">
                 <span>{t(you.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(you.rank) })} <Change change={you.change} /></span>
@@ -130,7 +165,7 @@ function Players({ scope }: { scope: "all" | "season" }) {
               </p>
             )}
             {you?.guest && <Invitation />}
-            {players.length === 0 ? <p>{t("rankings.empty")}</p> : <PlayerRows key={from} players={players} />}
+            {players.length === 0 ? nation?.country !== null && <p>{t("rankings.empty")}</p> : <PlayerRows key={from} players={players} />}
             {players.length > 0 && pages}
           </>
         );
@@ -153,7 +188,7 @@ export function Rankings({ kind, player }: { kind: RankingKind; player: Player }
             </>
           )}
         </Ranking>
-      ) : <Players key={kind} scope={kind === "season" ? "season" : "all"} />}
+      ) : kind === "nation" ? <Nation /> : <Players key={kind} path={`/api/rankings/players?scope=${kind === "season" ? "season" : "all"}`} />}
     </Room>
   );
 }
