@@ -95,6 +95,17 @@ body {
   top: calc(env(safe-area-inset-top) + 0.5rem);
 }
 
+/* Every drawing around the name of the game has one size: two of them stand one above the other on a phone. */
+:root {
+  --tool: 1.35rem;
+}
+
+@media (--wide) {
+  :root {
+    --tool: 1.7rem;
+  }
+}
+
 /* Around every screen: the tools, the name of the game and the purse above, the round buttons below. */
 .top {
   display: grid;
@@ -124,6 +135,7 @@ body {
 
 .tool {
   display: grid;
+  flex: none;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
@@ -141,8 +153,8 @@ body {
 }
 
 .tool svg {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--tool);
+  height: var(--tool);
 }
 
 /* How many letters wait, on the button of the mail. */
@@ -446,8 +458,8 @@ article.letter .letter-text {
 
 .purse svg {
   display: block;
-  width: 1.35rem;
-  height: 1.35rem;
+  width: var(--tool);
+  height: var(--tool);
 }
 
 .languages {
@@ -3158,8 +3170,8 @@ button.quiet {
 }
 
 .test-tools summary svg {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: var(--tool);
+  height: var(--tool);
 }
 
 @media (--wide) {
@@ -3170,6 +3182,10 @@ button.quiet {
 
 /* Three thumbs do not fit beside the name of the game on the smallest phones. */
 @media (width < 360px) {
+  #root:has(.test-tools) .brand {
+    height: 2.4rem;
+  }
+
   .test-tools {
     left: 2.5rem;
   }
@@ -7719,7 +7735,7 @@ html:has(.bottom) {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     min-height: 0;
-    padding-block: 0.1rem 0;
+    padding-block: 0.25rem 0;
   }
 
   #root:has(.bottom) .top > * {
