@@ -4,14 +4,17 @@ import { Group, Ink, INK, Shape } from "../character/ink.tsx";
 import type { Look } from "../../../server/src/look.ts";
 import type { Job } from "../../../server/src/content/jobs.ts";
 import { Act, Moving, type Staging } from "./Act.tsx";
-import { Backstreet, Bog, ChangingRoom, Field, Galley, Gymnasium, Laundry, Night, Outskirts, Study, Surgery, Terraces, Track } from "./places.tsx";
-import { Bubble, FoamHand, Note, PieWhole, Pigeon, Puff, Sock, Steam, Table } from "./props.tsx";
+import { Ground, hallAfter, Lane, pitchAfter, Stands } from "./grounds.tsx";
+import { Backstreet, Bog, Gymnasium, Outskirts } from "./places.tsx";
+import { Bubble, FoamHand, Note, PieWhole, Pigeon, Puff, Sock, Steam, Table, LEGS, TOPS } from "./props.tsx";
+import { ChangingRoom, Galley, Laundry, Study, Surgery } from "./rooms.tsx";
 
 const ballIroner: Staging = {
   Place: Laundry,
-  Scene: ({ player }) => (
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-sway arm-across"
       held={{
         right: (
@@ -40,10 +43,11 @@ const ballIroner: Staging = {
 };
 
 const benchWarmer: Staging = {
-  Place: Field,
-  Scene: ({ player }) => (
+  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-shuffle arms-flap"
       behind={
         <>
@@ -67,10 +71,11 @@ const benchWarmer: Staging = {
 };
 
 const bladeCounter: Staging = {
-  Place: Outskirts,
-  Scene: ({ player }) => (
+  Place: pitchAfter(Outskirts, "day"),
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-stoop arm-low"
       held={{
         right: (
@@ -93,10 +98,11 @@ const bladeCounter: Staging = {
 const CONFETTI = ["#ff5a4d", "#3f8bff", "#8fd14f", "#ffcf33", "#b06be0"];
 
 const confettiSorter: Staging = {
-  Place: Terraces,
-  Scene: ({ player }) => (
+  Place: Stands,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-stoop arms-flap"
       behind={["", " later", " last"].map((delay, batch) => (
         <Moving key={batch} y={100} motion={`do-fall${delay}`}>
@@ -117,9 +123,9 @@ const confettiSorter: Staging = {
 };
 
 const cornerFlagWalker: Staging = {
-  Place: Track,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-walk arm-low legs-run">
+  Place: Lane,
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-walk arm-low legs-run">
       <path d="M276 402Q310 470 352 396" fill="none" stroke={INK} strokeWidth="6" strokeLinecap="round" />
       <Moving x={360} y={508} motion="do-walk later">
         <Shape d="M-7 0L-9-240H5L9 0Z" fill="#f2e6c8" width={4} />
@@ -134,10 +140,11 @@ const cornerFlagWalker: Staging = {
 };
 
 const crossbarDuster: Staging = {
-  Place: Gymnasium,
-  Scene: ({ player }) => (
+  Place: hallAfter(Gymnasium),
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-sway arm-up"
       held={{
         right: (
@@ -161,10 +168,11 @@ const crossbarDuster: Staging = {
 };
 
 const crowdNoiseTuner: Staging = {
-  Place: Terraces,
-  Scene: ({ player }) => (
+  Place: Stands,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-sway arm-across"
       held={{
         right: (
@@ -188,10 +196,11 @@ const crowdNoiseTuner: Staging = {
 };
 
 const diveCoach: Staging = {
-  Place: Field,
-  Scene: ({ player }) => (
+  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-dive arms-flail"
       behind={<Shape d="M-126 488H330V516H-126Z" fill="#3f8bff" shade="M-126 504H330V520H-126Z" width={4} />}
     >
@@ -208,10 +217,10 @@ const Crumpled = () => <Shape d="M-16 4L-20-8L-6-18L8-16L18-6L16 10L4 18L-10 14Z
 
 const excuseWriter: Staging = {
   Place: Study,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-stoop arm-think">
-      <Shape d="M-40 410H-20V508H-40ZM286 410H306V508H286Z" fill="#6e4520" width={4} />
-      <Shape d="M-60 394H326V420H-60Z" fill="#a5622f" shade="M-60 410H326V424H-60Z" width={4} />
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-stoop arm-think">
+      <Shape d="M-40 410H-20V508H-40ZM286 410H306V508H286Z" fill={LEGS[tier]} width={4} />
+      <Shape d="M-60 394H326V420H-60Z" fill={tier === 1 ? "#a5622f" : TOPS[tier]} shade="M-60 410H326V424H-60Z" width={4} />
       <Shape d="M96 396L120 366H226L236 396Z" fill="#fff" width={4} />
       <Ink strokes={[[126, 376, 160, 372, 214, 376], [120, 386, 150, 382, 196, 386]]} width={3} />
       <Moving x={172} y={384} motion="do-slide">
@@ -234,10 +243,11 @@ const Eyes = () => (
 );
 
 const goalpostGuard: Staging = {
-  Place: Night,
-  Scene: ({ player }) => (
+  Place: ({ tier }) => <Ground tier={tier} mood="night" goal />,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-shuffle arm-search"
       held={{
         right: (
@@ -267,9 +277,10 @@ const Orange = () => <Shape d="M0-22A22 22 0 1 1 0 22A22 22 0 1 1 0-22Z" fill="#
 
 const orangePeeler: Staging = {
   Place: ChangingRoom,
-  Scene: ({ player }) => (
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-sway arm-across"
       held={{
         right: (
@@ -280,7 +291,7 @@ const orangePeeler: Staging = {
         ),
       }}
     >
-      <Table />
+      <Table tier={tier} />
       {[[384, 376], [426, 376], [405, 340]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><Orange /></g>)}
       <Moving x={342} y={350} motion="do-spin"><Group scale={1.4}><Orange /></Group></Moving>
       <Moving x={334} y={384} motion="do-jiggle">
@@ -300,9 +311,10 @@ const Boot = () => (
 
 const laceUntangler: Staging = {
   Place: ChangingRoom,
-  Scene: ({ player }) => (
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-tug arm-across"
       held={{ right: <><path d="M0-10Q-14 30 6 74" fill="none" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M0-10Q-14 30 6 74" fill="none" stroke="#fff" strokeWidth="6" strokeLinecap="round" /></> }}
     >
@@ -325,10 +337,11 @@ const FUR = "#e0a050";
 
 /** The face shows through the hole. The smell does not. */
 const mascotStandIn: Staging = {
-  Place: Terraces,
-  Scene: ({ player }) => (
+  Place: Stands,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-walk"
       worn={
         <>
@@ -349,9 +362,9 @@ const mascotStandIn: Staging = {
 };
 
 const moleNegotiator: Staging = {
-  Place: Field,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-stoop arms-offer">
+  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-stoop arms-offer">
       <clipPath id="burrow"><path d="M240 200H480V486H240Z" /></clipPath>
       <g clipPath="url(#burrow)">
         <Moving x={356} y={490} motion="do-peek">
@@ -374,9 +387,9 @@ const moleNegotiator: Staging = {
 };
 
 const offsideLinePainter: Staging = {
-  Place: Track,
-  Scene: ({ player }) => (
-    <Act player={player} motion="running arm-low" behind={<path d="M-600 512H360" stroke="#fff" strokeWidth="15" />}>
+  Place: Lane,
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="running arm-low" behind={<path d="M-600 512H360" stroke="#fff" strokeWidth="15" />}>
       <Moving x={340} y={506} motion="do-jiggle">
         <path d="M-10-60L-62-106" stroke={INK} strokeWidth="13" strokeLinecap="round" /><path d="M-10-60L-62-106" stroke="#dfe5ee" strokeWidth="6" strokeLinecap="round" />
         <Shape d="M-34-106H46L36-34H-24Z" fill="#fff" shade="M20-108H50V-32H14Z" width={5}><path d="M-36-88H50V-66H-36Z" fill="#ff5a4d" /></Shape>
@@ -390,10 +403,10 @@ const offsideLinePainter: Staging = {
 
 const pieTaster: Staging = {
   Place: Galley,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-chew arms-flap">
-      <Shape d="M-50 410H-30V508H-50ZM404 410H424V508H404Z" fill="#8a5a30" width={4} />
-      <Shape d="M-70 412H446V436H-70Z" fill="#fff" shade="M-70 428H446V440H-70Z" width={4} />
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-chew arms-flap">
+      <Shape d="M-50 410H-30V508H-50ZM404 410H424V508H404Z" fill={LEGS[tier]} width={4} />
+      <Shape d="M-70 412H446V436H-70Z" fill={tier === 1 ? "#fff" : TOPS[tier]} shade="M-70 428H446V440H-70Z" width={4} />
       {[[300, 402], [384, 402], [342, 364], [-20, 402]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><PieWhole /></g>)}
       <Moving x={164} y={402} motion="do-bite"><PieWhole /></Moving>
       <Steam x={342} y={310} />
@@ -402,9 +415,9 @@ const pieTaster: Staging = {
 };
 
 const puddleInspector: Staging = {
-  Place: Bog,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-hop arms-up legs-apart" behind={<ellipse cx="160" cy="506" rx="170" ry="18" fill="#9fc4d8" stroke={INK} strokeWidth="4" />}>
+  Place: pitchAfter(Bog, "rain"),
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-hop arms-up legs-apart" behind={<ellipse cx="160" cy="506" rx="170" ry="18" fill="#9fc4d8" stroke={INK} strokeWidth="4" />}>
       <Moving x={160} y={508} motion="do-splash">
         <Shape d="M-150 4Q-160-60-120-40Q-110-96-84-44Q-50-70-40-16Q0-34 40-16Q54-70 84-44Q112-96 120-40Q160-60 150 4Z" fill="#8ecbff" shade="M-150-8H150V8H-150Z" width={4} />
       </Moving>
@@ -418,9 +431,10 @@ const REFEREE: Look = { skin: 2, head: 1, eyes: 1, nose: 2, mouth: 1, ears: 0, h
 
 const refereeOptician: Staging = {
   Place: Surgery,
-  Scene: ({ player }) => (
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-sway arm-pointing"
       held={{ left: <><path d="M0-10V70" stroke={INK} strokeWidth="12" strokeLinecap="round" /><path d="M0-10V70" stroke="#d9a05c" strokeWidth="5" strokeLinecap="round" /></> }}
       behind={
@@ -432,7 +446,7 @@ const refereeOptician: Staging = {
     >
       <Moving x={366} y={506} motion="do-shuffle">
         <g transform="scale(.7) translate(-160 -505)">
-          <Drawing look={REFEREE} shirt={{ cloth: ["#ffe14d", "#d9a50f"] }} />
+          <Drawing look={REFEREE} shirt={{ cloth: tier < 2 ? ["#ffe14d", "#d9a50f"] : ["#4a4f5c", "#23262f"] }} />
           <path d="M56 194H264" stroke={INK} strokeWidth="12" />
           {[112, 208].map((x) => <g key={x}><circle cx={x} cy="194" r="42" fill="#cfeaff" stroke={INK} strokeWidth="13" /><path d={`M${x} 194m-26 0a13 13 0 0 1 26 0a13 13 0 0 1-26 0a26 26 0 0 1 48-8`} fill="none" stroke="#3f8bff" strokeWidth="6" strokeLinecap="round" /></g>)}
         </g>
@@ -442,10 +456,10 @@ const refereeOptician: Staging = {
 };
 
 const sockMatchmaker: Staging = {
-  Place: Backstreet,
-  Scene: ({ player }) => (
-    <Act player={player} motion="do-sway arms-offer">
-      <Table cloth="#e8413a" />
+  Place: ({ tier }) => (tier === 0 ? <Backstreet /> : <Laundry tier={tier} />),
+  Scene: ({ player, tier }) => (
+    <Act player={player} badge={tier} motion="do-sway arms-offer">
+      <Table tier={tier} cloth="#e8413a" />
       <Moving x={300} y={396} motion="do-meet"><g transform="scale(-1 1)"><Sock color="#3f8bff" stripe="#fff" /></g></Moving>
       <Moving x={404} y={396} motion="do-meet other"><Sock color="#ff8a3d" stripe="#8fd14f" /></Moving>
       <Moving x={352} y={262} motion="do-pop">
@@ -456,10 +470,11 @@ const sockMatchmaker: Staging = {
 };
 
 const waveStarter: Staging = {
-  Place: Terraces,
-  Scene: ({ player }) => (
+  Place: Stands,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
+      badge={tier}
       motion="do-hop arms-up legs-apart"
       held={{ left: <g transform="rotate(180)"><FoamHand color="#ff5a4d" /></g>, right: <g transform="rotate(180) scale(-1 1)"><FoamHand color="#ff5a4d" /></g> }}
     >

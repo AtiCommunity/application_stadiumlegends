@@ -1,12 +1,17 @@
 /** Things that several scenes need. Each one is drawn around 0,0, or stands on it. */
 import { INK, Shape } from "../character/ink.tsx";
+import type { Tier } from "../tiers.ts";
 import { Moving } from "./Act.tsx";
 
+/** A table, from the planks up. */
+export const TOPS = ["#a5794a", "#d9a05c", "#eef2f6", "#5a6ba8"] as const;
+export const LEGS = ["#6e4520", "#8a5a30", "#8b98b5", "#39456e"] as const;
+
 /** In front of the right hand of the screen: its top is at 400, from 262 to 446. */
-export const Table = ({ cloth = "#d9a05c" }: { cloth?: string }) => (
+export const Table = ({ tier, cloth = TOPS[tier] }: { tier: Tier; cloth?: string | undefined }) => (
   <>
-    <Shape d="M276 408H294V508H276ZM414 408H432V508H414Z" fill="#8a5a30" width={4} />
-    <Shape d="M262 398H446V420H262Z" fill={cloth} shade="M262 411H446V424H262Z" width={4} />
+    <Shape d="M276 408H294V508H276ZM414 408H432V508H414Z" fill={LEGS[tier]!} width={4} />
+    <Shape d="M262 398H446V420H262Z" fill={cloth!} shade="M262 411H446V424H262Z" width={4} />
   </>
 );
 

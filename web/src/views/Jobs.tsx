@@ -9,6 +9,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { Place } from "../progress/Place.tsx";
 import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { tierOf } from "../tiers.ts";
 
 /** How long to work, one hour at a time or by sliding. */
 function Hours({ hours, max, onChange }: { hours: number; max: number; onChange(hours: number): void }) {
@@ -34,6 +35,7 @@ export function Jobs({ player }: { player: Player }) {
   const [hours, setHours] = useState(1);
   const activity = typeof known === "object" ? known.progress.activity : null;
   const shift = activity?.kind === "job" ? shiftOf(activity.job) : null;
+  const tier = tierOf(typeof known === "object" ? known.progress.popularity.level : 1);
   const ahead = typeof known === "object" ? known.ahead : 0;
   /** When the work would be over, drinks included. */
   const end = (speed: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" })
@@ -44,9 +46,9 @@ export function Jobs({ player }: { player: Player }) {
       heading={t("jobs.offers")}
       action={t("training.work")}
       kind="job"
-      backdrop={shift ? <shift.Place /> : <Office />}
+      backdrop={shift ? <shift.Place tier={tier} /> : <Office />}
       host={<Clerk />}
-      busy={shift && <shift.Scene player={player} />}
+      busy={shift && <shift.Scene player={player} tier={tier} />}
       remarks={({ combo }) => (combo.count > 1 ? [t("combo.end", { count: combo.count })] : [])}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);

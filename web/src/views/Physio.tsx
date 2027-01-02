@@ -8,6 +8,7 @@ import { Action } from "../progress/Action.tsx";
 import { News, OutOfReach } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { Refusal } from "../Refusal.tsx";
+import { tierOf } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
 
 /** Energy for a star. It takes no time, so it is possible whatever the player is doing. */
@@ -17,6 +18,7 @@ export function Physio({ player }: { player: Player }) {
   const { energy, stars, perDay } = SETTINGS.physio;
   useTitle(t("physio.title"));
   const progress = typeof known === "object" ? known.progress : null;
+  const tier = tierOf(progress?.popularity.level ?? 1);
   const visits = progress?.physioVisits ?? null;
   // The visits made before this screen opened. They start again from zero every day.
   const [before, setBefore] = useState(visits);
@@ -29,12 +31,12 @@ export function Physio({ player }: { player: Player }) {
       <News />
       <Refusal failure={failure} />
       <div className="stage" aria-busy={known === "loading"}>
-        <Infirmary />
-        <div className="cast"><Massage player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></div>
+        <Infirmary tier={tier} />
+        <div className="cast"><Massage tier={tier} player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></div>
         {progress && (
           <section className="sheet" aria-labelledby="massage">
             <h2 id="massage">{t("physio.name")}</h2>
-            <p>{t("physio.line")}</p>
+            <p>{t(`physio.line.${tier}`)}</p>
             <dl>
               <div className="fact"><dt>{t("physio.gives")}</dt><dd>{t("physio.energy", { energy })}</dd></div>
               <div className="fact"><dt>{t("sheet.price")}</dt><dd>{t("physio.price", { stars })}</dd></div>
