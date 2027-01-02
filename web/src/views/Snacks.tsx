@@ -34,7 +34,7 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
       <p className="hint">{t(`food.${id}.line` as MessageKey)}</p>
       <p className="facts">
         <span>{effect(food)}</span>
-        <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.day")}</span>
+        <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.week")}</span>
         <span>{t("fact.price", { coins: price })}</span>
       </p>
       {children(about)}
@@ -42,7 +42,7 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
   );
 }
 
-/** Dishes give points for good. Drinks help for a day, one of each kind at a time. */
+/** Dishes give points for good. Drinks help for a week, one of each kind at a time. */
 export function Snacks({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { known } = useProgress();
@@ -90,7 +90,7 @@ export function Snacks({ player }: { player: Player }) {
                   <p className="drinks">
                     {drinks.map(({ id, until }) => t("food.current", {
                       food: name(id),
-                      time: new Intl.DateTimeFormat(locale, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
+                      time: new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
                     })).join(" · ")}
                   </p>
                 )}

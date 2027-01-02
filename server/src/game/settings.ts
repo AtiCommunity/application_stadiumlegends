@@ -66,8 +66,8 @@ export const SETTINGS = {
     dishes: { price: 60, priceGrowth: 1.15, points: { 1: 1, 4: 2 } },
     /** What they add: to a skill during matches, to the pay of jobs, and off the time of jobs and trainings. */
     drinks: {
-      hours: 24,
-      byLevel: { 1: { price: 60, match: 0.1, pay: 0.3, speed: 0.15 }, 4: { price: 120, match: 0.15, pay: 0.5, speed: 0.3 } },
+      days: 7,
+      byLevel: { 1: { price: 100, match: 0.1, pay: 0.3, speed: 0.15 }, 4: { price: 200, match: 0.15, pay: 0.5, speed: 0.3 } },
     },
   },
   /** For coming back every day: coins first, a food on the fifth day, then stars. */
