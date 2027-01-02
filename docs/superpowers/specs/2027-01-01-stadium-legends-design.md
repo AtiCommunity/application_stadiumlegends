@@ -78,12 +78,12 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 
 - **Seven slots**, shown on the player's sheet but not on the character, who wears the shirt of their club, so that gear never hides the chosen looks: head, shirt, shorts, socks, boots, gloves, accessory.
 - Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills of the position. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
-- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once, free once a day and then for 1 star: then none of the present ones, as long as enough are left. What is bought, here or at the snack bar, leaves its place empty until then. Resale at 30% of the price.
+- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once, free once a day and then for 1 star: then none of the present ones, as long as enough are left. What is bought, here or at the snack bar, leaves its place empty until then. Resale at 30% of the price. **Asked by Antoine**: legendary items come among the others, without a place of their own. About one selection in seven has one, of the player's level and not owned yet, for 8 stars and for good.
 - **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours, free once a day or for 1 star, separately from the shop.
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4, where the better dishes and drinks take the place of the plain ones. Every point bought in a skill makes the next one 15% dearer.
   - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
 - **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 dishes, 9 drinks, 20 odd jobs.
-- **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, for the legendary item of the week (8 stars), and for the upper levels of the club's upgrades. The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
+- **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, for legendary items (8 stars), and for the upper levels of the club's upgrades. The 7 legendary items are mostly funny: their bonus never beats a dodgy item of the same level.
 
 | Source of stars | Reward |
 |---|---|
@@ -203,7 +203,7 @@ Each step delivers something playable or testable, split into small PRs.
 4. **Match engine**: simulation, grades, reports in both languages, welcome match.
 5. **Clubs**: creating, joining, roles, donations, upgrades, line-up, game-run clubs.
 6. **Leagues and rankings**: kick-offs, seasons, promotion, club ranking, both player rankings, rival.
-7. **Loyalty**: daily login, stars, physio, item of the week, season rewards.
+7. **Loyalty**: daily login, stars, physio, season rewards.
 8. **Opening**: reports, administration, hosting guide, full tests on phones.
 
 ## Left to the builder

@@ -8,7 +8,6 @@ import { gameDay } from "../game/day.ts";
 import { dishPoints, drawSnacks, foodPrice } from "../game/food.ts";
 import { SKILL_OF } from "../game/skills.ts";
 import { itemPrice, resalePrice } from "../game/gear.ts";
-import { legendaryOf } from "../game/weekly.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -28,12 +27,10 @@ const isFree = ({ freeRenewals }: Pick<PlayerState, "freeRenewals">, counter: Co
 
 export function showShop(state: PlayerState, now: Date): Shop {
   const { shop, snacks, owned, drinks, eaten } = state;
-  const { item, until } = legendaryOf(now);
   return {
     items: shop.items,
     renewsAt: shop.until.toISOString(),
     freeRenewal: isFree(state, "gear", now),
-    legendary: { item, until: until.toISOString() },
     owned,
     snacks: { items: snacks.items, renewsAt: snacks.until.toISOString(), freeRenewal: isFree(state, "snacks", now) },
     drinks: Object.values(drinks).map(({ id, until }) => ({ id, until: until.toISOString() })),
@@ -54,14 +51,14 @@ function ownedItem(state: PlayerState, item: string) {
 
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
-  const legendary = item === legendaryOf(now).item;
-  if (legendary ? ITEMS[item]!.level > popularityLevel(state.popularity) : !state.shop.items.includes(item)) throw new Refusal("not_for_sale");
-  if (legendary) {
-    const price = SETTINGS.gear.legendaryStars;
-    if (state.stars < price) throw new Refusal("no_stars");
-    await move(client, state, { currency: "stars", amount: -price, reason: "item" }, now);
+  if (!state.shop.items.includes(item)) throw new Refusal("not_for_sale");
+  const coins = itemPrice(ITEMS[item]!);
+  if (coins === null) {
+    const { legendaryStars } = SETTINGS.gear;
+    if (state.stars < legendaryStars) throw new Refusal("no_stars");
+    await move(client, state, { currency: "stars", amount: -legendaryStars, reason: "item" }, now);
   } else {
-    await pay(client, state, itemPrice(ITEMS[item]!)!, "item", now);
+    await pay(client, state, coins, "item", now);
   }
   state.owned.push({ item, worn: false });
   state.shop.items = without(state.shop.items, item);

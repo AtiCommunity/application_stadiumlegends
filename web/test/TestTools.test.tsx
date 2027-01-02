@@ -32,8 +32,10 @@ test("a shortcut is sent, then the screen shows the new progress", async () => {
   await userEvent.click(screen.getByRole("button", { name: en["test.coins"] }));
   expect(await screen.findByText("1,100")).toBeTruthy();
   expect(server.sent("POST /api/test")).toEqual([{ action: "coins" }]);
-  // Ready for the next one.
-  expect(screen.getByRole("button", { name: en["test.coins"] })).toBeTruthy();
+  // The menu stays open, ready for the next one.
+  expect(screen.getByText(en["test.title"]).closest("details")!.open).toBe(true);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: en["test.coins"] }));
+  expect(screen.getByText(`Done: ${en["test.coins"]}`)).toBeTruthy();
 });
 
 test("the latest e-mail opens from the panel, even without a player", async () => {
