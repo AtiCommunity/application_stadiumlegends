@@ -53,9 +53,11 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
     };
   }, [load]);
 
-  // New messages and the question about one come into sight, unless older ones are being read.
+  // New messages come into sight, unless older ones are being read or a question is asked about one. The question itself does too.
   useLayoutEffect(() => {
-    if (following.current && list.current) list.current.scrollTop = list.current.scrollHeight;
+    if (!list.current) return;
+    if (asking) list.current.querySelector(".actions, .thanks")?.scrollIntoView?.({ block: "nearest" });
+    else if (following.current) list.current.scrollTop = list.current.scrollHeight;
   }, [chat, asking]);
 
   const change = (method: "POST" | "DELETE", address: string, body?: object) => send(async () => {
