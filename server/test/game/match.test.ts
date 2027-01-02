@@ -45,13 +45,17 @@ test("the score is the number of goals of each side", () => {
   }
 });
 
-test("attackers attack, defenders block, goalkeepers save", () => {
+test("attackers attack, anybody but a goalkeeper blocks, goalkeepers save", () => {
   for (const { moments } of equal) {
     for (const { action, actor, rival } of moments) {
       expect(["forward", "midfielder"]).toContain(FORMATION[actor]);
-      expect(FORMATION[rival]).toBe(action === "block" ? "defender" : "goalkeeper");
+      expect(FORMATION[rival] === "goalkeeper").toBe(action !== "block");
     }
   }
+  const blockers = equal.flatMap(({ moments }) => moments.filter(({ action }) => action === "block").map(({ rival }) => FORMATION[rival]));
+  const part = (position: Position) => blockers.filter((other) => other === position).length / blockers.length;
+  expect(part("defender")).toBeGreaterThan(0.6);
+  for (const position of ["midfielder", "forward"] as const) expect(part(position)).toBeGreaterThan(0.02);
   for (const action of ACTIONS) expect(share(equal, ({ moments }) => moments.some((moment) => moment.action === action))).toBeGreaterThan(0.2);
 });
 
@@ -131,7 +135,7 @@ test.each(NAMES)("%s has the players that it says, and only they attack and bloc
   expect([count("defender"), count("midfielder"), count("forward")].join("-")).toBe(formation);
   for (const { moments } of play(side(100, {}, formation), side(100), 300)) for (const { side: by, action, actor, rival } of moments) {
     if (by === "home") expect(["forward", "midfielder"]).toContain(positions[actor]);
-    else expect(positions[rival]).toBe(action === "block" ? "defender" : "goalkeeper");
+    else expect(positions[rival] === "goalkeeper").toBe(action !== "block");
   }
 });
 

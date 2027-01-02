@@ -89,12 +89,38 @@ export const SETTINGS = {
     /** Duels between the chances, in both sides together. */
     duels: { min: 40, max: 60 },
     /** Chances between equals: to be blocked; then to miss or to hit the woodwork; then to beat the goalkeeper. */
-    block: 0.25,
-    miss: 0.2,
+    block: 0.22,
     woodwork: 0.1,
-    goal: 0.4,
-    /** How often a forward ends the attack rather than a midfielder. */
-    forwards: 0.75,
+    /** What each skill does. The shares of a mix add up to 1: they make the weight of a skill in the talent, in `skills.ts`, close to what it brings in a match. */
+    skills: {
+      /** To go past an opponent, and to stop that. */
+      ways: {
+        dribble: { attack: { dribbling: 1 }, defend: { tackling: 1 } },
+        run: { attack: { sprint: 1 }, defend: { tackling: 0.9, interceptions: 0.1 } },
+        pass: { attack: { passing: 1 }, defend: { tackling: 0.4, interceptions: 0.6 } },
+      },
+      /** To score, and to save. `often`: how many of the shots of each line leave that way. Then the chances between equals. */
+      kinds: {
+        close: { attack: { shooting: 1 }, defend: { reflexes: 0.7, close_shots: 0.3 }, miss: 0.15, goal: 0.42 },
+        long: { attack: { shooting: 1 }, defend: { reflexes: 0.6, long_shots: 0.4 }, miss: 0.32, goal: 0.34 },
+        header: { attack: { heading: 1 }, defend: { reflexes: 0.7, close_shots: 0.3 }, miss: 0.2, goal: 0.4 },
+      },
+      /** To have the ball, and so to attack. */
+      control: [
+        { position: "midfielder", weight: 0.8, mix: { passing: 0.75, interceptions: 0.25 } },
+        { position: "defender", weight: 0.1, mix: { passing: 0.75, dribbling: 0.25 } },
+        { position: "goalkeeper", weight: 0.1, mix: { clearances: 1 } },
+      ],
+      /** How much stamina counts at the last minute, in any action. Half of it over a whole match. */
+      tired: 0.4,
+    },
+    /** How often each line ends the attacks, the kinds of its shots, and how many opponents of each line it meets on its way: the further from the goal, the more there are. */
+    attacks: {
+      forward: { often: 0.75, kinds: { close: 0.6, long: 0.15, header: 0.25 }, meets: { midfielder: 0, defender: 1 } },
+      midfielder: { often: 0.25, kinds: { close: 0.45, long: 0.45, header: 0.1 }, meets: { midfielder: 0.5, defender: 1 } },
+    },
+    /** How often a midfielder or a forward who came back stands there rather than a defender. */
+    helps: { midfielder: 0.15, forward: 0.05 },
     /** What each player more than usual in a line adds to its strength, and each one less takes away. Every formation is as good as another between equals. */
     numbers: { defender: 0.05, midfielder: 0.04, forward: 0.05 },
     /** What each tactic adds to the strength of a line or takes away, and the level of the coach that teaches it. Only the last one is better than balanced between equals. */
