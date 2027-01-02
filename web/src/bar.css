@@ -412,3 +412,14 @@
     min-height: 4rem;
   }
 }
+
+/* The smallest phones on their side: the player and the shelves are narrower there, and the face of the seller stays whole. */
+@media (width >= 560px) and (width < 660px) and (height < 480px) {
+  #root:has(.bottom) > main.closet.shop {
+    --sheet: 9.5rem;
+  }
+
+  #root main.closet.shop .with-seller {
+    --shelf: 3.5rem;
+  }
+}
