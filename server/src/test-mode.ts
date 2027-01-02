@@ -4,7 +4,7 @@ import { ConfigError } from "./config.ts";
 import { ITEMS } from "./content/items.ts";
 import { STREAK } from "./game/daily.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
-import { popularityLevel } from "./game/popularity.ts";
+import { popularityLevel, popularityNeeded } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { SKILLS_OF, STARTING_SKILLS } from "./game/skills.ts";
 import { endSeason } from "./leagues/seasons.ts";
@@ -20,6 +20,7 @@ const COINS = 1000;
 const STARS = 10;
 const SKILL_POINTS = 50;
 const CLUB_LEVELS = 10;
+const FAME_LEVELS = 10;
 
 /** Players who used shortcuts must never meet the others: a database belongs to one mode for ever. */
 export async function checkTestMode(pool: pg.Pool, testMode: boolean): Promise<void> {
@@ -69,7 +70,7 @@ export const SHORTCUTS = {
   },
   coins: (client, state, now) => move(client, state, { currency: "coins", amount: COINS, reason: "test" }, now),
   popularity: async (_client, state) => {
-    state.popularity = SETTINGS.popularity[popularityLevel(state.popularity)] ?? state.popularity;
+    state.popularity = popularityNeeded(popularityLevel(state.popularity) + 1);
   },
   /** What a new day brings, without moving the clock. */
   day: async (client, state, now) => {
@@ -97,11 +98,11 @@ export const SHORTCUTS = {
     for (const skill of SKILLS_OF[state.position]) state.skills[skill] += SKILL_POINTS;
   },
   fame: async (_client, state) => {
-    state.popularity = Math.max(state.popularity, SETTINGS.popularity.at(-1)!);
+    state.popularity = popularityNeeded(popularityLevel(state.popularity) + FAME_LEVELS);
   },
   stars: (client, state, now) => move(client, state, { currency: "stars", amount: STARS, reason: "test" }, now),
   shops: renewShops,
-  /** One that the player does not own yet, whatever the week. */
+  /** One that the player does not own yet. */
   legendary: async (client, state, now) => {
     const item = Object.keys(ITEMS).find((id) => ITEMS[id]!.rarity === "legendary" && !state.owned.some((own) => own.item === id));
     if (item) await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);

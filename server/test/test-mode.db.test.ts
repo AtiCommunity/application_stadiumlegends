@@ -87,12 +87,12 @@ test("coins are added, and the ledger knows", () => withSchema(async (pool) => {
   expect((await pool.query("SELECT sum(amount)::int AS total FROM ledger")).rows).toEqual([{ total: 1100 }]);
 }));
 
-test("popularity climbs one level at a time and stops at the last", () => withSchema(async (pool) => {
+test("popularity climbs one level at a time, past the tenth", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("popularity");
   expect((await read()).popularity).toEqual({ level: 2, points: 20, next: 60 });
   for (let time = 0; time < 9; time++) await use("popularity");
-  expect((await read()).popularity).toEqual({ level: 10, points: 1100, next: null });
+  expect((await read()).popularity).toEqual({ level: 11, points: 1380, next: 1690 });
 }));
 
 test("a new day gives back the energy and fills the shop again", () => withSchema(async (pool) => {
@@ -135,10 +135,10 @@ test("the skills of the position go past 100", () => withSchema(async (pool) => 
   expect(skills).toMatchObject({ shooting: 110, stamina: 110 });
 }));
 
-test("popularity reaches its last level at once", () => withSchema(async (pool) => {
+test("popularity climbs ten levels at once", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("fame");
-  expect((await read()).popularity).toMatchObject({ level: 10, next: null });
+  expect((await read()).popularity).toMatchObject({ level: 11, points: 1380 });
 }));
 
 test("the next visit brings the gift of the seventh day", () => withSchema(async (pool) => {
