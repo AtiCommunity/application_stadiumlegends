@@ -102,6 +102,15 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
   });
 }
 
+test("low phone: the button that starts something is in sight at once", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 });
+  await serveAll(page, true);
+  for (const [path, name] of [["/training", "S'entraîner"], ["/jobs", "Prendre ce boulot"], ["/physio", "S'allonger"]] as const) {
+    await open(page, path);
+    await expect.soft(page.getByRole("button", { name, exact: true }), path).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
