@@ -37,6 +37,11 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
+    await open(page, "/snacks");
+    await page.getByRole("button", { name: "Soda secoué" }).click();
+    await page.getByRole("button", { name: "Boire" }).click();
+    await expect(page.getByRole("button", { name: "Cul sec" })).toBeVisible();
+    expect.soft((await hidden(page))[0], "the question before another drink").toBe(0);
     // The tallest sheet of an ordinary item: a price and not enough coins.
     await serveProgress(page, { coins: 5 });
     await open(page, "/shop");
