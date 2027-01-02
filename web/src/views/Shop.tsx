@@ -64,6 +64,7 @@ export function Shop({ player }: { player: Player }) {
               {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
               <Shelves
                 items={shop.items}
+                keeps={(item) => owned(shop, item) !== undefined}
                 label={t("shop.title")}
                 player={player}
                 progress={progress}
@@ -86,7 +87,7 @@ export function Shop({ player }: { player: Player }) {
                     />
                   ),
                 } : null}
-                tag={(item) => (owned(shop, item) ? "✓" : String(itemPrice(ITEMS[item]!) ?? 0))}
+                tag={(item) => String(itemPrice(ITEMS[item]!) ?? 0)}
                 facts={(item) => (owned(shop, item) ? [] : [t("fact.price", { coins: itemPrice(ITEMS[item]!) ?? 0 })])}
               >
                 {(item, about) => {

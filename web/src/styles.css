@@ -1510,6 +1510,22 @@ button.quiet {
   cursor: pointer;
 }
 
+/* A place whose item has been sold: the bare shelf. */
+.shelves .sold > div {
+  display: grid;
+  border: 3px dashed rgb(0 0 0 / 45%);
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 15%);
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.shelves .sold span {
+  grid-area: 1 / 1;
+  place-self: center;
+}
+
 .shelves .dodgy button {
   background: #5a4184;
 }

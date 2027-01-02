@@ -178,6 +178,7 @@ export const en = {
   "shop.text": "New stock every ten hours. Nobody knows who delivers it.",
   "shop.renew": "New selection",
   "shop.renew.price": "New selection, 1 star",
+  "shop.sold": "Sold",
   "shop.empty": "You have bought everything. The shopkeeper is on holiday, thanks to you.",
   "physio.title": "Physio",
   "physio.name": "The full massage",

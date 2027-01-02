@@ -13,11 +13,11 @@ type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: 
 
 /** This page may be older than the server: what it cannot draw is left out. */
 const known = ({ items, renewsAt, legendary, owned, snacks, drinks, eaten }: Shop): Shop => ({
-  items: items.filter((id) => Object.hasOwn(ITEMS, id)),
+  items: items.filter((id) => id === null || Object.hasOwn(ITEMS, id)),
   renewsAt,
   legendary,
   owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
-  snacks: { ...snacks, items: snacks.items.filter((id) => Object.hasOwn(FOODS, id)) },
+  snacks: { ...snacks, items: snacks.items.filter((id) => id === null || Object.hasOwn(FOODS, id)) },
   drinks: drinks.filter(({ id }) => Object.hasOwn(FOODS, id)),
   eaten,
 });
