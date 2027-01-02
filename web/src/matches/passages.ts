@@ -17,8 +17,10 @@ export interface Passage {
   rival: Who | null;
   /** How it ends: handed to a friend, kept or lost in a duel, or as the commentary says. */
   result: "pass" | "kept" | "lost" | Moment["action"];
-  /** How it is shown: the two faces up close, or the whole players for a sliding tackle or a free kick. */
-  shot: "close" | "tackle" | "freeKick";
+  /** An opponent whom a pass goes past. */
+  beaten: Who | null;
+  /** How it is shown: two players up close, with a shoulder charge for a tackle, the referee at kick-off, or everybody from a distance for a free kick. */
+  shot: "close" | "tackle" | "kickOff" | "freeKick";
   /** Who stands in line in front of a free kick, as in the line-up of the defending side. */
   wall: readonly number[];
   /** Where the ball is, from the goal of the home side, 0, to the other one, 100. */
@@ -51,14 +53,17 @@ export function passageAt(match: Sides, step: number): Passage {
   const random = createRandom(`${match.id} passage ${step}`);
   const carrier = carrierAt(match, step);
   const next = carrierAt(match, step + 1);
+  // The referee stands in the middle, and nobody dares to move yet.
+  if (step === 0) return { carrier: { ...next, place: carrier.place }, rival: null, result: "pass", beaten: null, shot: "kickOff", wall: [], ball: 50 };
   const ball = Math.round(towards(carrier.side, ADVANCE[match[carrier.side].players[carrier.place]!.position] + random() * 14 - 7));
   // Whoever wins the ball is the next to have it.
-  if (next.side !== carrier.side) return { carrier, rival: next, result: "lost", shot: random() < 0.5 ? "tackle" : "close", wall: [], ball };
+  if (next.side !== carrier.side) return { carrier, rival: next, result: "lost", beaten: null, shot: random() < 0.5 ? "tackle" : "close", wall: [], ball };
   const rival = { side: otherSide(carrier.side), place: 1 + Math.floor(random() * (PLAYERS - 1)) };
-  return { carrier, ...(random() < 0.4 ? { rival, result: "kept" } : { rival: null, result: "pass" }), shot: "close", wall: [], ball };
+  if (random() < 0.4) return { carrier, rival, result: "kept", beaten: null, shot: "close", wall: [], ball };
+  return { carrier, rival: null, result: "pass", beaten: random() < 0.6 ? rival : null, shot: "close", wall: [], ball };
 }
 
-/** Lines of the commentary where nobody can be sliding: a belly, a polite request, a cushion, a shout. */
+/** Lines of the commentary where nobody charges: a belly, a polite request, a cushion, a shout. */
 const STANDING = [2, 3, 9, 10];
 /** Lines which cannot be told of a free kick: a slip, a backside, a cross, a nutmeg, an overhead kick… */
 const OPEN_PLAY = { goal: [3, 5, 7, 8], save: [5], miss: [3, 6, 10], woodwork: [] as number[] };
@@ -73,6 +78,7 @@ export function passageOf(match: Sides, { minute, side, action, line, actor, riv
     carrier: { side, place: actor },
     rival: { side: otherSide(side), place: rival },
     result: action,
+    beaten: null,
     shot,
     wall: shot === "freeKick" ? WALL : [],
     ball: towards(side, { close: 90, tackle: 76, freeKick: 78 }[action === "block" ? "tackle" : shot]),

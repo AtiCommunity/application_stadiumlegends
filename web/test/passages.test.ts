@@ -27,6 +27,21 @@ test("duels oppose two sides, away from the goalkeepers, and the ball stays on t
   expect(new Set(passages.map(({ result }) => result))).toEqual(new Set(["pass", "kept", "lost"]));
 });
 
+test("a match starts with the referee, in the middle", () => {
+  expect(passages[0]).toMatchObject({ shot: "kickOff", result: "pass", rival: null, ball: 50 });
+  expect(passages.slice(1).filter(({ shot }) => shot === "kickOff")).toEqual([]);
+});
+
+test("some passes go past an opponent, and nothing else does", () => {
+  const past = passages.filter(({ beaten }) => beaten);
+  expect(past.length).toBeGreaterThan(10);
+  for (const { beaten, carrier, result } of past) {
+    expect(result).toBe("pass");
+    expect(beaten!.side).not.toBe(carrier.side);
+  }
+  expect(passages.some(({ beaten, result }) => result === "pass" && !beaten)).toBe(true);
+});
+
 test("everybody sees the same passages, which change from one match to the next", () => {
   expect(STEPS.map((step) => passageAt(MATCH, step))).toEqual(passages);
   expect(STEPS.map((step) => passageAt({ ...MATCH, id: 8 }, step))).not.toEqual(passages);
@@ -34,14 +49,14 @@ test("everybody sees the same passages, which change from one match to the next"
 
 test("a moment opposes its two players near the goal under attack", () => {
   const moment = { minute: 9, side: "away", action: "save", line: 5, actor: 9, rival: 0 } as const;
-  expect(passageOf(MATCH, moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", shot: "close", wall: [], ball: 10 });
+  expect(passageOf(MATCH, moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", beaten: null, shot: "close", wall: [], ball: 10 });
   expect(passageOf(MATCH, { ...moment, side: "home", action: "goal", line: 3 }).ball).toBe(90);
 });
 
-test("some balls are lost to a sliding tackle, others standing", () => {
+test("some balls are lost to a shoulder charge, others without", () => {
   const lost = passages.filter(({ result }) => result === "lost");
   expect(new Set(lost.map(({ shot }) => shot))).toEqual(new Set(["tackle", "close"]));
-  expect(passages.filter(({ result, shot }) => result !== "lost" && shot !== "close")).toEqual([]);
+  expect(passages.slice(1).filter(({ result, shot }) => result !== "lost" && shot !== "close")).toEqual([]);
 });
 
 test("some shots are free kicks, with a wall in front of the goalkeeper, when the commentary allows it", () => {
@@ -59,7 +74,7 @@ test("some shots are free kicks, with a wall in front of the goalkeeper, when th
   expect(minutes.map((minute) => passageOf(MATCH, { ...moment, line: 3, minute }).shot)).not.toContain("freeKick");
 });
 
-test("a blocked attack is a sliding tackle, unless the commentary tells otherwise", () => {
+test("a blocked attack is a shoulder charge, unless the commentary tells otherwise", () => {
   const block = { minute: 9, side: "home", action: "block", actor: 9, rival: 2 } as const;
   expect(passageOf(MATCH, { ...block, line: 11 }).shot).toBe("tackle");
   // "Stopped with the belly."
