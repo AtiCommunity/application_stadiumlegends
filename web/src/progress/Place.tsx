@@ -138,7 +138,7 @@ export function Place({ title, kind, backdrop, busy, choices, remark, ...choosin
     <main className="place">
       <h1>{title}</h1>
       {known === "unreachable" && <OutOfReach />}
-      {typeof known === "object" && <News reward={known.progress.reward} />}
+      <News />
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
       {kind === "training" && typeof known === "object" && <Tired progress={known.progress} />}
       <div className={activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
