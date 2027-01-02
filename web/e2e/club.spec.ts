@@ -68,6 +68,7 @@ for (const width of [320, 390, 768, 1280]) {
     await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await fits("the line-up");
+    await page.getByRole("button", { name: "Annuler", exact: true }).click();
     await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     if (width < 768) await folder(/^Effectif/);

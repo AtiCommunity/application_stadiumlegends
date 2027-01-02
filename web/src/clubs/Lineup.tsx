@@ -67,20 +67,19 @@ export function Lineup({ club, lineup, act, sending, onClose }: Acting & { club:
     <section className="tactics" aria-labelledby="lineup">
       <header>
         <h2 id="lineup">{t("lineup.title")}</h2>
-        <button type="button" className="button plain" onClick={onClose}>{t("popup.close")}</button>
+        {chooses && !editing && <button type="button" className="button" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
+        {editing ? (
+          <>
+            <button type="button" className="button" aria-disabled={sending} onClick={() => void save()}>{t("lineup.save")}</button>
+            <button type="button" className="button plain" onClick={cancel}>{t("confirmation.cancel")}</button>
+          </>
+        ) : <button type="button" className="button plain" aria-label={t("popup.close")} title={t("popup.close")} onClick={onClose}>✕</button>}
       </header>
       <div className="field-board">
         <Lines />
         {LINES.map((line) => <ol key={line} className={line}>{FORMATION.flatMap((position, place) => (position === line ? [spot(place)] : []))}</ol>)}
       </div>
       <p className="hint">{t("lineup.text")}</p>
-      {chooses && !editing && <button type="button" className="button" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
-      {editing && (
-        <div className="actions">
-          <button type="button" className="button" aria-disabled={sending} onClick={() => void save()}>{t("lineup.save")}</button>
-          <button type="button" className="button plain" onClick={cancel}>{t("confirmation.cancel")}</button>
-        </div>
-      )}
     </section>
   );
 }

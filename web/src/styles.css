@@ -2075,35 +2075,43 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club[data-page="lineup"] :is(.ground, .log),
+.one-club[data-page="lineup"] :is(.ground, .log, .office),
 .one-club:not([data-page="lineup"]) .tactics,
 .one-club:has(> .office :is(form, .confirmation)) > .club-house {
   display: none;
 }
 
 /* The board of the coach, in place of the ground. */
-.tactics {
+.clubs .tactics {
+  display: flex;
   flex: 1 0 auto;
-  align-content: start;
+  flex-direction: column;
 }
 
 .tactics header {
   display: flex;
+  gap: 0.35rem;
   align-items: center;
-  justify-content: space-between;
 }
 
 .tactics header h2 {
+  flex: 1;
   margin: 0;
+  overflow-wrap: normal;
+  font-size: 1rem;
 }
 
-.tactics > .button {
-  justify-self: center;
+.tactics header .button {
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.1;
 }
 
 .field-board {
   position: relative;
   display: flex;
+  flex: 1 0 auto;
+  justify-content: space-around;
   flex-direction: column-reverse;
   gap: 0.35rem;
   padding: 0.5rem 0.35rem;
@@ -2160,6 +2168,9 @@ html:has(.bottom) {
 
 .field-board select {
   width: 100%;
+  height: 2.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
   padding: 0 0.15rem;
   text-shadow: none;
 }
@@ -2306,7 +2317,8 @@ html:has(.bottom) {
 }
 
 @media (width < 768px) {
-  .one-club[data-page="ground"] .people,
+  .one-club:not([data-page="members"], :not([data-page])) .people,
+  .one-club[data-page="lineup"] > .folders,
   .one-club[data-page="members"] .plot,
   .one-club[data-page="members"] > .office {
     display: none;

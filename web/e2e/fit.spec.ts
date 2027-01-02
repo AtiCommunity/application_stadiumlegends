@@ -57,7 +57,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
   });
 }
 
-test("a phone shows one folder of the club at a time, a computer puts the members next to the ground", async ({ page }) => {
+test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
   await open(page, "/club");
@@ -71,5 +71,9 @@ test("a phone shows one folder of the club at a time, a computer puts the member
   await expect(page.locator(".ground")).toBeVisible();
   await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
   await expect(page.getByRole("heading", { name: "Composition" })).toBeVisible();
+  // In place of the ground, as in the original game.
+  await expect(page.locator(".ground")).toBeHidden();
+  await expect(members).toBeVisible();
+  await page.setViewportSize(WINDOWS.phone);
   await expect(members).toBeHidden();
 });
