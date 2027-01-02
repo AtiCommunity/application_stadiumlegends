@@ -1,6 +1,8 @@
 /** What the snack bar sells, each on its own. Decorative: its name is written next to it. */
 import type { ReactNode } from "react";
 import { modelOf } from "../../../server/src/game/gear.ts";
+import { foodFinishOf } from "./finish.ts";
+import { Finished } from "./Finished.tsx";
 import { Group, Ink, INK, Shape } from "./ink.tsx";
 
 /** What is in it rises above the rim. */
@@ -225,5 +227,9 @@ const DRAWINGS: Readonly<Record<string, ReactNode>> = {
 
 export function FoodDrawing({ food }: { food: string }) {
   const drawing = DRAWINGS[modelOf(food).model];
-  return drawing ? <svg className="item-drawing" viewBox="0 -4 120 104" aria-hidden="true">{drawing}</svg> : null;
+  return drawing ? (
+    <svg className="item-drawing" viewBox="-60 -4 120 104" aria-hidden="true">
+      <Finished finish={foodFinishOf(food)} slot="food"><g transform="translate(-60 0)">{drawing}</g></Finished>
+    </svg>
+  ) : null;
 }

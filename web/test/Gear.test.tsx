@@ -4,7 +4,7 @@ import { FOODS } from "../../server/src/content/foods.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { SLOTS, type Outfit } from "../../server/src/game/gear.ts";
 import { Character } from "../src/character/Character.tsx";
-import { finishOf, FINISHES } from "../src/character/finish.ts";
+import { finishOf, FINISHES, foodFinishOf } from "../src/character/finish.ts";
 import { FoodDrawing } from "../src/character/Food.tsx";
 import { ItemDrawing } from "../src/character/ItemDrawing.tsx";
 import { en } from "../src/i18n/en.ts";
@@ -62,6 +62,7 @@ test("the content policy allows every item, and references find their target", (
       {items.map(([id]) => <ItemDrawing key={id} item={id} />)}
       {[1, 2, 3, 4, 7].flatMap((version) => SLOTS.map((slot) => <ItemDrawing key={`${slot}${version}`} item={`${FIRST[slot]}+${version}`} />))}
       {Object.keys(FOODS).map((id) => <FoodDrawing key={id} food={id} />)}
+      {[1, 2, 3, 4, 7].map((version) => <FoodDrawing key={version} food={`stale-bread+${version}`} />)}
       <Character look={LOOK} outfit={Object.fromEntries(items.map(([id, item]) => [item.slot, id]))} label="Player" />
     </>,
   );
@@ -95,4 +96,10 @@ test.each(SLOTS)("every finish of the %s has its own look", (slot) => {
     return look.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()");
   });
   expect(new Set(looks).size).toBe(looks.length);
+});
+
+test("the stronger a dish or a drink, the stronger it looks", () => {
+  const looks = ["stale-bread", "concrete-lasagne", ...[1, 2, 3, 4, 7, 1000].map((version) => `stale-bread+${version}`)].map(foodFinishOf);
+  expect(looks).toEqual([...FINISHES, "space"]);
+  expect(["hose-water", "boss-lemonade", "golden-smoothie"].map(foodFinishOf)).toEqual(["plain", "grimy", "shiny"]);
 });

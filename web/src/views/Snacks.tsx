@@ -2,13 +2,11 @@ import { useCallback, useId, useState, type ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import type { Food } from "../../../server/src/content/foods.ts";
 import { dishPoints, drinkBonus, foodOf, foodPrice } from "../../../server/src/game/food.ts";
-import { modelOf } from "../../../server/src/game/gear.ts";
 import { SKILL_OF } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { FoodDrawing } from "../character/Food.tsx";
-import { foodName } from "../progress/names.ts";
+import { foodLine, foodName } from "../progress/names.ts";
 import { Cook } from "../character/Sellers.tsx";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
@@ -33,7 +31,7 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
   return (
     <section className="choice item" aria-labelledby={about}>
       <h3 id={about}>{foodName(t, id)}</h3>
-      <p className="hint">{t(`food.${modelOf(id).model}.line` as MessageKey)}</p>
+      <p className="hint">{foodLine(t, id)}</p>
       <p className="facts">
         <span>{effect(food)}</span>
         <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.week")}</span>

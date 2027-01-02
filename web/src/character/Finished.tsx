@@ -1,7 +1,7 @@
 /** Makes an item look as strong as it is: dirt on the weakest, then metals, gems, crowns, wings and a piece of the sky. */
 import { useId, type FC, type ReactNode } from "react";
 import type { Slot } from "../../../server/src/game/gear.ts";
-import type { Finish, Metal } from "./finish.ts";
+import type { FoodFinish, Metal } from "./finish.ts";
 import { Group, INK, Ink, Shape } from "./ink.tsx";
 import { Line, Star } from "./gear/prints.tsx";
 
@@ -47,7 +47,7 @@ const DirtFilter = ({ id }: { id: string }) => (
 
 type Place = readonly [x: number, y: number, scale: number, rotate?: number];
 
-/** Where things are added on the items of a slot. `wings` holds the right one; the left one is its mirror. */
+/** Where things are added on the items of a slot, or on food. `wings` holds the right one; the left one is its mirror. */
 interface Places {
   middle: Place;
   rivets: readonly Place[];
@@ -58,7 +58,7 @@ interface Places {
   flies: readonly Place[];
 }
 
-const PLACES: Record<Slot, Places> = {
+const PLACES: Record<Slot | "food", Places> = {
   head: {
     middle: [0, -130, 0.85], rivets: [[-74, -84, 1], [74, -84, 1]], gems: [[0, -90, 1]], crowns: [[0, -188, 0.9]], wings: [72, -112, 0.8],
     sparks: [[-60, -150, 1.1], [52, -172, 0.8], [88, -70, 0.9]], flies: [[-88, -180, 1], [84, -160, 1]],
@@ -86,6 +86,11 @@ const PLACES: Record<Slot, Places> = {
   accessory: {
     middle: [0, 90, 0.95], rivets: [], gems: [[0, 104, 1.2]], crowns: [[0, 62, 0.7]], wings: [44, 92, 0.75],
     sparks: [[-44, 56, 1.1], [46, 46, 0.9], [24, 140, 0.9]], flies: [[-76, 24, 1], [72, 60, 1]],
+  },
+  // Centred on 0, as the slots are.
+  food: {
+    middle: [0, 48, 0.55], rivets: [], gems: [[0, 76, 0.65]], crowns: [[0, 8, 0.5]], wings: [34, 44, 0.48],
+    sparks: [[-38, 24, 0.7], [42, 80, 0.55], [38, 14, 0.5]], flies: [[-46, 12, 0.8], [46, 20, 0.8]],
   },
 };
 
@@ -153,6 +158,9 @@ const Rays = ({ fill }: { fill: string }) => (
   />
 );
 
+const GoldenRays = () => <Rays fill="#ffe98a" />;
+const IcyRays = () => <Rays fill="#c9f4ff" />;
+
 const Sky = () => (
   <>
     <ellipse rx="108" ry="88" fill="#1c0f52" />
@@ -172,8 +180,8 @@ const Fly = () => (
   </>
 );
 
-/** An item in its finish. What a strong one wears is added to what the one before wore. */
-export function Finished({ finish, slot, children }: { finish: Finish; slot: Slot; children: ReactNode }) {
+/** An item or a food in its finish. What a strong one wears is added to what the one before wore. */
+export function Finished({ finish, slot, children }: { finish: FoodFinish; slot: Slot | "food"; children: ReactNode }) {
   const id = useId();
   if (finish === "plain") return children;
   const { middle, rivets, gems, crowns, wings, sparks, flies } = PLACES[slot];
@@ -186,13 +194,22 @@ export function Finished({ finish, slot, children }: { finish: Finish; slot: Slo
       </>
     );
   }
+  if (finish === "shiny") {
+    return (
+      <>
+        {at([middle], GoldenRays)}
+        {children}
+        {at(sparks, Spark)}
+      </>
+    );
+  }
   const rank = Object.keys(RAMPS).indexOf(finish);
   const [x, y, scale] = wings;
   const Wing = wingOf(finish);
   return (
     <>
       <defs><MetalFilter id={id} metal={finish} /></defs>
-      {finish === "space" ? at([middle], Sky) : rank >= 2 && at([middle], () => <Rays fill={finish === "gold" ? "#ffe98a" : "#c9f4ff"} />)}
+      {finish === "space" ? at([middle], Sky) : rank >= 2 && at([middle], finish === "gold" ? GoldenRays : IcyRays)}
       {rank >= 3 && [false, true].map((flip) => <Group key={String(flip)} x={flip ? -x : x} y={y} scale={scale} flip={flip}><Wing /></Group>)}
       <g filter={`url(#${id})`}>{children}</g>
       {at(rivets, rivetOf(finish))}
