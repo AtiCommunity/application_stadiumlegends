@@ -27,7 +27,7 @@ const me = async (browser: Browser) => (await browser.send("GET", "/api/me")).js
 test("without a command, or with a wrong one, it says what it can do", () => withSchema(async (pool) => {
   const { run } = await ready(pool);
   const usage = await run();
-  for (const command of ["reports", "dismiss", "delete-message", "rename-player", "rename-club", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
+  for (const command of ["reports", "dismiss", "delete-message", "rename-player", "clear-words", "rename-club", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
   await expect(run("rename")).rejects.toThrow("suspend");
   await expect(run("suspend", "Zoé")).rejects.toThrow("suspend <nickname> <days>");
   await expect(run("restore", "Zoé", "please")).rejects.toThrow("restore <nickname>");
@@ -50,6 +50,19 @@ test("reports are listed once per name, the most reported first, with the name o
     "1  club \"Squirrel Rovers\": real 1. First on 2027-01-04",
     "4  player \"Bob\" (gone): offensive 1. First on 2027-01-04",
   ]);
+}));
+
+test("what a reported player says about themselves is listed, then removed", () => withSchema(async (pool) => {
+  const { game, run, zoe } = await ready(pool);
+  await zoe.send("PATCH", "/api/player", { words: "Your goalkeeper smells of cheese" });
+  await report(pool, game, "Ana", "Zoé");
+  // Changing it after the report hides nothing.
+  await zoe.send("PATCH", "/api/player", { words: "Peace" });
+  expect((await run("reports")).split("\n").slice(0, 2)).toEqual(["1  player \"Zoé\": offensive 1. First on 2027-01-04", "     Says: Your goalkeeper smells of cheese"]);
+  await run("clear-words", "Zoé");
+  expect((await me(zoe)).player).not.toHaveProperty("words");
+  expect(await open(pool)).toEqual([]);
+  expect(await logged(pool)).toEqual([{ command: "clear-words", target: "Zoé", detail: null }]);
 }));
 
 test("dismissing closes every report about the same name", () => withSchema(async (pool) => {

@@ -100,3 +100,15 @@ test("the profile of a goalkeeper says nothing of passes and tackles", async () 
   await screen.findByRole("heading", { level: 1, name: ADA.nickname });
   expect(screen.queryByText(en["style.label"])).toBeNull();
 });
+
+test("the notebook keeps what the player says about themselves, and a refusal leaves the window open", async () => {
+  const server = open("/", { "GET /api/progress": ok(PROGRESS), "PATCH /api/player": [{ status: 400, body: { error: "message_refused" } }, ok({ ...ZOE.player!, words: "Born on the bench" })] });
+  await userEvent.click(await screen.findByRole("button", { name: "Write something about you" }));
+  await userEvent.type(screen.getByRole("textbox"), "Born on the bench");
+  await userEvent.click(screen.getByRole("button", { name: "Write it down" }));
+  expect((await screen.findByRole("alert")).textContent).toBe(en["error.message_refused"]);
+  await userEvent.click(screen.getByRole("button", { name: "Write it down" }));
+  expect(await screen.findByRole("button", { name: "Say something else than: Born on the bench" })).toBeTruthy();
+  expect(screen.queryByRole("textbox")).toBeNull();
+  expect(server.sent("PATCH /api/player")).toEqual([{ words: "Born on the bench" }, { words: "Born on the bench" }]);
+});

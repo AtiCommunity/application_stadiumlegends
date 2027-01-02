@@ -45,13 +45,18 @@ export interface Player extends Styles {
   /** The gear worn. */
   outfit: Outfit;
   club: ClubCard;
+  /** What they say about themselves. Absent: nothing. */
+  words?: string;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality" | keyof Styles> & { nationality: string };
+export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality" | "words" | keyof Styles> & { nationality: string };
 
 /** What can change later. */
-export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles>;
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles> & {
+  /** Empty to say nothing any more. */
+  words?: string;
+};
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {

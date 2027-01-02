@@ -3,6 +3,7 @@ import type { Me, NewPlayer, PlayerChanges } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { createGuest, nicknameIsFree, readPlayer, updatePlayer } from "../accounts/accounts.ts";
 import { findById } from "../accounts/permanent.ts";
+import { checkMessage } from "../accounts/message.ts";
 import { checkNickname } from "../accounts/nickname.ts";
 import { COUNTRIES } from "../content/countries.ts";
 import { PASSING_STYLES, TACKLING_STYLES } from "../game/styles.ts";
@@ -20,7 +21,7 @@ const creation = {
   required: ["nickname", "position", "look", "nationality"],
   properties: { nickname: { type: "string", maxLength: 200 }, position, look, nationality },
 };
-const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look, nationality, passingStyle: { type: "string", enum: PASSING_STYLES }, tacklingStyle: { type: "string", enum: TACKLING_STYLES } } };
+const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look, nationality, words: { type: "string", maxLength: 1000 }, passingStyle: { type: "string", enum: PASSING_STYLES }, tacklingStyle: { type: "string", enum: TACKLING_STYLES } } };
 
 export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
   const { pool, now } = deps;
@@ -64,7 +65,11 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
     async (request, reply) => {
       const { body } = request;
       if (body.look !== undefined && !isLook(body.look)) return reply.code(400).send({ error: "invalid_request" });
-      const player = await updatePlayer(pool, request.accountId!, body, now());
+      const words = body.words === undefined ? undefined : checkMessage(body.words);
+      // Nothing left to say: what was written goes away.
+      if (typeof words === "string" && words !== "empty") return reply.code(400).send({ error: `message_${words}` });
+      const changes = words === undefined ? body : { ...body, words: words === "empty" ? "" : words.text };
+      const player = await updatePlayer(pool, request.accountId!, changes, now());
       return player ?? reply.code(404).send({ error: "not_found" });
     },
   );

@@ -26,13 +26,13 @@ export interface NewPlayer {
 const COLUMNS = 'nickname, position, look, nationality, passing_style AS "passingStyle", tackling_style AS "tacklingStyle"';
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
-  const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club"> & { worn: string[] }>(
-    `SELECT ${COLUMNS}, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
+  const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club" | "words"> & { worn: string[]; words: string | null }>(
+    `SELECT ${COLUMNS}, words, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
      FROM players p WHERE account_id = $1`, [accountId]);
   if (!row) return null;
-  const { worn, ...player } = row;
+  const { worn, words, ...player } = row;
   const club = await readCard(pool, accountId);
-  return club && { ...player, outfit: outfitOf(worn), club };
+  return club && { ...player, ...words && { words }, outfit: outfitOf(worn), club };
 }
 
 export async function nicknameIsFree(pool: pg.Pool, key: string): Promise<boolean> {
@@ -79,6 +79,7 @@ export async function updatePlayer(
     if (changes.look) await client.query("UPDATE players SET look = $2 WHERE account_id = $1", [accountId, changes.look]);
     if (changes.passingStyle) await client.query("UPDATE players SET passing_style = $2 WHERE account_id = $1", [accountId, changes.passingStyle]);
     if (changes.tacklingStyle) await client.query("UPDATE players SET tackling_style = $2 WHERE account_id = $1", [accountId, changes.tacklingStyle]);
+    if (changes.words !== undefined) await client.query("UPDATE players SET words = nullif($2, '') WHERE account_id = $1", [accountId, changes.words]);
     if (changes.nationality) await client.query("UPDATE players SET nationality = $2 WHERE account_id = $1", [accountId, changes.nationality]);
   });
   return done && readPlayer(pool, accountId);
