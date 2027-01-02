@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Player } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
@@ -6,7 +6,7 @@ import { Nationality } from "../character/Nationality.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
-import { Link } from "../navigation.tsx";
+import { goBack, Link } from "../navigation.tsx";
 import { PlayingStyle } from "../progress/PlayingStyle.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { Daily } from "../progress/Daily.tsx";
@@ -16,12 +16,16 @@ import { leagueName, leaguePath } from "../rankings/league.ts";
 import { SeasonEnd } from "../rankings/SeasonEnd.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useTitle } from "../useTitle.ts";
+import { OwnWardrobe, type Side } from "./Wardrobe.tsx";
 
-/** The player, and what there is to know in a notebook. */
-export function Home({ player, guest }: { player: Player; guest: boolean }) {
+/** The player, and what there is to know in a notebook. `side`: what the address opens above it. */
+export function Home({ player, guest, side }: { player: Player; guest: boolean; side?: Side }) {
   const { t, locale } = useLocale();
   const { known, daily, closeDaily, trophies, closeTrophies } = useProgress();
   const title = useRef<HTMLHeadingElement>(null);
+  const [pressed, setPressed] = useState<Side | null>(null);
+  const open = side ?? pressed;
+  const shut = () => (side ? goBack("/") : setPressed(null));
   useTitle();
   const progress = typeof known === "object" ? known.progress : null;
   const match = progress?.match;
@@ -36,7 +40,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
   return (
     <main className="home">
       {trophies.length > 0 ? <SeasonEnd trophies={trophies} onClose={close} /> : daily && <Daily daily={daily} onClose={close} />}
-      <PlayerSheet player={player} />
+      <PlayerSheet player={player} onLocker={() => setPressed("gear")} onLooks={() => setPressed("looks")} />
       {progress && <Popularity {...progress.popularity} />}
       <section className="notebook open-book" aria-label={t("home.notebook")}>
         {/* Who the player is, then how it goes. */}
@@ -81,6 +85,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
         </div>
       </section>
       {guest && <Invitation />}
+      {open && <OwnWardrobe key={open} player={player} first={open} onClose={shut} />}
     </main>
   );
 }

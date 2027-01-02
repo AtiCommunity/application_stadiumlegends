@@ -16,6 +16,7 @@ import { Stand } from "../progress/Stand.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
+import { Wardrobe } from "./Wardrobe.tsx";
 
 /** What a product does, for how long and for how much. */
 function FoodCard({ id, price, position, children }: { id: string; price: number; position: Position; children(about: string): ReactNode }) {
@@ -45,7 +46,9 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
 export function Snacks({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { known } = useProgress();
-  const { shop, load, deal, sending, failure } = useShop();
+  const store = useShop();
+  const { shop, load, deal, sending, failure } = store;
+  const [open, setOpen] = useState(false);
   const [looked, setLooked] = useState<string | null>(null);
   /** The drink wanted, and the one that it would replace. */
   const [replacing, setReplacing] = useState<{ id: string; before: string } | null>(null);
@@ -67,9 +70,9 @@ export function Snacks({ player }: { player: Player }) {
         <h1>{t("snacks.title")}</h1>
         <p className="tagline">{t("snacks.text")}</p>
       </div>
-      <PlayerSheet player={player} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
+      <PlayerSheet player={player} onLocker={() => setOpen(true)} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
       <div className="panel">
-        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {({ snacks, drinks, eaten }, progress) => (
             <>
@@ -124,6 +127,7 @@ export function Snacks({ player }: { player: Player }) {
           )}
         </ShopGate>
       </div>
+      {open && <Wardrobe player={player} store={store} onClose={() => setOpen(false)} />}
     </main>
   );
 }

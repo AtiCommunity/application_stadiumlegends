@@ -10,7 +10,7 @@ export const fr: Record<MessageKey, string> = {
   "create.nickname": "Pseudo",
   "create.nickname.hint": "De 3 à 20 caractères. Choisis bien : le flocage n'est ni repris ni échangé.",
   "create.submit": "Entrer sur le terrain",
-  "look.title": "Vestiaire",
+  "look.title": "Casier",
   "look.save": "Enregistrer",
   "look.cancel": "Ne rien changer",
   "look.previous": "Précédent : {feature}",

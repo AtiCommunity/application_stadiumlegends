@@ -1,4 +1,4 @@
-/** What the player owns: to wear, to take off, to sell. In the dressing room, and above the shop. */
+/** What the player owns: to wear, to take off, to sell. In the window of the locker. */
 import { useState, type ReactNode } from "react";
 import type { Player, Progress, Shop } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";

@@ -7,16 +7,15 @@ import { Confirmation } from "../account/Confirmation.tsx";
 import { Seller } from "../character/Sellers.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { Popup } from "../Popup.tsx";
 import { Action } from "../progress/Action.tsx";
-import { Locker } from "../progress/Locker.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { PlayerSheet, Sheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
+import { Wardrobe } from "./Wardrobe.tsx";
 
 const owned = (shop: ShopState, item: string) => shop.owned.find((candidate) => candidate.item === item);
 
@@ -72,7 +71,6 @@ export function Shop({ player }: { player: Player }) {
     setLooked(item);
     setAsking(null);
   };
-  const refusal = failure && <p className="failure" role="alert">{t(failure)}</p>;
 
   return (
     <main className="closet shop">
@@ -82,7 +80,7 @@ export function Shop({ player }: { player: Player }) {
       </div>
       <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
       <div className="panel">
-        {!open && refusal}
+        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {(shop, progress) => (
             <>
@@ -123,19 +121,7 @@ export function Shop({ player }: { player: Player }) {
           )}
         </ShopGate>
       </div>
-      {open && (
-        <Popup title={t("look.title")} onClose={() => setOpen(false)}>
-          <Sheet player={player} slots={false} />
-          <div className="panel">
-            {refusal}
-            <ShopGate shop={shop} known={known} onRetry={load}>
-              {({ owned }, progress) => (
-                <Locker owned={owned} player={player} progress={progress} deal={deal} sending={sending} empty={<p>{t("wardrobe.empty")}</p>} />
-              )}
-            </ShopGate>
-          </div>
-        </Popup>
-      )}
+      {open && <Wardrobe player={player} store={{ shop, load, deal, sending, failure }} onClose={() => setOpen(false)} />}
     </main>
   );
 }

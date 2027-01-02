@@ -40,7 +40,7 @@ function Purse() {
   );
 }
 
-/** Screens reached from another one of the bar. */
+/** What opens above another screen. */
 const PARENT: Record<string, string> = { "/look": "/", "/wardrobe": "/" };
 const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : /^\/(rankings|leagues)\//.test(path) ? "/rankings" : PARENT[path] ?? path);
 
@@ -48,7 +48,7 @@ const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/
 function parentOf(path: string): string | null {
   if (path === "/settings" || path === "/sign-up") return "/";
   if (path.startsWith("/players/")) return "/rankings";
-  return /^\/(match|clubs|look|wardrobe)(\/|$)/.test(path) ? tabOf(path) : null;
+  return /^\/(match|clubs)(\/|$)/.test(path) ? tabOf(path) : null;
 }
 
 /** With a player, the language is in the settings: coins and stars take its place. */

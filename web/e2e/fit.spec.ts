@@ -23,6 +23,9 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     for (const path of PLAYER) {
       await open(page, path);
       expect.soft(await hidden(page), path).toEqual([0, 0]);
+      for (const window_ of await page.getByRole("dialog").all()) {
+        expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
+      }
     }
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
     await open(page, "/match/7");
@@ -45,8 +48,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(page.getByRole("button", { name: "Donner 8 étoiles" })).toBeVisible();
     expect.soft((await hidden(page))[0], "a legendary item").toBe(0);
     // The locker opens above it, and gives it back.
-    await page.getByRole("button", { name: "Vestiaire" }).click();
-    const locker = page.getByRole("dialog", { name: "Vestiaire" });
+    await page.getByRole("button", { name: "Casier" }).click();
+    const locker = page.getByRole("dialog", { name: "Casier" });
     await expect(locker.getByRole("button", { name: /^(Porter|Enlever)/ })).toBeVisible();
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     await page.keyboard.press("Escape");
