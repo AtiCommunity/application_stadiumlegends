@@ -46,9 +46,9 @@ function Sheet({ profile: { nickname, look, outfit, position, talent, rank, leve
           <dl>
             <div><dt>{t("position.label")}</dt><dd>{t(`position.${position}`)}</dd></div>
             <div><dt>{t("profile.popularity")}</dt><dd>{t("profile.level", { level })}</dd></div>
-            <div><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>
-            {club.league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(club.league)}>{t("home.place", { rank: club.league.rank, name: leagueName(t, club.league) })}</Link></dd></div>}
             <div><dt>{t("home.rank")}</dt><dd>{rank === null ? t("profile.unranked") : t("rankings.rank", { rank: number.format(rank) })}</dd></div>
+            <div className="wide"><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>
+            {club.league && <div className="wide"><dt>{t("home.league")}</dt><dd><Link href={leaguePath(club.league)}>{t("home.place", { rank: club.league.rank, name: leagueName(t, club.league) })}</Link></dd></div>}
           </dl>
         </section>
       </div>
