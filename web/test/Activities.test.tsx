@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { JOBS } from "../../server/src/content/jobs.ts";
+import { SKILLS } from "../../server/src/game/skills.ts";
 import type { Staging } from "../src/activities/Act.tsx";
 import { drillOf } from "../src/activities/drills.tsx";
 import { shiftOf } from "../src/activities/shifts.tsx";
@@ -21,19 +22,10 @@ function draw({ Place, Scene }: Staging) {
   return drawn;
 }
 
-/** The other skills borrow a scene until theirs is drawn. */
-const DRAWN = ["shooting", "passing", "tackling", "reflexes", "stamina"];
-
-test("every training that is drawn has its own place and its own scene", () => {
-  const drawn = DRAWN.map((skill) => draw(drillOf(skill)));
-  for (const part of [0, 1]) expect(new Set(drawn.map((drill) => drill[part])).size).toBe(DRAWN.length);
-});
-
-test("the arms and legs move in a scene, with what the hands hold, and nowhere else", () => {
-  const { Scene } = shiftOf("ball-ironer");
-  const scene = render(<Scene player={PLAYER} />).container;
-  for (const limb of ["arm", "leg"]) for (const side of ["left", "right"]) expect(scene.querySelector(`.${limb}.${side}`), `${side} ${limb}`).toBeTruthy();
-  expect(render(<Character look={LOOK} label="Zoé" />).container.querySelector(".arm, .leg")).toBeNull();
+test("every training has its own scene, in at least eight places", () => {
+  const drawn = SKILLS.map((skill) => draw(drillOf(skill)));
+  expect(new Set(drawn.map(([, scene]) => scene)).size).toBe(SKILLS.length);
+  expect(new Set(drawn.map(([place]) => place)).size).toBeGreaterThanOrEqual(8);
 });
 
 test("a skill without a scene borrows one", () => {

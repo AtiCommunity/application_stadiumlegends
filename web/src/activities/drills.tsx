@@ -1,8 +1,9 @@
 /** One scene for each training: where it takes place, and what the player goes through. */
 import { Group, Ink, INK, Shape } from "../character/ink.tsx";
 import { Ball } from "../icons.tsx";
+import { Puff } from "./props.tsx";
 import { Act, Coach, Moving, type Staging } from "./Act.tsx";
-import { Backstreet, Bog, Gymnasium, Outskirts, Track } from "./places.tsx";
+import { Avenue, Backstreet, Bog, ChangingRoom, Field, Gymnasium, Outskirts, Terraces, Track } from "./places.tsx";
 
 export const BigBall = () => <Group scale={1.5}><Ball /></Group>;
 
@@ -149,7 +150,143 @@ const stamina: Staging = {
   ),
 };
 
-const DRILLS: Partial<Record<string, Staging>> = { shooting, passing, tackling, reflexes, stamina };
+const Sweat = () => <Shape d="M0-16Q12 2 8 10Q0 20-8 10Q-12 2 0-16Z" fill="#8ecbff" width={3} />;
+
+/** It comes from so far that there is time to think about it. */
+const longShots: Staging = {
+  Place: Field,
+  Scene: ({ player }) => (
+    <Act player={player} motion="waiting" behind={<Moving x={330} y={440} motion="from-afar"><BigBall /></Moving>}>
+      <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>
+      <Moving x={252} y={130} motion="sweat two"><Sweat /></Moving>
+      <Moving x={160} y={396} motion="caught"><Group scale={1.5}><BigBall /></Group></Moving>
+    </Act>
+  ),
+};
+
+/** There is not much room in there. That is the point. */
+const closeShots: Staging = {
+  Place: ChangingRoom,
+  Scene: ({ player }) => (
+    <Act player={player} motion="point-blank" behind={<Moving x={364} y={505} motion=""><Coach motion="shooter" /></Moving>}>
+      <Moving x={298} y={484} motion="bullet"><BigBall /></Moving>
+      <Moving x={196} y={384} motion="ouch early"><Burst color="#ff8a3d" /></Moving>
+    </Act>
+  ),
+};
+
+/** The garden next door, and what will never come back from it. */
+const clearances: Staging = {
+  Place: Outskirts,
+  Scene: ({ player }) => (
+    <Act
+      player={player}
+      motion="kicking"
+      behind={
+        <>
+          {[[330, 372], [372, 360], [414, 374], [350, 334], [394, 330]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><BigBall /></g>)}
+          <Moving x={376} y={300} motion="crash"><Burst color="#ffcf33" /></Moving>
+          {[290, 322, 354, 386, 418, 450].map((x) => <Shape key={x} d={`M${x - 14} 462V372L${x} 356L${x + 14} 372V462Z`} fill="#d9a05c" shade={`M${x + 4} 350H${x + 16}V464H${x + 4}Z`} width={4} />)}
+          <Shape d="M340 392H416V430H340Z" fill="#fff" width={4} />
+          <path d="M352 402L372 420M372 402L352 420" stroke="#e8413a" strokeWidth="7" strokeLinecap="round" />
+          <g transform="translate(396 411) scale(.8)"><Ball /></g>
+        </>
+      }
+    >
+      <Moving x={252} y={484} motion="cleared"><BigBall /></Moving>
+    </Act>
+  ),
+};
+
+const Cone = ({ smug = false }: { smug?: boolean }) => (
+  <>
+    <Shape d="M-34 0L-30-12H30L34 0Z" fill="#ff8a3d" width={4} />
+    <Shape d="M-24-12L-8-84Q0-92 8-84L24-12Z" fill="#ff8a3d" shade="M4-90H30V-8H10Z" width={4}><path d="M-22-50H22V-34H-24Z" fill="#fff" /></Shape>
+    <path d="M-7-62V-58M7-62V-58" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    {smug && <path d="M-8-26Q2-16 12-28" fill="none" stroke={INK} strokeWidth="4" strokeLinecap="round" />}
+  </>
+);
+
+const dribbling: Staging = {
+  Place: Terraces,
+  Scene: ({ player }) => (
+    <Act player={player} motion="weaving" behind={[-84, 30, 290, 404].map((x, index) => <g key={x} transform={`translate(${x} 486)`}><Cone smug={index === 2} /></g>)}>
+      <Moving x={206} y={488} motion="close-control"><g className="rolling"><BigBall /></g></Moving>
+      <Moving x={352} y={516} motion="tripped"><Cone smug /></Moving>
+      <g transform="translate(-26 516)"><Cone /></g>
+    </Act>
+  ),
+};
+
+/** A team-mate who never complains: a bucket, a broom and a shirt. Still waiting for the ball. */
+const Mate = () => (
+  <>
+    <Shape d="M-40 0Q-36-16 0-16Q36-16 40 0Z" fill="#8a5a30" width={4} />
+    <Shape d="M-6-12V-130H6V-12Z" fill="#d9a05c" width={4} />
+    <Shape d="M-70-196H70V-180H-70Z" fill="#d9a05c" width={4} />
+    <Shape d="M-30-206L30-206L66-186L56-150L38-158L42-88H-42L-38-158L-56-150L-66-186Z" fill="#ffe14d" shade="M14-208H70V-84H20Z" width={5} />
+    <Shape d="M-44-292H44L34-206H-34Z" fill="#94a9bf" shade="M12-294H48V-204H8Z" width={5} />
+    <path d="M-44-292Q0-334 44-292" fill="none" stroke={INK} strokeWidth="5" />
+    <circle cx="-15" cy="-260" r="6" fill={INK} /><circle cx="17" cy="-260" r="6" fill={INK} />
+    <path d="M-20-238Q0-218 22-240" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+  </>
+);
+
+const interceptions: Staging = {
+  Place: Field,
+  Scene: ({ player }) => (
+    <Act
+      player={player}
+      motion="stealing"
+      behind={
+        <>
+          <g transform="translate(-52 500)"><Mate /></g>
+          <Moving x={372} y={505} motion=""><Coach motion="passes-by" /></Moving>
+        </>
+      }
+    >
+      <Moving x={312} y={484} motion="stolen"><BigBall /></Moving>
+    </Act>
+  ),
+};
+
+/** The ball hangs from the ceiling. The head goes up by itself. */
+const heading: Staging = {
+  Place: Gymnasium,
+  Scene: ({ player }) => (
+    <Act player={player} motion="jumping-at-it">
+      <Moving x={300} y={-260} motion="hanging">
+        <path d="M0 0V300" stroke={INK} strokeWidth="8" /><path d="M0 0V300" stroke="#f2e6c8" strokeWidth="3" />
+        <g transform="translate(0 318)"><BigBall /></g>
+      </Moving>
+      {[[70, 34], [160, -10], [246, 40]].map(([x, y]) => <Moving key={x} x={x!} y={y!} motion="stars"><Shape d="M0-18L5-6L18-5L8 4L11 17L0 10L-11 17L-8 4L-18-5L-5-6Z" fill="#ffcf33" width={3.5} /></Moving>)}
+    </Act>
+  ),
+};
+
+const Bus = () => (
+  <>
+    <Shape d="M-110-180Q-110-200-90-200H100Q116-200 116-180V-20H-110Z" fill="#e8413a" shade="M-110-60H116V-18H-110Z" width={5} />
+    <path d="M-92-176H-40V-116H-92ZM-26-176H26V-116H-26ZM40-176H98V-116H40Z" fill="#cfeaff" stroke={INK} strokeWidth="5" />
+    <Shape d="M-96-100H-60V-76H-96Z" fill="#ffe14d" width={4} />
+    {[-60, 66].map((x) => <g key={x} transform={`translate(${x} -18)`}><g className="do-spin quick"><circle r="24" fill="#4a4356" stroke={INK} strokeWidth="6" /><path d="M-14 0H14M0-14V14" stroke="#dfe5ee" strokeWidth="5" /></g></g>)}
+  </>
+);
+
+const sprint: Staging = {
+  Place: Avenue,
+  Scene: ({ player }) => (
+    <Act player={player} motion="running flat-out" behind={<Moving x={372} y={478} motion="missed"><Bus /></Moving>}>
+      <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>
+      <Moving x={84} y={90} motion="sweat three"><Sweat /></Moving>
+      <Moving x={258} y={470} motion="do-rise"><Puff color="#94a9bf" /></Moving>
+    </Act>
+  ),
+};
+
+const DRILLS: Partial<Record<string, Staging>> = {
+  shooting, passing, tackling, reflexes, stamina, dribbling, interceptions, heading, sprint, clearances, long_shots: longShots, close_shots: closeShots,
+};
 
 /** A skill without a scene of its own borrows one. */
 export const drillOf = (skill: string): Staging => DRILLS[skill] ?? shooting;
