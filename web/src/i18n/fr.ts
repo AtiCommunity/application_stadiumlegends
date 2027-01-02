@@ -834,6 +834,7 @@ export const fr: Record<MessageKey, string> = {
   "match.league": "{name}, journée {round}",
   "match.friendly": "Match amical",
   "test.title": "Mode test",
+  "test.done": "C'est fait : {action}",
   "test.match": "Jouer un match",
   "test.round": "Jouer une journée",
   "test.season": "Finir la saison",

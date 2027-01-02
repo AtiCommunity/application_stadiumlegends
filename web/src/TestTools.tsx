@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import type { TestShortcut } from "../../server/src/api.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
 import { navigate } from "./navigation.tsx";
@@ -11,8 +11,12 @@ const SHORTCUTS: TestShortcut[] = ["finish", "day", "coins", "popularity", "matc
 export function TestTools({ onDone }: { /** Absent without a player: only the e-mails are left. */ onDone?(): void }) {
   const { t } = useLocale();
   const { send, sending, failure } = useSend();
+  const [done, setDone] = useState<TestShortcut | null>(null);
   const use = async (action: TestShortcut) => {
-    if (await send(() => call("POST", "/api/test", { action }))) onDone?.();
+    setDone(null);
+    if (!await send(() => call("POST", "/api/test", { action }))) return;
+    setDone(action);
+    onDone?.();
   };
   const panel = useRef<HTMLDetailsElement>(null);
   const openMail = () => send(async () => {
@@ -31,6 +35,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
         ))}
         <button type="button" className="button plain" aria-disabled={sending} onClick={() => void openMail()}>{t("test.mail")}</button>
       </div>
+      <p role="status">{done && t("test.done", { action: t(`test.${done}`) })}</p>
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
     </details>
   );
