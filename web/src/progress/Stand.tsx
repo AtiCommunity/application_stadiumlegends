@@ -28,7 +28,7 @@ export interface StandProps {
   counter?: ReactNode;
   /** Told which item shows what it is. */
   onLook?(item: string | null): void;
-  /** An item was dropped on the player. False when there is something to read or to answer first: its bubble then opens. */
+  /** An item was dropped on the player, or pressed twice. False when there is something to read or to answer first: its bubble then opens. */
   onDrop?(item: string): boolean;
   /** What the chosen one is, and what can be done with it. */
   children(item: string): ReactNode;
@@ -93,10 +93,11 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
     // The browser still says that the item was pressed.
     if (!from?.far) pull.current = null;
   };
-  const press = (item: string) => {
+  const press = (item: string, { detail: times }: MouseEvent) => {
     const far = pull.current?.far;
     pull.current = null;
-    if (!far) setPressed(seller && item === chosen ? null : item);
+    // The second press of a double click does not close what the first one opened.
+    if (!far) setPressed(seller && item === chosen && times < 2 ? null : item);
   };
   const button = (item: string) => {
     const note = tag(item);
@@ -106,10 +107,11 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
         aria-label={name(item)}
         title={seller ? undefined : name(item)}
         aria-pressed={item === chosen}
-        onClick={() => press(item)}
+        onClick={(event) => press(item, event)}
         onPointerEnter={({ pointerType }) => pointerType === "mouse" && setGlanced(item)}
         onPointerLeave={() => setGlanced(null)}
         {...onDrop && {
+          onDoubleClick: () => onDrop(item) && setPressed(null),
           onPointerDown: ({ button, clientX: x, clientY: y, pointerId, currentTarget }: Pointer) => {
             // A quick pull leaves the item at once: its moves must still come here.
             currentTarget.setPointerCapture?.(pointerId);
