@@ -42,6 +42,7 @@ npm monorepo, Node 26, TypeScript without a build step on the server.
 - **Shared files**: a server file imported by the site must also be copied in the `web-build` stage of the `Dockerfile`; `server/test/deploy.test.ts` checks it.
 - **A new item** needs an entry in `server/src/content/items.ts`, a drawing in `web/src/character/gear/` and its two texts in each language; `web/test/Gear.test.tsx` checks all three. A new food works the same way: `foods.ts`, and its drawing in `web/src/character/Food.tsx`.
 - **Sizes of screens**: in `web/src/styles.css`, use `@media (--wide)` and `(--narrow)`, never `768px`. A tablet upright is laid out as a phone, on its side as a computer, and everything grows with it: sizes in `rem`, not in pixels.
+- **Phones held upright** (`--phone`, `usePhone()`) have their own interface, in `web/src/phone.css`: a screen opens on its scene, whole and uncovered, then scrolls; what does not belong to the first look has a folder. Computers never scroll the page. `web/e2e/pages.spec.ts` checks the first, `fit.spec.ts` the second.
 - **Mail links** carry their token after `#` and do nothing until a button is pressed: servers never log it, and mail scanners cannot use it up.
 
 ## Documentation

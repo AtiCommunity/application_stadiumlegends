@@ -288,6 +288,8 @@ export const fr: Record<MessageKey, string> = {
   "shop.renew.free": "Nouvelle sélection, gratuite une fois par jour",
   "shop.free": "gratuite",
   "shop.renew.price": "Nouvelle sélection, 1 étoile",
+  "shop.goods": "En vente",
+  "shop.customer": "Mon joueur",
   "shop.sold": "Vendu",
   "shop.empty": "Tu as tout acheté. Le vendeur est parti en vacances, grâce à toi.",
   "physio.title": "Kiné",

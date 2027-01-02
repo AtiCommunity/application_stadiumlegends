@@ -1,7 +1,8 @@
 /** What is worn, on the shelves of the shop or of the locker. */
 import type { ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { itemOf } from "../../../server/src/game/gear.ts";
+import { itemBonus, itemOf } from "../../../server/src/game/gear.ts";
+import { SKILLS_OF } from "../../../server/src/game/skills.ts";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { ItemCard } from "./ItemCard.tsx";
@@ -24,6 +25,10 @@ export function Shelves({ player, progress, facts, children, ...stand }: Shelves
       {...stand}
       name={(item) => itemName(t, item)}
       drawing={(item) => <ItemDrawing item={item} />}
+      effect={(item) => {
+        const bonus = itemBonus(itemOf(item)!, player.position);
+        return SKILLS_OF[player.position].filter((skill) => bonus[skill]).map((skill) => `+${bonus[skill]} ${t(`skill.${skill}`)}`).join(", ");
+      }}
       kind={(item) => itemOf(item)!.rarity}
     >
       {(item) => (

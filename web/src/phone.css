@@ -1,0 +1,266 @@
+/* The game on a phone held upright. Not a smaller computer: each screen opens on its scene, a picture with nobody cut and
+   nothing laid over it, then scrolls. What does not belong to the first look has its own folder. See usePhone.ts. */
+@custom-media --phone (width < 560px);
+
+@media (--phone) {
+  .paged {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .paged > .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .paged > .panel {
+    gap: 0.5rem;
+  }
+
+  .stall {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  /* As wide as the screen, and as high as the setting that fits in it. */
+  .stage-front {
+    position: relative;
+    height: 62vw;
+    margin: -0.2rem -0.5rem 0;
+    overflow: hidden;
+    border-bottom: 3px solid var(--ink);
+  }
+
+  .stage-front > .scenery {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .stage-front .seller {
+    inset: 7% 0 0;
+  }
+
+  /* Always at hand, whatever has scrolled. */
+  .paged .folders {
+    position: sticky;
+    top: -0.2rem;
+    z-index: 1;
+    gap: 0.4rem;
+    margin: 0 -0.5rem;
+    padding: 0.4rem 0.5rem 0;
+    background: #17406f;
+  }
+
+  .paged .folders button {
+    flex: 1;
+    min-height: 2.9rem;
+    font-size: 1rem;
+  }
+
+  .cards {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .cards ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .cards > ul > li > :is(button, div:not(.bubble)) {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    align-content: start;
+    height: 100%;
+    min-height: 11rem;
+    padding-bottom: 2.2rem;
+    border-radius: 0.9rem;
+    line-height: 1.2;
+    text-align: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .cards > ul > .sold > div {
+    grid-template-rows: none;
+    align-content: center;
+    font-size: 1rem;
+  }
+
+  .cards > ul > li > button .item-drawing {
+    display: block;
+    width: 100%;
+    height: 6rem;
+    padding: 0.4rem;
+  }
+
+  .cards > ul > li > button b {
+    padding: 0 0.4rem;
+    font-size: 0.95rem;
+  }
+
+  .cards > ul > li > button small {
+    padding: 0.15rem 0.4rem 0;
+    color: #c6f08a;
+    font-size: 0.8rem;
+  }
+
+  .cards > ul > li > button[aria-pressed="true"] {
+    background: #2f6fb5;
+  }
+
+  /* The price is the foot of the card. */
+  .cards > ul > li > button span {
+    inset: auto 0 0;
+    padding: 0.25rem;
+    border-radius: 0;
+    color: var(--card);
+    font-size: 1rem;
+  }
+
+  .cards > ul > li > button span svg {
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-right: 0.3rem;
+    vertical-align: -0.2rem;
+  }
+
+  .cards .renew {
+    min-height: 3.25rem;
+    font-size: 1rem;
+  }
+
+  /* What a thing is, over the bar at the bottom: the button that buys it is under the thumb, wherever the page is. */
+  .cards .bubble {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
+    display: grid;
+    grid-template-columns: 6.5rem minmax(0, 1fr);
+    gap: 0.15rem 0.25rem;
+    align-content: start;
+    width: auto;
+    max-height: 80dvh;
+    padding: 0.75rem 0.5rem calc(0.75rem + env(safe-area-inset-bottom));
+    overflow-y: auto;
+    border-width: 4px 0 0;
+    border-radius: 1.25rem 1.25rem 0 0;
+    /* A second press on the card means "buy": the first one must not put this under the finger. */
+    animation: rise 0.35s ease-out;
+  }
+
+  .cards .bubble[inert] {
+    display: none;
+  }
+
+  .cards .bubble > .item-drawing {
+    grid-row: 1 / span 5;
+    width: 100%;
+    height: 7rem;
+    padding: 0;
+  }
+
+  .cards .bubble .choice {
+    display: contents;
+  }
+
+  .cards .bubble .choice > * {
+    grid-column: 2;
+  }
+
+  .cards .bubble .choice :is(.actions, .confirmation) {
+    grid-column: 1 / -1;
+  }
+
+  .cards .bubble .close {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--chalk);
+    font-size: 1.75rem;
+    line-height: 1;
+  }
+
+  .cards .bubble h3 {
+    padding-right: 2.5rem;
+  }
+
+  /* Only the skills: what would change is in front of each. */
+  .cards .bubble .player-sheet {
+    display: block;
+    flex: 1 0 100%;
+  }
+
+  .cards .bubble .likeness {
+    display: none;
+  }
+
+  .cards .bars .help > button {
+    position: absolute;
+    inset: 0;
+    border: 0;
+    background: none;
+  }
+
+  .paged .bars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paged .bars li {
+    min-height: 2rem;
+  }
+
+  .cards .bubble .actions .button {
+    min-height: 3.25rem;
+    font-size: 1.1rem;
+  }
+
+  .stall .drinks {
+    margin: 0;
+  }
+
+  /* The player behind their folder: large, then the skills, then what is worn. */
+  .stall > .player-sheet {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    max-height: none;
+  }
+
+  .stall > .player-sheet .scene {
+    height: 55vw;
+  }
+
+  .stall > .player-sheet .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stall > .player-sheet .slots button {
+    width: 100%;
+    height: 4.5rem;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(100%);
+    pointer-events: none;
+  }
+
+  99% {
+    pointer-events: none;
+  }
+}

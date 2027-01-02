@@ -53,13 +53,21 @@ interface SheetProps {
   onLooks?(): void;
 }
 
-/** With what there is to say about the last activity. */
-export function PlayerSheet(props: SheetProps) {
+/** What there is to say about the last activity. */
+export function Told() {
   const { known } = useProgress();
   return (
     <>
       {known === "unreachable" && <OutOfReach />}
       <News />
+    </>
+  );
+}
+
+export function PlayerSheet(props: SheetProps) {
+  return (
+    <>
+      <Told />
       <Sheet {...props} />
     </>
   );
