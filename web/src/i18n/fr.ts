@@ -194,8 +194,6 @@ export const fr: Record<MessageKey, string> = {
   "error.physio_closed": "La table a besoin de repos. Retour après 4 h du matin.",
   "snacks.title": "Buvette",
   "snacks.menu": "Au menu",
-  "snacks.effect": "Effet",
-  "snacks.lasts": "Pendant",
   "snacks.day": "24 heures",
   "snacks.ever": "Pour toujours",
   "snacks.dish": "+{points} {skill}",

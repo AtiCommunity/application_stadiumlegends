@@ -4,6 +4,7 @@ import { FOODS } from "../../server/src/content/foods.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { SLOTS, type Outfit } from "../../server/src/game/gear.ts";
 import { Character } from "../src/character/Character.tsx";
+import { FoodDrawing } from "../src/character/Food.tsx";
 import { ItemDrawing } from "../src/character/ItemDrawing.tsx";
 import { en } from "../src/i18n/en.ts";
 import { LOOK } from "./helpers/server.ts";
@@ -35,6 +36,17 @@ test.each(SLOTS)("the items of %s all look different", (slot) => {
   expect(new Set(drawings).size).toBe(8);
 });
 
+test("everything on the menu of the snack bar has its own drawing", () => {
+  const drawings = Object.keys(FOODS).map((food) => {
+    const { container, unmount } = render(<FoodDrawing food={food} />);
+    const drawing = container.querySelector("svg")!.innerHTML.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()");
+    unmount();
+    expect(drawing, food).not.toBe("");
+    return drawing;
+  });
+  expect(new Set(drawings).size).toBe(drawings.length);
+});
+
 test("an item that left the game, or sits in the wrong slot, leaves the outfit of the first day", () => {
   const boots = items.find(([, item]) => item.slot === "boots")![0];
   expect(draw({ shirt: "gone", head: boots })).toEqual(dayOne);
@@ -44,6 +56,7 @@ test("the content policy allows every item, and references find their target", (
   const { container } = render(
     <>
       {items.map(([id]) => <ItemDrawing key={id} item={id} />)}
+      {Object.keys(FOODS).map((id) => <FoodDrawing key={id} food={id} />)}
       <Character look={LOOK} outfit={Object.fromEntries(items.map(([id, item]) => [item.slot, id]))} label="Player" />
     </>,
   );

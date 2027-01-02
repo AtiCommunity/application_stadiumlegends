@@ -153,6 +153,8 @@ test("a dish gives points for good, and the next one costs more", async () => {
   const chips = await card(en["food.cold-chips"]);
   expect(chips.textContent).toContain("+1 Shooting");
   expect(chips.textContent).toContain("60 coins");
+  // Looking at a dish shows next to the bar what it would give.
+  expect(screen.getByRole("region", { name: "Your player" }).querySelector(".bars")!.textContent).toContain("▲ +1");
   await press(chips, en["food.eat"]);
   await waitFor(() => expect(screen.getByRole("region", { name: en["food.cold-chips"] }).textContent).toContain("69 coins"));
   expect(server.sent("POST /api/shop/eat")).toEqual([{ food: "cold-chips" }]);

@@ -1212,11 +1212,6 @@ button.quiet {
   list-style: none;
 }
 
-/* The room that the next selection takes is not for the list. */
-.snack-bar .offers ul {
-  max-height: 11rem;
-}
-
 /* What was drunk, and until when. */
 .drinks {
   margin: 0;
@@ -1469,6 +1464,11 @@ button.quiet {
   background: repeating-linear-gradient(90deg, #c9803f 0 3rem, #b8703a 3rem 6rem);
 }
 
+/* The snack bar has tiles that nobody has wiped. */
+.snack-bar .shelves.with-seller {
+  background: repeating-linear-gradient(90deg, #c9ab72 0 2px, transparent 2px 2.5rem), repeating-linear-gradient(#c9ab72 0 2px, #f0d9a8 2px 2.5rem);
+}
+
 .with-seller ul {
   position: relative;
   grid-auto-flow: column;
@@ -1512,6 +1512,10 @@ button.quiet {
 
 .shelves .dodgy button {
   background: #5a4184;
+}
+
+.shelves .drink button {
+  background: #1f5f6b;
 }
 
 .shelves .legendary button {
@@ -1794,6 +1798,13 @@ button.quiet {
   }
 }
 
+/* The drinks under way take a line of the lowest windows. */
+@media (min-width: 768px) and (height < 704px) {
+  .closet.shop.snack-bar .with-seller .item-drawing {
+    height: 3.25rem;
+  }
+}
+
 .slots .looked > * {
   outline: 3px solid #e8413a;
   outline-offset: -1px;
@@ -1823,6 +1834,12 @@ button.quiet {
 .choice .actions {
   display: flex;
   flex-wrap: wrap;
+}
+
+.choice .actions p {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 0.85rem;
 }
 
 .closet .choice .actions {
@@ -2726,10 +2743,6 @@ html:has(.bottom) {
     min-height: 2.3rem;
   }
 
-  .snack-bar .offers ul {
-    max-height: 9.2rem;
-  }
-
   .account {
     gap: 0.35rem;
   }
@@ -2758,7 +2771,6 @@ html:has(.bottom) {
 @media (width < 768px) or (height < 704px) {
   .offers h2,
   .positions legend,
-  .snack-bar h1,
   .place > .hint {
     position: absolute;
     width: 1px;

@@ -192,8 +192,6 @@ export const en = {
   "error.physio_closed": "The table needs a rest. Back after 4 a.m.",
   "snacks.title": "Snack bar",
   "snacks.menu": "Today's menu",
-  "snacks.effect": "Effect",
-  "snacks.lasts": "Lasts",
   "snacks.day": "24 hours",
   "snacks.ever": "For good",
   "snacks.dish": "+{points} {skill}",
