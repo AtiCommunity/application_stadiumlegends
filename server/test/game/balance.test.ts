@@ -1,10 +1,9 @@
 /** Plays 28 days, with and without gear: work and training alone have to keep everyone moving. */
 import { expect, test } from "vitest";
-import { FOODS } from "../../src/content/foods.ts";
 import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { dailyGift, nextStreak } from "../../src/game/daily.ts";
-import { dishPoints, drawSnacks, foodPrice } from "../../src/game/food.ts";
+import { dishPoints, drawSnacks, foodOf, foodPrice } from "../../src/game/food.ts";
 import { itemOf, itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
@@ -96,7 +95,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       }).filter(({ better }) => better > 0).toSorted((a, b) => b.value - a.value);
       const bargain = bargains.find(({ cost }) => cost <= coins);
       const dishes = snacks.flatMap((id) => {
-        const food = FOODS[id]!;
+        const food = foodOf(id)!;
         if (food.kind !== "dish") return [];
         const cost = foodPrice(food, position, eaten);
         return [{ dish: food, cost, value: WEIGHTS[position][SKILL_OF[position][food.trait]]! * dishPoints(food) / cost }];

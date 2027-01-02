@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Shop, ShopAnswer } from "../../../server/src/api.ts";
-import { FOODS } from "../../../server/src/content/foods.ts";
+import { foodOf } from "../../../server/src/game/food.ts";
 import { itemOf, outfitOf } from "../../../server/src/game/gear.ts";
 import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -16,8 +16,8 @@ const known = ({ items, renewsAt, freeRenewal, owned, snacks, drinks, eaten }: S
   renewsAt,
   freeRenewal,
   owned: owned.filter(({ item }) => itemOf(item) !== null),
-  snacks: { ...snacks, items: snacks.items.filter((id) => id === null || Object.hasOwn(FOODS, id)) },
-  drinks: drinks.filter(({ id }) => Object.hasOwn(FOODS, id)),
+  snacks: { ...snacks, items: snacks.items.filter((id) => id === null || foodOf(id) !== null) },
+  drinks: drinks.filter(({ id }) => foodOf(id) !== null),
   eaten,
 });
 

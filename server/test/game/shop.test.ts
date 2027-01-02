@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { FOODS, type Dish, type Drink } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
-import { dishPoints, drawSnacks, drinkBonus, foodPrice } from "../../src/game/food.ts";
+import { dishPoints, drawSnacks, drinkBonus, foodOf, foodPrice, foodsAt } from "../../src/game/food.ts";
 import { itemOf, itemPrice, resalePrice } from "../../src/game/gear.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { drawShop, findAtWork, renewalAfter } from "../../src/game/shop.ts";
@@ -130,4 +130,25 @@ test("the shop keeps getting better with popularity", () => {
     const levels = draw(`${day}`, level).map((id) => itemOf(id)!).filter(({ rarity }) => rarity !== "legendary").map((item) => item.level);
     expect(Math.min(...levels), `level ${level}`).toBeGreaterThan(level - 6);
   }
+});
+
+test("above level 10 the dishes come back better too, and the drinks stay as they are", () => {
+  for (const id of ["cold-chips+0", "gone+1", "triple-coffee+1"]) expect(foodOf(id), id).toBeNull();
+  expect(foodOf("volcano-curry+2")).toEqual({ ...FOODS["volcano-curry"], level: 24 });
+  const points = (level: number) => Math.max(...foodsAt(level).flatMap(([, food]) => (food.kind === "dish" ? [dishPoints(food)] : [])));
+  expect([4, 10, 14, 24, 34, 104].map(points)).toEqual([2, 2, 5, 14, 29, 270]);
+  for (const level of [4, 11, 14, 37]) {
+    // One dish for each trait, never two versions of the same.
+    const dishes = foodsAt(level).flatMap(([id, food]) => (food.kind === "dish" ? [[id, food.trait] as const] : []));
+    expect(new Set(dishes.map(([, trait]) => trait)).size).toBe(5);
+    expect(dishes).toHaveLength(5);
+    for (const [id] of dishes) expect(foodOf(id)).not.toBeNull();
+  }
+});
+
+test("a better dish stays within reach of a player who ate many, and still gets dearer each time", () => {
+  const curry = foodOf("volcano-curry+2")!;
+  const price = (eaten: number, food = curry) => foodPrice(food, "forward", { shooting: eaten });
+  expect(price(14)).toBeGreaterThan(price(0));
+  expect(price(40)).toBeLessThan(price(40, FOODS["volcano-curry"]!));
 });
