@@ -84,14 +84,14 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
   );
 }
 
-function Popularity({ level, points, next }: { level: number; points: number; next: number | null }) {
+function Popularity({ level, points, next }: { level: number; points: number; next: number }) {
   const { t } = useLocale();
   return (
     <div className="energy popularity">
       <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
-        <rect width={next === null ? 100 : (100 * points) / next} height="1" fill="#1f8f8a" />
+        <rect width={(100 * points) / next} height="1" fill="#1f8f8a" />
       </svg>
-      <span>{next === null ? t("home.popularity.top", { level }) : t("home.popularity", { level, points, next })}</span>
+      <span>{t("home.popularity", { level, points, next })}</span>
     </div>
   );
 }

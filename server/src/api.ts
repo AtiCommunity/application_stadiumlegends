@@ -140,7 +140,7 @@ export interface Progress {
   physioVisits: number;
   skills: Skills;
   talent: number;
-  popularity: { level: number; points: number; next: number | null };
+  popularity: { level: number; points: number; next: number };
   /** Stays here once over, until it is collected. */
   activity: Activity | null;
   /** Collected by this very request. */

@@ -182,7 +182,6 @@ export const en = {
   "daily.close": "Thanks!",
   "home.notebook": "Notebook",
   "home.popularity": "Popularity: level {level} ({points} / {next})",
-  "home.popularity.top": "Popularity: level {level}, the top",
   "sheet.minutes": "Duration",
   "sheet.energy": "Energy",
   "sheet.gain": "Gain",

@@ -184,7 +184,6 @@ export const fr: Record<MessageKey, string> = {
   "daily.close": "Merci !",
   "home.notebook": "Carnet",
   "home.popularity": "Popularité : niveau {level} ({points} / {next})",
-  "home.popularity.top": "Popularité : niveau {level}, le sommet",
   "sheet.minutes": "Durée",
   "sheet.energy": "Énergie",
   "sheet.gain": "Progrès",

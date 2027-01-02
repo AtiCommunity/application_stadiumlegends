@@ -2,7 +2,7 @@
 import type pg from "pg";
 import { ConfigError } from "./config.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
-import { popularityLevel } from "./game/popularity.ts";
+import { popularityLevel, popularityNeeded } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
@@ -52,7 +52,7 @@ export const SHORTCUTS = {
   },
   coins: (client, state, now) => move(client, state, { currency: "coins", amount: COINS, reason: "test" }, now),
   popularity: async (_client, state) => {
-    state.popularity = SETTINGS.popularity[popularityLevel(state.popularity)] ?? state.popularity;
+    state.popularity = popularityNeeded(popularityLevel(state.popularity) + 1);
   },
   /** What a new day brings, without moving the clock. */
   day: async (client, state, now) => {
