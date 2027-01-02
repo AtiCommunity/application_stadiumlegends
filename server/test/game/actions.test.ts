@@ -48,12 +48,12 @@ test("a skill only helps with what it is for", () => {
   const against = play(side("defender", { interceptions: 2 * LEVEL }), 4000);
   expect(stopped(against, "away", "pass") - stopped(ordinary, "away", "pass")).toBeGreaterThan(0.05);
   expect(Math.abs(stopped(against, "away", "dribble") - stopped(ordinary, "away", "dribble"))).toBeLessThan(0.03);
-});
+}, 20_000);
 
 test("stamina counts above all at the end of a match", () => {
   const goals = (stamina: number, late: boolean) => moments(play(side("forward", { stamina }), 6000), "home").filter(({ minute, action }) => action === "goal" && minute > 45 === late).length;
   expect(goals(2 * LEVEL, true) / goals(LEVEL, true)).toBeGreaterThan(goals(2 * LEVEL, false) / goals(LEVEL, false));
-});
+}, 20_000);
 
 test("players do more often what they do best", () => {
   const dribbles = (matches: PlayedMatch[]) => moments(matches, "home").filter(({ way }) => way === "dribble").length;

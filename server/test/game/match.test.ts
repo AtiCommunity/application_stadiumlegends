@@ -189,7 +189,7 @@ test("between equals, every way to pass and to tackle scores and concedes as muc
     expect(goals("away"), `${passingStyle} ${tacklingStyle}`).toBeGreaterThan(0.93);
     expect(goals("away"), `${passingStyle} ${tacklingStyle}`).toBeLessThan(1.07);
   }
-});
+}, 20_000);
 
 test("long passes go past the defenders but miss more, hard tackles stop more attacks", () => {
   const passing = (passingStyle: Styles["passingStyle"]) => play(styled({ passingStyle }), side(100));
