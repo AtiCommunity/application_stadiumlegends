@@ -83,6 +83,7 @@ function Report({ match: latest }: { match: MatchData }) {
   const { you, end } = match;
   const number = new Intl.NumberFormat(locale);
   useTitle(`${clubName(t, match.home.club)} – ${clubName(t, match.away.club)}`);
+  const again = <button type="button" className="button again" onClick={() => order("restart")}>{t("match.again")}</button>;
   return (
     <main className="match" data-page={page}>
       <Scoreboard match={match} replay={story.mode === "replay"} />
@@ -103,10 +104,10 @@ function Report({ match: latest }: { match: MatchData }) {
             <div><dt>{t("status.coins")}</dt><dd>+{end.reward.coins}</dd></div>
             <div><dt>{t("match.popularity")}</dt><dd>+{end.reward.popularity}</dd></div>
           </dl>
-          <Link className="button" href="/training">{t("home.train")}</Link>
+          <div className="then">{again}<Link className="button" href="/training">{t("home.train")}</Link></div>
         </section>
       )}
-      {story.mode === "over" && <button type="button" className="button again" onClick={() => order("restart")}>{t("match.again")}</button>}
+      {story.mode === "over" && !(you && end?.reward) && again}
       <Folders<"told" | "lineups">
         label={t("match.report")}
         current={page}

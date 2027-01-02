@@ -2930,6 +2930,16 @@ html:has(.bottom) {
   align-self: center;
 }
 
+/* Side by side on a phone too. */
+.match .then {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.match .then .button {
+  padding: 0 0.75rem;
+}
+
 .stage-view,
 .stage-field {
   position: relative;
