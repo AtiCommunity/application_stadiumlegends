@@ -66,6 +66,14 @@ export const BoardIcon = () => (
   </Icon>
 );
 
+/** Something to say to the others. */
+export const ChatIcon = () => (
+  <Icon>
+    <Shape d="M-28-22H28V12H2L-14 28V12H-28Z" fill="#fff" width={5} />
+    <path d="M-16-11H16M-16 1H6" stroke="#2f80d0" strokeWidth="4.5" strokeLinecap="round" />
+  </Icon>
+);
+
 /** A cup, its straw, and a few chips. */
 export const SnacksIcon = () => (
   <Icon>

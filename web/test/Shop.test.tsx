@@ -380,3 +380,11 @@ test("an item that came back better says so, with its new bonus", async () => {
   expect(bag.textContent).toContain(en["item.bin-bag.line"]);
   expect(bag.textContent).toContain("+25 Stamina");
 });
+
+test("a dish that came back better says so, with its points", async () => {
+  await open("/snacks", { "GET /api/shop": ok({ ...SHOP, snacks: { ...SHOP.snacks, items: ["volcano-curry+2"] } }) });
+  const curry = await card(`${en["food.volcano-curry"]} +2`);
+  expect(curry.textContent).toContain(en["food.volcano-curry.line"]);
+  expect(curry.textContent).toContain("+14 ");
+  expect(document.querySelector(".shelves .item-drawing")).toBeTruthy();
+});

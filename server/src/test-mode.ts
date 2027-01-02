@@ -6,7 +6,7 @@ import { STREAK } from "./game/daily.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
 import { popularityLevel, popularityNeeded } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
-import { SKILLS_OF, STARTING_SKILLS } from "./game/skills.ts";
+import { SKILLS_OF, STARTING_SKILLS, talent, talentPoints } from "./game/skills.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
 import type { Mailer } from "./mail/mailer.ts";
@@ -19,6 +19,8 @@ const MARK = "test_mode";
 const COINS = 1000;
 const STARS = 10;
 const SKILL_POINTS = 50;
+/** Someone who plays every day has about this much talent, times the square of their popularity level. */
+const TALENT_PER_LEVEL = 9;
 const CLUB_LEVELS = 10;
 const FAME_LEVELS = 10;
 
@@ -94,9 +96,11 @@ export const SHORTCUTS = {
   tired: async (_client, state) => {
     state.energy = 0;
   },
-  /** In the five skills of the position. */
+  /** In the five skills of the position, with at least the popularity that usually comes with them: otherwise the shops have nothing to match. */
   skills: async (_client, state) => {
     for (const skill of SKILLS_OF[state.position]) state.skills[skill] += SKILL_POINTS;
+    const usual = Math.floor(Math.sqrt(talent(talentPoints(state.skills, state.position)) / TALENT_PER_LEVEL));
+    state.popularity = Math.max(state.popularity, popularityNeeded(Math.max(1, usual)));
   },
   fame: async (_client, state) => {
     state.popularity = popularityNeeded(popularityLevel(state.popularity) + FAME_LEVELS);

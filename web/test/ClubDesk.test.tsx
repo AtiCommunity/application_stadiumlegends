@@ -257,6 +257,14 @@ test("handing over the club is confirmed too", async () => {
   expect(server.sent("POST /api/club/members/1/role")).toEqual([{ role: "president" }]);
 });
 
+test("every action of the club is in one list, and opens what the ground opens", async () => {
+  await open(desk("member"));
+  const actions = region(en["club.actions"]);
+  expect(actions.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([en["chat.open"], en["lineup.title"], en["club.actions.coins"], en["club.actions.stars"], en["clubs.others"], en["club.leave"]]);
+  await click(actions.getByRole("button", { name: en["club.actions.coins"] }));
+  expect(screen.getByRole("dialog", { name: en["money.title"] })).toBeTruthy();
+});
+
 test("the president changes the crest and the door", async () => {
   const server = await open(desk("president"), { "PATCH /api/club": ok({ ...desk("president"), open: false }) });
   await click(screen.getByRole("button", { name: en["edit.open"] }));
@@ -299,7 +307,8 @@ test("a shirt that was not saved is forgotten", async () => {
 test.each([["member", [], false], ["captain", [], false], ["member", [9], true], ["president", [], true]] as const)(
   "a %s, when the president chose %j, changes the shirt: %s", async (role, tailors, allowed) => {
     await open(desk(role, { tailors: [...tailors] }));
-    expect(screen.queryByRole("button", { name: en["shirt.title"] }) !== null).toBe(allowed);
+    // On the ground, and in the list of what can be done.
+    expect(screen.queryAllByRole("button", { name: en["shirt.title"] })).toHaveLength(allowed ? 2 : 0);
   });
 
 test("the president lets a member change the shirt, and takes it back", async () => {
