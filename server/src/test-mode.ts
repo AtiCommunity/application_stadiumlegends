@@ -62,6 +62,7 @@ export const SHORTCUTS = {
     state.physioVisits = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
     state.drinks = {};
+    await client.query("UPDATE players SET free_renewals = '{}' WHERE account_id = $1", [state.accountId]);
     restock(state, now);
     restockSnacks(state, now);
   },

@@ -46,11 +46,13 @@ export const TRAINING: Progress = {
 export const SHOP: Shop = {
   items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts", "pyjama-top", "holey-socks"],
   renewsAt: "2027-01-04T20:00:00.000Z",
+  freeRenewal: false,
   legendary: { item: "wire-halo", until: "2027-01-11T03:00:00.000Z" },
   owned: [],
   snacks: {
     items: ["cold-chips", "shared-crisps", "stale-bread", "popping-candy", "triple-coffee", "shaken-soda", "boss-lemonade", "turbo-syrup"],
     renewsAt: "2027-01-04T20:00:00.000Z",
+    freeRenewal: false,
   },
   drinks: [],
   eaten: {},

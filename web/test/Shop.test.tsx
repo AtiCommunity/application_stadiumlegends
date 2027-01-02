@@ -141,6 +141,18 @@ test("a star brings other items, without one the button does nothing", async () 
   expect(sentTo(server)).toEqual(["POST /api/shop/renew"]);
 });
 
+test("the first renewal of the day is free, even without a star", async () => {
+  const server = await open("/shop", {
+    "GET /api/progress": ok({ ...PROGRESS, stars: 0 }),
+    "GET /api/shop": ok({ ...SHOP, freeRenewal: true }),
+    "POST /api/shop/renew": answer({ items: ["tutu"] }, { stars: 0 }),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: en["shop.renew.free"] }));
+  await card(en["item.tutu"]);
+  expect(screen.getByRole("button", { name: en["shop.renew.price"] }).getAttribute("aria-disabled")).toBe("true");
+  expect(sentTo(server)).toEqual(["POST /api/shop/renew"]);
+});
+
 test("the new items arrive by themselves on a page left open", async () => {
   await open("/shop", { "GET /api/shop": [ok({ ...SHOP, renewsAt: PROGRESS.now }), ok({ ...SHOP, items: ["tutu"] })] });
   await screen.findByRole("button", { name: en["item.tutu"] });
