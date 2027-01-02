@@ -5,10 +5,10 @@ import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { BackIcon, CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { shirtOf } from "./matches/shirts.ts";
-import { Link, usePath } from "./navigation.tsx";
+import { goBack, Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { useProgress } from "./progress/useProgress.tsx";
 import { leaguePath } from "./rankings/league.ts";
@@ -40,16 +40,35 @@ function Purse() {
   );
 }
 
+/** Screens reached from another one of the bar. */
+const PARENT: Record<string, string> = { "/look": "/", "/wardrobe": "/" };
+const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : /^\/(rankings|leagues)\//.test(path) ? "/rankings" : PARENT[path] ?? path);
+
+/** Where the back button leads who came straight to a screen that has none in the bar. Null for the others. */
+function parentOf(path: string): string | null {
+  if (path === "/settings" || path === "/sign-up") return "/";
+  if (path.startsWith("/players/")) return "/rankings";
+  return /^\/(match|clubs|look|wardrobe)(\/|$)/.test(path) ? tabOf(path) : null;
+}
+
 /** With a player, the language is in the settings: coins and stars take its place. */
 export function Top({ purse = false }: { purse?: boolean }) {
   const { t } = useLocale();
   const path = usePath();
+  const parent = parentOf(path);
   return (
     <header className="top">
       {purse && (
-        <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
-          <WrenchIcon />
-        </Link>
+        <div className="tools">
+          <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
+            <WrenchIcon />
+          </Link>
+          {parent !== null && (
+            <button type="button" className="tool" aria-label={t("back")} title={t("back")} onClick={() => goBack(parent)}>
+              <BackIcon />
+            </button>
+          )}
+        </div>
       )}
       {purse && <img className="brand" src="/logo-small.svg" width="876" height="354" alt={t("app.name")} />}
       {purse ? <Purse /> : <LanguageSwitch />}
@@ -76,10 +95,6 @@ export function Energy() {
 function Left({ end, ahead }: { end: string; ahead: number }) {
   return <span className="left" aria-hidden="true">{useTimeLeft(end, ahead)}</span>;
 }
-
-/** Screens reached from another one of the bar. */
-const PARENT: Record<string, string> = { "/look": "/", "/wardrobe": "/" };
-const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/|$)/.test(path) ? "/club" : /^\/(rankings|leagues)\//.test(path) ? "/rankings" : PARENT[path] ?? path);
 
 /** Moves between the player's screens: at the bottom of a phone, under the thumb. */
 export function Tabs({ player }: { player: Player }) {

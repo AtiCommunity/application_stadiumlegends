@@ -26,10 +26,13 @@ function expectClubShirt(drawing: Element) {
   expect(drawing.querySelector("[data-layer=shirt] [fill$='shirt)']")).not.toBeNull();
 }
 
-test.each(["/", "/wardrobe", "/shop", "/look", "/hired", "/training", "/players/Ada"])("on %s, gear leaves the looks alone and the player wears the club's shirt", async (path) => {
+test.each([
+  ["/"], ["/wardrobe"], ["/shop"], ["/look"], ["/hired"], ["/training"], ["/training", "training"], ["/jobs", "job"], ["/players/Ada"],
+])("on %s (busy: %s), gear leaves the looks alone and the player wears the club's shirt", async (path, kind?: string) => {
   expect(Object.keys(DRESSED.outfit)).toHaveLength(SLOTS.length);
   const now = Date.parse(PROGRESS.now);
-  const activity = { kind: "training", skill: "passing", startedAt: PROGRESS.now, endsAt: new Date(now + 600_000).toISOString() };
+  const times = { startedAt: PROGRESS.now, endsAt: new Date(now + 600_000).toISOString() };
+  const activity = kind === "job" ? { kind, job: PROGRESS.jobs[0]!.job, coins: 5, ...times } : kind ? { kind, skill: "passing", ...times } : null;
   serve({
     "GET /api/me": ok({ ...ZOE, player: DRESSED }),
     "GET /api/progress": ok({ ...PROGRESS, activity }),
