@@ -7339,6 +7339,81 @@ html:has(.bottom) {
   }
 }
 
+/* Upright, on a phone or a tablet: the screen goes from edge to edge, and the round buttons stand on a bar of their own. */
+@media (--narrow) and (height >= 480px) {
+  /* Only the bar of the goal is left: its posts would take the sides. */
+  #root::after {
+    border-width: 2px 0 0;
+    box-shadow: inset 0 3px 0 #fff, inset 0 5px 0 var(--ink);
+  }
+
+  #root:has(.bottom) > main {
+    padding: 0.2rem 0.5rem 0.25rem;
+  }
+
+  .bottom {
+    gap: 0.3rem;
+    padding: 0.25rem 0.25rem calc(0.1rem + env(safe-area-inset-bottom));
+    border-top: 3px solid var(--ink);
+    background: #0b2c52;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    justify-items: center;
+    /* Where the name of the screen is written. */
+    padding-bottom: 1rem;
+  }
+
+  .tabs a {
+    width: min(11.6vw, 3.25rem);
+    height: min(11.6vw, 3.25rem);
+    overflow: visible;
+  }
+
+  /* A thumb never falls between two of them, nor on the name below. */
+  .tabs a::before {
+    position: absolute;
+    inset: -0.4rem -0.2rem -1.2rem;
+    content: "";
+  }
+
+  .tabs a .here {
+    bottom: -1.3rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--card);
+    font-size: 0.8rem;
+  }
+
+  .tabs a:first-child .here {
+    left: 0;
+    transform: none;
+  }
+
+  .tabs a:last-child .here {
+    right: 0;
+  }
+
+  .tabs .left,
+  .tabs a[aria-current] .left {
+    inset: auto -0.2rem 0.1rem;
+    border-radius: 0.35rem;
+  }
+
+  /* The bar already names the screen. */
+  .place h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+}
+
 /* A phone on its side is wide and very low: the tools, the purse and the round buttons leave the height to the screen,
    and stand in a rail on the left. A phone upright with its keyboard open is as low, but narrower. */
 @media (width >= 560px) and (height < 480px) {
