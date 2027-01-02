@@ -422,8 +422,4 @@
   #root main.closet.shop .with-seller {
     --shelf: 3.5rem;
   }
-  #root main.closet.shop .with-seller .renew {
-    max-width: 7.25rem;
-    padding-inline: 0.25rem;
-  }
 }
