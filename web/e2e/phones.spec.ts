@@ -21,6 +21,8 @@ const tooWide = (page: Page) => page.evaluate(() => {
 
 /** What a thumb would miss: smaller than it, and too close to something else. */
 const missed = (page: Page) => page.evaluate((thumb) => {
+  // The main button of a place follows the screen: at the end of it, it is back where it stands.
+  if (document.querySelector(".sheet")) for (const scroller of [document.documentElement, document.querySelector("main")!]) scroller.scrollTop = scroller.scrollHeight;
   // Behind an open window, nothing can be pressed.
   const all = [...(document.querySelector("dialog[open]") ?? document).querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, label:has(input)")]
     .filter((element) => !element.closest("label") || element.matches("label"))

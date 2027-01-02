@@ -5,7 +5,8 @@ import { CrestMaker } from "./CrestMaker.tsx";
 import { OpenChoice } from "./OpenChoice.tsx";
 import type { Acting } from "./useClub.tsx";
 
-function EditForm({ club, crest: before, act, sending, onDone }: Acting & { club: Club; crest: NonNullable<Club["crest"]>; onDone(): void }) {
+/** The crest and the door of a club, for its president. Its name never changes. */
+export function Edit({ club, crest: before, act, sending, onDone }: Acting & { club: Club; crest: NonNullable<Club["crest"]>; onDone(): void }) {
   const { t } = useLocale();
   const [crest, setCrest] = useState(before);
   const [open, setOpen] = useState(club.open);
@@ -18,16 +19,6 @@ function EditForm({ club, crest: before, act, sending, onDone }: Acting & { club
       <CrestMaker design={crest} onChange={setCrest} />
       <OpenChoice open={open} onChange={setOpen} />
       <button type="submit" className="button" aria-disabled={sending}>{t("edit.save")}</button>
-      <button type="button" className="quiet" onClick={onDone}>{t("confirmation.cancel")}</button>
     </form>
   );
-}
-
-/** The crest and the door of a club, for its president. Its name never changes. */
-export function Edit({ club, act, sending }: Acting & { club: Club }) {
-  const { t } = useLocale();
-  const [editing, setEditing] = useState(false);
-  if (club.game !== null || !club.crest) return null;
-  if (!editing) return <button type="button" className="button plain" onClick={() => setEditing(true)}>{t("edit.open")}</button>;
-  return <EditForm club={club} crest={club.crest} act={act} sending={sending} onDone={() => setEditing(false)} />;
 }

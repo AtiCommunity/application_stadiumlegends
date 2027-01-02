@@ -37,13 +37,17 @@ export const SETTINGS = {
     star: { trainings: 3, stars: 1 },
   },
   /** What a visit gives and costs. */
-  physio: { energy: 25, stars: 1, perDay: 2 },
+  physio: { energy: 25, stars: 1, perDay: 10 },
   gear: {
     basePrice: 150,
     /** Each level costs this many times the one before. */
     priceGrowth: 1.3,
     /** Points shared between the skills that the item improves. */
     bonusPerLevel: 2,
+    /** Above this level, the points of an item grow like the square of its level. */
+    growsFrom: 10,
+    /** Each time the player climbs this many popularity levels, the items come back better by as many levels. */
+    renewedEvery: 10,
     dodgyBonus: 0.25,
     resale: 0.3,
     /** The price of a legendary item. */

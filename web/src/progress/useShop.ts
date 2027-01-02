@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Shop, ShopAnswer } from "../../../server/src/api.ts";
 import { FOODS } from "../../../server/src/content/foods.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
-import { outfitOf } from "../../../server/src/game/gear.ts";
+import { itemOf, outfitOf } from "../../../server/src/game/gear.ts";
 import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
@@ -13,10 +12,10 @@ type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: 
 
 /** This page may be older than the server: what it cannot draw is left out. */
 const known = ({ items, renewsAt, freeRenewal, owned, snacks, drinks, eaten }: Shop): Shop => ({
-  items: items.filter((id) => id === null || Object.hasOwn(ITEMS, id)),
+  items: items.filter((id) => id === null || itemOf(id) !== null),
   renewsAt,
   freeRenewal,
-  owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
+  owned: owned.filter(({ item }) => itemOf(item) !== null),
   snacks: { ...snacks, items: snacks.items.filter((id) => id === null || Object.hasOwn(FOODS, id)) },
   drinks: drinks.filter(({ id }) => Object.hasOwn(FOODS, id)),
   eaten,

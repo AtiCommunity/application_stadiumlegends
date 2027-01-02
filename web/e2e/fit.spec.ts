@@ -59,6 +59,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(locker).toBeHidden();
     await serveAll(page, true);
     await open(page, "/club");
+    const actions = page.getByRole("button", { name: "Actions", exact: true });
+    if (await actions.isVisible()) await actions.click();
     await page.getByRole("button", { name: "Chat", exact: true }).click();
     const chat = page.getByRole("dialog", { name: "Chat du club" });
     // The latest message and the field below it are in sight.
@@ -104,6 +106,15 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(page.locator(".ground")).toBeVisible();
   });
 }
+
+test("low phone: the button that starts something is in sight at once", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 560 });
+  await serveAll(page, true);
+  for (const [path, name] of [["/training", "S'entraîner"], ["/jobs", "Prendre ce boulot"], ["/physio", "S'allonger"]] as const) {
+    await open(page, path);
+    await expect.soft(page.getByRole("button", { name, exact: true }), path).toBeInViewport({ ratio: 1 });
+  }
+});
 
 test("small phone: every feature of the looks is in sight, below the player", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });

@@ -77,7 +77,7 @@ interface Times {
 
 export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
 
-/** What a finished activity gave. `item`: found at work, now in the locker. The points of a training can have a fraction, which the skill keeps for later. */
+/** What a finished activity gave. `item`: found at work, now in the locker. */
 export type Reward = { kind: "job"; job: string; coins: number; popularity: number; item: string | null } | { kind: "training"; skill: Skill; points: number; coins: number; stars: number };
 
 /** What a season brought to a player. */

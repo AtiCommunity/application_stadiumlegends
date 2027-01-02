@@ -83,11 +83,13 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
     await fits("the members");
-    if (width < 768) await folder(/^Terrain/);
+    if (width < 768) await folder(/^Actions/);
+    await fits("the actions");
     await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
-    await fits("everything open");
+    await fits("the crest");
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Quitter le club" }).click();
-    await expect(page.getByRole("group", { name: "Vider ton casier ?" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Vider ton casier ?" })).toBeVisible();
     await fits("a full club");
     expect(errors).toEqual([]);
   });

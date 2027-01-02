@@ -1,11 +1,9 @@
 import { useCallback, useState } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
-import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
+import { itemOf, itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { Seller } from "../character/Sellers.tsx";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { Renew } from "../progress/Renew.tsx";
@@ -16,13 +14,14 @@ import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
+import { itemName } from "../progress/names.ts";
 
 const { legendaryStars } = SETTINGS.gear;
 
 /** What an item costs, and what is missing to buy it. A legendary one is paid in stars. */
 function usePrices() {
   const { t } = useLocale();
-  const coinsOf = (item: string) => itemPrice(ITEMS[item]!);
+  const coinsOf = (item: string) => itemPrice(itemOf(item)!);
   return {
     tag: (item: string) => String(coinsOf(item) ?? `${legendaryStars} ★`),
     price: (item: string) => {
@@ -51,13 +50,13 @@ export function Shop({ player }: { player: Player }) {
   useTitle(t("shop.title"));
 
   const tryOn = (item: string) => {
-    const { slot } = ITEMS[item]!;
+    const { slot } = itemOf(item)!;
     setTried(({ [slot]: before, ...rest }) => (before === item ? rest : { ...rest, [slot]: item }));
   };
   /** What is put on or bought replaces what is tried on in the same place, in the shop as in the locker. */
   const deal: typeof ask = async (...what) => {
     const agreed = await ask(...what);
-    if (agreed && (what[0] === "wear" || what[0] === "buy")) setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
+    if (agreed && (what[0] === "wear" || what[0] === "buy")) setTried(({ [itemOf(what[1].item)!.slot]: _, ...rest }) => rest);
     return agreed;
   };
   const buy = async (item: string) => {
@@ -72,7 +71,7 @@ export function Shop({ player }: { player: Player }) {
   const drop = (item: string, progress: Progress): boolean => {
     if (sending) return true;
     if (prices.missing(item, progress) !== null) return false;
-    if (itemPrice(ITEMS[item]!) === null) {
+    if (itemPrice(itemOf(item)!) === null) {
       setAsking(item);
       return false;
     }
@@ -107,12 +106,12 @@ export function Shop({ player }: { player: Player }) {
               >
                 {(item, about) => (asking === item ? (
                   <Confirmation title={t("legendary.confirm")} confirm={t("legendary.confirm.yes", { stars: legendaryStars })} sending={sending} onConfirm={() => void buy(item)} onCancel={() => setAsking(null)}>
-                    <p>{t("legendary.confirm.text", { item: t(`item.${item}` as MessageKey) })}</p>
+                    <p>{t("legendary.confirm.text", { item: itemName(t, item) })}</p>
                   </Confirmation>
                 ) : (
                   <div className="actions">
-                    <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
-                    <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(ITEMS[item]!) === null ? setAsking(item) : void buy(item))}>
+                    <Action about={about} plain pressed={tried[itemOf(item)!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
+                    <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(itemOf(item)!) === null ? setAsking(item) : void buy(item))}>
                       {t("item.buy")}
                     </Action>
                   </div>

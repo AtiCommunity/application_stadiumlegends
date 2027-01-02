@@ -127,12 +127,15 @@ test("the energy is filled or emptied at once", () => withSchema(async (pool) =>
   expect((await read()).energy).toBe(100);
 }));
 
-test("the skills of the position go past 100", () => withSchema(async (pool) => {
+test("the skills of the position go past 100, with the popularity that usually comes with them", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("skills");
   await use("skills");
-  const { skills } = await read();
-  expect(skills).toMatchObject({ shooting: 110, stamina: 110 });
+  // A talent of 550.
+  expect(await read()).toMatchObject({ skills: { shooting: 110, stamina: 110 }, popularity: { level: 7 } });
+  await use("fame");
+  await use("skills");
+  expect((await read()).popularity.level).toBe(17);
 }));
 
 test("popularity climbs ten levels at once", () => withSchema(async (pool) => {

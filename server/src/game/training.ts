@@ -8,9 +8,8 @@ export interface TrainingOffer {
   energy: number;
   /** Training pays a little. */
   coins: number;
-  /** The skill as it is, with the part of the next point already earned. */
   level: number;
-  /** What it gives, without the combo. */
+  /** What it gives, without the combo: whole points, one at least. */
   points: number;
 }
 
@@ -27,6 +26,13 @@ export function trainingThousandths(level: number, energy: number, bonus = 0): n
     if (left <= 0) break;
   }
   return Math.round((reached - level) * 1000);
+}
+
+/** A training gives whole points, one at least. What is left over, unseen, counts for the next one in this skill: nothing is lost in the long run. */
+export function wholePoints(left: number, thousandths: number): { points: number; left: number } {
+  const total = left + thousandths;
+  const points = Math.max(1, Math.floor(total / 1000));
+  return { points, left: Math.max(0, total - points * 1000) };
 }
 
 /** `saved`: 0.1 costs 10% less. */

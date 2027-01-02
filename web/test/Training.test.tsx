@@ -106,15 +106,15 @@ test("a job starts, and the countdown follows the server's clock", async () => {
 });
 
 test("the reward arrives by itself when the time is up", async () => {
-  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 12.75, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6, stars: 1 } };
+  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 1275, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 1 } };
   const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
   await settle(3.9 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
   await settle(0.2 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
-  expect(screen.getByRole("status").textContent).toContain("Shooting +2.75, and 6 coins");
+  expect(screen.getByRole("status").textContent).toContain("Shooting +3, and 6 coins");
   expect(screen.getByRole("status").textContent).toContain("here is a star!");
-  expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
+  expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("1,275");
 });
 
 test("what was found at work is told with the pay", async () => {
@@ -125,9 +125,9 @@ test("what was found at work is told with the pay", async () => {
 });
 
 test("what was finished can be closed, and is not told again on another screen", async () => {
-  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6, stars: 0 } };
+  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 0 } };
   const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };
-  const told = () => screen.queryByText(/Shooting \+2\.75/);
+  const told = () => screen.queryByText(/Shooting \+3/);
   await open(over);
   await settle(4.1 * MINUTE);
   fireEvent.click(screen.getByRole("button", { name: "Close" }));

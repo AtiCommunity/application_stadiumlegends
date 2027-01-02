@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, SKILLS_OF, WEIGHTS } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
-import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths } from "../../src/game/training.ts";
+import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, wholePoints } from "../../src/game/training.ts";
 
 const draws = Array.from({ length: 1000 }, (_, index) => drawTrainings(createRandom(`training:1:${index}`), "midfielder"));
 const OWN = SKILLS_OF.midfielder;
@@ -91,4 +91,18 @@ test("trainings last from 5 to 20 minutes, and ten minutes pay the most for thei
 test("a good coach makes trainings less tiring", () => {
   expect(trainingEnergy("shooting", 15, 0.005)).toBe(14.93);
   expect(trainingEnergy("stamina", 10, 0.5)).toBe(10);
+});
+
+test("a training gives whole points, at least one, and the rest counts for the next one", () => {
+  expect(wholePoints(0, 5000)).toEqual({ points: 5, left: 0 });
+  expect(wholePoints(700, 2500)).toEqual({ points: 3, left: 200 });
+  expect(wholePoints(0, 900)).toEqual({ points: 1, left: 0 });
+  // In the long run, as much as without rounding.
+  let [skill, left] = [0, 0];
+  for (let index = 0; index < 100; index++) {
+    const given = wholePoints(left, 2200);
+    skill += given.points;
+    ({ left } = given);
+  }
+  expect(skill).toBe(220);
 });

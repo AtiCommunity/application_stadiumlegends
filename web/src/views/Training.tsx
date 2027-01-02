@@ -16,7 +16,7 @@ export function Training({ player }: { player: Player }) {
   const { known, startTraining } = useProgress();
   const activity = typeof known === "object" ? known.progress.activity : null;
   const drill = activity?.kind === "training" ? drillOf(activity.skill) : null;
-  const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  const number = (value: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
   return (
     <Place
       title={t("training.title")}
@@ -36,7 +36,7 @@ export function Training({ player }: { player: Player }) {
         note: number(level),
         text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points: number(level), percent: WEIGHTS[player.position][skill] ?? 0 })}`,
         facts: [
-          [t("sheet.minutes"), t("sheet.time", { minutes: number(minutes * (1 - progress.speed)) })],
+          [t("sheet.minutes"), t("sheet.time", { minutes: number(minutes * (1 - progress.speed), 1) })],
           [t("sheet.energy"), `−${number(energy)}`],
           [t("sheet.pay"), t("sheet.coins", { coins })],
           [t("sheet.gain"), t("sheet.points", { points: number(points) })],

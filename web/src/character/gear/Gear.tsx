@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from "react";
-import type { Slot } from "../../../../server/src/game/gear.ts";
+import { modelOf, type Slot } from "../../../../server/src/game/gear.ts";
 import { ACCESSORIES } from "./accessory.tsx";
 import { BOOTS } from "./boots.tsx";
 import { GLOVES } from "./gloves.tsx";
@@ -14,6 +14,7 @@ const DRAWINGS: Record<Slot, Record<string, FC>> = {
 
 /** Draws an item, or `otherwise` when nothing known is worn in this slot. */
 export function Gear({ slot, item, otherwise }: { slot: Slot; item: string | undefined; otherwise?: ReactNode }) {
-  const Drawing = item !== undefined && Object.hasOwn(DRAWINGS[slot], item) ? DRAWINGS[slot][item] : undefined;
+  const model = item === undefined ? "" : modelOf(item).model;
+  const Drawing = Object.hasOwn(DRAWINGS[slot], model) ? DRAWINGS[slot][model] : undefined;
   return Drawing ? <Drawing /> : otherwise;
 }
