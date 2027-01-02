@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { FORMATION } from "../../server/src/game/formation.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { MATCH } from "./helpers/match.ts";
-import { BEATS, beatOf, passageAt, passageOf } from "../src/matches/passages.ts";
+import { BEATS, beatOf, foulOf, passageAt, passageOf } from "../src/matches/passages.ts";
 
 const STEPS = Array.from({ length: 200 }, (_, step) => step);
 const passages = STEPS.map((step) => passageAt(MATCH, step));
@@ -49,8 +49,8 @@ test("everybody sees the same passages, which change from one match to the next"
 
 test("a moment opposes its two players near the goal under attack", () => {
   const moment = { minute: 9, side: "away", action: "save", line: 5, actor: 9, rival: 0 } as const;
-  expect(passageOf(MATCH, moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", beaten: null, shot: "close", wall: [], ball: 10 });
-  expect(passageOf(MATCH, { ...moment, side: "home", action: "goal", line: 3 }).ball).toBe(90);
+  expect(passageOf(moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", beaten: null, foul: false, shot: "close", wall: [], ball: 10 });
+  expect(passageOf({ ...moment, side: "home", action: "goal", line: 3 }).ball).toBe(90);
 });
 
 test("some balls are lost to a shoulder charge, others without", () => {
@@ -59,26 +59,26 @@ test("some balls are lost to a shoulder charge, others without", () => {
   expect(passages.slice(1).filter(({ result, shot }) => result !== "lost" && shot !== "close")).toEqual([]);
 });
 
-test("some shots are free kicks, with a wall in front of the goalkeeper, when the commentary allows it", () => {
-  const minutes = Array.from({ length: 90 }, (_, minute) => minute);
-  const moment = { side: "home", action: "goal", line: 0, actor: 9, rival: 0 } as const;
-  const kicks = minutes.map((minute) => passageOf(MATCH, { ...moment, minute })).filter(({ shot }) => shot === "freeKick");
-  expect(kicks.length).toBeGreaterThan(15);
-  expect(kicks.length).toBeLessThan(60);
-  for (const { wall, rival } of kicks) {
-    expect(new Set(wall).size).toBe(4);
-    for (const place of wall) expect(FORMATION[place]).toMatch(/defender|midfielder/);
-    expect(wall).not.toContain(rival!.place);
-  }
-  // "Zoé slips. The ball does not."
-  expect(minutes.map((minute) => passageOf(MATCH, { ...moment, line: 3, minute }).shot)).not.toContain("freeKick");
+test("a chance after a foul is a free kick, with a wall in front of the goalkeeper", () => {
+  const moment = { minute: 9, side: "home", action: "goal", line: 0, actor: 9, rival: 0 } as const;
+  expect(passageOf(moment)).toMatchObject({ shot: "close", foul: false, wall: [] });
+  const { shot, foul, wall } = passageOf({ ...moment, foul: { by: 3, line: 1 } });
+  expect([shot, foul]).toEqual(["freeKick", true]);
+  expect(new Set(wall).size).toBe(4);
+  for (const place of wall) expect(FORMATION[place]).toMatch(/defender|midfielder/);
+});
+
+test("the foul itself opposes the shooter and the offender", () => {
+  const moment = { minute: 9, side: "home", action: "goal", line: 0, actor: 9, rival: 0 } as const;
+  expect(foulOf(moment)).toBeNull();
+  expect(foulOf({ ...moment, foul: { by: 3, line: 1 } })).toMatchObject({ carrier: { side: "home", place: 9 }, rival: { side: "away", place: 3 }, result: "foul", foul: true });
 });
 
 test("a blocked attack is a shoulder charge, unless the commentary tells otherwise", () => {
   const block = { minute: 9, side: "home", action: "block", actor: 9, rival: 2 } as const;
-  expect(passageOf(MATCH, { ...block, line: 11 }).shot).toBe("tackle");
+  expect(passageOf({ ...block, line: 11 }).shot).toBe("tackle");
   // "Stopped with the belly."
-  expect(passageOf(MATCH, { ...block, line: 2 }).shot).toBe("close");
+  expect(passageOf({ ...block, line: 2 }).shot).toBe("close");
 });
 
 test.each([SETTINGS.match.welcomeSeconds, SETTINGS.match.clubSeconds])("in a match of %d seconds, a moment is over before the next one", (seconds) => {
