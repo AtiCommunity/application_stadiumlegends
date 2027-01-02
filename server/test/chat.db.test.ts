@@ -129,7 +129,7 @@ test("messages go with the account of their author", () => withSchema(async (poo
 
 test("the progress says when a message waits, until the chat is read", () => withSchema(async (pool) => {
   const { ana, zoe, say, read } = await ready(pool);
-  const news = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().news;
+  const news = async (browser: Browser) => { const { chat, requests } = (await browser.send("GET", "/api/progress")).json<Progress>().news; return { chat, requests }; };
   expect(await news(ana)).toEqual({ chat: false, requests: false });
   await say(zoe, "Anyone?");
   expect([await news(ana), await news(zoe)]).toEqual([{ chat: true, requests: false }, { chat: false, requests: false }]);

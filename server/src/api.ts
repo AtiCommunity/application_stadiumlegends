@@ -21,8 +21,8 @@ export interface Health {
 
 export type ReportReason = "offensive" | "real" | "pretends";
 
-/** A name, or a message of one's club, that someone finds unacceptable. */
-export type NewReport = { reason: ReportReason } & ({ kind: "player"; name: string } | { kind: "club"; id: number } | { kind: "message"; id: number });
+/** A name, a message of one's club or a letter, that someone finds unacceptable. */
+export type NewReport = { reason: ReportReason } & ({ kind: "player"; name: string } | { kind: "club"; id: number } | { kind: "message" | "letter"; id: number });
 
 /** Who runs this server. Null: they have not said. */
 export interface LegalDetails {
@@ -166,7 +166,7 @@ export interface Progress {
   trophies: Trophy[];
   nextMatch: NextMatch;
   /** What waits in the club: a message that was not read, or someone who asks to come in, for those who may answer. */
-  news: { chat: boolean; requests: boolean };
+  news: { chat: boolean; requests: boolean; /** How many letters were not opened. */ letters: number };
   /** Where the club is in its league. */
   league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */
@@ -386,6 +386,13 @@ export interface AskedMatch {
 }
 
 /** What the members of a club wrote, the latest last. */
+/** The letter box of a player, the latest first. */
+export interface Letters {
+  letters: { id: number; at: string; from: string; subject: string; text: string; read: boolean }[];
+  /** Whose letters no longer arrive. */
+  blocked: string[];
+}
+
 export interface Chat {
   messages: {
     id: number;

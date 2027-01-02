@@ -23,7 +23,7 @@ export const PROGRESS: Progress = {
   trophies: [],
   match: null,
   nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: null },
-  news: { chat: false, requests: false },
+  news: { chat: false, requests: false, letters: 0 },
   league: { level: 2, division: 1, rank: 5 },
   standing: { rank: 12, change: null, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false },
   record: RECORD,
