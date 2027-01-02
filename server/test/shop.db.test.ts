@@ -42,7 +42,7 @@ async function richGuest(pool: pg.Pool, coins = 10_000) {
 const priceOf = (id: string) => itemPrice(ITEMS[id]!)!;
 const talentWith = (...items: string[]) => {
   const skills = { ...STARTING_SKILLS };
-  for (const id of items) for (const [skill, points] of Object.entries(itemBonus(ITEMS[id]!))) skills[skill as keyof typeof skills] += points;
+  for (const id of items) for (const [skill, points] of Object.entries(itemBonus(ITEMS[id]!, "forward"))) skills[skill as keyof typeof skills] += points;
   return talent(talentPoints(skills, "forward"));
 };
 
@@ -192,7 +192,7 @@ test("a dish gives its points for good, and the next one of its skill costs more
   expect(first.shop.snacks.items.filter((id) => id === null)).toHaveLength(1);
   await refused("eat", { food: "cold-chips" }, "not_for_sale");
   expect((await done("eat", { food: "volcano-curry" })).progress).toMatchObject({ coins: 9_940 - 138, skills: { shooting: 13 } });
-  expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, passing: 1 });
+  expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, heading: 1 });
   await pool.query("UPDATE players SET snacks = ARRAY['stale-bread']");
   for (const food of ["cold-chips", "no-such-food", "constructor"]) await refused("eat", { food }, "not_for_sale");
   await ledger();

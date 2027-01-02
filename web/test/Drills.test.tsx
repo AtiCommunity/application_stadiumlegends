@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
-import { SKILLS } from "../../server/src/game/skills.ts";
 import { drillOf } from "../src/activities/drills.tsx";
 import { App } from "../src/App.tsx";
 import { card } from "./helpers/clubs.ts";
@@ -19,9 +18,12 @@ function draw(skill: string) {
   return drawn;
 }
 
-test("every training has its own place and its own scene", () => {
-  const drawn = SKILLS.map(draw);
-  for (const part of [0, 1]) expect(new Set(drawn.map((drill) => drill[part])).size).toBe(SKILLS.length);
+/** The other skills borrow a scene until theirs is drawn. */
+const DRAWN = ["shooting", "passing", "tackling", "reflexes", "stamina"];
+
+test("every training that is drawn has its own place and its own scene", () => {
+  const drawn = DRAWN.map(draw);
+  for (const part of [0, 1]) expect(new Set(drawn.map((drill) => drill[part])).size).toBe(DRAWN.length);
 });
 
 test("a skill without a scene borrows one", () => {

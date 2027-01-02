@@ -1,7 +1,7 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress } from "../src/api.ts";
-import { SKILLS, type Skill } from "../src/game/skills.ts";
+import { SKILLS_OF, STARTING_SKILLS, type Skill } from "../src/game/skills.ts";
 import { nextInCombo, trainingEnergy, trainingThousandths } from "../src/game/training.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { withSchema } from "./helpers/db.ts";
@@ -40,7 +40,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   expect(progress).toMatchObject({
     now: "2027-01-04T12:00:00.000Z", nextDayAt: "2027-01-05T03:00:00.000Z",
     coins: 100, stars: 0, energy: 100, talent: 50, activity: null, reward: null,
-    skills: { shooting: 10, passing: 10, tackling: 10, reflexes: 10, stamina: 10 },
+    skills: STARTING_SKILLS,
     popularity: { level: 1, points: 0, next: 20 },
   });
   expect(progress.jobs).toHaveLength(1);
@@ -78,7 +78,7 @@ test("training takes energy, then gives its points and a few coins, once", () =>
   expect((await collect(zoe)).reward).toBeNull();
   game.wait(MINUTE);
   const after = await collect(zoe);
-  expect(after).toMatchObject({ coins: 106, skills: { shooting: 15, passing: 10 }, talent: 62, reward: { kind: "training", skill: "shooting", points: 5, coins: 6 } });
+  expect(after).toMatchObject({ coins: 106, skills: { shooting: 15, heading: 10 }, talent: 62, reward: { kind: "training", skill: "shooting", points: 5, coins: 6 } });
   expect(await collect(zoe)).toMatchObject({ coins: 106, skills: { shooting: 15 }, reward: null });
   await checkLedger(pool);
 }));
@@ -102,8 +102,8 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
   // Stamina takes twice the energy, and gives more than twice the points. The fifth is the first skill again, from 15 on.
   expect(points).toEqual([5, 10.92, 5.8, 6.2, 5.2]);
   // What is over a whole point is kept.
-  expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 20, reflexes: 15, passing: 16 });
-  expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 200, stamina: 920, reflexes: 800, passing: 200 } }]);
+  expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 20, sprint: 15, heading: 16 });
+  expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 200, stamina: 920, sprint: 800, heading: 200 } }]);
   const { combo, jobs } = await read(zoe);
   expect(combo).toEqual({ count: 5, nextPercent: 50 });
   expect((await work(zoe, "no-such-job")).statusCode).toBe(409);
@@ -116,14 +116,14 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
   expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
   game.wait(10 * MINUTE);
   await collect(zoe);
-  expect((await train(pool, zoe, "tackling")).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
+  expect((await train(pool, zoe, "dribbling")).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
 }));
 
 test("reading changes nothing, even when the activity is over", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
-  await train(pool, zoe, "passing");
+  await train(pool, zoe, "heading");
   game.wait(1);
-  expect(await read(zoe)).toMatchObject({ activity: { kind: "training", skill: "passing" }, skills: { passing: 10 }, energy: 100 });
+  expect(await read(zoe)).toMatchObject({ activity: { kind: "training", skill: "heading" }, skills: { heading: 10 }, energy: 100 });
   // Nothing was written: the same answer again.
   expect((await pool.query("SELECT energy FROM players")).rows).toEqual([{ energy: 90 }]);
 }));
@@ -210,7 +210,7 @@ test("three trainings are offered until one starts, and no other can", () => wit
   const { game, zoe } = await guest(pool);
   const { trainings, skills } = await read(zoe);
   expect(trainings).toHaveLength(3);
-  const missing = SKILLS.find((skill) => !trainings.some((offer) => offer.skill === skill))!;
+  const missing = SKILLS_OF.forward.find((skill) => !trainings.some((offer) => offer.skill === skill))!;
   const refusal = await ask(zoe, missing);
   expect([refusal.statusCode, refusal.json()]).toEqual([409, { error: "offer_gone" }]);
   game.wait(2);
@@ -242,7 +242,7 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   // Stamina takes twice as much.
   await pool.query("UPDATE players SET energy = 19, energy_at = $1", [game.clock.now]);
   await refused(train(pool, zoe, "stamina"), "no_energy");
-  expect((await train(pool, zoe, "passing")).json()).toMatchObject({ energy: 9 });
+  expect((await train(pool, zoe, "heading")).json()).toMatchObject({ energy: 9 });
   await checkLedger(pool);
 }));
 
@@ -252,9 +252,12 @@ test("changing position recomputes the talent", () => withSchema(async (pool) =>
   game.wait(1);
   expect((await collect(zoe)).talent).toBe(62);
   await zoe.send("PATCH", "/api/player", { position: "goalkeeper" });
-  expect((await read(zoe)).talent).toBe(51);
+  expect((await read(zoe)).talent).toBe(50);
   await zoe.send("PATCH", "/api/player", { look: LOOK });
-  expect((await read(zoe)).talent).toBe(51);
+  expect((await read(zoe)).talent).toBe(50);
+  // What was learnt in the first position is not lost.
+  await zoe.send("PATCH", "/api/player", { position: "midfielder" });
+  expect(await read(zoe)).toMatchObject({ talent: 53, skills: { shooting: 15 } });
 }));
 
 test("progress needs a session", () => withSchema(async (pool) => {

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemBonus, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
-import { SKILLS, talent, talentPoints } from "../../../server/src/game/skills.ts";
+import { SKILLS_OF, talent, talentPoints } from "../../../server/src/game/skills.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 
@@ -22,9 +22,9 @@ interface ItemCardProps {
 export function ItemCard({ item, player, progress, facts = [], children }: ItemCardProps) {
   const { t } = useLocale();
   const { slot, rarity } = ITEMS[item]!;
-  const bonus = itemBonus(ITEMS[item]!);
+  const bonus = itemBonus(ITEMS[item]!, player.position);
   const worn = player.outfit[slot] === item;
-  const talentIn = (outfit: Outfit) => talent(talentPoints(totalSkills(progress.skills, outfit), player.position));
+  const talentIn = (outfit: Outfit) => talent(talentPoints(totalSkills(progress.skills, outfit, player.position), player.position));
   const gain = talentIn({ ...player.outfit, [slot]: item }) - talentIn(player.outfit);
   // The same item may be in the shop and in the locker opened above it.
   const about = useId();
@@ -34,7 +34,7 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
       {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}</p>}
       <p className="hint">{t(`item.${item}.line` as MessageKey)}</p>
       <p className="facts">
-        {SKILLS.map((skill) => bonus[skill] && <span key={skill}>{`+${bonus[skill]} ${t(`skill.${skill}`)}`}</span>)}
+        {SKILLS_OF[player.position].map((skill) => bonus[skill] && <span key={skill}>{`+${bonus[skill]} ${t(`skill.${skill}`)}`}</span>)}
         {!worn && <span className={gain < 0 ? "loss" : "gain"}>{t("fact.talent", { change: signed(gain) })}</span>}
         {facts.map((fact) => <span key={fact}>{fact}</span>)}
       </p>

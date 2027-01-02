@@ -7,7 +7,6 @@ import { FORMATION } from "../src/game/formation.ts";
 import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { readPlayer } from "../src/accounts/accounts.ts";
-import { SKILLS } from "../src/game/skills.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
 import { readMatch } from "../src/matches/read.ts";
 import { withSchema } from "./helpers/db.ts";
@@ -262,7 +261,7 @@ test("players and matches of older versions find their clubs again", () => withS
   await olderVersion(pool, "005_z");
   await pool.query("INSERT INTO accounts (created_at, last_seen_at) VALUES ('2027-01-01', '2027-01-04')");
   await pool.query(
-    `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, ${SKILLS.join(", ")})
+    `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
      SELECT id, 'Zoé', 'zoe', 'forward', '{}', created_at, 1000, 100, 100, '2027-01-01', 10, 10, 10, 10, 10 FROM accounts`);
   await olderVersion(pool, "006_z");
   const { rows: [old] } = await pool.query<{ account_id: number; club: string }>("SELECT account_id, club FROM players");

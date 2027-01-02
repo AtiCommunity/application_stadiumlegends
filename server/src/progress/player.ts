@@ -149,7 +149,7 @@ export async function changeState<T>(
     const state = await read(client, accountId, now, "FOR UPDATE");
     if (!state) return null;
     const result = await change(state, client);
-    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
+    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state), state.position), state.position);
     await client.query(
       `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 24}`).join(", ")},
          position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,

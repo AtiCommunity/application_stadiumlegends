@@ -35,7 +35,7 @@ test("players are ranked by talent, then popularity, as soon as a training ends"
   expect(first.players[0]).toMatchObject({ position: "forward", fictional: false, club: { side: 1, name: null, crest: { symbol: expect.any(String) } } });
   expect(JSON.stringify(first)).not.toMatch(/account|mail|seen|popularity/i);
 
-  await pool.query("UPDATE players SET shooting = 30, passing = 20, tackling = 20, reflexes = 20, stamina = 20 WHERE nickname = 'Zoé'");
+  await pool.query("UPDATE players SET shooting = 30, heading = 20, dribbling = 20, sprint = 20, stamina = 20 WHERE nickname = 'Zoé'");
   await train(pool, zoe, "shooting");
   await worth(pool, "Ada", (await progress(zoe)).talent, 1);
   await worth(pool, "Bob", 0);
@@ -118,7 +118,7 @@ test("fictional players are marked, follow the median every day, and are not in 
 
 test("changing position changes the rank at once", () => withSchema(async (pool) => {
   const { zoe } = await ready(pool);
-  await pool.query("UPDATE players SET shooting = 10, passing = 10, tackling = 10, reflexes = 200, stamina = 10 WHERE nickname = 'Zoé'");
+  await pool.query("UPDATE players SET shooting = 10, heading = 10, dribbling = 10, sprint = 10, stamina = 10, reflexes = 200 WHERE nickname = 'Zoé'");
   expect((await standing(zoe)).rank).toBe(3);
   await zoe.send("PATCH", "/api/player", { position: "goalkeeper" });
   expect((await standing(zoe)).rank).toBe(1);

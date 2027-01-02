@@ -3,7 +3,7 @@ import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress, Shop } from "../src/api.ts";
 import { FOODS, type Dish } from "../src/content/foods.ts";
-import { STARTING_SKILLS } from "../src/game/skills.ts";
+import { SKILL_OF, STARTING_SKILLS } from "../src/game/skills.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
 
@@ -71,6 +71,6 @@ test("the food of the fifth day is a dish of the player's level: its points stay
   const { daily, skills } = await visit();
   const dish = FOODS[daily!.food!] as Dish;
   expect(dish).toMatchObject({ kind: "dish", level: 1 });
-  expect(skills).toEqual({ ...STARTING_SKILLS, [dish.skill]: 11 });
+  expect(skills).toEqual({ ...STARTING_SKILLS, [SKILL_OF.forward[dish.trait]]: 11 });
   expect(await eaten()).toEqual({});
 }));
