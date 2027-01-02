@@ -1,4 +1,4 @@
-/** Makes an item look as strong as it is: dirt on the weakest, then metals, gems, crowns, wings and a piece of the sky. */
+/** Makes an item look as strong as it is: dirt on the weakest, then metals, gems, crowns, wings and a piece of the sky. A legendary one keeps its colours, in glory. */
 import { useId, type FC, type ReactNode } from "react";
 import type { Slot } from "../../../server/src/game/gear.ts";
 import type { FoodFinish, Metal } from "./finish.ts";
@@ -167,6 +167,18 @@ const Rays = ({ fill }: { fill: string }) => (
 const GoldenRays = () => <Rays fill="#ffe98a" />;
 const IcyRays = () => <Rays fill="#c9f4ff" />;
 
+/** For legendary items only: a burst of gold on a medallion. */
+const Glory = () => (
+  <>
+    <ellipse rx="110" ry="90" fill="#b3261e" stroke="#ffc81e" strokeWidth="5" />
+    <Rays fill="#ffc81e" />
+    <ellipse rx="66" ry="54" fill="#fff6c9" opacity=".8" />
+    {[[-84, -30, 1], [84, 30, 1], [-62, 58, 0.8], [62, -58, 0.8]].map(([x, y, scale]) => (
+      <g key={x} transform={`translate(${x} ${y}) scale(${scale})`}><Star fill="#fff" /></g>
+    ))}
+  </>
+);
+
 const Sky = () => (
   <>
     <ellipse rx="108" ry="88" fill="#1c0f52" />
@@ -195,9 +207,12 @@ export function Finished({ finish, slot, pair, children }: { finish: FoodFinish;
   const { middle, rivets, gems, crowns, wings, sparks, flies } = PLACES[slot];
   const rank = finish in RAMPS ? Object.keys(RAMPS).indexOf(finish) : -1;
   const metal = rank >= 0 ? finish as Metal : null;
-  const Wing = metal && rank >= 3 ? wingOf(metal) : null;
+  const glorious = finish === "legendary";
+  /** What is added is made of it. */
+  const made = glorious ? "gold" : metal;
+  const Wing = made && (glorious || rank >= 3) ? wingOf(made) : null;
   const [x, y, scale] = wings;
-  const Behind = { shiny: GoldenRays, gold: GoldenRays, diamond: IcyRays, space: Sky }[finish as string];
+  const Behind = { shiny: GoldenRays, gold: GoldenRays, diamond: IcyRays, space: Sky, legendary: Glory }[finish as string];
   const item = finish === "grimy" || metal ? <g filter={`url(#${id})`}>{children}</g> : children;
 
   /** What is drawn on one side: -1 on the left, 1 on the right, 0 in the middle. Everything without a side. */
@@ -207,9 +222,9 @@ export function Finished({ finish, slot, pair, children }: { finish: FoodFinish;
       <>
         {metal && at(here(rivets), rivetOf(metal))}
         {metal && rank >= 1 && at(here(gems), gemOf(metal))}
-        {metal && rank >= 2 && at(here(crowns), crownOf(metal))}
+        {made && (glorious || rank >= 2) && at(here(crowns), crownOf(made))}
         {finish === "grimy" && at(here(flies), Fly)}
-        {finish === "shiny" ? at(here(sparks), Spark) : rank >= 1 && at(here(sparks.slice(0, rank)), Spark)}
+        {finish === "shiny" || glorious ? at(here(sparks), Spark) : rank >= 1 && at(here(sparks.slice(0, rank)), Spark)}
       </>
     );
   };

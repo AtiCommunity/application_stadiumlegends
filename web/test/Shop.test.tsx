@@ -295,6 +295,13 @@ test.each([true, false])("selling a legendary item asks first, and says what it 
   expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "wire-halo" }]);
 });
 
+test("a legendary item says that it improves everything, and grows with its owner", async () => {
+  await open("/wardrobe", { "GET /api/shop": ok({ ...SHOP, owned: [{ item: "wire-halo+30", worn: false }] }) });
+  const halo = await card(en["item.wire-halo"]);
+  expect(halo.textContent).toContain(en["legendary.grows"]);
+  expect(halo.textContent).toMatch(/\+\d+ to every skill/);
+});
+
 test("pressing the player in the locker opens their looks, and back returns to the locker", async () => {
   await open("/snacks");
   const window_ = within(await locker());

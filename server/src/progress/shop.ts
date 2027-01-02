@@ -6,7 +6,7 @@ import type { Dish } from "../content/foods.ts";
 import { gameDay } from "../game/day.ts";
 import { dishPoints, drawSnacks, foodOf, foodPrice } from "../game/food.ts";
 import { SKILL_OF } from "../game/skills.ts";
-import { itemOf, itemPrice, resalePrice } from "../game/gear.ts";
+import { grownAt, itemOf, itemPrice, resalePrice } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -26,11 +26,12 @@ const isFree = ({ freeRenewals }: Pick<PlayerState, "freeRenewals">, counter: Co
 
 export function showShop(state: PlayerState, now: Date): Shop {
   const { shop, snacks, owned, drinks, eaten } = state;
+  const level = popularityLevel(state.popularity);
   return {
-    items: shop.items,
+    items: shop.items.map((item) => item && grownAt(item, level)),
     renewsAt: shop.until.toISOString(),
     freeRenewal: isFree(state, "gear", now),
-    owned,
+    owned: owned.map(({ item, worn }) => ({ item: grownAt(item, level), worn })),
     snacks: { items: snacks.items, renewsAt: snacks.until.toISOString(), freeRenewal: isFree(state, "snacks", now) },
     drinks: Object.values(drinks).map(({ id, until }) => ({ id, until: until.toISOString() })),
     eaten,
@@ -94,7 +95,7 @@ export function restockSnacks(state: PlayerState, now: Date): void {
 
 export async function sell(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   const own = ownedItem(state, item);
-  const price = resalePrice(itemOf(item)!);
+  const price = resalePrice(itemOf(grownAt(item, popularityLevel(state.popularity)))!);
   state.owned = state.owned.filter((other) => other !== own);
   await client.query("DELETE FROM owned_items WHERE account_id = $1 AND item = $2", [state.accountId, item]);
   await move(client, state, { currency: "coins", amount: price, reason: "resale" }, now);
