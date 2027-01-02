@@ -87,8 +87,8 @@ test.describe("with a finger", () => {
         const y = sheet.y + sheet.height + 20;
         await touch("touchMove", { x, y: y + 30 });
         await touch("touchMove", { x, y });
-        const held = (await page.locator(".dragged.over").boundingBox())!;
-        expect(held.y + held.height / 2).toBeLessThan(y - 40);
+        const middle = () => page.locator(".dragged.over").evaluate((held) => held.getBoundingClientRect().y + held.getBoundingClientRect().height / 2);
+        await expect.poll(middle).toBeLessThan(y - 40);
         await touch("touchEnd");
         await expect.poll(() => sent.at(-1)).toEqual(body);
       }
