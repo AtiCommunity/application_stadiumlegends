@@ -33,3 +33,21 @@ test("no account screen scrolls sideways on the smallest phone", async ({ page }
   await expect(page.getByLabel("Mot de passe", { exact: true })).toBeVisible();
   await fits("deletion");
 });
+
+for (const [width, height] of [[1366, 650], [1366, 768], [1024, 690], [1920, 1080], [820, 1106], [390, 664], [320, 568], [844, 390]] as const) {
+  test(`${width}x${height}: a guest sees at once how to keep their player`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player: { ...player, nickname: "Zoé" }, account: "guest" } }));
+    await serveProgress(page);
+    await page.goto("/");
+    const sign = page.getByRole("link", { name: "Signer un contrat" });
+    await expect(sign).toBeInViewport({ ratio: 1 });
+    // Nothing over it.
+    expect(await sign.evaluate((link) => {
+      const { left, width: wide, top, bottom } = link.getBoundingClientRect();
+      return [top + 3, bottom - 3].every((y) => link.contains(document.elementFromPoint(left + wide / 2, y)));
+    })).toBe(true);
+    await page.getByRole("button", { name: "Plus tard" }).click();
+    await expect(sign).toBeHidden();
+  });
+}

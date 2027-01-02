@@ -132,6 +132,24 @@
     padding: 0 0.5rem 0.5rem;
   }
 
+  /* In sight from the first look, until it is answered. */
+  .home > .invitation {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex-wrap: wrap;
+    align-self: stretch;
+    margin: 0 -0.5rem -0.5rem;
+    padding: 0.5rem;
+    border-top: 3px solid var(--ink);
+    background: #0b2c52;
+  }
+
+  .home > .invitation p {
+    flex: 1 0 100%;
+    text-align: center;
+  }
+
   .home > .popularity {
     display: grid;
     align-content: center;
