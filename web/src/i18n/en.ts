@@ -1180,7 +1180,7 @@ export const en = {
   "privacy.seen.players": "The other players see your nickname, your look, your position, your gear, your talent, your club, your results and your trophies. So do not use your real name as a nickname. Nobody sees your e-mail address.",
   "privacy.seen.others": "The data is on the server of our host, named in the legal notice. If you create an account, a mail company carries our messages to your address. Nobody else receives anything.",
   "privacy.browser": "In your browser",
-  "privacy.browser.text": "One cookie, to recognise your player: {days} days after your last visit at most. And your choice of language. Both are needed for the game to work, which is why no banner asks for your opinion.",
+  "privacy.browser.text": "One cookie, to recognise your player: {days} days after your last visit at most. And your choice of language and the last match you have seen. All are needed for the game to work, which is why no banner asks for your opinion.",
   "privacy.rights": "Your rights",
   "privacy.rights.delete": "You can delete your account and your player yourself, at once, in the settings. Backup copies can hold them until newer ones replace them.",
   "privacy.rights.text": "You can also write to the address above to see your data, receive a copy, correct it, delete it, limit its use or object to it.",
