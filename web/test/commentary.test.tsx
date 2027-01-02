@@ -30,7 +30,7 @@ test.each(languages)("%s: a moment always names someone, and no line is written 
   expect(new Set(told.map(([, text]) => text)).size).toBe(told.length);
   for (const [key, text] of told) {
     const names = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
-    const moment = [...ACTIONS, "foul"].some((action) => key.startsWith(`match.${action}.`));
+    const moment = [...ACTIONS, "foul"].some((action) => key.startsWith(`match.${action}.`) || Object.keys(SETTINGS.match.special).some((report) => key.startsWith(`match.${report}.${action}.`)));
     for (const name of names) expect(moment ? ["actor", "rival"] : key.startsWith("match.final.") ? ["club"] : [], key).toContain(name);
     if (moment) expect(names.length, key).toBeGreaterThan(0);
   }

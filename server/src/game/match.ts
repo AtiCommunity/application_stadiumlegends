@@ -20,13 +20,18 @@ export interface Lineup {
 export const ACTIONS = ["goal", "save", "miss", "block", "woodwork"] as const;
 export type Action = (typeof ACTIONS)[number];
 
+/** What has lines of commentary of its own. */
+export type Report = keyof typeof SETTINGS.match.special;
+
 export interface Moment {
   minute: number;
   /** The side that attacks. */
   side: "home" | "away";
   action: Action;
-  /** Which line of commentary tells it. */
+  /** Which line of commentary tells it, among those of this action and of this report. */
   line: number;
+  /** Missing for an ordinary attack, and for a block that is not about a goalkeeper. */
+  report?: Report;
   /** The player who attacks, as an index in the line-up of `side`. */
   actor: number;
   /** The one who faces them, as an index in the other line-up: the goalkeeper, or whoever stops the attack. */
@@ -76,7 +81,13 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
   /** The chance that the home side attacks. */
   const attacks = (minute: number) => duel(controls[0](minute) * lines[0].midfielder.edge, controls[1](minute) * lines[1].midfielder.edge, 0.5);
   const score: [number, number] = [0, 0];
-  const linesLeft = Object.fromEntries(ACTIONS.map((action) => [action, numbers(rules.lines)])) as Record<Action, number[]>;
+  /** The lines not told yet, for each action of each report. */
+  const untold = new Map<string, number[]>();
+  const linesLeft = ({ action, report }: Pick<Moment, "action" | "report">): number[] => {
+    const key = `${report} ${action}`;
+    if (!untold.has(key)) untold.set(key, numbers(report ? rules.special[report][action] : rules.lines));
+    return untold.get(key)!;
+  };
 
   /** One of these, as often as its share says. */
   const draw = <T>(values: readonly T[], share: (value: T) => number): T => {
@@ -88,31 +99,36 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     const team = random() < attacks(minute) ? 0 : 1;
     const [own, other] = team === 0 ? [home, away] : [away, home];
     const [attacking, defending] = team === 0 ? lines : [lines[1], lines[0]];
-    const from = draw(["forward", "midfielder"] as const, (line) => rules.attacks[line].often);
-    const actor = pick(attacking[from].places);
+    const from = draw(["forward", "midfielder", "defender", "goalkeeper"] as const, (line) => rules.attacks[line].often);
+    const actor = from === "goalkeeper" ? attacking.goalkeeper : pick(attacking[from].places);
     const attacker = own.players[actor]!;
     const { edge } = attacking.forward;
     const { kinds, meets } = rules.attacks[from];
-    const kind = draw(KINDS, (one) => kinds[one]);
+    const kind = draw(["close", "long", "header", "clearance"] as const, (one) => kinds[one]);
+    const report: Report | undefined = kind === "clearance" ? kind : from === "goalkeeper" ? "keeper" : kind === "close" ? undefined : kind;
     const passing = rules.passing[attacker.passingStyle ?? "mixed"];
     const side = team === 0 ? "home" as const : "away" as const;
     /** What this player does best, more often than the rest. */
     const way = draw(WAYS, (one) => 1 + goesPast(attacker, one, 0));
 
     let hard: number = 0;
-    for (const line of ["midfielder", "defender"] as const) {
+    // A clearance flies over everybody.
+    for (const line of kind === "clearance" ? [] : ["forward", "midfielder", "defender"] as const) {
       if (random() >= meets[line]) continue;
-      const rival = pick(defending[line === "midfielder" ? line : draw(["defender", "midfielder", "forward"] as const, (one) => (one === "defender" ? 1 - rules.helps.midfielder - rules.helps.forward : rules.helps[one]))].places);
+      // Near the goal, some of those who stand there came back to help.
+      const who = line === "defender" ? draw(["defender", "midfielder", "forward"] as const, (one) => (one === "defender" ? 1 - rules.helps.midfielder - rules.helps.forward : rules.helps[one])) : line;
+      const rival = pick(defending[who].places);
       const opponent = other.players[rival]!;
       const tackling = rules.tackling[opponent.tacklingStyle ?? "normal"];
       hard = tackling.goal;
       // The more defenders, the harder to beat each of them and the goalkeeper behind them.
-      if (random() < duel(stops(opponent, way, minute) * defending[line].edge, goesPast(attacker, way, minute) * edge, rules.block + passing.block + tackling.block)) {
-        return { side, action: "block", actor, rival, kind, way };
+      const resists = stops(opponent, way, minute) * (line === "forward" ? 1 : defending[line].edge);
+      if (random() < duel(resists, goesPast(attacker, way, minute) * edge, rules.block + passing.block + tackling.block)) {
+        return { side, action: "block", actor, rival, kind, way, ...from === "goalkeeper" && { report: "keeper" as const } };
       }
     }
     const { goalkeeper } = defending;
-    const told = (action: Action) => ({ side, action, actor, rival: goalkeeper, kind, way });
+    const told = (action: Action) => ({ side, action, actor, rival: goalkeeper, kind, ...kind !== "clearance" && { way }, ...report && { report } });
     const chances = rules.skills.kinds[kind];
     const shot = random();
     const miss = chances.miss + passing.miss;
@@ -122,15 +138,26 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     return told(scores && score[team] < rules.maxGoals ? "goal" : "save");
   }
 
+  /** The chance of whoever stopped a goalkeeper who went up the pitch. Nobody is left to beat. */
+  function emptyGoal({ side, actor, rival }: Moment): Omit<Moment, "minute" | "line"> {
+    const team = side === "home" ? 1 : 0;
+    const shot = random();
+    const { miss } = rules.skills.kinds.empty;
+    const action = shot < miss || score[team] >= rules.maxGoals ? "miss" : shot < miss + rules.woodwork ? "woodwork" : "goal";
+    return { side: side === "home" ? "away" : "home", action, actor: rival, rival: actor, kind: "empty", report: "empty" };
+  }
+
   const minutesLeft = numbers(90).map((index) => index + 1);
   const count = rules.moments.min + below(rules.moments.max - rules.moments.min + 1);
   const minutes = numbers(count).map(() => take(minutesLeft)).toSorted((a, b) => a - b);
-  const moments = minutes.map((minute): Moment => {
-    let played = attack(minute);
-    while (linesLeft[played.action].length === 0) played = attack(minute);
+  const moments: Moment[] = [];
+  for (const minute of minutes) {
+    const before = moments.at(-1);
+    let played = before?.report === "keeper" && before.action === "block" && random() < rules.emptyGoal ? emptyGoal(before) : attack(minute);
+    while (linesLeft(played).length === 0) played = attack(minute);
     if (played.action === "goal") score[played.side === "home" ? 0 : 1]++;
-    return { minute, ...played, line: take(linesLeft[played.action]) };
-  });
+    moments.push({ minute, ...played, line: take(linesLeft(played)) });
+  }
 
   // Apart from the rest, so that fouls change neither the chances nor the score.
   const referee = createRandom(`${seed} fouls`);
@@ -140,7 +167,7 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     const [other, { defender }] = moment.side === "home" ? [away, lines[1]] : [home, lines[0]];
     const by = defender.places[Math.floor(referee() * defender.places.length)]!;
     const whistled = referee() < rules.fouls[other.players[by]!.tacklingStyle ?? "normal"];
-    if (!open || open.includes(moment.line) || !whistled || foulLines.length === 0) continue;
+    if (!open || (moment.report ? moment.report !== "long" : open.includes(moment.line)) || !whistled || foulLines.length === 0) continue;
     moment.foul = { by, line: foulLines.splice(Math.floor(referee() * foulLines.length), 1)[0]! };
   }
 
