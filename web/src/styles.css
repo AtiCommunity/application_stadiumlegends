@@ -85,13 +85,23 @@ body {
   height: 2.75rem;
 }
 
+/* Two thumbs wide beside the logo, even on the smallest phone: the drawings have their own margin. */
+.tools {
+  display: flex;
+  margin-left: -0.5rem;
+}
+
 .tool {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
+  background: none;
   color: inherit;
+  cursor: pointer;
 }
 
 /* Written on the sky. */

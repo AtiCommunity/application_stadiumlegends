@@ -99,7 +99,7 @@ function Ranking<T extends ClubRanking | PlayerRanking>({ path, children }: { pa
   // Kept in the history of the browser: coming back from a profile shows the same page.
   const [from, setFrom] = useState<number | null>(() => (history.state as { from?: number } | null)?.from ?? null);
   const turn = (page: number | null) => {
-    history.replaceState({ from: page }, "");
+    history.replaceState({ ...history.state, from: page }, "");
     setFrom(page);
   };
   const { data, load } = useLoad<T>(from === null ? path : `${path}${path.includes("?") ? "&" : "?"}from=${from}`);
