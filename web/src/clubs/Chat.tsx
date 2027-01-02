@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
-import type { Chat as ChatState } from "../../../server/src/api.ts";
+import type { Chat as ChatState, NewReport } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
@@ -16,7 +16,8 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
   const { send, sending, failure } = useSend();
   const [chat, setChat] = useState<ChatState | "loading" | "unreachable">("loading");
   const [text, setText] = useState("");
-  const [removing, setRemoving] = useState<number | null>(null);
+  /** The message about which a question is asked, then, once reported, thanks are given. */
+  const [asking, setAsking] = useState<{ id: number; what: "remove" | "report" | "thanks" } | null>(null);
   const path = `/api/clubs/${club}/messages`;
   /** The request whose answer is the latest: one that left before is out of date. */
   const latest = useRef(0);
@@ -52,10 +53,12 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
     };
   }, [load]);
 
-  // New messages and the question before removing one come into sight, unless older ones are being read.
+  // New messages come into sight, unless older ones are being read or a question is asked about one. The question itself does too.
   useLayoutEffect(() => {
-    if (following.current && list.current) list.current.scrollTop = list.current.scrollHeight;
-  }, [chat, removing]);
+    if (!list.current) return;
+    if (asking) list.current.querySelector(".actions, .thanks")?.scrollIntoView?.({ block: "nearest" });
+    else if (following.current) list.current.scrollTop = list.current.scrollHeight;
+  }, [chat, asking]);
 
   const change = (method: "POST" | "DELETE", address: string, body?: object) => send(async () => {
     const next = await call<ChatState>(method, address, body);
@@ -72,7 +75,11 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
   };
   const remove = async (id: number) => {
     await change("DELETE", `${path}/${id}`);
-    setRemoving(null);
+    setAsking(null);
+  };
+  const report = async (id: number) => {
+    const sent = await send(() => call("POST", "/api/reports", { kind: "message", id, reason: "offensive" } satisfies NewReport));
+    setAsking(sent ? { id, what: "thanks" } : null);
   };
 
   const time = (at: string) => {
@@ -96,15 +103,19 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
             <header>
               <PlayerLink nickname={nickname} />
               <time dateTime={at}>{time(at)}</time>
-              {removable && removing !== id && (
-                <button type="button" className="remove" aria-label={t("chat.remove")} title={t("chat.remove")} onClick={() => setRemoving(id)}>×</button>
+              {asking?.id !== id && (
+                <span className="about">
+                  {!yours && <button type="button" aria-label={t("chat.report")} title={t("chat.report")} onClick={() => setAsking({ id, what: "report" })}>!</button>}
+                  {removable && <button type="button" aria-label={t("chat.remove")} title={t("chat.remove")} onClick={() => setAsking({ id, what: "remove" })}>×</button>}
+                </span>
               )}
             </header>
             <p>{said}</p>
-            {removing === id && (
+            {asking?.id === id && asking.what === "thanks" && <p role="status" className="thanks">{t("report.thanks")}</p>}
+            {asking?.id === id && asking.what !== "thanks" && (
               <div className="actions">
-                <button type="button" className="button" aria-disabled={sending} onClick={() => void remove(id)}>{t("chat.remove.confirm")}</button>
-                <button type="button" className="button plain" onClick={() => setRemoving(null)}>{t("confirmation.cancel")}</button>
+                <button type="button" className="button" aria-disabled={sending} onClick={() => void (asking.what === "remove" ? remove(id) : report(id))}>{t(`chat.${asking.what}.confirm`)}</button>
+                <button type="button" className="button plain" onClick={() => setAsking(null)}>{t("confirmation.cancel")}</button>
               </div>
             )}
           </article>

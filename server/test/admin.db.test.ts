@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { hashPassword } from "../src/accounts/password.ts";
 import { resetPassword } from "../src/accounts/permanent.ts";
 import { createToken } from "../src/accounts/tokens.ts";
-import type { Me } from "../src/api.ts";
+import type { Chat, Me } from "../src/api.ts";
 import { deleteOldDecisions, runCommand } from "../src/moderation/admin.ts";
 import { mailReports } from "../src/moderation/digest.ts";
 import { addReport } from "../src/moderation/reports.ts";
@@ -27,7 +27,7 @@ const me = async (browser: Browser) => (await browser.send("GET", "/api/me")).js
 test("without a command, or with a wrong one, it says what it can do", () => withSchema(async (pool) => {
   const { run } = await ready(pool);
   const usage = await run();
-  for (const command of ["reports", "dismiss", "rename-player", "rename-club", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
+  for (const command of ["reports", "dismiss", "delete-message", "rename-player", "rename-club", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
   await expect(run("rename")).rejects.toThrow("suspend");
   await expect(run("suspend", "Zoé")).rejects.toThrow("suspend <nickname> <days>");
   await expect(run("restore", "Zoé", "please")).rejects.toThrow("restore <nickname>");
@@ -247,4 +247,42 @@ test("a new password does not end a suspension", () => withSchema(async (pool) =
   const token = await createToken(pool, { kind: "reset", accountId: id }, game.clock.now);
   expect(await resetPassword(pool, token, await hashPassword("onze joueurs"), game.clock.now)).not.toBeNull();
   expect((await pool.query("SELECT last_seen_at < '2026-12-31' AS absent FROM accounts WHERE id = $1", [id])).rows).toEqual([{ absent: true }]);
+}));
+
+/** Zoé wrote two messages in the club of Ana, who reported both. */
+async function rude(pool: pg.Pool) {
+  const all = await ready(pool);
+  await found(all.ana, "Squirrel Rovers");
+  const { id } = await clubOf(all.ana);
+  await join(all.zoe, id);
+  const address = `/api/clubs/${id}/messages`;
+  for (const text of ["First insult", "Second insult"]) await all.zoe.send("POST", address, { text });
+  const read = async () => (await all.ana.send("GET", address)).json<Chat>().messages;
+  for (const message of await read()) await addReport(pool, await idOf(pool, "Ana"), { kind: "message", id: message.id, reason: "offensive" }, all.game.clock.now);
+  return { ...all, read };
+}
+
+test("a reported message is listed with its text, then deleted or left there", () => withSchema(async (pool) => {
+  const { game, run, read } = await rude(pool);
+  expect((await run("reports")).split("\n").slice(0, 4)).toEqual([
+    "1  message by \"Zoé\": offensive 1. First on 2027-01-04", "     First insult",
+    "2  message by \"Zoé\": offensive 1. First on 2027-01-04", "     Second insult",
+  ]);
+  await run("delete-message", "1");
+  await run("dismiss", "2");
+  expect((await read()).map(({ text }) => text)).toEqual(["Second insult"]);
+  expect(await open(pool)).toEqual([]);
+  await expect(run("delete-message", "1")).rejects.toThrow("No open report");
+  await report(pool, game, "Ana", "Zoé");
+  await expect(run("delete-message", "3")).rejects.toThrow("not about a message");
+  expect((await logged(pool)).map(({ command }) => command).sort()).toEqual(["delete-message", "dismiss"]);
+}));
+
+test("a suspension closes the reports about the messages of the player, a new nickname does not", () => withSchema(async (pool) => {
+  const { run } = await rude(pool);
+  await run("rename-player", "Zoé", "Nice Name");
+  expect(await open(pool)).toHaveLength(2);
+  expect(await run("reports")).toContain('by "Zoé" (now "Nice Name")');
+  await run("suspend", "Nice Name", "7");
+  expect(await open(pool)).toEqual([]);
 }));

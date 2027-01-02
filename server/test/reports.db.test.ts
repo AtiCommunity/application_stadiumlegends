@@ -1,7 +1,8 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
+import type { Chat } from "../src/api.ts";
 import { deleteOldReports } from "../src/moderation/reports.ts";
-import { type Browser, clubOf, code, found, guest, member } from "./helpers/clubs.ts";
+import { type Browser, clubOf, code, found, guest, join, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
 
@@ -101,4 +102,19 @@ test("a report outlives both the one who reports and the one reported", () => wi
   await report(ana, aPlayer("Bob"));
   expect((await bob.send("DELETE", "/api/account", {})).statusCode).toBe(204);
   expect(await reports(pool)).toHaveLength(2);
+}));
+
+test("a message is reported by those who read it, except its author, and keeps its text", () => withSchema(async (pool) => {
+  const { game, ana, zoe } = await ready(pool);
+  await found(zoe, "Squirrel Rovers");
+  const { id } = await clubOf(zoe);
+  const bob = await member(game, pool, "Bob");
+  await join(bob, id);
+  const { messages: [message] } = (await bob.send("POST", `/api/clubs/${id}/messages`, { text: "You play like a cone" })).json<Chat>();
+  const aMessage = { kind: "message", id: message!.id, reason: "offensive" };
+  expect(code(await report(ana, aMessage))).toEqual([404, "not_found"]);
+  expect(code(await report(bob, aMessage))).toEqual([409, "not_reportable"]);
+  for (let time = 0; time < 2; time++) expect((await report(zoe, aMessage)).statusCode).toBe(204);
+  await bob.send("DELETE", `/api/clubs/${id}/messages/${message!.id}`);
+  expect((await pool.query("SELECT kind, name, message FROM reports")).rows).toEqual([{ kind: "message", name: "Bob", message: "You play like a cone" }]);
 }));

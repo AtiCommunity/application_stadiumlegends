@@ -24,8 +24,16 @@ interface Command {
 const note = (client: pg.PoolClient, now: Date, command: string, target: string, detail: string | null = null) =>
   client.query("INSERT INTO admin_log (at, command, target, detail) VALUES ($1, $2, $3, $4)", [now, command, target, detail]);
 
-const closeReports = async (client: pg.PoolClient, kind: "player" | "club", target: number, now: Date) =>
+type Kind = "player" | "club" | "message";
+
+const closeReports = async (client: pg.PoolClient, kind: Kind, target: number, now: Date) =>
   (await client.query("UPDATE reports SET closed_at = $3 WHERE kind = $1 AND target_id = $2 AND closed_at IS NULL", [kind, target, now])).rowCount ?? 0;
+
+/** For a decision about a player, and not only about their name. */
+async function closeReportsOf(client: pg.PoolClient, player: number, now: Date): Promise<void> {
+  await closeReports(client, "player", player, now);
+  await client.query("UPDATE reports SET closed_at = $2 WHERE author_id = $1 AND closed_at IS NULL", [player, now]);
+}
 
 interface Found {
   id: number;
@@ -61,32 +69,47 @@ async function unlessTaken(rule: string, work: Promise<string>): Promise<string>
 }
 
 async function listReports(pool: pg.Pool): Promise<string> {
-  const { rows } = await pool.query<{ id: number; kind: string; name: string; current: string | null; since: Date; reasons: Record<string, number> }>(
-    `SELECT min(id) AS id, kind, (array_agg(name ORDER BY id DESC))[1] AS name, min(since) AS since, jsonb_object_agg(reason, times) AS reasons,
-       CASE kind WHEN 'player' THEN (SELECT nickname FROM players WHERE account_id = target_id) ELSE (SELECT c.name FROM clubs c WHERE c.id = target_id) END AS current
-     FROM (SELECT min(id) AS id, kind, target_id, (array_agg(name ORDER BY id DESC))[1] AS name, reason, count(*)::int AS times, min(created_at) AS since
+  const { rows } = await pool.query<{ id: number; kind: string; name: string; current: string | null; since: Date; reasons: Record<string, number>; message: string | null }>(
+    `SELECT min(id) AS id, kind, (array_agg(name ORDER BY id DESC))[1] AS name, min(since) AS since, jsonb_object_agg(reason, times) AS reasons, min(message) AS message,
+       CASE kind WHEN 'player' THEN (SELECT nickname FROM players WHERE account_id = target_id)
+         WHEN 'message' THEN (SELECT nickname FROM players WHERE account_id = min(author_id)) ELSE (SELECT c.name FROM clubs c WHERE c.id = target_id) END AS current
+     FROM (SELECT min(id) AS id, kind, target_id, (array_agg(name ORDER BY id DESC))[1] AS name, reason, count(*)::int AS times, min(created_at) AS since, min(author_id) AS author_id, min(message) AS message
            FROM reports WHERE closed_at IS NULL GROUP BY kind, target_id, reason) by_reason
      GROUP BY kind, target_id ORDER BY sum(times) DESC, min(id)`);
   if (rows.length === 0) return "No open report.";
   return [
-    ...rows.map(({ id, kind, name, current, since, reasons }) => {
+    ...rows.map(({ id, kind, name, current, since, reasons, message }) => {
       const today = current === null ? " (gone)" : current === name ? "" : ` (now "${current}")`;
-      return `${id}  ${kind} "${name}"${today}: ${Object.entries(reasons).map(([reason, times]) => `${reason} ${times}`).join(", ")}. First on ${day(since)}`;
+      return `${id}  ${kind}${message === null ? "" : " by"} "${name}"${today}: ${Object.entries(reasons).map(([reason, times]) => `${reason} ${times}`).join(", ")}. First on ${day(since)}${message === null ? "" : `\n     ${message}`}`;
     }),
     "",
-    "Then: rename-player, rename-club, suspend, delete-guest, or dismiss with the number in front.",
+    "Then: rename-player, rename-club, suspend, delete-guest, or delete-message and dismiss with the number in front.",
   ].join("\n");
 }
 
-const dismissReports = (pool: pg.Pool, number: string, now: Date) => transaction(pool, async (client) => {
+async function findReport(client: pg.PoolClient, number: string): Promise<{ kind: Kind; target_id: number; name: string }> {
   const { rows: [report] } = /^\d{1,15}$/.test(number)
-    ? await client.query<{ kind: "player" | "club"; target_id: number; name: string }>(
+    ? await client.query<{ kind: Kind; target_id: number; name: string }>(
       "SELECT kind, target_id, name FROM reports WHERE id = $1 AND closed_at IS NULL", [number])
     : { rows: [] };
   if (!report) throw new Mistake(`No open report has the number ${number}.`);
+  return report;
+}
+
+const dismissReports = (pool: pg.Pool, number: string, now: Date) => transaction(pool, async (client) => {
+  const report = await findReport(client, number);
   const closed = await closeReports(client, report.kind, report.target_id, now);
   await note(client, now, "dismiss", `${report.kind} ${report.name}`);
   return `Reports closed about "${report.name}": ${closed}.`;
+});
+
+const deleteMessage = (pool: pg.Pool, number: string, now: Date) => transaction(pool, async (client) => {
+  const report = await findReport(client, number);
+  if (report.kind !== "message") throw new Mistake(`Report ${number} is not about a message.`);
+  await client.query("DELETE FROM club_messages WHERE id = $1", [report.target_id]);
+  await closeReports(client, "message", report.target_id, now);
+  await note(client, now, "delete-message", report.name);
+  return `The message by "${report.name}" is no longer in the chat of the club.`;
 });
 
 const renamePlayer = (pool: pg.Pool, from: string, to: string, now: Date) => unlessTaken("one_owner_per_nickname", transaction(pool, async (client) => {
@@ -126,7 +149,7 @@ const suspend = (pool: pg.Pool, nickname: string, days: string, now: Date) => tr
   // No longer active at once, for the line-ups as for the rankings. Their club only replaces them if it lasts.
   await client.query("UPDATE accounts SET suspended_until = $2, last_seen_at = least(last_seen_at, $3) WHERE id = $1",
     [player.id, until, new Date(now.getTime() - SETTINGS.club.activeDays * DAY - 1)]);
-  await closeReports(client, "player", player.id, now);
+  await closeReportsOf(client, player.id, now);
   await note(client, now, "suspend", player.nickname, `until ${day(until)}`);
   return `"${player.nickname}" is suspended until ${day(until)}.`;
 });
@@ -143,7 +166,7 @@ async function deleteGuest(pool: pg.Pool, nickname: string, now: Date): Promise<
   const player = await transaction(pool, async (client) => {
     const found = await findPlayer(client, nickname, now);
     if (!found.guest) throw new Mistake(`"${found.nickname}" has an account. Use suspend.`);
-    await closeReports(client, "player", found.id, now);
+    await closeReportsOf(client, found.id, now);
     await note(client, now, "delete-guest", found.nickname);
     return found;
   });
@@ -153,7 +176,8 @@ async function deleteGuest(pool: pg.Pool, nickname: string, now: Date): Promise<
 
 const COMMANDS: Record<string, Command> = {
   reports: { args: "", about: "open reports, the most frequent first", run: (pool) => listReports(pool) },
-  dismiss: { args: "<number>", about: "closes the reports about the same name, which stays", run: (pool, [number], now) => dismissReports(pool, number!, now) },
+  dismiss: { args: "<number>", about: "closes the reports about the same name or message, which stays", run: (pool, [number], now) => dismissReports(pool, number!, now) },
+  "delete-message": { args: "<number>", about: "removes the reported message from the chat of its club", run: (pool, [number], now) => deleteMessage(pool, number!, now) },
   "rename-player": { args: "<nickname> <new nickname>", about: "also in past matches", run: (pool, [from, to], now) => renamePlayer(pool, from!, to!, now) },
   "rename-club": { args: "<name> <new name>", about: "a club run by players, also in past matches", run: (pool, [from, to], now) => renameClub(pool, from!, to!, now) },
   suspend: { args: "<nickname> <days>", about: "a player with an account can no longer play", run: (pool, [nickname, days], now) => suspend(pool, nickname!, days!, now) },
