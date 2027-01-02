@@ -50,7 +50,7 @@ export const SETTINGS = {
   },
   shop: {
     items: 8,
-    /** New ones come this often, or at once for a star. */
+    /** New ones come this often, or at once: free once a day, then for a star. */
     hours: 10,
     renewalStars: 1,
     /** They are drawn among this many, the best that the player may buy. */

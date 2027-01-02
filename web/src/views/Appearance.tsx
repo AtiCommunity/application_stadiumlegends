@@ -6,6 +6,7 @@ import { Editor } from "../character/Editor.tsx";
 import { NationalityChoice } from "../character/Nationality.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Link, navigate } from "../navigation.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
@@ -33,7 +34,7 @@ export function Appearance({ player }: { player: Player }) {
         <Sides />
       </div>
       <Studio position={position} onPosition={setPosition} onLook={setLook}>
-        <Character look={look} outfit={player.outfit} label={player.nickname} />
+        <Character look={look} shirt={shirtOf(player.club)} label={player.nickname} />
       </Studio>
       <form className="panel" onSubmit={submit}>
         <Editor look={look} onChange={setLook} />

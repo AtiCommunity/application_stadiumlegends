@@ -74,10 +74,10 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 
 ## Gear, shop and stars
 
-- **Seven slots**, all visible on the character: head, shirt, shorts, socks, boots, gloves, accessory.
+- **Seven slots**, shown on the player's sheet but not on the character, who wears the shirt of their club, so that gear never hides the chosen looks: head, shirt, shorts, socks, boots, gloves, accessory.
 - Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
-- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. What is bought, here or at the snack bar, leaves its place empty until then. Resale at 30% of the price.
-- **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours or for 1 star, separately from the shop.
+- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once, free once a day and then for 1 star: then none of the present ones, as long as enough are left. What is bought, here or at the snack bar, leaves its place empty until then. Resale at 30% of the price.
+- **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours, free once a day or for 1 star, separately from the shop.
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4, where the better dishes and drinks take the place of the plain ones. Every point bought in a skill makes the next one 15% dearer. Dishes can take a skill above 100.
   - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
 - **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 dishes, 9 drinks, 20 odd jobs.
@@ -103,7 +103,8 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 
 - **Overall**: every registered active player, by talent. Equal talent: higher popularity first. It is never reset.
 - **My season**: the same score, only among players who arrived during the same season, so that a newcomer has a ranking they can win.
-- Both update as soon as the talent changes.
+- **My country**: the same score, only among players of one nationality, without the fictional ones, who have none. It opens on the country of the player, and every country that has a ranked player can be read. It brings no reward, since the nationality is free to change.
+- All of them update as soon as the talent changes.
 - **Rival**: the player just above, with the gap to close.
 - The home screen shows the rank, its change since yesterday and the rival.
 - Changing position recomputes the talent with the new weights.
@@ -156,7 +157,7 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 
-**Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body that wears all seven slots. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
+**Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
 
 ## Languages
 

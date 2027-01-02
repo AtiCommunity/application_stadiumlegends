@@ -6,6 +6,7 @@ import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
 import { Career } from "../progress/Career.tsx";
@@ -31,7 +32,7 @@ export function Profile({ nickname, me }: { nickname: string; me: string }) {
   return <Sheet profile={data} own={data.nickname === me} />;
 }
 
-function Sheet({ profile: { nickname, look, outfit, position, nationality, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
+function Sheet({ profile: { nickname, look, position, nationality, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   useTitle(nickname);
@@ -40,7 +41,7 @@ function Sheet({ profile: { nickname, look, outfit, position, nationality, talen
       <h1>{nickname}</h1>
       <div className="identity">
         <Scene>
-          <Character look={look} outfit={outfit} label={nickname} />
+          <Character look={look} shirt={shirtOf(club)} label={nickname} />
           <p className="talent-badge">{t("status.talent")} <b>{number.format(talent)}</b></p>
         </Scene>
         <section className="notebook" aria-label={t("home.notebook")}>

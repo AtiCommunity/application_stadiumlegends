@@ -12,9 +12,10 @@ import { useProgress } from "./useProgress.tsx";
 type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }] | ["renew", { counter: "gear" | "snacks" }];
 
 /** This page may be older than the server: what it cannot draw is left out. */
-const known = ({ items, renewsAt, legendary, owned, snacks, drinks, eaten }: Shop): Shop => ({
+const known = ({ items, renewsAt, freeRenewal, legendary, owned, snacks, drinks, eaten }: Shop): Shop => ({
   items: items.filter((id) => id === null || Object.hasOwn(ITEMS, id)),
   renewsAt,
+  freeRenewal,
   legendary,
   owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
   snacks: { ...snacks, items: snacks.items.filter((id) => id === null || Object.hasOwn(FOODS, id)) },

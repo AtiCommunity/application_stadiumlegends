@@ -70,7 +70,7 @@ export function Shop({ player }: { player: Player }) {
                 progress={progress}
                 onLook={setLooked}
                 seller={<Seller />}
-                counter={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
+                counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
                   item: shop.legendary.item,
                   tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,

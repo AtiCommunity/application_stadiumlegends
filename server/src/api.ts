@@ -179,11 +179,13 @@ export interface Shop {
   /** What is offered until `renewsAt`. What was bought since leaves an empty place, null. */
   items: (string | null)[];
   renewsAt: string;
+  /** Other items at once cost nothing, once a day. Then they cost a star. */
+  freeRenewal: boolean;
   /** The one of the week, paid in stars. */
   legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
-  /** What the snack bar offers until its own `renewsAt`. */
-  snacks: { items: (string | null)[]; renewsAt: string };
+  /** What the snack bar offers until its own `renewsAt`, with its own free renewal. */
+  snacks: { items: (string | null)[]; renewsAt: string; freeRenewal: boolean };
   /** Those whose effect lasts, one of a kind at most. */
   drinks: { id: string; until: string }[];
   /** The points bought so far in each skill: they make the next ones dearer. */
@@ -206,7 +208,7 @@ export interface MatchPlayer {
   name: string;
   position: Position;
   /** What a real player looks like today. */
-  drawn?: Pick<Player, "look" | "outfit">;
+  drawn?: Pick<Player, "look">;
 }
 
 /** A match as far as it has been played: what comes next is never here, not even how much is left. */
@@ -311,6 +313,8 @@ export interface PlayerRanking {
   you: PlayerStanding | null;
   /** `fictional`: a player of the game, who wins nothing. */
   players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
+  /** Only for the ranking of a nationality: which one, null when the reader has none, and those that have someone in the ranking. */
+  nation?: { country: string | null; countries: { code: string; players: number }[] };
 }
 
 /** `clubs` are run by players: those that were searched, otherwise open ones with room. */
