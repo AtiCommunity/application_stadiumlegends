@@ -43,9 +43,10 @@ export const TRAINING: Progress = {
   activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z" },
 };
 
-/** Six items of a beginner, and an empty wardrobe. */
+/** Eight items of a beginner, and an empty wardrobe. */
 export const SHOP: Shop = {
-  items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts"],
+  items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts", "pyjama-top", "holey-socks"],
+  renewsAt: "2027-01-04T20:00:00.000Z",
   legendary: { item: "wire-halo", until: "2027-01-11T03:00:00.000Z" },
   owned: [],
   food: null,

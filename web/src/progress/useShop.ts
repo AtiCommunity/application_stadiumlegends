@@ -6,19 +6,21 @@ import { outfitOf } from "../../../server/src/game/gear.ts";
 import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
+import { useWake } from "../useWake.ts";
 import { useProgress } from "./useProgress.tsx";
 
-type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }];
+type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }] | ["renew", object];
 
 /** This page may be older than the server: what it cannot draw is left out. */
-const known = ({ items, legendary, owned, food }: Shop): Shop => ({
+const known = ({ items, renewsAt, legendary, owned, food }: Shop): Shop => ({
   items: items.filter((id) => Object.hasOwn(ITEMS, id)),
+  renewsAt,
   legendary,
   owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
   food: food && Object.hasOwn(FOODS, food.id) ? food : null,
 });
 
-/** The shop of the day and the wardrobe, for the screens that show them. */
+/** The shop and the wardrobe, for the screens that show them. */
 export function useShop() {
   const [shop, setShop] = useState<Shop | "loading" | "unreachable">("loading");
   const { known: progress, accept, refresh } = useProgress();
@@ -38,6 +40,9 @@ export function useShop() {
   useEffect(() => {
     if (day !== null) void load();
   }, [day, load]);
+
+  // A page left open sees the new items arrive.
+  useWake(shop, typeof shop === "object" && typeof progress === "object" ? Date.parse(shop.renewsAt) - progress.ahead : null, load);
 
   /** Answers true when the server agreed. */
   const deal = async (...[action, body]: Deal): Promise<boolean> => {
