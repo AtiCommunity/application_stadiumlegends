@@ -21,7 +21,7 @@ export const offersOf = (state: PlayerState): JobOffer[] =>
 /** The same ones as long as nothing starts. One of them always continues the combo. */
 export function trainingsOf(state: PlayerState): TrainingOffer[] {
   const random = createRandom(`training:${state.accountId}:${state.trainingDraw}`);
-  return drawTrainings(random, nextInCombo(state.position, state.trainingLast)).map((skill) => {
+  return drawTrainings(random, state.position, nextInCombo(state.position, state.trainingLast)).map((skill) => {
     const { minutes, coins } = drawSession(random);
     const level = levelOf(state, skill);
     return { skill, minutes, energy: trainingEnergy(skill, minutes, clubBonus("coach", state.levels.coach)), coins, level, points: pointsOf(state, skill, minutes, 0) / 1000 };

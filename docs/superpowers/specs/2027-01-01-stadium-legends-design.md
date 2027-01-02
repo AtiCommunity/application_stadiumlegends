@@ -42,14 +42,16 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 - Unique **nickname**, 3 to 20 characters.
 - **Looks**: skin, head, eyes, nose, mouth, ears, hair, facial hair. Free to change at any time.
 - **Position**: goalkeeper, defender, midfielder, forward. Can change at any time, except for a match that has already started.
-- **Five skills**, all useful in every position, with different weights **(Claude's call)**:
+- **Five skills per position (chosen by Antoine)**, each with its weight **(Claude's call)**:
 
-| Position | Shooting | Passing | Tackling | Reflexes | Stamina |
+| Position | | | | | |
 |---|---|---|---|---|---|
-| Goalkeeper | 5 | 10 | 15 | 50 | 20 |
-| Defender | 5 | 15 | 45 | 15 | 20 |
-| Midfielder | 15 | 40 | 15 | 5 | 25 |
-| Forward | 50 | 15 | 5 | 10 | 20 |
+| Goalkeeper | Long shots 5 | Close shots 15 | Clearances 10 | Reflexes 50 | Stamina 20 |
+| Defender | Passing 15 | Dribbling 5 | Tackling 45 | Interceptions 15 | Stamina 20 |
+| Midfielder | Shooting 15 | Dribbling 5 | Passing 40 | Interceptions 15 | Stamina 25 |
+| Forward | Shooting 50 | Dribbling 5 | Heading 15 | Sprint 10 | Stamina 20 |
+
+A player keeps the points of every skill. Those shared by two positions, such as dribbling, follow from one to the other; the others start at 10 and are found again on the way back. Gear and food improve a skill of the position played: what helps the shooting of a forward helps the dribbling of a defender.
 
 **Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Dishes count too, for good. Drinks help in matches but do not count in the rankings. "Strength" below means talent plus the bonus of a drink.
 
@@ -59,7 +61,7 @@ Game time is Paris time. The day changes at 04:00.
 
 - **Energy**: at most 100. As in the original, 100 a day come back little by little (4.17 an hour), only while the player neither works nor trains. The physio restores 25 for 1 star, at most twice a day.
 - **Odd jobs**: three ridiculous offers, each with its pay per hour. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy, but none comes back meanwhile: it is what to do once tired, or for the night. They pay more with popularity and the club's manager, and each hour brings 1 popularity.
-- **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach makes it less tiring, and parts of a point are kept.
+- **Training**: a choice of three skills out of the five of the position, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach makes it less tiring, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return. As in the original, it can be cancelled: it then gives nothing, a training also loses its energy and the combo.
 - **Popularity**: earned by playing well in club matches and by working, never lost. Its levels unlock better jobs and new items. It is separate from talent.
@@ -72,7 +74,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 ## Gear, shop and stars
 
 - **Seven slots**, all visible on the character: head, shirt, shorts, socks, boots, gloves, accessory.
-- Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
+- Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills of the position. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
 - **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. Resale at 30% of the price.
 - **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours or for 1 star, separately from the shop.
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4. Every point bought in a skill makes the next one 15% dearer. Dishes can take a skill above 100.
@@ -99,7 +101,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Both update as soon as the talent changes.
 - **Rival**: the player just above, with the gap to close.
 - The home screen shows the rank, its change since yesterday and the rival.
-- Changing position recomputes the talent with the new weights.
+- Changing position recomputes the talent with the skills and the weights of the new one.
 
 ## Clubs
 

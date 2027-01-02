@@ -4,11 +4,10 @@ import type { Club, ClubBadge, ClubCard, ClubList } from "../api.ts";
 import { keyOf } from "../accounts/nickname.ts";
 import { CLUBS } from "../content/clubs.ts";
 import { may, upgradePrice, type Currency, type Levels, type Role, type Upgrade } from "../game/club.ts";
-import { pickLineup } from "../game/lineup.ts";
+import { pickLineup, worthIn } from "../game/lineup.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS, talent } from "../game/skills.ts";
-import { strength } from "../game/strength.ts";
 import type { Position } from "../look.ts";
 import { readSquads } from "./lineup.ts";
 
@@ -115,8 +114,8 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     formation,
     lineup: pickLineup(candidates, wishes, FORMATIONS[formation]).map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
-      const { skills, drink } = player ?? { skills: STARTING_SKILLS, drink: null };
-      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATIONS[formation][place]!, drink)) };
+      const worth = worthIn(player ?? { skills: STARTING_SKILLS, outfit: {}, drink: null }, FORMATIONS[formation][place]!);
+      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(worth) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,
   };

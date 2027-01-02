@@ -15,7 +15,7 @@ import { popularityLevel } from "../../src/game/popularity.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SETTINGS } from "../../src/game/settings.ts";
 import { drawShop } from "../../src/game/shop.ts";
-import { STARTING_SKILLS, WEIGHTS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
+import { SKILL_OF, STARTING_SKILLS, WEIGHTS, talent, talentPoints, type Skill, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths } from "../../src/game/training.ts";
 import { POSITIONS, type Position } from "../../src/look.ts";
@@ -56,13 +56,13 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let busy = 0;
   let streak = 0;
   let lastVisit = "";
-  const offers = (wanted: Skill | null) => drawTrainings(random, wanted).map((skill) => {
+  const offers = (wanted: Skill | null) => drawTrainings(random, position, wanted).map((skill) => {
     const session = drawSession(random);
     return { skill, ...session, energy: trainingEnergy(skill, session.minutes, clubBonus("coach", levels.coach)) };
   });
   type Offer = ReturnType<typeof offers>[number];
   let trainings = offers(null);
-  const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items)), position);
+  const points = (items: string[]) => talentPoints(totalSkills(skills, outfitOf(items), position), position);
   for (let day = 1; day <= DAYS; day++) {
     energy = Math.min(SETTINGS.energyPerDay, energy + SETTINGS.energyPerDay * (1 - busy / 24));
     busy = 0;
@@ -84,7 +84,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     for (;;) {
       const gain = ({ skill, minutes, energy: cost }: Offer) => {
         const bonus = comboHundredths(comboAfter(position, combo, skill)) / 100;
-        return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
+        return WEIGHTS[position][skill]! * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
       };
       const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
       const bargains = shop.map((id) => {
@@ -99,14 +99,15 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       const dishes = snacks.flatMap((id) => {
         const food = FOODS[id]!;
         if (food.kind !== "dish") return [];
-        const cost = foodPrice(food, eaten);
-        return [{ dish: food, cost, value: WEIGHTS[position][food.skill] * dishPoints(food) / cost }];
+        const cost = foodPrice(food, position, eaten);
+        return [{ dish: food, cost, value: WEIGHTS[position][SKILL_OF[position][food.trait]]! * dishPoints(food) / cost }];
       }).toSorted((a, b) => b.value - a.value);
       const meal = dishes.find(({ cost, value }) => cost <= coins && value > (bargain?.value ?? 0));
       if (meal) {
         coins -= meal.cost;
-        skills[meal.dish.skill] += dishPoints(meal.dish);
-        eaten[meal.dish.skill] = (eaten[meal.dish.skill] ?? 0) + dishPoints(meal.dish);
+        const skill = SKILL_OF[position][meal.dish.trait];
+        skills[skill] += dishPoints(meal.dish);
+        eaten[skill] = (eaten[skill] ?? 0) + dishPoints(meal.dish);
       } else if (bargain) {
         coins += bargain.back - bargain.cost;
         worn = bargain.outfit;
@@ -136,7 +137,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       }
     }
     for (let match = 0; club && arrived && match < MATCHES_PER_DAY; match++) {
-      const own = strength(totalSkills(skills, outfitOf(worn)), position, null);
+      const own = strength(totalSkills(skills, outfitOf(worn), position), position, null);
       const team = (): Lineup => ({ players: FORMATION.map((other) => ({ name: "", position: other, strength: own * (0.8 + 0.4 * random()) })) });
       const [home, away] = [team(), team()];
       const place = FORMATION.indexOf(position);

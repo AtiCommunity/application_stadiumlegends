@@ -2,6 +2,8 @@ import { useId, useState, type ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { FOODS, type Food } from "../../../server/src/content/foods.ts";
 import { dishPoints, drinkBonus, foodPrice } from "../../../server/src/game/food.ts";
+import { SKILL_OF } from "../../../server/src/game/skills.ts";
+import type { Position } from "../../../server/src/look.ts";
 import { FoodDrawing } from "../character/Food.tsx";
 import { Cook } from "../character/Sellers.tsx";
 import type { MessageKey } from "../i18n/index.ts";
@@ -16,14 +18,14 @@ import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
 
 /** What a product does, for how long and for how much. */
-function FoodCard({ id, price, children }: { id: string; price: number; children(about: string): ReactNode }) {
+function FoodCard({ id, price, position, children }: { id: string; price: number; position: Position; children(about: string): ReactNode }) {
   const { t } = useLocale();
   const about = useId();
   const food = FOODS[id]!;
   const effect = (food: Food): string => {
-    if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${food.skill}`) });
+    if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${SKILL_OF[position][food.trait]}`) });
     const percent = Math.round(drinkBonus(food) * 100);
-    return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${food.skill}`) }) : t(`snacks.${food.kind}`, { percent });
+    return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${SKILL_OF[position][food.trait]}`) }) : t(`snacks.${food.kind}`, { percent });
   };
   return (
     <section className="choice item" aria-labelledby={about}>
@@ -65,7 +67,7 @@ export function Snacks({ player }: { player: Player }) {
         <h1>{t("snacks.title")}</h1>
         <p className="tagline">{t("snacks.text")}</p>
       </div>
-      <PlayerSheet player={player} gain={dish?.kind === "dish" ? { [dish.skill]: dishPoints(dish) } : undefined} />
+      <PlayerSheet player={player} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
       <div className="panel">
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
@@ -85,17 +87,17 @@ export function Snacks({ player }: { player: Player }) {
                 name={name}
                 drawing={(id) => <FoodDrawing food={id} />}
                 kind={(id) => (FOODS[id]!.kind === "dish" ? "dish" : "drink")}
-                tag={(id) => String(foodPrice(FOODS[id]!, eaten))}
+                tag={(id) => String(foodPrice(FOODS[id]!, player.position, eaten))}
                 seller={<Cook />}
                 counter={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
                 onLook={look}
               >
                 {(id) => {
                   const food = FOODS[id]!;
-                  const price = foodPrice(food, eaten);
+                  const price = foodPrice(food, player.position, eaten);
                   const before = food.kind === "dish" ? undefined : drinks.find((drink) => FOODS[drink.id]!.kind === food.kind);
                   return (
-                    <FoodCard key={id} id={id} price={price}>
+                    <FoodCard key={id} id={id} price={price} position={player.position}>
                       {(about) => (replacing?.id === id ? (
                         <div className="actions" role="group" aria-label={t("food.replace")}>
                           <p role="status">{t("food.replace.text", { food: name(replacing.before) })}</p>

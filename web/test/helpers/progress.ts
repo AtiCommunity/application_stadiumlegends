@@ -1,6 +1,5 @@
 import type { Progress, Shop } from "../../../server/src/api.ts";
-
-const EVERYWHERE = (value: number) => ({ shooting: value, passing: value, tackling: value, reflexes: value, stamina: value });
+import { STARTING_SKILLS } from "../../../server/src/game/skills.ts";
 
 /** A new player, at noon on the server's clock. */
 export const PROGRESS: Progress = {
@@ -11,7 +10,7 @@ export const PROGRESS: Progress = {
   energy: 100,
   nextEnergyAt: null,
   physioVisits: 0,
-  skills: EVERYWHERE(10),
+  skills: STARTING_SKILLS,
   talent: 50,
   popularity: { level: 1, points: 0, next: 50 },
   activity: null,
@@ -30,7 +29,7 @@ export const PROGRESS: Progress = {
   ],
   trainings: [
     { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5 },
-    { skill: "reflexes", minutes: 5, energy: 5, coins: 2, level: 10, points: 2.5 },
+    { skill: "sprint", minutes: 5, energy: 5, coins: 2, level: 10, points: 2.5 },
     { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10 },
   ],
   combo: { count: 0, nextPercent: 0 },
