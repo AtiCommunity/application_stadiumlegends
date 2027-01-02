@@ -120,6 +120,11 @@ type Stop = readonly [transform: string, offset: number, easing?: string];
 const FAR = "ease-in-out";
 const BEFORE_TURN = "cubic-bezier(.4, .4, .75, 1)";
 const AFTER_TURN = "cubic-bezier(.3, 0, .6, .6)";
+const FLIGHT = "cubic-bezier(.3, .15, .7, .85)";
+
+/** A ball that crosses the pitch: kicked there, in beats, and down after that many for a shot, or a pass. */
+const KICKED = 1.2;
+const DOWN = { shot: 2.8, pass: 2.6 };
 
 /** Moves the scenery or the ball of the small pitch, from wherever they are. */
 function travel(element: Element, stops: readonly Stop[], duration: number) {
@@ -157,7 +162,10 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
     seen.current = count;
     const turn = turnOf(result) / BEATS.passage;
     const pan = PAN / BEATS.passage;
-    const ways = (at: (place: number) => string, there: number, last: number): Stop[] => [
+    const ways = (at: (place: number) => string, there: number, last: number): Stop[] => passage.far ? [
+      // The run, unless a long ball has just come.
+      [at(there), KICKED / BEATS.passage], [at(last), DOWN[atGoal(passage) ? "shot" : "pass"] / BEATS.passage, FLIGHT], [at(last), 1],
+    ] : [
       // It flies, or rolls, to the friend who waits for it.
       ...(passage.pass ? [[at(there), 0.56], [at(there + (last - there) * 0.95), 0.8, FAR]] as const : turn < 1 ? [[at(there), turn, BEFORE_TURN] as const] : []),
       [at(last), 1, turn < 1 ? AFTER_TURN : undefined],
@@ -166,8 +174,8 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
     const first = (at: string) => (long ? [[at, pan, FAR] as const] : []);
     travel(spot.current!, [...first(ballAt(start)), ...ways(ballAt, ball, end)], duration);
     travel(scenery.current!, !before || shot === "freeKick" ? [[sceneryAt(view), pan, FAR], [sceneryAt(view), 1]]
-      : atGoal(passage) ? [...first(sceneryAt((start + goal) / 2)), ...ways(sceneryAt, view, view)]
-        : [...first(sceneryAt(start)), ...ways(sceneryAt, ball, end)], duration);
+      : atGoal(passage) && !passage.far ? [...first(sceneryAt((start + goal) / 2)), ...ways(sceneryAt, view, view)]
+        : [...first(sceneryAt(start)), ...ways(sceneryAt, ball, view)], duration);
   });
   // Movements under way follow breaks and changes of speed too, which a style could not do.
   useLayoutEffect(() => {
@@ -188,7 +196,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
   const after = !before ? "" : before.shot === "kickOff" ? " after-kickOff"
     : ` after-${before.shot === "freeKick" ? "kick after-kick-" : ""}${before.result}${before.pass ? ` after-pass-${before.pass}` : ""}`;
   return (
-    <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}${long ? " long" : ""}${passage.pass ? ` pass-${passage.pass}` : ""}${after}`} style={style} aria-hidden="true">
+    <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}${long ? " long" : ""}${passage.pass ? ` pass-${passage.pass}` : ""}${passage.far ? " match-far" : ""}${passage.header ? " match-headed" : ""}${after}`} style={style} aria-hidden="true">
       <div className="stage-view">
         <div ref={scenery} className="stage-crowd" style={{ transform: sceneryAt(view) }}><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
         {/* The same elements as in the passage before. */}
