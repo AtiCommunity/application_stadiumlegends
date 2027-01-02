@@ -7,6 +7,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { momentText } from "../matches/commentary.ts";
 import { Controls } from "../matches/Controls.tsx";
+import { Recap } from "../matches/Recap.tsx";
 import { Scoreboard } from "../matches/Scoreboard.tsx";
 import { Stage } from "../matches/Stage.tsx";
 import { useMatch } from "../matches/useMatch.ts";
@@ -70,22 +71,24 @@ function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
   );
 }
 
+type Page = "recap" | "told" | "lineups";
+
 function Report({ match: latest }: { match: MatchData }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const [story, order] = useStory(latest);
   // While a duel is played, the rest of the screen does not know how it ends.
   const match = story.shown;
   const lines = useLines(match);
   // A screen reader hears what happens from now on, once. The rest is there to be read.
   const [already] = useState(lines.length);
-  const [page, setPage] = useState<"told" | "lineups">("told");
+  // The recap opens by itself at the end, and comes back after a replay.
+  const [page, setPage] = useState<Page>("recap");
   const last = lines.at(-1)!;
-  const { you, end } = match;
-  const number = new Intl.NumberFormat(locale);
+  const over = match.end;
+  const shown = page === "recap" && !over ? "told" : page;
   useTitle(`${clubName(t, match.home.club)} – ${clubName(t, match.away.club)}`);
-  const again = <button type="button" className="button again" onClick={() => order("restart")}>{t("match.again")}</button>;
   return (
-    <main className="match" data-page={page}>
+    <main className="match" data-page={shown}>
       <Scoreboard match={match} replay={story.mode === "replay"} />
       {story.mode !== "over" && (
         <div className="match-scene">
@@ -96,24 +99,15 @@ function Report({ match: latest }: { match: MatchData }) {
       <p className="unseen" role="status" aria-label={t("match.live")}>
         {lines.length > already && story.mode !== "replay" ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
       </p>
-      {you && end?.reward && (
-        <section className="yourMatch" aria-labelledby="your-match">
-          <h2 id="your-match">{t("match.yours")}</h2>
-          <dl>
-            <div><dt>{t("match.yourGrade")}</dt><dd>{number.format(end.grades[you.side === "home" ? 0 : 1][you.place]!)}</dd></div>
-            <div><dt>{t("status.coins")}</dt><dd>+{end.reward.coins}</dd></div>
-            <div><dt>{t("match.popularity")}</dt><dd>+{end.reward.popularity}</dd></div>
-          </dl>
-          <div className="then">{again}<Link className="button" href="/training">{t("home.train")}</Link></div>
-        </section>
-      )}
-      {story.mode === "over" && !(you && end?.reward) && again}
-      <Folders<"told" | "lineups">
+      <Folders<Page>
         label={t("match.report")}
-        current={page}
+        current={shown}
         onOpen={setPage}
-        folders={[["told", t("match.commentary")], ["lineups", t("match.lineups")]]}
+        folders={over
+          ? [["recap", t("match.recap")], ["told", t("match.commentary")], ["lineups", t("match.lineups"), "narrow"]]
+          : [["told", t("match.commentary"), "narrow"], ["lineups", t("match.lineups"), "narrow"]]}
       />
+      {over && shown === "recap" && <Recap match={match} end={over} onAgain={() => order("restart")} />}
       <div className="report-pages">
         <ol className="commentary" tabIndex={0} reversed aria-label={t("match.commentary")}>
           {lines.map((line, index) => (

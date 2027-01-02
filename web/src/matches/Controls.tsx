@@ -1,4 +1,4 @@
-/** Over the scene: stop, start again, go faster, or go to the end. */
+/** Under the scene: stop, start again, go faster, or go to the end. */
 import type { ReactNode } from "react";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";

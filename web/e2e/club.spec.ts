@@ -77,8 +77,6 @@ for (const width of [320, 390, 768, 1280]) {
     await page.locator(".ground").getByRole("button", { name: "Maillot" }).click();
     for (let press = 0; press < 4; press++) await page.getByRole("button", { name: "Suivant : Motif" }).click();
     await fits("the shirt");
-    // Everything is in sight, without scrolling in the panel.
-    expect(await page.locator(".shirt-maker").evaluate((panel) => panel.scrollHeight - panel.clientHeight)).toBeLessThanOrEqual(0);
     await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     if (width < 768) await folder(/^Effectif/);

@@ -52,7 +52,7 @@ const Goal = ({ flip = false }: { flip?: boolean }) => (
 export const Crowd = memo(function Crowd({ home, away }: { home: string; away: string }) {
   const id = useId();
   return (
-    <svg viewBox={`0 0 ${WIDTH} 260`} aria-hidden="true">
+    <svg viewBox={`0 0 ${WIDTH} 260`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <defs>{FANS.map((_, index) => <g key={index} id={`${id}${index}`}><Fan index={index} /></g>)}</defs>
       <rect width={WIDTH} height="260" fill="#3a3550" />
       {[0, 1].map((row) => (

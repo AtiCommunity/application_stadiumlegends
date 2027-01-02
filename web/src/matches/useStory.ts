@@ -67,7 +67,7 @@ function hear(before: State, match: Match): State {
   // After a long sleep, or once the match is over, there is nothing left to wait for.
   const live = match.moments.length === before.latest.moments.length + 1 && !match.end;
   if (!live) return { ...before, mode: match.end ? "over" : "live", latest: match, shown: match, revealed: before.moment };
-  return { ...before, ...play(before, passageOf(match.moments.at(-1)!)), latest: match, shown: before.latest, moment: true };
+  return { ...before, ...play(before, passageOf(match, match.moments.at(-1)!)), latest: match, shown: before.latest, moment: true };
 }
 
 function goOn(before: State): State {
@@ -80,7 +80,7 @@ function goOn(before: State): State {
   if (!next && !latest.end) return { ...madeUp, mode: "live", shown: latest };
   if (between < BETWEEN) return { ...madeUp, between: between + 1 };
   if (!next) return { ...before, mode: "over", shown: latest };
-  return { ...before, ...play(before, passageOf(next)), moment: true, between: 0 };
+  return { ...before, ...play(before, passageOf(latest, next)), moment: true, between: 0 };
 }
 
 function reveal(before: State): State {

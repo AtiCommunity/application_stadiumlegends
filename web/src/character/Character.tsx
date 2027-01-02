@@ -43,6 +43,11 @@ export function Bust(drawn: Omit<CharacterProps, "label">) {
   return <svg viewBox="0 -16 320 380" aria-hidden="true"><Drawing {...drawn} /></svg>;
 }
 
+/** From the hat to the shoes. Decorative. */
+export function Figure(drawn: Omit<CharacterProps, "label">) {
+  return <svg viewBox="0 -16 320 534" aria-hidden="true"><Drawing {...drawn} /></svg>;
+}
+
 /** The drawing alone, 320 wide and 518 high, to stand in a larger one: soles at 160,505. */
 export function Drawing({ look, outfit = NOTHING, shirt, costume, children }: Omit<CharacterProps, "label">) {
   const choices = repairLook(look);

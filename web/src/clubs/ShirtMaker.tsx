@@ -5,6 +5,7 @@ import { may } from "../../../server/src/game/club.ts";
 import { Character } from "../character/Character.tsx";
 import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Hanger } from "../matches/Jersey.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import type { Acting } from "./useClub.tsx";
 
@@ -36,6 +37,7 @@ export function ShirtMaker({ club, player, act, sending, onClose }: Acting & { c
     );
   };
   const colour = (part: "colours" | "trim") => row(part, shirt[part], SHIRT_COLOURS.length, (to) => ({ [part]: to }), `${shirt[part] + 1} / ${SHIRT_COLOURS.length}`);
+  const kit = shirtOf({ ...club, shirt });
   return (
     <form className="shirt-maker" aria-labelledby="shirt" onSubmit={(event) => void save(event)}>
       <header>
@@ -43,7 +45,10 @@ export function ShirtMaker({ club, player, act, sending, onClose }: Acting & { c
         <button type="submit" className="button" aria-disabled={sending}>{t("shirt.save")}</button>
         <button type="button" className="button plain" aria-label={t("popup.close")} title={t("popup.close")} onClick={onClose}>✕</button>
       </header>
-      <Scene><Character look={player.look} shirt={shirtOf({ ...club, shirt })} label={player.nickname} /></Scene>
+      <Scene>
+        <Hanger kit={kit} />
+        <Character look={player.look} shirt={kit} label={player.nickname} />
+      </Scene>
       <ul className="features">
         {row("pattern", SHIRT_PATTERNS.indexOf(shirt.pattern), SHIRT_PATTERNS.length, (to) => ({ pattern: SHIRT_PATTERNS[to]! }), t(`shirt.pattern.${shirt.pattern}`))}
         {colour("colours")}
