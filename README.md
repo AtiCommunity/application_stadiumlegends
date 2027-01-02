@@ -35,4 +35,6 @@ The game is then at <http://localhost:3000>. While working on the site, also run
 
 ## License
 
+The flags come from [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT).
+
 [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`).

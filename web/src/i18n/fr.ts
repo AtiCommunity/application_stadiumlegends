@@ -24,6 +24,8 @@ export const fr: Record<MessageKey, string> = {
   "look.hair": "Coiffure",
   "look.hairColor": "Couleur",
   "look.facialHair": "Barbe",
+  "nationality.label": "Nationalité",
+  "nationality.choose": "Choisir un pays",
   "position.label": "Poste",
   "position.goalkeeper": "Gardien",
   "position.goalkeeper.line": "Le seul poste où l'on a droit aux mains, et à tous les reproches.",

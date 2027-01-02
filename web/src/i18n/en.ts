@@ -22,6 +22,8 @@ export const en = {
   "look.hair": "Hair",
   "look.hairColor": "Hair colour",
   "look.facialHair": "Facial hair",
+  "nationality.label": "Nationality",
+  "nationality.choose": "Choose a country",
   "position.label": "Position",
   "position.goalkeeper": "Goalkeeper",
   "position.goalkeeper.line": "The only one allowed to use their hands. Also the only one blamed.",
