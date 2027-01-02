@@ -4,7 +4,7 @@ import type { Chat, Profile } from "../../server/src/api.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
 import { OVER } from "../test/helpers/match.ts";
-import { RECORD, SHOP } from "../test/helpers/progress.ts";
+import { PROGRESS, RECORD, SHOP } from "../test/helpers/progress.ts";
 import { CLUB_RANKING, LEAGUE, PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
 
@@ -19,7 +19,7 @@ const outfit = { head: "horned-helmet", boots: "jet-boots" };
 const own = { ...SQUIRRELS, id: 1 };
 const player = { nickname: "Zoé", position: "forward", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit, club: own };
 const ada: Profile = {
-  nickname: "Ada", position: "defender", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: SQUIRRELS, talent: 1234, rank: 57, level: 4, record: RECORD,
+  nickname: "Ada", position: "defender", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit, skills: PROGRESS.skills, club: SQUIRRELS, talent: 1234, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const president = joined(own, "president");

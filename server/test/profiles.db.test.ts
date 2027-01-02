@@ -20,8 +20,8 @@ test("a profile shows a player to the others, and nothing private", () => withSc
   const { ana } = await ready(pool);
   await pool.query("UPDATE players SET talent_points = 400000, popularity = 60 WHERE nickname = 'Zoé d''Or'");
   const seen = await profile(ana, "Zoé d'Or");
-  expect(Object.keys(seen).toSorted()).toEqual(["club", "level", "look", "nationality", "nickname", "number", "outfit", "passingStyle", "position", "rank", "record", "tacklingStyle", "talent", "trophies"]);
-  expect(seen).toMatchObject({ nickname: "Zoé d'Or", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, position: "forward", talent: 20_000, rank: 1, level: 3, club: { side: 1 }, trophies: [] });
+  expect(Object.keys(seen).toSorted()).toEqual(["club", "level", "look", "nationality", "nickname", "number", "outfit", "passingStyle", "position", "rank", "record", "skills", "tacklingStyle", "talent", "trophies"]);
+  expect(seen).toMatchObject({ nickname: "Zoé d'Or", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, position: "forward", skills: { shooting: 10, stamina: 10 }, talent: 20_000, rank: 1, level: 3, club: { side: 1 }, trophies: [] });
   // However the nickname is written.
   expect((await profile(ana, "zoe dor")).nickname).toBe("Zoé d'Or");
 }));

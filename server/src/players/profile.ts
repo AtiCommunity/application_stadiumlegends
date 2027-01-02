@@ -5,15 +5,15 @@ import { keyOf } from "../accounts/nickname.ts";
 import type { Profile } from "../api.ts";
 import { activeSince, withCrest } from "../clubs/read.ts";
 import { popularityLevel } from "../game/popularity.ts";
-import { talent } from "../game/skills.ts";
+import { SKILLS, talent, type Skills } from "../game/skills.ts";
 import { readRecord } from "../matches/record.ts";
 import { NEWEST_FIRST } from "../progress/trophies.ts";
 import { readStanding } from "../rankings/read.ts";
 
 /** Null when nobody has this nickname, however it is written. */
 export async function readProfile(pool: pg.Pool, nickname: string, now: Date): Promise<Profile | null> {
-  const { rows: [found] } = await pool.query<{ id: number; points: number; popularity: number; ranked: boolean }>(
-    `SELECT account_id AS id, talent_points AS points, popularity, email IS NOT NULL AND last_seen_at >= $2 AS ranked
+  const { rows: [found] } = await pool.query<{ id: number; points: number; popularity: number; ranked: boolean } & Skills>(
+    `SELECT account_id AS id, talent_points AS points, popularity, ${SKILLS.join(", ")}, email IS NOT NULL AND last_seen_at >= $2 AS ranked
      FROM players JOIN accounts a ON a.id = account_id WHERE nickname_key = $1`, [keyOf(nickname), activeSince(now)]);
   if (!found) return null;
   const [player, standing, record, { rows: trophies }] = await Promise.all([
@@ -25,6 +25,7 @@ export async function readProfile(pool: pg.Pool, nickname: string, now: Date): P
   return player && {
     ...player,
     talent: talent(found.points),
+    skills: Object.fromEntries(SKILLS.map((skill) => [skill, found[skill]])) as Skills,
     rank: standing?.rank ?? null,
     level: popularityLevel(found.popularity),
     record,
