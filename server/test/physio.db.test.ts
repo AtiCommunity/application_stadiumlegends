@@ -13,16 +13,18 @@ async function tired(pool: pg.Pool, stars: number) {
   return { game, zoe, visit: () => zoe.send("POST", "/api/physio") };
 }
 
-test("a star gives 25 energy, twice a day, even during a training", () => withSchema(async (pool) => {
+test("a star gives 25 energy, ten times a day, even during a training", () => withSchema(async (pool) => {
   const { game, zoe, visit } = await tired(pool, 5);
   await train(pool, zoe, "shooting");
   expect((await visit()).json<Progress>()).toMatchObject({ energy: 25, stars: 4, physioVisits: 1, activity: { kind: "training" } });
   expect((await visit()).json<Progress>()).toMatchObject({ energy: 50, stars: 3, physioVisits: 2 });
-  const third = await visit();
-  expect([third.statusCode, third.json()]).toEqual([409, { error: "physio_closed" }]);
-  expect((await pool.query("SELECT amount FROM ledger WHERE currency = 'stars' AND reason = 'physio'")).rows).toEqual([{ amount: -1 }, { amount: -1 }]);
+  await pool.query("UPDATE players SET physio_visits = 9");
+  expect((await visit()).json<Progress>()).toMatchObject({ energy: 75, stars: 2, physioVisits: 10 });
+  const last = await visit();
+  expect([last.statusCode, last.json()]).toEqual([409, { error: "physio_closed" }]);
+  expect((await pool.query("SELECT amount FROM ledger WHERE currency = 'stars' AND reason = 'physio'")).rows).toEqual([{ amount: -1 }, { amount: -1 }, { amount: -1 }]);
   game.wait(1);
-  expect((await zoe.send("GET", "/api/progress")).json<Progress>()).toMatchObject({ energy: 100, stars: 3, physioVisits: 0 });
+  expect((await zoe.send("GET", "/api/progress")).json<Progress>()).toMatchObject({ energy: 100, stars: 2, physioVisits: 0 });
   const fresh = await visit();
   expect([fresh.statusCode, fresh.json()]).toEqual([409, { error: "too_fresh" }]);
 }));
