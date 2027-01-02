@@ -1,8 +1,12 @@
 /** Goods side by side, as on the shelves of a shop: pressing one opens its sheet below. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useLocale } from "../i18n/useLocale.tsx";
 
 export interface StandProps {
-  items: string[];
+  /** Null: sold, its place stays empty. */
+  items: (string | null)[];
+  /** The sheet of this one stays open once it has left its place. */
+  keeps?(item: string): boolean;
   label: string;
   name(item: string): string;
   drawing(item: string): ReactNode;
@@ -22,10 +26,14 @@ export interface StandProps {
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, label, name, drawing, kind, tag, seller, special, counter, onLook, children }: StandProps) {
+export function Stand({ items, keeps, label, name, drawing, kind, tag, seller, special, counter, onLook, children }: StandProps) {
+  const { t } = useLocale();
   const [wanted, setWanted] = useState<string | null>(null);
   const onCounter = special != null && (wanted === special.item || items.length === 0);
-  const chosen = onCounter ? special.item : wanted !== null && items.includes(wanted) ? wanted : items[0];
+  const first = items.find((item) => item !== null);
+  const gone = wanted !== null && !items.includes(wanted);
+  // After a purchase, nothing takes the place of the sheet: a second press would buy something else.
+  const chosen = onCounter ? special.item : !gone ? wanted ?? first : keeps?.(wanted) ? wanted : items.includes(null) ? undefined : first;
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, the sheet may open below the buttons of the bar.
   useEffect(() => {
@@ -46,7 +54,9 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, special,
       <div className={seller ? "shelves with-seller" : "shelves"}>
         {seller && <div className="seller">{seller}</div>}
         <ul aria-label={label}>
-          {items.map((item) => <li key={item} className={kind(item)}>{button(item, tag(item))}</li>)}
+          {items.map((item, place) => (item === null
+            ? <li key={place} className="sold"><div><span className="item-drawing" aria-hidden="true" /><span>{t("shop.sold")}</span></div></li>
+            : <li key={item} className={kind(item)}>{button(item, tag(item))}</li>))}
         </ul>
         {(special || counter) && (
           <div className="counter">

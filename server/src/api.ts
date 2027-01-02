@@ -154,14 +154,14 @@ export interface NextMatch {
 }
 
 export interface Shop {
-  /** What is offered until `renewsAt`, including what was bought since. */
-  items: string[];
+  /** What is offered until `renewsAt`. What was bought since leaves an empty place, null. */
+  items: (string | null)[];
   renewsAt: string;
   /** The one of the week, paid in stars. */
   legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
   /** What the snack bar offers until its own `renewsAt`. */
-  snacks: { items: string[]; renewsAt: string };
+  snacks: { items: (string | null)[]; renewsAt: string };
   /** Those whose effect lasts, one of a kind at most. */
   drinks: { id: string; until: string }[];
   /** The points bought so far in each skill: they make the next ones dearer. */

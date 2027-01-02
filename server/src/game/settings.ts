@@ -5,11 +5,11 @@ export const SETTINGS = {
   /** The most a player can have, and what a whole day of rest gives back. */
   energyPerDay: 100,
   jobs: {
-    /** How many jobs are offered at a time. */
-    offers: 3,
+    /** One job at a time. Another one comes once it is started. */
+    offers: 1,
     /** The player chooses how long to work, from one hour up to this many. */
     maxHours: 10,
-    coinsPerHour: 25,
+    coinsPerHour: 27,
     popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
