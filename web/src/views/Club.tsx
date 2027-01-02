@@ -19,6 +19,8 @@ import { Report } from "../moderation/Report.tsx";
 import { Folders } from "../Folders.tsx";
 import { Popup } from "../Popup.tsx";
 import { Link, navigate } from "../navigation.tsx";
+import { Countdown } from "../progress/Countdown.tsx";
+import { useProgress } from "../progress/useProgress.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useTitle } from "../useTitle.ts";
@@ -77,6 +79,7 @@ type Page = "ground" | "members" | "lineup";
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
   const { t } = useLocale();
   const { refresh } = usePlayer();
+  const { known: progress } = useProgress();
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
   const [spot, setSpot] = useState<Exclude<Spot, "lineup"> | null>(null);
@@ -97,10 +100,17 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   return (
     <main className="clubs one-club" data-page={inside ? page : undefined}>
       <div className="intro">
-        <h1>{clubName(t, known)}</h1>
-        {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
-        <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
-        {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
+        <div className="standing">
+          {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
+          <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
+        </div>
+        <div className="sign">
+          <h1>{clubName(t, known)}</h1>
+          {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
+        </div>
+        {inside && typeof progress === "object" && (
+          <p className="soon">{t("home.kickOff")} <Countdown end={progress.progress.nextMatch.at} ahead={progress.ahead} /></p>
+        )}
       </div>
       {failure && !spot && <p className="failure" role="alert">{t(failure)}</p>}
       {inside && (
