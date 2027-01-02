@@ -13,7 +13,8 @@ export const SETTINGS = {
     popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
-    bonusPerLevel: 0.05,
+    /** Each popularity level pays this many times the one before. */
+    payGrowth: 1.12,
   },
   training: {
     /** How many skills are offered at a time. */

@@ -17,6 +17,13 @@ export function foodPrice(food: Food, eaten: Partial<Skills>): number {
   return Math.round(dishes.price * dishPoints(food) * dishes.priceGrowth ** (eaten[food.skill] ?? 0));
 }
 
+/** What a player of this level may buy. The better version of a food takes the place of the plain one. */
+const sold = (level: number): string[] => {
+  const known = Object.entries(FOODS).filter(([, food]) => food.level <= level);
+  const does = (food: Food) => `${food.kind} ${"skill" in food ? food.skill : ""}`;
+  return known.filter(([, food]) => !known.some(([, other]) => other.level > food.level && does(other) === does(food))).map(([id]) => id);
+};
+
 /** What the snack bar offers for a while. Those `seen` a moment ago come back only when there are not enough others. */
 export const drawSnacks = (random: () => number, { level, seen = [] }: { level: number; seen?: readonly string[] }): string[] =>
-  pick(random, Object.keys(FOODS).filter((id) => FOODS[id]!.level <= level), { count: items, seen });
+  pick(random, sold(level), { count: items, seen });

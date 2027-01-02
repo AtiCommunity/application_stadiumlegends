@@ -78,6 +78,20 @@ test("a star brings other items at once, for ten hours", () => withSchema(async 
   expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
 }));
 
+test("a new popularity level fills both shops at once with what it unlocks", () => withSchema(async (pool) => {
+  const { game, zoe, shop, progress } = await richGuest(pool);
+  // One point before level 4.
+  await pool.query("UPDATE players SET popularity = 119");
+  const before = await shop();
+  await zoe.send("POST", "/api/jobs", { job: (await progress()).jobs[0]!.job, hours: 1 });
+  game.clock.now = new Date(game.clock.now.getTime() + 3_600_000);
+  expect((await zoe.send("POST", "/api/progress/collect")).json<Progress>().popularity.level).toBe(4);
+  const after = await shop();
+  expect(after.items).not.toEqual(before.items);
+  expect(after.snacks.items.some((id) => FOODS[id!]!.level === 4)).toBe(true);
+  expect(Date.parse(after.renewsAt) - game.clock.now.getTime()).toBe(10 * 3_600_000);
+}));
+
 test("what is bought leaves an empty place until the next selection, even once sold back", () => withSchema(async (pool) => {
   const { zoe, shop, done, refused, progress, game } = await richGuest(pool);
   const { items } = await shop();

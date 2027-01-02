@@ -146,6 +146,16 @@ test("the new items arrive by themselves on a page left open", async () => {
   await screen.findByRole("button", { name: en["item.tutu"] });
 });
 
+test("a new popularity level brings its items to a page left open", async () => {
+  const job = { kind: "job", job: "mole-negotiator", coins: 27, startedAt: PROGRESS.now, endsAt: PROGRESS.now } as const;
+  const famous = ok({ ...PROGRESS, popularity: { level: 2, points: 50, next: 110 } });
+  await open("/shop", {
+    "GET /api/progress": ok({ ...PROGRESS, activity: job }), "POST /api/progress/visit": ok({ ...PROGRESS, activity: job }), "POST /api/progress/collect": famous,
+    "GET /api/shop": [ok(SHOP), ok({ ...SHOP, items: ["tutu"] })],
+  });
+  await screen.findByRole("button", { name: en["item.tutu"] });
+});
+
 test("nothing left to sell, and an item this page does not know yet", async () => {
   await open("/shop", { "GET /api/shop": ok({ ...SHOP, items: ["from-the-future"] }) });
   expect(await screen.findByText(en["shop.empty"])).toBeTruthy();

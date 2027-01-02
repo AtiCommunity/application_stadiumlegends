@@ -65,9 +65,17 @@ test("eight snacks of the player's level, others than those just seen while ther
     for (const id of first) expect(FOODS[id]!.level).toBeLessThanOrEqual(level);
     const second = drawSnacks(createRandom("again"), { level, seen: first });
     expect(new Set(second).size).toBe(8);
-    // Twelve snacks for a beginner: four of the eight come back.
-    expect(second.filter((id) => first.includes(id))).toHaveLength(level === 1 ? 4 : 0);
+    // Twelve snacks at each level: four of the eight come back.
+    expect(second.filter((id) => first.includes(id))).toHaveLength(4);
   }
+});
+
+test("from level 4, the better dishes and drinks take the place of the plain ones", () => {
+  const offered = (level: number) => new Set(Array.from({ length: 50 }, (_, index) => drawSnacks(createRandom(`${index}`), { level })).flat());
+  for (const id of ["cold-chips", "boss-lemonade", "turbo-syrup"]) expect([offered(3).has(id), offered(4).has(id)], id).toEqual([true, false]);
+  for (const id of ["volcano-curry", "golden-smoothie", "tornado-shake"]) expect([offered(3).has(id), offered(4).has(id)], id).toEqual([false, true]);
+  // Nothing better replaces this one.
+  expect(offered(10).has("hose-water")).toBe(true);
 });
 
 test("the shop changes every ten hours, at the same hours for a player who comes back late", () => {

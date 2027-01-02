@@ -15,6 +15,7 @@ import { readNextMatch } from "../leagues/read.ts";
 import { readStanding } from "../rankings/read.ts";
 import { giveDaily, isGiftWaiting } from "./daily.ts";
 import { bonusOf, changeState, type PlayerState } from "./player.ts";
+import { restock, restockSnacks } from "./shop.ts";
 import { isTrophyWaiting, payTrophies } from "./trophies.ts";
 
 /** What only a visit gives. */
@@ -63,13 +64,19 @@ export function createActions(deps: Deps) {
 
   type Action<T> = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<T>;
 
-  /** Collects what is finished, then runs `action`. A refusal undoes both. */
+  /** Collects what is finished, then runs `action`. A refusal undoes both. A new popularity level fills both shops at once with what it unlocks. */
   async function run<T>(accountId: number, action: Action<T>) {
     const now = deps.now();
     const done = await changeState(pool, accountId, now, async (state, client) => {
+      const before = popularityLevel(state.popularity);
       const reward = await collect(client, state, now);
       await settleMatches(client, state, now);
-      return { reward, result: await action(client, state, now) };
+      const result = await action(client, state, now);
+      if (popularityLevel(state.popularity) > before) {
+        restock(state, now);
+        restockSnacks(state, now);
+      }
+      return { reward, result };
     });
     return done && { state: done.state, now, ...done.result };
   }
