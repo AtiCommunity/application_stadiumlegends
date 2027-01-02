@@ -3,7 +3,7 @@ import type { MatchDrink } from "../content/foods.ts";
 import { foodOf } from "../game/food.ts";
 import { outfitOf } from "../game/gear.ts";
 import type { Candidate } from "../game/lineup.ts";
-import { SKILLS, type Skills } from "../game/skills.ts";
+import { SKILLS, talent, talentPoints, type Skills } from "../game/skills.ts";
 import type { Styles } from "../game/styles.ts";
 import type { Position } from "../look.ts";
 import { activeSince } from "./read.ts";
@@ -19,6 +19,10 @@ export interface Squad {
   /** Who the captains want in each place. */
   wishes: (number | null)[];
 }
+
+/** The talent of the best one, as players see it. Null: there is nobody. */
+export const bestOf = (candidates: readonly Pick<Candidate, "skills" | "position">[]): number | null =>
+  candidates.length === 0 ? null : Math.max(...candidates.map(({ skills, position }) => talent(talentPoints(skills, position))));
 
 /** Who can play now in each of these clubs, as they are at this moment. Clubs without anyone are left out. */
 export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], now: Date): Promise<Map<number, Squad>> {
