@@ -82,6 +82,26 @@ test("the line-up says who plays, how well, and who is out of position", async (
   expect(rows[9]).toContain(en["lineup.lost"]);
 });
 
+const numbers = () => [...document.querySelectorAll(".field-board li")].map((row) => `${row.querySelector(".shirt")!.textContent} ${row.querySelector("strong")!.textContent}`);
+
+test("the line-up shows the number of who plays, which follows each choice at once", async () => {
+  const lineup = LINEUP.map((place, index) => (index === 1 ? { id: 2, wished: true, strength: 9 } : index === 9 ? NOBODY : place));
+  await open(desk("captain"), { "PUT /api/club/lineup": ok(desk("captain", { lineup })) });
+  // The members, and those who stand in for the others.
+  expect(numbers()).toEqual(expect.arrayContaining(["1 Ada", "21 Gigi Ketchup 1", "2 Bo", "9 Zoé"]));
+  await click(screen.getByRole("button", { name: en["lineup.edit"] }));
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Forward, place 10" }), "9");
+  expect(numbers()).toContain("9 Zoé");
+  expect(numbers()).not.toContain("2 Bo");
+  await userEvent.selectOptions(screen.getByRole("combobox", { name: "Defender, place 2" }), "2");
+  expect(numbers()).toContain("2 Bo");
+  // Whom the assistant will choose is not known yet.
+  expect(numbers().filter((number) => number === `? ${en["lineup.free"]}`)).toHaveLength(9);
+  await click(screen.getByRole("button", { name: en["lineup.save"] }));
+  await waitFor(() => expect(screen.queryAllByRole("combobox")).toHaveLength(0));
+  expect(numbers()).toEqual(expect.arrayContaining(["1 Ada", "2 Bo", "9 Zoé"]));
+});
+
 test("the members list shows the substitutes after the members, apart from them", async () => {
   await open(desk("president"));
   const rows = region(/Members/).getAllByRole("listitem");
