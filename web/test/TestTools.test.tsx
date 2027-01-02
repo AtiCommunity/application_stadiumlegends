@@ -25,17 +25,17 @@ test("a shortcut is sent, then the screen shows the new progress", async () => {
   const server = serve({
     "GET /api/me": ok({ ...ZOE, testMode: true }),
     "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 1100 })],
-    "POST /api/test": { status: 204 },
+    "POST /api/test/gain": { status: 204 },
   });
   render(<App />);
   await userEvent.click(await screen.findByText(en["test.title"]));
-  await userEvent.click(screen.getByRole("button", { name: en["test.coins"] }));
+  await userEvent.click(screen.getByRole("button", { name: "+1,000 Coins" }));
   expect(await screen.findByText("1,100")).toBeTruthy();
-  expect(server.sent("POST /api/test")).toEqual([{ action: "coins" }]);
+  expect(server.sent("POST /api/test/gain")).toEqual([{ gain: "coins", amount: 1000 }]);
   // The menu stays open, ready for the next one.
   expect(screen.getByText(en["test.title"]).closest("details")!.open).toBe(true);
-  expect(document.activeElement).toBe(screen.getByRole("button", { name: en["test.coins"] }));
-  expect(screen.getByText(`Done: ${en["test.coins"]}`)).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "+1,000 Coins" }));
+  expect(screen.getByText(`Done: +1,000 Coins`)).toBeTruthy();
 });
 
 test("the latest e-mail opens from the panel, even without a player", async () => {
@@ -47,7 +47,7 @@ test("the latest e-mail opens from the panel, even without a player", async () =
   render(<App />);
   await userEvent.click(await screen.findByText(en["test.title"]));
   // The other shortcuts need a player.
-  expect(screen.queryByRole("button", { name: en["test.coins"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: "+1,000 Coins" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: en["test.mail"] }));
   expect(await screen.findByText(en["error.no_mail"])).toBeTruthy();
   await userEvent.click(screen.getByRole("button", { name: en["test.mail"] }));
