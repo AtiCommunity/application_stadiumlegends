@@ -107,7 +107,8 @@ export function Snacks({ player }: { player: Player }) {
                   setting={<Canteen />}
                   counter={<Renew free={snacks.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
                   onLook={look}
-                  onDrop={(id) => sending || (missing(id) === null && take(id))}
+                  onDrop={(id) => missing(id) === null && take(id)}
+                  busy={sending}
                 >
                   {(id) => {
                     const food = foodOf(id)!;

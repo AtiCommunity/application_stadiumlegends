@@ -101,7 +101,13 @@ const GEMS: Record<Metal, readonly [light: string, dark: string]> = {
   bronze: ["#7fe08a", "#1f8a3c"], silver: ["#6fb4ff", "#1d4fc0"], gold: ["#ff6f7c", "#b80d2c"], diamond: ["#ffe98a", "#f0a400"], space: ["#a8ffe6", "#12b38e"],
 };
 
-const gemOf = (metal: Metal): FC => function Gem() {
+/** One component for each metal, always the same one: a new one on every drawing would be taken out of the page and put back, and the press of a mouse would be lost in between. */
+const forMetal = (make: (metal: Metal) => FC) => {
+  const made: Partial<Record<Metal, FC>> = {};
+  return (metal: Metal): FC => (made[metal] ??= make(metal));
+};
+
+const gemOf = forMetal((metal) => function Gem() {
   const [light, dark] = GEMS[metal];
   return (
     <Shape d="M-13 -9L-7 -15L7 -15L13 -9L0 15Z" fill={dark} width={4}>
@@ -109,18 +115,18 @@ const gemOf = (metal: Metal): FC => function Gem() {
       <path d="M-7 -14L0 -14L-4 -9L-11 -9Z" fill="#fff" opacity=".8" />
     </Shape>
   );
-};
+});
 
-const rivetOf = (metal: Metal): FC => function Rivet() {
+const rivetOf = forMetal((metal) => function Rivet() {
   return (
     <>
       <circle r="6.5" fill={RAMPS[metal][3]} stroke={INK} strokeWidth="3.4" />
       <circle cx="-2" cy="-2" r="2" fill="#fff" />
     </>
   );
-};
+});
 
-const crownOf = (metal: Metal): FC => function Crown() {
+const crownOf = forMetal((metal) => function Crown() {
   const [, , dark, light] = RAMPS[metal];
   return (
     <>
@@ -130,9 +136,9 @@ const crownOf = (metal: Metal): FC => function Crown() {
       {[[-36, -15], [0, -25], [36, -15]].map(([x, y]) => <circle key={x} cx={x} cy={y} r="5" fill="#ff5468" stroke={INK} strokeWidth="3" />)}
     </>
   );
-};
+});
 
-const wingOf = (metal: Metal): FC => function Wing() {
+const wingOf = forMetal((metal) => function Wing() {
   const [, , dark, , , light] = RAMPS[metal];
   return (
     <>
@@ -142,7 +148,7 @@ const wingOf = (metal: Metal): FC => function Wing() {
       <Ink width={3} strokes={[[40, -24, 24, -18, 14, -8], [34, -4, 22, -2, 12, 4]]} />
     </>
   );
-};
+});
 
 const Spark = () => <path d="M0 -17C1.5 -4 4 -1.5 17 0C4 1.5 1.5 4 0 17C-1.5 4 -4 1.5 -17 0C-4 -1.5 -1.5 -4 0 -17Z" fill="#fff" stroke={INK} strokeWidth="2" />;
 
