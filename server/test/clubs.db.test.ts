@@ -5,6 +5,8 @@ import { deleteStaleGuests } from "../src/accounts/accounts.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { SKILLS } from "../src/game/skills.ts";
+import { arrangePlaces } from "../src/leagues/places.ts";
+import { playKickOff } from "../src/matches/kickoff.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, give, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
@@ -234,4 +236,37 @@ test("each member has a number of their own, that of their position when it is f
   await pool.query("UPDATE club_members SET club_id = $1 WHERE number = 13", [mud!.id]);
   await pool.query("UPDATE club_members SET role = 'captain' WHERE number = 12");
   expect([await numbers(mud!.id), await numbers(nap!.id)]).toEqual([[9], [9, 1, 10, 12, 6, 11, 2]]);
+}));
+
+test("the substitutes of a club are shown with it, are those of its matches, and give way to members", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const zoe = await member(game, pool, "Zoé");
+  const { id } = (await found(zoe, "Les Bidons")).json<Club>();
+  await pool.query("UPDATE players SET shooting = 200, heading = 200, dribbling = 200, sprint = 200, stamina = 200");
+  const before = await clubOf(zoe);
+  expect(before.substitutes).toHaveLength(10);
+  expect(before.substitutes.every(({ talent }) => talent === 500)).toBe(true);
+  expect(new Set([...before.substitutes, ...before.people].map(({ number }) => number)).size).toBe(11);
+  for (const { place, talent } of before.substitutes) expect(before.inside!.lineup[place]).toEqual({ id: null, wished: false, strength: talent });
+
+  await playKickOff(pool, new Date(game.clock.now.getTime() + 3_600_000));
+  const { rows: [match] } = await pool.query("SELECT CASE WHEN home_club->>'name' = 'Les Bidons' THEN home ELSE away END AS side FROM matches WHERE 'Les Bidons' IN (home_club->>'name', away_club->>'name') ORDER BY id DESC LIMIT 1");
+  for (const { place, name, number, position } of before.substitutes) expect(match.side.players[place]).toMatchObject({ name, number, position });
+
+  await join(await member(game, pool, "Bob"), id);
+  const after = await clubOf(zoe);
+  expect(after.substitutes).toHaveLength(9);
+  for (const { name } of after.substitutes) expect(before.substitutes.map((one) => one.name)).toContain(name);
+}));
+
+test("the fictional players of a club run by the game are shown in the same way", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const ada = await guest(game, "Ada");
+  const client = await pool.connect();
+  await arrangePlaces(client);
+  client.release();
+  const { people, substitutes } = await clubOf(ada);
+  expect(substitutes).toHaveLength(11 - people.length);
+  const { rows } = await pool.query("SELECT name FROM fictional_players WHERE club_id = (SELECT club_id FROM club_members LIMIT 1)");
+  for (const { name } of substitutes) expect(rows).toContainEqual({ name });
 }));

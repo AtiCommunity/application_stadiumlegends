@@ -3,15 +3,17 @@ import type pg from "pg";
 import type { Club, ClubBadge, ClubCard, ClubList } from "../api.ts";
 import { keyOf } from "../accounts/nickname.ts";
 import { CLUBS } from "../content/clubs.ts";
+import { elevenNames } from "../content/names.ts";
 import { may, upgradePrice, type Currency, type Levels, type Role, type Upgrade } from "../game/club.ts";
 import { pickLineup, worthIn } from "../game/lineup.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
+import { numberSide } from "../game/numbers.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { talent } from "../game/skills.ts";
-import { substituteLevel } from "../game/substitutes.ts";
+import { sharedLevel, substituteLevel } from "../game/substitutes.ts";
 import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
-import { bestOf, readSquads } from "./lineup.ts";
+import { bestOf, readSquads, type Squad } from "./lineup.ts";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -71,8 +73,8 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
 
 /** A club and its members, for this reader. Null when it does not exist. */
 export async function readClub(pool: pg.Pool, accountId: number, id: number, now: Date): Promise<Club | null> {
-  const [{ rows: [card] }, { rows: people }, { rows: [reader] }] = await Promise.all([
-    pool.query<ClubCard & { words: string | null }>(`SELECT ${CARD}, words FROM clubs c WHERE c.id = $1`, [id]),
+  const [{ rows: [card] }, { rows: people }, { rows: [reader] }, { rows: fictional }, squads] = await Promise.all([
+    pool.query<ClubCard & { words: string | null; formation: Formation }>(`SELECT ${CARD}, words, formation FROM clubs c WHERE c.id = $1`, [id]),
     pool.query<Club["people"][number]>(
       `SELECT p.account_id AS id, number, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
@@ -80,23 +82,41 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
     pool.query<{ club_id: number; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(
       `SELECT club_id, role, hired, left_at, EXISTS (SELECT 1 FROM club_requests r WHERE r.account_id = $1 AND r.club_id = $2) AS asked
        FROM club_members WHERE account_id = $1`, [accountId, id]),
+    pool.query<{ place: number; name: string; points: number }>(
+      "SELECT place, name, coalesce(talent_points, 0) AS points FROM fictional_players WHERE club_id = $1", [id]),
+    readSquads(pool, [id], now),
   ]);
   if (!card || !reader) return null;
-  const { words, ...club } = card;
+  const { words, formation, ...club } = card;
+  const squad = squads.get(id) ?? { candidates: [], wishes: [] };
+  const lineup = pickLineup(squad.candidates, squad.wishes, FORMATIONS[formation]);
+  const best = bestOf(squad.candidates);
+  const bench = club.game === null ? elevenNames(id).map((name, place) => ({ place, name, talent: substituteLevel(best) }))
+    : fictional.map(({ place, name, points }) => ({ place, name, talent: Math.max(talent(points), sharedLevel(best)) }));
+  const numbers = numberSide(lineup.map((member) => people.find((person) => person.id === member)?.number ?? null), people.map(({ number }) => number));
+  const substitutes = bench.filter(({ place }) => lineup[place] === null).toSorted((a, b) => a.place - b.place)
+    .map((one) => ({ ...one, number: numbers[one.place]!, position: FORMATIONS[formation][one.place]! }));
   return {
     ...withCrest(club),
     ...words && { words },
-    inside: reader.club_id === id ? await readInside(pool, id, reader.role, now) : null,
+    inside: reader.club_id === id ? await readInside(pool, id, reader.role, { ...squad, lineup, substitutes }) : null,
     you: reader.club_id === id ? { role: reader.role, hired: reader.hired } : null,
     asked: reader.asked,
     waitUntil: waitUntil(reader.left_at, now)?.toISOString() ?? null,
     people: people.map((person) => ({ ...person, talent: talent(person.talent) })),
+    substitutes,
   };
 }
 
+/** Who plays now, and who could. */
+interface Side extends Squad {
+  lineup: (number | null)[];
+  substitutes: Club["substitutes"];
+}
+
 /** What only the members see. */
-async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Promise<Club["inside"]> {
-  const [{ rows: [club] }, { rows: movements }, { rows: requests }, { rows: tailors }, squads] = await Promise.all([
+async function readInside(pool: pg.Pool, id: number, role: Role, { candidates, wishes, lineup, substitutes }: Side): Promise<Club["inside"]> {
+  const [{ rows: [club] }, { rows: movements }, { rows: requests }, { rows: tailors }] = await Promise.all([
     pool.query<Levels & { coins: number; stars: number; formation: Formation; tactic: Tactic }>("SELECT coins, stars, formation, tactic, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
     pool.query<{ nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: Date }>(
       `SELECT nickname, currency, amount, reason, l.created_at AS at FROM club_ledger l LEFT JOIN players USING (account_id)
@@ -105,12 +125,10 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
       `SELECT account_id AS id, nickname, position, talent_points AS talent FROM club_requests JOIN players USING (account_id)
        WHERE club_id = $1 ORDER BY asked_at, account_id`, [id]),
     pool.query<{ id: number }>("SELECT account_id AS id FROM club_members WHERE club_id = $1 AND tailor ORDER BY account_id", [id]),
-    readSquads(pool, [id], now),
   ]);
   // The last member left between two requests.
   if (!club) return null;
   const { coins, stars, formation, tactic, ...levels } = club;
-  const { candidates, wishes } = squads.get(id) ?? { candidates: [], wishes: [] };
   return {
     coins,
     stars,
@@ -119,9 +137,9 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
     formation,
     tactic,
-    lineup: pickLineup(candidates, wishes, FORMATIONS[formation]).map((member, place) => {
+    lineup: lineup.map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
-      const worth = player ? worthIn(player, FORMATIONS[formation][place]!) : substituteLevel(bestOf(candidates));
+      const worth = player ? worthIn(player, FORMATIONS[formation][place]!) : substitutes.find((one) => one.place === place)?.talent ?? 0;
       return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(worth) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,

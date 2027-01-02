@@ -4153,6 +4153,15 @@ html:has(.bottom) {
   text-align: center;
 }
 
+/* Not a member: nobody to look at. */
+.members .substitute {
+  background: rgb(0 0 0 / 15%);
+}
+
+.members .substitute .number {
+  color: var(--chalk-soft);
+}
+
 /* The places that wait for someone. */
 .members .free {
   grid-template-columns: minmax(0, 1fr);

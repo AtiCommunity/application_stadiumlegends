@@ -76,9 +76,23 @@ test("the line-up says who plays, how well, and who is out of position", async (
   expect(rows[0]).toContain("Ada");
   expect(rows[0]).toContain("12");
   expect(rows[0]).not.toContain(en["lineup.lost"]);
-  expect(rows[1]).toContain(en["lineup.substitute"]);
+  expect(rows[1]).toContain(en["club.substitute"]);
+  expect(rows[1]).toContain("Gigi Ketchup 1");
   expect(rows[9]).toContain("Bo");
   expect(rows[9]).toContain(en["lineup.lost"]);
+});
+
+test("the members list shows the substitutes after the members, apart from them", async () => {
+  await open(desk("president"));
+  const rows = region(/Members/).getAllByRole("listitem");
+  const substitutes = rows.filter((row) => row.textContent!.includes(en["club.substitute"]));
+  expect(substitutes).toHaveLength(8);
+  expect(rows.indexOf(substitutes[0]!)).toBe(desk("president").people.length);
+  expect(substitutes[0]!.textContent).toMatch(/^21Gigi Ketchup 1.*Talent 16$/);
+  // Nobody to look at, to appoint or to exclude.
+  expect(within(substitutes[0]!).queryByRole("link")).toBeNull();
+  expect(within(substitutes[0]!).queryByRole("button")).toBeNull();
+  expect(document.body.textContent).toContain(en["club.extras"]);
 });
 
 test("a place is given from a list, and nobody holds two of them", async () => {

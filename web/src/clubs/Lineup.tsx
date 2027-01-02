@@ -63,6 +63,7 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
     // A new wish has not been measured yet: only who and where can be said of it.
     const same = kept && lineup[place]!.id !== null;
     const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
+    const substitute = kept && !person ? club.substitutes.find((one) => one.place === place) : undefined;
     return (
       <li key={place}>
         <span className="shirt" aria-hidden="true">{place + 1}</span>
@@ -76,7 +77,8 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
             <option value="">{t("lineup.auto")}</option>
             {club.people.map(({ id, nickname, position }) => <option key={id} value={id}>{`${nickname} · ${t(`position.${position}`)}`}</option>)}
           </select>
-        ) : <strong>{person?.nickname ?? t(kept ? "lineup.substitute" : "lineup.auto")}</strong>}
+        ) : <strong>{person?.nickname ?? substitute?.name ?? t("lineup.auto")}</strong>}
+        {substitute && !editing && <small><em>{t("club.substitute")}</em></small>}
         {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
         {kept && !editing && <small>{t("lineup.strength", { strength: lineup[place]!.strength })}</small>}
       </li>
