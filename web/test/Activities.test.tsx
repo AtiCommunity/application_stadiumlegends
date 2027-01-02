@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 import { JOBS } from "../../server/src/content/jobs.ts";
 import { SKILLS } from "../../server/src/game/skills.ts";
@@ -7,6 +7,8 @@ import { drillOf } from "../src/activities/drills.tsx";
 import { shiftOf } from "../src/activities/shifts.tsx";
 import { Character } from "../src/character/Character.tsx";
 import { App } from "../src/App.tsx";
+import { Infirmary, Massage } from "../src/character/Physio.tsx";
+import { tierOf, type Tier } from "../src/tiers.ts";
 import { card } from "./helpers/clubs.ts";
 import { PROGRESS, TRAINING } from "./helpers/progress.ts";
 import { LOOK, serve, ZOE } from "./helpers/server.ts";
@@ -14,8 +16,8 @@ import { LOOK, serve, ZOE } from "./helpers/server.ts";
 const PLAYER = { nickname: "Zoé", look: LOOK, number: 9, club: card("nap") };
 
 /** The place and the scene, without the identifiers, which change on every drawing. */
-function draw({ Place, Scene }: Staging) {
-  const { container, unmount } = render(<><Place /><Scene player={PLAYER} /></>);
+function draw({ Place, Scene }: Staging, tier: Tier = 0) {
+  const { container, unmount } = render(<><Place tier={tier} /><Scene player={PLAYER} tier={tier} /></>);
   const drawn = [...container.children].map(({ outerHTML }) => outerHTML.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()"));
   expect(container.querySelector("[style], image"), "refused by the content policy").toBeNull();
   unmount();
@@ -28,9 +30,37 @@ test("every training has its own scene, in at least eight places", () => {
   expect(new Set(drawn.map(([place]) => place)).size).toBeGreaterThanOrEqual(8);
 });
 
+const ALL_TIERS: readonly Tier[] = [0, 1, 2, 3];
+
+test("the tier rises with popularity, and has no end", () => {
+  expect([1, 4, 5, 9, 10, 19, 20, 5000].map(tierOf)).toEqual([0, 0, 1, 1, 2, 2, 3, 3]);
+});
+
+const SCENES: [string, Staging][] = [
+  ...SKILLS.map((skill): [string, Staging] => [skill, drillOf(skill)]),
+  ...JOBS.map((job): [string, Staging] => [job, shiftOf(job)]),
+  ["physio", {
+    Place: Infirmary,
+    Scene: ({ player, tier }) => <Massage player={player} tier={tier} treatments={0} />,
+  }],
+];
+
+test.each(SCENES)("%s takes place somewhere else, in another way, in each tier", (name, staging) => {
+  const drawn = ALL_TIERS.map((tier) => draw(staging, tier));
+  expect(new Set(drawn.map(([place]) => place)).size).toBe(ALL_TIERS.length);
+  // Nobody sees the clothes of who works under the costume of the mascot, and a goalkeeper waits alone.
+  if (!["mascot-stand-in", "long_shots"].includes(name)) expect(new Set(drawn.map(([, scene]) => scene)).size).toBe(ALL_TIERS.length);
+});
+
+test("nobody with a diploma jumps on a patient", () => {
+  const second = (tier: Tier) => render(<Massage player={PLAYER} tier={tier} treatments={2} />).container.querySelector(".jumped-on");
+  expect(second(1)).toBeTruthy();
+  expect(second(2)).toBeNull();
+});
+
 test("the arms and legs move in a scene, with what the hands hold, and nowhere else", () => {
   const { Scene } = shiftOf("ball-ironer");
-  const scene = render(<Scene player={PLAYER} />).container;
+  const scene = render(<Scene player={PLAYER} tier={0} />).container;
   for (const limb of ["arm", "leg"]) for (const side of ["left", "right"]) expect(scene.querySelector(`.${limb}.${side}`), `${side} ${limb}`).toBeTruthy();
   expect(render(<Character look={LOOK} label="Zoé" />).container.querySelector(".arm, .leg")).toBeNull();
 });
@@ -58,4 +88,19 @@ test("the scene of the training that goes on shows the player at it", async () =
   await screen.findByRole("heading", { name: "In training: Stamina" });
   expect(document.querySelector(".under-way .running")).toBeTruthy();
   expect(document.querySelector(".under-way .passing-by")).toBeTruthy();
+});
+
+test.each([["training", "/training"], ["job", "/jobs"]])("a %s that goes on follows the popularity of the player", async (kind, path) => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  const activity = { ...TRAINING.activity!, kind, skill: "stamina", job: "offside-line-painter", coins: 5, endsAt: "2999-01-04T12:04:00.000Z" };
+  const seen = [];
+  for (const level of [1, 30]) {
+    serve({ "GET /api/me": { status: 200, body: ZOE }, "GET /api/progress": { status: 200, body: { ...PROGRESS, popularity: { ...PROGRESS.popularity, level }, activity } } });
+    history.replaceState(null, "", path);
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(document.querySelector(".under-way .scenery")).toBeTruthy());
+    seen.push(document.querySelector(".under-way .scenery")!.innerHTML);
+    unmount();
+  }
+  expect(seen[0]).not.toBe(seen[1]);
 });

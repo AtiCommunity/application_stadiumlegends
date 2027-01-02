@@ -1,22 +1,8 @@
 /** Where the trainings and the jobs take place. The floor starts at 330: the player stands in front of it. Only 200 to 600 shows on a phone. */
-import type { ReactNode } from "react";
 import { Ink, INK, Shape } from "../character/ink.tsx";
+import { Floor, Scenery, times } from "./scenery.tsx";
 
-const Scenery = ({ children }: { children: ReactNode }) => (
-  <svg className="scenery" viewBox="0 0 800 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{children}</svg>
-);
-
-const Floor = ({ color, edge = color }: { color: string; edge?: string }) => (
-  <>
-    <path d="M-10 330H810V530H-10Z" fill={color} />
-    <path d="M-10 330H810V350H-10Z" fill={edge} />
-    <path d="M-10 330H810" stroke={INK} strokeWidth="4" />
-  </>
-);
-
-const times = (count: number) => Array.from({ length: count }, (_, index) => index);
-
-/** The edge of the town: blocks of flats, a fence, and grass that somebody mows. */
+/** The edge of the town: blocks of flats, a fence, and what is left of the grass. */
 export const Outskirts = () => (
   <Scenery>
     <rect width="800" height="520" fill="#8fd0ff" />
@@ -30,6 +16,7 @@ export const Outskirts = () => (
     <path d={times(41).map((post) => `M${post * 20} 282V332`).join("") + "M0 290H800M0 318H800"} stroke="#3c4a44" strokeWidth="4" />
     <Floor color="#3f9a28" edge="#57b53a" />
     <path d="M-10 420H810V470H-10Z" fill="#57b53a" />
+    {[[270, 372, 54, 9], [520, 398, 84, 12], [330, 470, 90, 13], [120, 440, 70, 11], [690, 460, 80, 12]].map(([x, y, width, height]) => <ellipse key={x} cx={x} cy={y} rx={width} ry={height} fill="#9a7444" />)}
   </Scenery>
 );
 
@@ -89,165 +76,6 @@ export const Gymnasium = () => (
     <Floor color="#c9803f" edge="#a5622f" />
     <path d={times(12).map((plank) => `M${400 + (plank - 5.5) * 70} 350L${400 + (plank - 5.5) * 130} 520`).join("")} stroke="#a5622f" strokeWidth="3" />
     <path d="M-10 400H810" stroke="#fff" strokeWidth="7" opacity=".8" />
-  </Scenery>
-);
-
-/** Drawn twice, one after the other, so that it can go by without an end. */
-const Stand = () => (
-  <>
-    <Shape d="M0 110H800V330H0Z" fill="#7f93a8" width={4} />
-    {times(4).map((row) => (
-      <g key={row}>
-        <path d={`M0 ${150 + row * 46}H800`} stroke="#5d7188" strokeWidth="6" />
-        {times(20).map((seat) => <rect key={seat} x={seat * 40 + 8} y={128 + row * 46} width="24" height="20" rx="5" fill={(seat * 7 + row * 3) % 5 ? "#ff5a4d" : "#ffcf33"} stroke={INK} strokeWidth="3" />)}
-      </g>
-    ))}
-    {[120, 520].map((x) => <Shape key={x} d={`M${x} 40H${x + 16}V330H${x}Z`} fill="#dfe5ee" width={4} />)}
-    <Shape d="M0 24H800V54H0Z" fill="#1f7a53" width={4} />
-  </>
-);
-
-/** The running track, in front of a stand that nobody has ever filled. */
-export const Track = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#8fd0ff" />
-    <g className="passing-by">
-      <Stand />
-      <g transform="translate(800 0)"><Stand /></g>
-    </g>
-    <Floor color="#c8553a" edge="#3f9a28" />
-    <path d="M-10 352H810M-10 392H810M-10 448H810" stroke="#fff" strokeWidth="6" />
-  </Scenery>
-);
-
-const Goal = ({ posts = "#fff" }: { posts?: string }) => (
-  <>
-    <path d={times(15).map((cord) => `M${230 + cord * 24} 190V336`).join("") + times(6).map((cord) => `M216 ${206 + cord * 24}H584`).join("")} stroke={posts} strokeWidth="2.5" opacity=".6" />
-    <path d="M212 342V184H588V342" fill="none" stroke={INK} strokeWidth="18" strokeLinejoin="round" />
-    <path d="M212 340V184H588V340" fill="none" stroke={posts} strokeWidth="10" strokeLinejoin="round" />
-  </>
-);
-
-/** The pitch of the club on a quiet morning. */
-export const Field = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#9ad4ff" />
-    <path d="M-10 334V250Q60 200 130 246Q190 190 270 240Q340 196 420 244Q500 190 570 240Q640 200 700 244Q760 210 810 246V334Z" fill="#3c8f4a" stroke={INK} strokeWidth="4" />
-    <Goal />
-    <Floor color="#3f9a28" edge="#57b53a" />
-    <path d="M-10 352H810M150 352L90 430H710L650 352" fill="none" stroke="#fff" strokeWidth="6" opacity=".85" />
-  </Scenery>
-);
-
-/** The same one, long after the last bus. */
-export const Night = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#141d47" />
-    <path d={times(30).map((star) => `M${(star * 137) % 800} ${(star * 71) % 230}h.1`).join("")} stroke="#fff6c9" strokeWidth="6" strokeLinecap="round" />
-    <Shape d="M560 50A46 46 0 1 0 590 120A38 38 0 1 1 560 50Z" fill="#fff6c9" width={4} />
-    <path d="M-10 334V250Q60 200 130 246Q190 190 270 240Q340 196 420 244Q500 190 570 240Q640 200 700 244Q760 210 810 246V334Z" fill="#0c1230" />
-    <Goal posts="#b9c3e6" />
-    <Floor color="#1d4a33" edge="#265c3f" />
-    <path d="M-10 352H810" stroke="#b9c3e6" strokeWidth="6" opacity=".6" />
-  </Scenery>
-);
-
-/** Seats, and the few people who sit there all year round. */
-export const Terraces = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#8fd0ff" />
-    {times(4).map((row) => (
-      <g key={row}>
-        <path d={`M-10 ${74 + row * 66}H810V340H-10Z`} fill={row % 2 ? "#8ea0b5" : "#a5b5c8"} stroke={INK} strokeWidth="4" />
-        {times(14).map((seat) => <Shape key={seat} d={`M${seat * 60 + (row % 2) * 30 - 20} ${116 + row * 66}V${86 + row * 66}Q${seat * 60 + (row % 2) * 30} ${74 + row * 66} ${seat * 60 + (row % 2) * 30 + 20} ${86 + row * 66}V${116 + row * 66}Z`} fill={row % 2 ? "#3f8bff" : "#ffcf33"} width={3} />)}
-      </g>
-    ))}
-    <Floor color="#8b8f9c" edge="#b4b8c4" />
-  </Scenery>
-);
-
-/** Where the shirts go round and round. */
-export const Laundry = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#bfe3ee" />
-    <path d={times(8).map((row) => `M0 ${row * 48}H800`).join("") + times(17).map((column) => `M${column * 48} 0V330`).join("")} stroke="#9ccbd9" strokeWidth="3" />
-    {[40, 210, 460, 630].map((x, index) => (
-      <g key={x}>
-        <Shape d={`M${x} 170H${x + 136}V332H${x}Z`} fill="#fff" shade={`M${x + 106} 170H${x + 140}V332H${x + 106}Z`} width={5} />
-        <path d={`M${x} 200H${x + 136}`} stroke={INK} strokeWidth="4" />
-        <circle cx={x + 112} cy="185" r="6" fill="#ff5a4d" stroke={INK} strokeWidth="3" />
-        <circle cx={x + 66} cy="264" r="44" fill="#dfe5ee" stroke={INK} strokeWidth="5" />
-        <circle cx={x + 66} cy="264" r="32" fill="#6fb7d9" stroke={INK} strokeWidth="4" />
-        <g transform={`translate(${x + 66} 264)`}><g className="do-spin"><path d="M-22 4Q-10-26 8-12Q28-4 16 16Q-4 28-22 4Z" fill={["#ff5a4d", "#3f8bff", "#8fd14f", "#ffcf33"][index]} stroke={INK} strokeWidth="3" /></g></g>
-      </g>
-    ))}
-    <Floor color="#d9dee8" edge="#b4b8c4" />
-  </Scenery>
-);
-
-/** Hooks, a bench, and a smell. */
-export const ChangingRoom = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#e9e2cf" />
-    <path d="M0 190H800V330H0Z" fill="#4f86c6" />
-    <path d="M0 190H800M0 84H800" stroke={INK} strokeWidth="4" />
-    <Shape d="M-10 70H810V92H-10Z" fill="#a5622f" width={4} />
-    {[60, 250, 540, 720].map((x, index) => (
-      <g key={x}>
-        <path d={`M${x} 92V108`} stroke={INK} strokeWidth="6" />
-        <Shape d={`M${x - 14} 106Q${x} 116 ${x + 14} 106L${x + 50} 130L${x + 38} 156L${x + 26} 148V226H${x - 26}V148L${x - 38} 156L${x - 50} 130Z`} fill={index % 2 ? "#fff" : "#ff5a4d"} shade={`M${x + 10} 100H${x + 54}V230H${x + 10}Z`} width={4} />
-      </g>
-    ))}
-    <Shape d="M-10 284H810V304H-10Z" fill="#d9a05c" width={4} />
-    <path d="M100 304V332M300 304V332M500 304V332M700 304V332" stroke={INK} strokeWidth="10" />
-    <Floor color="#c9b48a" edge="#a8936a" />
-  </Scenery>
-);
-
-/** Behind the counter of the snack bar. Nobody has read the notice. */
-export const Galley = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#ffe2a0" />
-    <path d={times(20).map((tile) => `M${tile * 40} 200V330`).join("") + "M0 232H800M0 265H800M0 298H800"} stroke="#e0b35c" strokeWidth="3" />
-    <path d="M0 200H800" stroke={INK} strokeWidth="4" />
-    {[40, 480].map((x) => (
-      <g key={x}>
-        <Shape d={`M${x} 140H${x + 280}V156H${x}Z`} fill="#a5622f" width={4} />
-        {times(5).map((pot) => <Shape key={pot} d={`M${x + 12 + pot * 54} 140V${104 - (pot % 2) * 16}H${x + 46 + pot * 54}V140Z`} fill={["#e8413a", "#ffcf33", "#8fd14f", "#fff", "#ff8a3d"][pot]!} width={4} />)}
-      </g>
-    ))}
-    <Shape d="M520 190H700V332H520Z" fill="#94a9bf" shade="M670 190H700V332H670Z" width={5} />
-    <Shape d="M540 226H680V300H540Z" fill="#3a2a24" width={4}><path d="M540 290Q575 250 610 290Q645 250 680 290V304H540Z" fill="#ff8a3d" /></Shape>
-    <Floor color="#b5573c" edge="#8a3c27" />
-  </Scenery>
-);
-
-/** The eyes of all referees are tested here. In theory. */
-export const Surgery = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#d6ecd2" />
-    <path d="M0 220H800V330H0Z" fill="#8fbf9a" />
-    <path d="M0 220H800" stroke={INK} strokeWidth="4" />
-    <Shape d="M470 60H600V160H470Z" fill="#8ecbff" light="M470 60L530 60L490 160H470Z" width={6} />
-    <Shape d="M640 110H780V330H640Z" fill="#fff" shade="M750 110H780V330H750Z" width={5} />
-    {times(6).map((pair) => <path key={pair} d={`M${660 + (pair % 2) * 56} ${140 + Math.floor(pair / 2) * 56}a11 11 0 1 0 .1 0m11 11h6m11-11a11 11 0 1 0 .1 0`} fill="none" stroke={INK} strokeWidth="4" />)}
-    <Floor color="#a5b5c8" edge="#8ea0b5" />
-  </Scenery>
-);
-
-/** An office under the stand: the files of every defeat since the beginning. */
-export const Study = () => (
-  <Scenery>
-    <rect width="800" height="520" fill="#c9a877" />
-    <Shape d="M40 40H330V332H40ZM480 40H770V332H480Z" fill="#7a4a26" width={5} />
-    {[56, 496].map((x) => times(4).map((shelf) => (
-      <g key={`${x} ${shelf}`}>
-        <path d={`M${x} ${52 + shelf * 70}h258v58h-258Z`} fill="#3a2416" stroke={INK} strokeWidth="4" />
-        {times(9).map((file) => <Shape key={file} d={`M${x + 6 + file * 28} ${110 + shelf * 70}v${-40 - ((file * 5 + shelf) % 3) * 6}h24V${110 + shelf * 70}Z`} fill={["#ff5a4d", "#3f8bff", "#fff6dc", "#8fd14f", "#b06be0"][(file + shelf * 2) % 5]!} width={3} />)}
-      </g>
-    )))}
-    <Shape d="M350 60H460V150H350Z" fill="#fff6dc" width={5}><Ink strokes={[[366, 84, 400, 80, 444, 84], [366, 104, 400, 100, 444, 104], [366, 124, 390, 120, 420, 124]]} /></Shape>
-    <Floor color="#8a5a30" edge="#6e4520" />
   </Scenery>
 );
 

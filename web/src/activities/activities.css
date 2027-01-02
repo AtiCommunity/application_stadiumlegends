@@ -118,6 +118,20 @@
     animation: shot 2.6s linear infinite;
   }
 
+  /* Into a target, and down: nobody has to fetch it. */
+  .shot.on-target {
+    animation-name: on-the-mark;
+  }
+
+  @keyframes on-the-mark {
+    0%, 24% { transform: none; opacity: 1; }
+    50% { transform: translate(122px, -236px) rotate(600deg) scale(0.8); }
+    70% { transform: translate(104px, -24px) rotate(500deg) scale(0.8); opacity: 1; }
+    76%, 88% { transform: translate(96px, -24px) scale(0.8); opacity: 0; }
+    89% { transform: translateY(-60px); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+
   .startled {
     animation: startled 2.6s linear infinite;
   }
