@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { MATCH } from "../test/helpers/match.ts";
 import { PROGRESS, SHOP } from "../test/helpers/progress.ts";
+import { serveProgress } from "./progress.ts";
 import { open, PAGED, serveAll } from "./screens.ts";
 
 test.use({ locale: "fr-FR", hasTouch: true });
@@ -149,5 +150,21 @@ for (const [width, height] of PHONES) {
     await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
     await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
     await expect(page.locator(".tactics > .hint").last()).toBeInViewport({ ratio: 0.99 });
+  });
+}
+
+for (const [width, height] of [[360, 640], [390, 664], [430, 800]] as const) {
+  test(`${width} px: what an activity costs is in sight above its button, and so is what keeps it from starting`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await serveProgress(page, { energy: 3 });
+    for (const path of ["/training", "/jobs", "/physio"]) {
+      await open(page, path);
+      const button = (await page.locator(".place .sheet > .button").boundingBox())!;
+      for (const line of await page.locator(path === "/training" ? ".place .sheet :is(.fact, .obstacle)" : ".place .sheet .fact").all()) {
+        const box = (await line.boundingBox())!;
+        expect.soft(box.y + box.height, `${path}: ${await line.textContent()}`).toBeLessThanOrEqual(button.y + 1);
+      }
+    }
   });
 }
