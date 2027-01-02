@@ -12,6 +12,7 @@ import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 import { useWhen } from "../useWhen.ts";
+import { PostOffice } from "./PostOffice.tsx";
 
 type Letter = Letters["letters"][number];
 interface Draft {
@@ -150,6 +151,7 @@ export function LetterBox() {
   const writing = typeof open === "object" && open !== null;
   return (
     <div className="letter-box" data-open={letter || writing || open === "sent" ? "" : undefined}>
+      <PostOffice />
       <section aria-label={t("letters.title")}>
         <div className="letter-tools">
           <button type="button" className="button" onClick={() => setOpen({ to: "", subject: "" })}>{t("letters.write")}</button>
@@ -175,8 +177,8 @@ export function LetterBox() {
       <div className="letter-page">
         <button type="button" className="quiet to-letters" onClick={() => setOpen(null)}>← {t("letters.all")}</button>
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
-        {open === null && <div className="no-letter"><LetterIcon /><p>{t("letters.choose")}</p></div>}
-        {open === "sent" && <p role="status">{t("letters.sent")}</p>}
+        {open === null && <div className="no-letter"><PostOffice />{letters.length > 0 && <p>{t("letters.choose")}</p>}</div>}
+        {open === "sent" && <div className="no-letter"><PostOffice /><p role="status">{t("letters.sent")}</p></div>}
         {writing && <Writing key={open.to} draft={open} onSent={() => setOpen("sent")} />}
         {letter && (
           <Reading

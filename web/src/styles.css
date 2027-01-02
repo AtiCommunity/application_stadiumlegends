@@ -245,20 +245,50 @@ article.letter .letter-text {
   font-size: 1.05rem;
 }
 
-/* Nothing open: only seen where the letter stands beside the others. */
+/* Nothing open: the post office has the room of the letter. */
 .no-letter {
-  display: grid;
+  display: flex;
   flex: 1;
-  place-content: center;
-  justify-items: center;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
   color: var(--chalk-soft);
   text-align: center;
 }
 
-.no-letter svg {
-  width: 6rem;
-  height: 6rem;
-  opacity: 0.6;
+.no-letter p {
+  margin: 0;
+}
+
+.no-letter .post-office {
+  flex: 1 1 0;
+}
+
+.post-office {
+  position: relative;
+  min-height: 9rem;
+  overflow: hidden;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+}
+
+.post-office > .portrait {
+  position: absolute;
+  top: 9%;
+  left: 50%;
+  aspect-ratio: 280 / 400;
+  height: 80%;
+  overflow: visible;
+  translate: -50% 0;
+}
+
+.post-office > .desk {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 25%;
+  overflow: visible;
 }
 
 /* The letters, and the open one beside them, or in their place on a phone. */
@@ -294,15 +324,32 @@ article.letter .letter-text {
     clip-path: inset(50%);
   }
 
-  .letter-box[data-open] > section,
+  .letter-box[data-open] > :is(section, .post-office),
   .letter-box:not([data-open]) > .letter-page {
     display: none;
+  }
+
+  /* The post office, then the letters. */
+  .letter-box:not([data-open]) {
+    grid-template-rows: min(56vw, 34dvh) minmax(0, 1fr);
+  }
+}
+
+/* A phone on its side: beside them. */
+@media (width >= 560px) and (height < 480px) {
+  .letter-box:not([data-open]) {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 }
 
 @media (--wide) {
   .letter-box {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .letter-box > .post-office {
+    display: none;
   }
 
   .letter-page:not(:has(> article)) {

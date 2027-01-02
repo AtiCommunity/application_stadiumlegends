@@ -678,6 +678,19 @@
     min-height: min(30rem, 62dvh);
   }
 
+  /* From edge to edge, as the scenes of the other screens. */
+  #root:has(.bottom) .letter-box:not([data-open]) > .post-office {
+    height: min(66vw, 40dvh);
+    margin: -0.2rem -0.5rem 0;
+    overflow: hidden;
+    border-width: 0 0 3px;
+    border-radius: 0;
+  }
+
+  #root:has(.bottom) .letter-box:not([data-open]) {
+    grid-template-rows: auto auto;
+  }
+
   .letter-box .letter-tools {
     position: sticky;
     top: -0.2rem;
