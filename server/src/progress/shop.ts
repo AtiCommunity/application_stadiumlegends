@@ -2,9 +2,9 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { Shop } from "../api.ts";
-import { FOODS, type Dish } from "../content/foods.ts";
+import type { Dish } from "../content/foods.ts";
 import { gameDay } from "../game/day.ts";
-import { dishPoints, drawSnacks, foodPrice } from "../game/food.ts";
+import { dishPoints, drawSnacks, foodOf, foodPrice } from "../game/food.ts";
 import { SKILL_OF } from "../game/skills.ts";
 import { itemOf, itemPrice, resalePrice } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
@@ -118,7 +118,7 @@ export function eatDish(state: PlayerState, dish: Dish): void {
 
 /** A dish gives its points. A drink replaces the one of the same kind, whose effect stops. */
 export async function eat(client: pg.PoolClient, state: PlayerState, id: string, now: Date): Promise<void> {
-  const food = state.snacks.items.includes(id) ? FOODS[id]! : null;
+  const food = state.snacks.items.includes(id) ? foodOf(id) : null;
   if (!food) throw new Refusal("not_for_sale");
   await pay(client, state, foodPrice(food, state.position, state.eaten), "food", now);
   state.snacks.items = without(state.snacks.items, id);

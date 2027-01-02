@@ -1,5 +1,6 @@
 import type pg from "pg";
-import { FOODS, type MatchDrink } from "../content/foods.ts";
+import type { MatchDrink } from "../content/foods.ts";
+import { foodOf } from "../game/food.ts";
 import { outfitOf } from "../game/gear.ts";
 import type { Candidate } from "../game/lineup.ts";
 import { SKILLS, type Skills } from "../game/skills.ts";
@@ -8,7 +9,7 @@ import type { Position } from "../look.ts";
 import { activeSince } from "./read.ts";
 
 function matchDrink(id: string | null): MatchDrink | null {
-  const food = id !== null && Object.hasOwn(FOODS, id) ? FOODS[id]! : null;
+  const food = id === null ? null : foodOf(id);
   return food?.kind === "match" ? food : null;
 }
 

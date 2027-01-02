@@ -66,8 +66,8 @@ export const SETTINGS = {
   food: {
     /** Renewed like the shop. */
     items: 8,
-    /** Each point bought in a skill makes the next one this many times dearer. */
-    dishes: { price: 60, priceGrowth: 1.15, points: { 1: 1, 4: 2 } },
+    /** Each point bought in a skill makes the next one this many times dearer. Above level 10, the points grow like the square of the level. */
+    dishes: { price: 60, priceGrowth: 1.15, points: { 1: 1, 4: 2 }, pointsPerSquare: 1 / 40 },
     /** What they add: to a skill during matches, to the pay of jobs, and off the time of jobs and trainings. */
     drinks: {
       days: 7,

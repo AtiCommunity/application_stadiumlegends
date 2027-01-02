@@ -4,9 +4,12 @@ import type { useLocale } from "../i18n/useLocale.tsx";
 
 type Translate = ReturnType<typeof useLocale>["t"];
 
-/** An item that came back better keeps its name, with how many times. */
-export function itemName(t: Translate, item: string): string {
-  const { model, version } = modelOf(item);
-  const name = t(`item.${model}` as MessageKey);
+/** What came back better keeps its name, with how many times. */
+function nameOf(t: Translate, kind: "item" | "food", id: string): string {
+  const { model, version } = modelOf(id);
+  const name = t(`${kind}.${model}` as MessageKey);
   return version === 0 ? name : `${name} +${version}`;
 }
+
+export const itemName = (t: Translate, id: string): string => nameOf(t, "item", id);
+export const foodName = (t: Translate, id: string): string => nameOf(t, "food", id);
