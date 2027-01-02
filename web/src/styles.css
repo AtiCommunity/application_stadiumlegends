@@ -6072,3 +6072,123 @@ html:has(.bottom) {
     overflow: visible clip;
   }
 }
+
+/* A phone on its side is wide and very low: the tools, the purse and the round buttons leave the height to the screen,
+   and stand in a rail on the left. A phone upright with its keyboard open is as low, but narrower. */
+@media (width >= 560px) and (height < 480px) {
+  #root:has(.bottom) {
+    --rail: 8.5rem;
+
+    grid-template-rows: 1fr;
+    width: auto;
+    margin: 0;
+    padding-left: calc(env(safe-area-inset-left) + var(--rail));
+  }
+
+  #root:has(.bottom) > main {
+    padding-top: 0.6rem;
+  }
+
+  #root:has(.bottom)::after {
+    inset: 0.25rem calc(env(safe-area-inset-right) + 0.25rem) 0 calc(env(safe-area-inset-left) + var(--rail));
+    border-width: 2px 2px 0;
+    border-radius: 0.9rem 0.9rem 0 0;
+    box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--ink);
+  }
+
+  #root:has(.bottom) > .test-tools {
+    position: fixed;
+  }
+
+  /* The words of the test mode have no room there. */
+  #root:has(.bottom) .test-tools:not([open]) summary span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #root:has(.bottom):has(.test-tools) .tools > button {
+    margin-left: 2.75rem;
+  }
+
+  #root:has(.bottom) :is(.top, .bottom) {
+    position: fixed;
+    left: 0;
+    width: calc(env(safe-area-inset-left) + var(--rail));
+    padding-left: calc(env(safe-area-inset-left) + 0.5rem);
+  }
+
+  #root:has(.bottom) .top {
+    top: 0;
+    z-index: 2;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding-block: 0.1rem 0;
+  }
+
+  #root:has(.bottom) .top > * {
+    grid-column: 1;
+  }
+
+  /* The height goes to what can be pressed. */
+  #root:has(.bottom) .brand {
+    display: none;
+  }
+
+  #root:has(.bottom) .purse {
+    display: grid;
+    gap: 0;
+    justify-self: center;
+    height: auto;
+  }
+
+  /* Behind the tools and the purse. */
+  #root:has(.bottom) .bottom {
+    z-index: 1;
+    top: 0;
+    align-content: end;
+    padding-block: 0 calc(0.35rem + env(safe-area-inset-bottom));
+    border: 0;
+    background: var(--board);
+  }
+
+  .bottom .energy {
+    font-size: 0.7rem;
+  }
+
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 0.25rem;
+  }
+
+  .tabs a {
+    justify-self: center;
+    width: min(3rem, (100dvh - 9rem) / 4);
+    height: min(3rem, (100dvh - 9rem) / 4);
+  }
+
+  /* Its name stays in the rail. */
+  .tabs a .here {
+    right: auto;
+    left: -0.6rem;
+    transform: none;
+  }
+
+  .tabs a:nth-child(even) .here {
+    right: -0.6rem;
+    left: auto;
+  }
+
+  html:has(.bottom) {
+    scroll-padding-bottom: 1rem;
+  }
+
+  /* No bar stands below it any more. */
+  .sheet > .button {
+    bottom: 0.35rem;
+  }
+}
