@@ -357,7 +357,28 @@ button.quiet {
 }
 
 .player-sheet .likeness {
-  background: linear-gradient(180deg, #2f9a1f, #b7e86a);
+  background: linear-gradient(180deg, var(--role), var(--role-light));
+}
+
+/* A colour for each position, behind the player, as in the original game. */
+.as-forward {
+  --role: #b3261e;
+  --role-light: #ff9a7a;
+}
+
+.as-midfielder {
+  --role: #2f9a1f;
+  --role-light: #b7e86a;
+}
+
+.as-defender {
+  --role: #1f5fbf;
+  --role-light: #8fd0ff;
+}
+
+.as-goalkeeper {
+  --role: #d98a00;
+  --role-light: #ffe680;
 }
 
 /* Drawn in the height there is, instead of asking for one. */
