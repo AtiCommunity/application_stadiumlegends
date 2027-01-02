@@ -1,15 +1,18 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Club, Match, Progress } from "../src/api.ts";
+import { transaction } from "../src/db/pool.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { type Lineup } from "../src/game/match.ts";
 import { talentPoints } from "../src/game/skills.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
+import { playNow } from "../src/matches/friendlies.ts";
 import { playKickOff } from "../src/matches/kickoff.ts";
 import { readSides } from "../src/matches/teams.ts";
 import { type Browser, clubOf, code, crowd, found, type Game, guest, join, leave, me, member } from "./helpers/clubs.ts";
+import { startDay } from "../src/rankings/daily.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
 
@@ -254,4 +257,20 @@ test("in a club run by the game too, nobody is worth less than half the best mem
   const strengths = teams.get(club.id)!.players.map((player) => player!.strength);
   expect(Math.max(...strengths)).toBe(1000);
   expect(Math.min(...strengths)).toBeGreaterThanOrEqual(500);
+}));
+
+test("players run by the game are as strong in a match as they are shown, however strong the club they meet", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await pool.query("UPDATE players SET shooting = 100000, stamina = 100000, talent_points = 7000000, stars = 1");
+  const { rows: [other] } = await pool.query<{ club_id: number }>("SELECT club_id FROM fictional_players LIMIT 1");
+  const shown = (await zoe.send("GET", `/api/clubs/${other!.club_id}`)).json<Club>().substitutes.map(({ talent }) => talent);
+  expect(Math.max(...shown)).toBeLessThan(100);
+
+  expect((await ask(zoe, other!.club_id)).statusCode).toBe(200);
+  await transaction(pool, (client) => playNow(client, id, game.clock.now));
+  const [asked, tried] = await friendlies(pool);
+  expect(asked!.away.players.map(({ strength }) => Math.floor(strength))).toEqual(shown);
+  for (const { strength } of tried!.away.players) expect(strength).toBeLessThan(100);
 }));

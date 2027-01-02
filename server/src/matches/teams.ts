@@ -49,12 +49,15 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     `SELECT id, game, side, name, crest, shirt, stadium, formation, tactic FROM clubs c
      WHERE id = ANY ($1) OR CASE WHEN $2::bigint[] IS NULL THEN EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ELSE id = ANY ($2) END
      ORDER BY id`, [ids, only]);
-  const { rows: fictional } = await client.query<{ club_id: number; place: number; name: string; form: number; level: number; levels: number }>(
-    `SELECT f.club_id, place, f.name, form, level, (SELECT max(level) FROM league_places) AS levels
+  const { rows: fictional } = await client.query<{ club_id: number; place: number; name: string; form: number; points: number | null; level: number; levels: number }>(
+    `SELECT f.club_id, place, f.name, form, talent_points AS points, level, (SELECT max(level) FROM league_places) AS levels
      FROM fictional_players f JOIN league_places p USING (club_id) WHERE club_id = ANY ($1)`, [clubs.map(({ id }) => id)]);
 
-  const all = [...squads.values()].flatMap(({ candidates }) => candidates.map((candidate) => worthIn({ ...candidate, drink: null }, candidate.position))).toSorted((a, b) => a - b);
-  const level = Math.max(BEGINNER, all[Math.floor(all.length / 2)] ?? 0);
+  // Among everybody, whatever the clubs: one strong player must not make their own opponents stronger.
+  const { rows: [usual] } = await client.query<{ points: number | null }>(
+    `SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY talent_points) AS points
+     FROM players JOIN accounts a ON a.id = account_id WHERE last_seen_at >= $1`, [activeSince(now)]);
+  const level = Math.max(BEGINNER, (usual!.points ?? 0) / 20);
   const names = new Map(clubs.flatMap(({ id, game }) => (game === null ? [[id, elevenNames(id)] as const] : [])));
   const best = (id: number) => bestOf(squads.get(id)?.candidates ?? []);
   const teams = new Map(clubs.map(({ stadium, formation, tactic, ...club }): [number, Team] => {
@@ -68,8 +71,10 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     });
     return [club.id, { club, stadium, formation, tactic, players, substitute: around(level) }];
   }));
-  for (const { club_id: id, place, name, form, level: of, levels } of fictional) {
-    teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.max(Math.round(level * fictionalLevel(of, levels, form)), sharedLevel(best(id))) };
+  for (const { club_id: id, place, name, form, points, level: of, levels } of fictional) {
+    // The talent that everybody can see, renewed once a day. Those who arrived since then have none yet.
+    const talent = points === null ? Math.round(level * fictionalLevel(of, levels, form)) : points / 20;
+    teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.max(talent, sharedLevel(best(id))) };
   }
   return { teams, active: ids.filter((id) => teams.has(id)), level };
 }
