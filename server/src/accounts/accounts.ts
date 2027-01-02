@@ -27,7 +27,8 @@ const COLUMNS = 'nickname, position, look, nationality, passing_style AS "passin
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
   const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club"> & { worn: string[] }>(
-    `SELECT ${COLUMNS}, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
+    `SELECT ${COLUMNS}, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn,
+       (SELECT number FROM club_members m WHERE m.account_id = p.account_id) AS number
      FROM players p WHERE account_id = $1`, [accountId]);
   if (!row) return null;
   const { worn, ...player } = row;
@@ -46,7 +47,7 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
       const { rows } = await client.query<{ id: number }>(
         "INSERT INTO accounts (created_at, last_seen_at) VALUES ($1, $1) RETURNING id", [now]);
       const accountId = rows[0]!.id;
-      const created = await client.query<Omit<Player, "outfit" | "club">>(
+      const created = await client.query<Omit<Player, "outfit" | "club" | "number">>(
         `INSERT INTO players (account_id, nickname, nickname_key, position, look, nationality, created_at,
            talent_points, coins, energy, energy_day, energy_at, ${SKILLS.join(", ")})
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $7, ${SKILLS.map((_, index) => `$${index + 12}`).join(", ")}) RETURNING ${COLUMNS}`,
@@ -57,8 +58,9 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
         [accountId, startingCoins, now]);
       await hire(client, accountId, now);
       const club = (await readCard(client, accountId))!;
+      const { rows: [member] } = await client.query<{ number: number }>("SELECT number FROM club_members WHERE account_id = $1", [accountId]);
       await startWelcomeMatch(client, { accountId, nickname: player.nickname, position: player.position, club }, now);
-      return { token: await createSession(client, accountId, now), player: { ...created.rows[0]!, outfit: {}, club } };
+      return { token: await createSession(client, accountId, now), player: { ...created.rows[0]!, outfit: {}, club, number: member!.number } };
     });
   } catch (error) {
     // Someone took the nickname between the check and the insertion.

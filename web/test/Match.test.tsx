@@ -77,8 +77,8 @@ test("a moment appears by itself at its time, the score with it, and is announce
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
   // First comes the duel, whose end is still a secret.
   const stage = document.querySelector(".match-stage")!;
-  expect(stage.querySelector(".carrier")!.textContent).toBe("Zoé");
-  expect(stage.querySelector(".rival")!.textContent).toBe("Away 0");
+  expect(stage.querySelector(".carrier")!.textContent).toBe("27 Zoé");
+  expect(stage.querySelector(".rival")!.textContent).toBe("1 Away 0");
   expect(stage.textContent).not.toContain(en["match.shout.goal"]);
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(2);
@@ -130,7 +130,7 @@ test("a real player has their own face in the scene, and the shirt of the club",
   await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, home }), ok({ ...GOAL, home })] });
   await settle(11 * SECOND);
   const carrier = document.querySelector(".match-stage .carrier")!;
-  expect(carrier.textContent).toBe("Zoé");
+  expect(carrier.textContent).toBe("27 Zoé");
   expect(carrier.querySelector("linearGradient[id$=skin] stop")!.getAttribute("stop-color")).toBe(SKIN_TONES[5]!.light);
   expect(carrier.querySelector("linearGradient[id$=shirt] stop")!.getAttribute("stop-color")).toBe(COLOURS[home.club.crest!.colours]![0]);
 });

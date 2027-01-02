@@ -3,10 +3,10 @@ import { FORMATION } from "../../../server/src/game/formation.ts";
 import { badge } from "./clubs.ts";
 
 const side = (club: string, name: string): MatchSide =>
-  ({ club: badge(club), players: FORMATION.map((position, index) => ({ name: `${name} ${index}`, position })) });
+  ({ club: badge(club), players: FORMATION.map((position, index) => ({ name: `${name} ${index}`, number: index + 1, position })) });
 
 const home = side("nap", "Home");
-home.players[8] = { name: "Zoé", position: "forward" };
+home.players[8] = { name: "Zoé", number: 27, position: "forward" };
 
 /** Zoé's welcome match, ten seconds after kick-off. */
 export const MATCH: Match = {

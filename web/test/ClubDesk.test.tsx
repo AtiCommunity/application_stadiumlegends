@@ -18,9 +18,9 @@ type Role = Club["people"][number]["role"];
 const ok = (body: unknown) => ({ status: 200, body });
 const ME: Me = { account: "permanent", email: "zoe@example.org", player: { ...ZOE.player!, club: SQUIRRELS } };
 const PEOPLE: Club["people"] = [
-  { id: 9, nickname: "Zoé", position: "forward", talent: 70, role: "president", active: true },
-  { id: 1, nickname: "Ada", position: "goalkeeper", talent: 61, role: "captain", active: true },
-  { id: 2, nickname: "Bo", position: "defender", talent: 62, role: "member", active: true },
+  { id: 9, number: 9, nickname: "Zoé", position: "forward", talent: 70, role: "president", active: true },
+  { id: 1, number: 1, nickname: "Ada", position: "goalkeeper", talent: 61, role: "captain", active: true },
+  { id: 2, number: 2, nickname: "Bo", position: "defender", talent: 62, role: "member", active: true },
 ];
 const NOBODY = { id: null, wished: false, strength: 2 };
 const LINEUP = Array.from({ length: 11 }, (_, place) =>

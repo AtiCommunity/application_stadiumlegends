@@ -17,7 +17,7 @@ beforeEach(() => {
 const ok = (body: unknown) => ({ status: 200, body });
 const ALL = "GET /api/rankings/players?scope=all";
 const ADA: Profile = {
-  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4, record: RECORD,
+  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const ADDRESS = `/players/${encodeURIComponent(ADA.nickname)}`;

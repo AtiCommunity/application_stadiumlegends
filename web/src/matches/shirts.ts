@@ -1,4 +1,4 @@
-import type { ClubBadge, Match } from "../../../server/src/api.ts";
+import type { ClubBadge, Match, Player } from "../../../server/src/api.ts";
 import { COLOURS, SHIRT_COLOURS } from "../../../server/src/content/clubs.ts";
 import type { Colours, Kit } from "../character/kit.tsx";
 import type { Side } from "./passages.ts";
@@ -11,6 +11,9 @@ export function shirtOf({ crest, shirt }: ClubBadge): Kit {
   if (!shirt) return { cloth: COLOURS[crest?.colours ?? -1] ?? GREY };
   return { cloth: SHIRT_COLOURS[shirt.colours]!, trim: SHIRT_COLOURS[shirt.trim]!, pattern: shirt.pattern };
 }
+
+/** The same on a player, with their number. */
+export const shirtOn = ({ club, number }: Pick<Player, "club" | "number">): Kit => ({ ...shirtOf(club), number });
 
 /** The shirts of both sides. Two clubs in the same colour: the visitors change. */
 export function shirts({ home, away }: Match): Record<Side, Kit> {

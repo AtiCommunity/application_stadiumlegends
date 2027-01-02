@@ -3,7 +3,8 @@ import { expect, test } from "vitest";
 import type { ClubBadge, Match } from "../../server/src/api.ts";
 import { COLOURS, SHIRT_COLOURS, SHIRT_PATTERNS, type ShirtDesign } from "../../server/src/content/clubs.ts";
 import { Character } from "../src/character/Character.tsx";
-import { shirtOf, shirts } from "../src/matches/shirts.ts";
+import type { Kit } from "../src/character/kit.tsx";
+import { shirtOf, shirtOn, shirts } from "../src/matches/shirts.ts";
 import { card } from "./helpers/clubs.ts";
 import { MATCH } from "./helpers/match.ts";
 import { LOOK } from "./helpers/server.ts";
@@ -34,4 +35,17 @@ test("every pattern has its own drawing, which the content policy allows", () =>
     return drawing;
   });
   expect(new Set(drawings).size).toBe(SHIRT_PATTERNS.length);
+});
+
+test("a player wears their own number, and whoever has no club none", () => {
+  const drawn = (shirt?: Kit) => {
+    const { container, unmount } = render(<Character look={LOOK} shirt={shirt} label="Zoé" />);
+    const number = container.querySelector("[data-number]");
+    unmount();
+    return number && [number.getAttribute("data-number"), number.querySelectorAll("path").length];
+  };
+  // Each digit is drawn twice: its outline, then itself.
+  expect(drawn(shirtOn({ club: card("nap"), number: 7 }))).toEqual(["7", 2]);
+  expect(drawn(shirtOn({ club: card("nap"), number: 42 }))).toEqual(["42", 4]);
+  expect(drawn()).toBeNull();
 });

@@ -5,7 +5,7 @@ import { drillOf } from "../activities/drills.tsx";
 import { Character } from "../character/Character.tsx";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOn } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
@@ -24,7 +24,7 @@ export function Training({ player }: { player: Player }) {
       action={t("training.train")}
       kind="training"
       backdrop={drill ? <drill.Place /> : <Pitch />}
-      host={<Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />}
+      host={<Character look={player.look} shirt={shirtOn(player)} label={player.nickname} />}
       busy={drill && <drill.Scene player={player} />}
       remarks={({ combo, trainingsToday }) => [
         combo.nextPercent > 0 ? t("combo.next", { count: combo.count, percent: combo.nextPercent }) : t("combo.start"),

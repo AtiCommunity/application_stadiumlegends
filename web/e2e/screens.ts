@@ -17,9 +17,9 @@ export const PLAYER = [
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const outfit = { head: "horned-helmet", boots: "jet-boots" };
 const own = { ...SQUIRRELS, id: 1 };
-const player = { nickname: "Zoé", position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit, club: own };
+const player = { nickname: "Zoé", position: "forward", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit, club: own };
 const ada: Profile = {
-  nickname: "Ada", position: "defender", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: SQUIRRELS, talent: 1234, rank: 57, level: 4, record: RECORD,
+  nickname: "Ada", position: "defender", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: SQUIRRELS, talent: 1234, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const president = joined(own, "president");

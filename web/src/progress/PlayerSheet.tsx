@@ -9,7 +9,7 @@ import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LockerIcon, PencilIcon, SLOT_ICONS } from "../icons.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOn } from "../matches/shirts.ts";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
 import { useProgress } from "./useProgress.tsx";
@@ -57,7 +57,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
       <div className="scene likeness">
-        <Likeness look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />
+        <Likeness look={player.look} shirt={shirtOn(player)} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
         {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
       </div>
