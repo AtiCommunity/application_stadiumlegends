@@ -2297,6 +2297,8 @@ button.quiet {
 .test-tools[open] {
   right: 0.5rem;
   max-width: 32rem;
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
 }
 
 .test-tools summary {
@@ -2311,7 +2313,25 @@ button.quiet {
 }
 
 .test-tools .actions {
-  margin: 0.25rem 0 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.test-tools fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.test-tools legend {
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.test-tools .button {
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
 }
 
 html:has(.bottom) {

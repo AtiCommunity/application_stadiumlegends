@@ -65,7 +65,8 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "coins" | "popularity" | "match" | "round" | "season";
+export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "skills" | "popularity" | "fame" | "reset"
+  | "coins" | "stars" | "shops" | "legendary" | "match" | "round" | "season" | "club";
 
 /** Dates are ISO texts. */
 interface Times {
