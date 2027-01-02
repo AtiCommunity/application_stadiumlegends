@@ -10,6 +10,7 @@ interface OwnClub extends Levels {
   id: number;
   game: string | null;
   coins: number;
+  stars: number;
   role: Role;
 }
 
@@ -18,7 +19,7 @@ export async function lockOwnClub(client: pg.PoolClient, accountId: number, acti
   await client.query("SELECT 1 FROM clubs WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1) FOR UPDATE", [accountId]);
   // Read again under the lock: meanwhile, they may have been excluded or have handed over.
   const { rows: [club] } = await client.query<OwnClub>(
-    "SELECT c.id, game, coins, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
+    "SELECT c.id, game, coins, stars, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
   if (!club || (action && !may(club.role, action))) throw new Refusal("not_allowed");
   return club;
 }

@@ -14,6 +14,15 @@ export function upgradePrice(level: number): number | null {
   return level >= maxLevel ? null : Math.round(basePrice * priceGrowth ** level);
 }
 
+/** What the level that follows this one costs in stars, besides its coins. */
+export function upgradeStars(level: number): number {
+  const { maxLevel, starsFrom } = SETTINGS.club.upgrades;
+  return level < starsFrom || level >= maxLevel ? 0 : Math.floor((level - starsFrom) / 10) + 1;
+}
+
+export const CURRENCIES = ["coins", "stars"] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
 /** What an upgrade changes at this level: 0.1 is 10%. */
 export const clubBonus = (upgrade: Upgrade, level: number): number => Math.round(level * SETTINGS.club.upgrades.percentPerLevel[upgrade] * 10) / 1000;
 

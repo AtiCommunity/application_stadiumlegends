@@ -78,7 +78,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4. Every point bought in a skill makes the next one 15% dearer. Dishes can take a skill above 100.
   - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
 - **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 dishes, 9 drinks, 20 odd jobs.
-- **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, and for the legendary item of the week (8 stars). The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
+- **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, for the legendary item of the week (8 stars), and for the upper levels of the club's upgrades. The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
 
 | Source of stars | Reward |
 |---|---|
@@ -109,7 +109,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
-- **Three upgrades**, levels 0 to 100, a new look every 10 levels, with the effects of the original: stadium (the side is stronger at home), coach (trainings take less energy), manager (jobs pay more). The original has 50 levels worth 1%, 1% and 2% each; ours are worth half as much, so that the last one brings the same.
+- **Three upgrades**, levels 0 to 100, a new look every 10 levels, with the effects of the original: stadium (the side is stronger at home), coach (trainings take less energy), manager (jobs pay more). The original has 50 levels worth 1%, 1% and 2% each; ours are worth half as much, so that the last one brings the same. As in the original, the upper half also costs stars, which the members give: 1 for each level from 51 to 60, 2 from 61 to 70, up to 5 from 91 to 100.
 - **Line-up**: 1 goalkeeper, 4 defenders, 3 midfielders, 3 forwards. Automatic (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
 - **Empty places** are filled by substitutes with a beginner's strength. Recruiting anyone, even a beginner, never weakens a club.
 - **Game-run clubs** are clearly marked and always open. A player who joins takes the place of a fictional player, is always selected, earns the same as anywhere else and can donate. A fictional president sets the line-up and buys the cheapest upgrade when the account allows it.

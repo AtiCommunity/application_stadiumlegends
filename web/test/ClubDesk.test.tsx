@@ -96,7 +96,7 @@ test("a place is given from a list, and nobody holds two of them", async () => {
 test("a donation moves coins from the player to the club", async () => {
   const server = await open(desk("member"), {
     "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 60 })],
-    "POST /api/club/donate": ok(desk("member", { coins: 360, movements: [{ nickname: "Zoé", amount: 40, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
+    "POST /api/club/donate": ok(desk("member", { coins: 360, movements: [{ nickname: "Zoé", currency: "coins", amount: 40, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
   });
   const money = await spot(/320/);
   await waitFor(() => money.getByText(/You have 100/));
@@ -140,6 +140,30 @@ test("an upgrade shows its effect and its price before it is bought", async () =
   await click(coach.getByRole("button", { name: en["upgrade.buy"] }));
   await coach.findByText("0.5% → 1%");
   expect(server.sent("POST /api/club/upgrade")).toEqual([{ upgrade: "coach" }]);
+});
+
+test("above level 50 an upgrade also costs stars, which the members give", async () => {
+  const levels = { stadium: 50, coach: 75, manager: 0 };
+  const inside = { coins: 9000, stars: 2, levels, prices: { stadium: 482, coach: 1010, manager: 110 } };
+  const server = await open(desk("president", inside), {
+    "GET /api/progress": ok({ ...PROGRESS, stars: 3 }),
+    "POST /api/club/donate": ok(desk("president", { ...inside, stars: 4, movements: [{ nickname: "Zoé", currency: "stars", amount: 2, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
+  });
+  const stadium = await spot(/^The stadium/);
+  stadium.getByText("And stars: 1");
+  expect(stadium.getByRole("button", { name: en["upgrade.buy"] }).getAttribute("aria-disabled")).not.toBe("true");
+  await click(stadium.getByRole("button", { name: en["popup.close"] }));
+  const coach = await spot(/^The coach/);
+  coach.getByText("Stars missing in the jar: 1");
+  await click(coach.getByRole("button", { name: en["popup.close"] }));
+  const jar = await spot(/Jar of stars/);
+  await waitFor(() => jar.getByText("Your stars: 3."));
+  await userEvent.clear(jar.getByRole("spinbutton"));
+  await userEvent.type(jar.getByRole("spinbutton"), "2");
+  await click(jar.getByRole("button", { name: en["donate.submit"] }));
+  await jar.findByText("Stars in the club's jar: 4.");
+  expect(server.sent("POST /api/club/donate")).toEqual([{ stars: 2 }]);
+  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toBe("Zoé gave stars: 2");
 });
 
 test("the last level has nothing left to buy", async () => {
@@ -201,7 +225,7 @@ test("the president changes the crest and the door", async () => {
   expect(sent!.crest.symbol).not.toBe(SQUIRRELS.crest!.symbol);
 });
 
-test.each(["not_allowed", "no_club_coins", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
+test.each(["not_allowed", "no_club_coins", "no_club_stars", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
   await open(desk("president", { coins: 5000 }), { "POST /api/club/upgrade": { status: 409, body: { error: code } } });
   await click((await spot(/^The coach/)).getByRole("button", { name: en["upgrade.buy"] }));
   expect((await screen.findByRole("alert")).textContent).toBe(en[`error.${code}`]);
