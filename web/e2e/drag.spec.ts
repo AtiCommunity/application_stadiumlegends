@@ -53,6 +53,32 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
   });
 }
 
+for (const hasTouch of [false, true]) test.describe(hasTouch ? "two taps" : "a double click", () => {
+  test.use({ hasTouch });
+  test("buys an item, and still asks for a legendary one or another drink", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    const sent = await serve(page, 500);
+    const twice = async (name: string) => {
+      const item = page.locator(`.shelves button[aria-label="${name}"]`);
+      if (!hasTouch) return item.dblclick();
+      await item.tap();
+      await item.tap();
+    };
+    await open(page, "/shop");
+    await twice("Bin bag");
+    await expect.poll(() => sent).toEqual([{ item: "bin-bag" }]);
+    await twice("Halo on a wire");
+    await expect(page.getByRole("button", { name: "Give 8 stars" })).toBeVisible();
+    await open(page, "/snacks");
+    await twice("Cold chips");
+    await expect.poll(() => sent.slice(1)).toEqual([{ food: "cold-chips" }]);
+    await expect(page.locator(".bubble:not([inert])")).toHaveCount(0);
+    await twice("Shaken soda");
+    await expect(page.getByRole("group", { name: "Mix your drinks?" })).toBeVisible();
+    expect(sent).toHaveLength(2);
+  });
+});
+
 test("an item too expensive says what is missing", async ({ page }) => {
   const sent = await serve(page, 5);
   await open(page, "/shop");
@@ -73,11 +99,11 @@ test.describe("with a finger", () => {
       const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...touchPoints: { x: number; y: number }[]) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
       for (const [path, name, body] of [["/shop", "Supporter's scarf", { item: "fan-scarf" }], ["/snacks", "Cold chips", { food: "cold-chips" }]] as const) {
         await open(page, path);
-        // A tap shows what it is, a second one puts it back.
+        // A tap shows what it is, and a tap on its name puts it back.
         const item = page.locator(`.shelves button[aria-label="${name}"]`);
         await item.tap();
         await expect(page.locator(".bubble:not([inert])")).toBeInViewport({ ratio: 1 });
-        await item.tap();
+        await page.locator(".bubble h3").tap();
         await expect(page.locator(".bubble")).toHaveCount(0);
         const from = (await item.boundingBox())!;
         const sheet = (await page.locator(".player-sheet").boundingBox())!;

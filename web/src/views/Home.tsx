@@ -4,6 +4,7 @@ import type { Player } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
 import { PositionName } from "../character/PositionChoice.tsx";
 import { Nationality } from "../character/Nationality.tsx";
+import { Help } from "../Help.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -94,11 +95,11 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
 function Popularity({ level, points, next }: { level: number; points: number; next: number }) {
   const { t } = useLocale();
   return (
-    <div className="energy popularity">
+    <Help name={t("help.popularity.name")} className="energy popularity" text={<p>{t("help.popularity", { left: next - points })}</p>}>
       <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
         <rect width={(100 * points) / next} height="1" fill="#1f8f8a" />
       </svg>
       <span>{t("home.popularity", { level, points, next })}</span>
-    </div>
+    </Help>
   );
 }

@@ -168,7 +168,7 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 
 **What an item is, asked by Antoine as in the original**: in the shop and the snack bar, a bubble next to the item tells its name, its effect and its cost. It shows under the mouse, and stays with its buttons once the item is pressed, which is the only way on a phone. The shelves take the room that the sheet below them used to take.
 
-**From the shelf to the player, asked by Antoine**: an item dragged onto the player is bought and worn, a dish or a drink is bought and swallowed. A legendary item, and a drink that would replace another, still ask first; what is too expensive says what is missing. A finger holds the item above itself, so that it stays in sight. The buttons of the bubble stay, for the keyboard.
+**From the shelf to the player, asked by Antoine**: an item dragged onto the player, or pressed twice in a row, is bought and worn, a dish or a drink is bought and swallowed. A legendary item, and a drink that would replace another, still ask first; what is too expensive says what is missing. A finger holds the item above itself, so that it stays in sight. The buttons of the bubble stay, for the keyboard.
 
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 

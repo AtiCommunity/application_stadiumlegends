@@ -34,6 +34,8 @@ const missed = (page: Page) => page.evaluate((thumb) => {
   const fixed = (element: Element) => element.closest(".bottom") !== null;
   return all.filter(({ element, box }) => {
     if (cut(element, box)) return false;
+    // A bar that explains itself when pressed: missing it costs nothing.
+    if (element.matches(".help > button")) return false;
     // Eight pictures in a row, as in the original game: as large as the smallest phone allows.
     const least = element.matches(".tabs a, .slots :is(a, button)") ? 33 : thumb - 0.5;
     if (box.width >= least && box.height >= least) return false;
@@ -77,6 +79,30 @@ test("the game keeps its size whatever the text size of the browser, and can sti
   await open(page, "/");
   expect(await sizes()).toEqual(normal);
   expect(await page.locator("meta[name=viewport]").getAttribute("content")).not.toMatch(/user-scalable|maximum-scale/);
+});
+
+test("a phone on its side: the round buttons stand beside the screen, which has the whole height", async ({ page }) => {
+  for (const viewport of [{ width: 568, height: 280 }, { width: 740, height: 340 }, { width: 844, height: 340 }]) {
+    await page.setViewportSize(viewport);
+    await serveAll(page, true, true);
+    for (const path of ["/", "/training", "/club", "/match/7", "/rankings"]) {
+      await open(page, path);
+      const where = `${viewport.width} ${path}`;
+      const main = (await page.locator("main").boundingBox())!;
+      const bars = await page.locator(".tools, .purse, .bottom .energy, .tabs a, .tabs .here, .test-tools").evaluateAll((all) => all.map((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { name: element.className.toString() || element.getAttribute("aria-label"), left, right, top, bottom };
+      }));
+      expect.soft(bars.filter(({ left, right, top, bottom }) => left < 0 || right > main.x + 1 || top < 0 || bottom > viewport.height), where).toEqual([]);
+      for (const upper of bars.filter(({ name }) => name === "purse")) {
+        expect.soft(bars.filter(({ name, top }) => !["tools", "purse", "test-tools"].includes(name!) && top < upper.bottom), where).toEqual([]);
+      }
+      // They stay there while the page scrolls.
+      await page.evaluate(() => window.scrollTo(0, 1000));
+      await expect.soft(page.getByRole("link", { name: "Classements" }).last(), where).toBeInViewport({ ratio: 1 });
+      await page.evaluate(() => window.scrollTo(0, 0));
+    }
+  }
 });
 
 /** The height left on a phone by its keyboard. */
