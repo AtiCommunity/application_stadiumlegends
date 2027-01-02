@@ -139,6 +139,12 @@ for (const [width, height] of [[360, 640], [844, 340], [820, 1180], [1024, 768],
       expect(name.width).toBeGreaterThan(130);
     }
     expect(left.x + left.width).toBeLessThan(right.x);
+    // Grass and players go on between the names, down to the edge of the frame.
+    for (const what of [".stage-crowd rect >> nth=-1", ".fighter.carrier svg > g >> nth=0"]) {
+      const { y, height } = await box(what);
+      expect(y + height, what).toBeGreaterThanOrEqual(frame.y + frame.height - 3);
+    }
+    await expect(page.locator(".stage-names")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     // The small pitch has its whole line, up to the buttons beside it.
     expect(field.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     expect(field.x).toBeCloseTo(frame.x, 0);

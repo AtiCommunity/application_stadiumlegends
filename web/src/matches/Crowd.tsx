@@ -68,9 +68,10 @@ export const Crowd = memo(function Crowd({ home, away }: { home: string; away: s
       ))}
       <rect y="136" width={WIDTH} height="42" fill="#c3cad8" />
       <path d={`M0 136H${WIDTH}M0 178H${WIDTH}${Array.from({ length: WIDTH / BOARD }, (_, board) => `M${board * BOARD + 100} 136V178`).join("")}`} stroke={INK} strokeWidth="4" />
-      <rect y="178" width={WIDTH} height="82" fill="#3f9a28" />
-      {Array.from({ length: WIDTH / 240 }, (_, band) => <path key={band} d={`M${band * 240} 180h120l-20 80h-120Z`} fill="#378a22" />)}
-      <path d={`M0 196H${WIDTH}M${WIDTH / 2} 196L${WIDTH / 2 - 10} 260M330 196L270 260M${WIDTH - 330} 196L${WIDTH - 270} 260`} stroke="#fff" strokeWidth="5" opacity=".85" />
+      {/* The grass goes on below the view, under the names. */}
+      <rect y="178" width={WIDTH} height="162" fill="#3f9a28" />
+      {Array.from({ length: WIDTH / 240 }, (_, band) => <path key={band} d={`M${band * 240} 180h120l-40 160h-120Z`} fill="#378a22" />)}
+      <path d={`M0 196H${WIDTH}M${WIDTH / 2} 196L${WIDTH / 2 - 20} 324M330 196L210 324M${WIDTH - 330} 196L${WIDTH - 210} 324`} stroke="#fff" strokeWidth="5" opacity=".85" />
       <Goal />
       <Goal flip />
     </svg>

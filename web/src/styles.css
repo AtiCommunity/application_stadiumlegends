@@ -5355,9 +5355,9 @@ html:has(.bottom) {
   border-radius: 0.5rem;
 }
 
+/* Grass and players go on below it, down to the edge of the frame. */
 .stage-view {
   position: relative;
-  overflow: hidden;
   container-type: size;
   height: clamp(5rem, 100dvh - 33rem, 10.5rem);
   /* The size of the players and of the ball. In a narrow scene, two of them still have to walk towards each other. */
@@ -5392,6 +5392,7 @@ html:has(.bottom) {
   width: auto;
   min-width: 100cqw;
   height: 100%;
+  overflow: visible;
 }
 
 .fighter {
@@ -5414,18 +5415,19 @@ html:has(.bottom) {
 
 .fighter svg {
   display: block;
+  overflow: visible;
   width: calc(var(--u) * 81);
   height: calc(var(--u) * 96);
 }
 
-/* The foot of the frame, below the players: the home side on the left and the other one on the right. */
+/* On the grass at the foot of the frame, below faces, numbers and ball: the home side on the left and the other one on the right. */
 .stage-names {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   height: 1.25rem;
   margin: 0;
-  background: #2b6a1b;
 }
 
 .stage-name {
@@ -5532,6 +5534,7 @@ html:has(.bottom) {
 
 .referee > svg:first-child {
   display: block;
+  overflow: visible;
   width: calc(var(--u) * 81);
   height: calc(var(--u) * 96);
 }
@@ -6125,7 +6128,7 @@ html:has(.bottom) {
   /* A new start is no movement: the scene darkens, then everybody is elsewhere. */
   .stage-cut {
     position: absolute;
-    inset: 0;
+    inset: 0 0 -1.25rem;
     background: var(--ink);
     animation: match-cut calc(var(--beat) * 0.6) ease-in forwards;
   }
