@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { FORMATION, FORMATIONS, type Formation } from "../../src/game/formation.ts";
 import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
+import { knownTactics, TACTICS, type Tactic } from "../../src/game/tactics.ts";
 import type { Position } from "../../src/look.ts";
 
 const MATCHES = 4000;
@@ -144,4 +145,26 @@ test("more midfielders attack more often, more defenders concede less", () => {
   const conceded = (formation: Formation) => mean(play(side(100, {}, formation), side(100)).map(({ score }) => score[1]));
   expect(attacks("3-5-2")).toBeGreaterThan(attacks("4-3-3") + 0.2);
   expect(conceded("5-3-2")).toBeLessThan(conceded("4-3-3") - 0.05);
+});
+
+const playing = (tactic: Tactic): Lineup => ({ ...side(100), tactic });
+
+test.each(TACTICS.filter((tactic) => tactic !== "total"))("between equals, %s is as good as balanced", (tactic) => {
+  const matches = play(playing(tactic), side(100), 8000);
+  expect(Math.abs(share(matches, ({ score }) => score[0] > score[1]) - share(matches, ({ score }) => score[0] < score[1]))).toBeLessThan(0.05);
+});
+
+test("total football helps a little, possession attacks more, and a defensive match has fewer goals", () => {
+  const wins = (matches: PlayedMatch[]) => share(matches, ({ score }) => score[0] > score[1]) - share(matches, ({ score }) => score[0] < score[1]);
+  const total = wins(play(playing("total"), side(100), 8000));
+  expect(total).toBeGreaterThan(0.02);
+  expect(total).toBeLessThan(0.12);
+  const attacks = (matches: PlayedMatch[]) => mean(matches.map(({ moments }) => moments.filter(({ side: by }) => by === "home").length));
+  expect(attacks(play(playing("possession"), side(100)))).toBeGreaterThan(attacks(equal) + 0.2);
+  const goals = (tactic: Tactic) => mean(play(playing(tactic), side(100)).map(({ score }) => score[0] + score[1]));
+  expect(goals("defensive")).toBeLessThan(goals("attacking") - 0.3);
+});
+
+test("the coach teaches the tactics one after another", () => {
+  expect([0, 5, 29, 50].map((level) => knownTactics(level).length)).toEqual([1, 2, 4, 6]);
 });

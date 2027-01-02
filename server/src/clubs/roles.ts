@@ -4,6 +4,7 @@ import { transaction } from "../db/pool.ts";
 import type { CrestDesign } from "../content/clubs.ts";
 import type { Formation } from "../game/formation.ts";
 import { may, type ClubAction, type Levels, type Role } from "../game/club.ts";
+import { coachFor, type Tactic } from "../game/tactics.ts";
 import { Refusal } from "../progress/refusal.ts";
 import { dismiss, enter, isFull } from "./members.ts";
 
@@ -73,10 +74,11 @@ export async function editClub(pool: pg.Pool, accountId: number, { crest, open }
 }
 
 /** `places` holds 11 members or nulls, in the order of the formation. */
-export async function setLineup(pool: pg.Pool, accountId: number, formation: Formation, places: (number | null)[]): Promise<number> {
+export async function setLineup(pool: pg.Pool, accountId: number, { formation, tactic, places }: { formation: Formation; tactic: Tactic; places: (number | null)[] }): Promise<number> {
   return transaction(pool, async (client) => {
-    const { id } = await lockOwnClub(client, accountId, "lineUp");
-    await client.query("UPDATE clubs SET formation = $2 WHERE id = $1", [id, formation]);
+    const { id, coach } = await lockOwnClub(client, accountId, "lineUp");
+    if (coach < coachFor(tactic)) throw new Refusal("unknown_tactic");
+    await client.query("UPDATE clubs SET formation = $2, tactic = $3 WHERE id = $1", [id, formation, tactic]);
     await client.query("UPDATE club_members SET place = NULL WHERE club_id = $1 AND place IS NOT NULL", [id]);
     const wished = places.filter((member) => member !== null);
     const { rowCount } = await client.query(

@@ -8,6 +8,7 @@ import { pickLineup, worthIn } from "../game/lineup.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS, talent } from "../game/skills.ts";
+import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
 import { readSquads } from "./lineup.ts";
 
@@ -92,7 +93,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
 /** What only the members see. */
 async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Promise<Club["inside"]> {
   const [{ rows: [club] }, { rows: movements }, { rows: requests }, squads] = await Promise.all([
-    pool.query<Levels & { coins: number; stars: number; formation: Formation }>("SELECT coins, stars, formation, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
+    pool.query<Levels & { coins: number; stars: number; formation: Formation; tactic: Tactic }>("SELECT coins, stars, formation, tactic, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
     pool.query<{ nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: Date }>(
       `SELECT nickname, currency, amount, reason, l.created_at AS at FROM club_ledger l LEFT JOIN players USING (account_id)
        WHERE club_id = $1 ORDER BY id DESC LIMIT $2`, [id, MOVEMENTS]),
@@ -103,7 +104,7 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
   ]);
   // The last member left between two requests.
   if (!club) return null;
-  const { coins, stars, formation, ...levels } = club;
+  const { coins, stars, formation, tactic, ...levels } = club;
   const { candidates, wishes } = squads.get(id) ?? { candidates: [], wishes: [] };
   return {
     coins,
@@ -112,6 +113,7 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     prices: { stadium: upgradePrice(levels.stadium), coach: upgradePrice(levels.coach), manager: upgradePrice(levels.manager) },
     movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
     formation,
+    tactic,
     lineup: pickLineup(candidates, wishes, FORMATIONS[formation]).map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
       const worth = worthIn(player ?? { skills: STARTING_SKILLS, outfit: {}, drink: null }, FORMATIONS[formation][place]!);
