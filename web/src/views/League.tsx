@@ -20,7 +20,7 @@ const COLUMNS: [name: "played" | "won" | "drawn" | "lost" | "difference" | "poin
   ["played", false], ["won", true], ["drawn", true], ["lost", true], ["difference", false], ["points", false],
 ];
 
-function Table({ league: { places }, clubId, found }: { league: LeagueData; clubId: number; found: number | null }) {
+function Table({ league: { places }, clubId, found }: { league: LeagueData; clubId: number | null; found: number | null }) {
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     showRow(row.current);
@@ -43,7 +43,7 @@ function Table({ league: { places }, clubId, found }: { league: LeagueData; club
       <tbody>
         {places.map((place) => {
           const { club, rank, zone } = place;
-          const yours = club?.id === clubId;
+          const yours = club !== null && club.id === clubId;
           const values = { ...place, difference: signed.format(place.scored - place.conceded) };
           return (
             <tr key={rank} ref={found !== null && club?.id === found ? row : undefined} className={[zone, yours && "you", found !== null && club?.id === found && "found"].filter(Boolean).join(" ")}>
@@ -101,8 +101,8 @@ export function League({ level, division, player }: { level: number; division: n
   if (data === "unreachable") return <Unreachable onRetry={load} />;
   if (data === "loading") return <main aria-busy="true" />;
   const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(new Date(data.endsAt));
-  const own = player.club.league;
-  const yours = own !== null && own.level === level && own.division === division;
+  const own = player.club?.league;
+  const yours = own != null && own.level === level && own.division === division;
   return (
     <Room title={name} text={t("league.round", { round: data.round, rounds: data.rounds, day })} current={yours ? "league" : "clubs"} player={player}>
       <nav className="turns" aria-label={t("league.others")}>
@@ -119,7 +119,7 @@ export function League({ level, division, player }: { level: number; division: n
           />
         )}
       </nav>
-      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} found={found} /></div>
+      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club?.id ?? null} found={found} /></div>
       <Find label={t("rankings.find.club")} missing={missing} onFind={find} />
     </Room>
   );

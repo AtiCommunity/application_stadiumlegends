@@ -167,7 +167,7 @@ test("without a season, the progress announces a friendly at the next kick-off",
   const { game, zoe } = await ready(pool);
   expect((await collect(zoe)).nextMatch).toEqual({ at: "2027-01-04T13:00:00.000Z", league: false, opponent: null });
   at(game, TWO);
-  expect((await collect(zoe)).nextMatch.at).toBe("2027-01-04T17:00:00.000Z");
+  expect((await collect(zoe)).nextMatch!.at).toBe("2027-01-04T17:00:00.000Z");
 }));
 
 test("old kick-offs are forgotten with their matches", () => withSchema(async (pool) => {

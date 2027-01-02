@@ -27,7 +27,9 @@ import { Countdown } from "../progress/Countdown.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { Refusal } from "../Refusal.tsx";
+import { call } from "../session/api.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
+import { useSend } from "../useSend.ts";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
 import { Unreachable } from "./Unreachable.tsx";
@@ -39,6 +41,11 @@ interface PartProps extends Acting {
 /** For visitors: joining, asking, or why it is not possible. */
 function Join({ club, act, sending, guest }: PartProps & { guest: boolean }) {
   const { t, locale } = useLocale();
+  const { refresh } = useProgress();
+  const join = async () => {
+    // The next match is that of the new club.
+    if (await act("POST", `/api/clubs/${club.id}/join`)) void refresh();
+  };
   if (club.asked) {
     return (
       <>
@@ -56,21 +63,29 @@ function Join({ club, act, sending, guest }: PartProps & { guest: boolean }) {
     return <p className="obstacle">{t("club.wait", { time })}</p>;
   }
   return (
-    <button type="button" className="button big" aria-disabled={sending} onClick={() => void act("POST", `/api/clubs/${club.id}/join`)}>
+    <button type="button" className="button big" aria-disabled={sending} onClick={() => void join()}>
       {t(club.open ? "club.join" : "club.ask")}
     </button>
   );
 }
 
-/** For those who chose this club: asks once more, and says what it costs. */
-function Leave({ club, act, sending }: PartProps) {
+/** Asks once more, and says what it costs. Whoever leaves plays on without a club. */
+function Leave({ club }: { club: ClubState }) {
   const { t } = useLocale();
+  const { leave: forget } = usePlayer();
+  const { refresh } = useProgress();
+  const { send, sending, failure } = useSend();
   const leave = async () => {
-    if (await act("POST", "/api/club/leave")) navigate("/club");
+    if (!await send(() => call("POST", "/api/club/leave"))) return;
+    forget();
+    void refresh();
+    navigate("/club");
   };
   return (
     <div className="upgrade">
+      <Refusal failure={failure} />
       <p>{t("club.leave.text", { club: clubName(t, club) })}</p>
+      {!club.you?.hired && <p>{t("club.leave.wait")}</p>}
       {club.you?.role === "president" && <p>{t("club.leave.president")}</p>}
       <button type="button" className="button" aria-disabled={sending} onClick={() => void leave()}>{t("club.leave.confirm")}</button>
     </div>
@@ -82,13 +97,13 @@ type Page = "ground" | "chat" | "results" | "members" | "lineup" | "shirt";
 type Above = Exclude<Spot, "lineup" | "shirt"> | "leave";
 const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
 
-/** A club: one's own without `id`. */
-export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
+/** A club. `own`: the screen of the club of the reader, whichever it is. */
+export function Club({ player, guest, id, own = false }: { player: Player; guest: boolean; id: number; own?: boolean }) {
   const { t } = useLocale();
   const { refresh } = usePlayer();
   const { known: progress } = useProgress();
   const unread = typeof progress === "object" && progress.progress.news.chat;
-  const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
+  const { club, load, act, sending, failure } = useClub(id);
   const [page, setPage] = useState<Page>("ground");
   const [spot, setSpot] = useState<Above | null>(null);
   const open = (pressed: Spot) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed));
@@ -96,7 +111,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
   // Excluded meanwhile, or the club closed: the server knows which one is theirs now.
-  const moved = id === undefined && (club === "gone" || (known !== null && !known.you));
+  const moved = own && (club === "gone" || (known !== null && !known.you));
   useEffect(() => {
     if (moved) void refresh();
   }, [moved, refresh]);
@@ -117,7 +132,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           <h1>{clubName(t, known)}</h1>
           {known.game !== null && <p className="tagline">{clubLine(t, known)}</p>}
         </div>
-        {inside && typeof progress === "object" && (
+        {inside && typeof progress === "object" && progress.progress.nextMatch && (
           <p className="soon">{t("home.kickOff")} <Countdown end={progress.progress.nextMatch.at} ahead={progress.ahead} /></p>
         )}
       </div>
@@ -159,7 +174,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
           <Refusal failure={failure} />
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
-            : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
+            : spot === "leave" ? <Leave club={known} />
             : spot === "donation" || spot === "stars" ? inside && <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
             : (
               <div className={spot === "stadium" ? undefined : "upgrade-window"}>
@@ -172,7 +187,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       {!known.you && (
         <div className="office">
           <Join club={known} act={act} sending={sending} guest={guest} />
-          <Friendly club={known} />
+          {player.club && <Friendly club={known} />}
           <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>
           {known.game === null && <Report target={{ kind: "club", id: known.id }} />}
         </div>

@@ -206,7 +206,7 @@ test("the same talent as the rival is told beside the ranking", async () => {
 });
 
 test("the home screen tells a friendly", async () => {
-  open("/", { "GET /api/progress": ok({ ...PROGRESS, nextMatch: { at: PROGRESS.nextMatch.at, league: false, opponent: null } }) });
+  open("/", { "GET /api/progress": ok({ ...PROGRESS, nextMatch: { at: PROGRESS.nextMatch!.at, league: false, opponent: null } }) });
   expect(await screen.findByText("Friendly match")).toBeTruthy();
 });
 

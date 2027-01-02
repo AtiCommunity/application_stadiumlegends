@@ -50,7 +50,7 @@ export const activeSince = (now: Date) => daysBefore(now, SETTINGS.club.activeDa
 /** Those who have not been seen since then are gone. */
 export const absentSince = (now: Date) => daysBefore(now, SETTINGS.club.absentDays);
 
-/** The club of a player. Null when their account has just been deleted. */
+/** The club of a player. Null when they have none. */
 export async function readCard(db: Db, accountId: number): Promise<ClubCard | null> {
   const { rows: [card] } = await db.query<ClubCard>(
     `SELECT ${CARD} FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE m.account_id = $1`, [accountId]);
@@ -81,7 +81,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
       `SELECT p.account_id AS id, number, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
        ORDER BY array_position(ARRAY['president', 'captain', 'member'], role), joined_at, p.account_id`, [id, activeSince(now)]),
-    pool.query<{ club_id: number; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(
+    pool.query<{ club_id: number | null; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(
       `SELECT club_id, role, hired, left_at, EXISTS (SELECT 1 FROM club_requests r WHERE r.account_id = $1 AND r.club_id = $2) AS asked
        FROM club_members WHERE account_id = $1`, [accountId, id]),
     pool.query<{ place: number; name: string; points: number }>(

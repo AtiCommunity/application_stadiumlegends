@@ -44,9 +44,10 @@ export interface Player extends Styles {
   nationality: string | null;
   /** The gear worn. */
   outfit: Outfit;
-  club: ClubCard;
-  /** On the shirt, from 1 to 99. Nobody else has it in the club; it changes with the club. */
-  number: number;
+  /** Null for those who play without one. */
+  club: ClubCard | null;
+  /** On the shirt, from 1 to 99. Nobody else has it in the club; it changes with the club. Null without one. */
+  number: number | null;
   /** What they say about themselves. Absent: nothing. */
   words?: string;
 }
@@ -197,10 +198,11 @@ export interface Progress {
   daily: DailyReward | null;
   /** Paid by this very visit. */
   trophies: Trophy[];
-  nextMatch: NextMatch;
+  /** Null without a club. */
+  nextMatch: NextMatch | null;
   /** What waits in the club: a message that was not read, or someone who asks to come in, for those who may answer. */
   news: { chat: boolean; requests: boolean; /** How many letters were not opened. */ letters: number };
-  /** Where the club is in its league. */
+  /** Where the club is in its league. Null without one. */
   league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */
   standing: PlayerStanding | null;
@@ -373,7 +375,7 @@ export interface PlayerRanking {
   found?: number | null;
   you: PlayerStanding | null;
   /** `fictional`: a player of the game, who wins nothing. */
-  players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
+  players: { rank: number; nickname: string; position: Position; talent: number; /** Null for those who play without one. */ club: ClubBadge | null; fictional: boolean; you: boolean }[];
   /** Only for the ranking of a nationality: which one, null when the reader has none, and those that have someone in the ranking. */
   nation?: { country: string | null; countries: { code: string; players: number }[] };
 }

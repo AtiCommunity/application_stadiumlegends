@@ -71,11 +71,11 @@ function PlayerRows({ players, found }: Pick<PlayerRanking, "players" | "found">
       {players.map(({ rank, nickname, position, talent, club, fictional, you }) => (
         <li key={rank} ref={(found ? rank === found : you) ? own : undefined} className={marks(you, rank === found)}>
           <span className="rank">{number.format(rank)}</span>
-          <Crest design={club.crest} />
+          <Crest design={club?.crest ?? null} />
           <span className="name">
             {fictional ? <strong>{nickname}</strong> : <PlayerLink nickname={nickname} />}
             <small>
-              <PositionName position={position} /> <span>{clubName(t, club)}</span>
+              <PositionName position={position} /> <span>{club ? clubName(t, club) : t("club.none")}</span>
               {you && <b className="role">{t("rankings.you")}</b>}
               {fictional && <em>{t("rankings.fictional")}</em>}
             </small>

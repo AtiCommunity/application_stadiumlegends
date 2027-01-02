@@ -16,6 +16,7 @@ import type { Mailer } from "./mail/mailer.ts";
 import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
 import { changeStateIn, move, type PlayerState } from "./progress/player.ts";
+import { Refusal } from "./progress/refusal.ts";
 import { restock, restockSnacks } from "./progress/shop.ts";
 
 const MARK = "test_mode";
@@ -143,7 +144,7 @@ export const SHORTCUTS = {
     for (const table of MADE_BY_PLAYER) await client.query(`DELETE FROM ${table} WHERE account_id = $1`, [state.accountId]);
     await client.query(
       `UPDATE players SET ${CAREER.map((column) => `${column} = DEFAULT`).join(", ")} WHERE account_id = $1`, [state.accountId]);
-    const { rows: [member] } = await client.query<{ club_id: number }>(
+    const { rows: [member] } = await client.query<{ club_id: number | null }>(
       "UPDATE club_members SET left_at = NULL WHERE account_id = $1 RETURNING club_id", [state.accountId]);
     await client.query(
       `UPDATE clubs SET ${CLUB} WHERE id = $1`, [member!.club_id]);
@@ -158,14 +159,16 @@ export const SHORTCUTS = {
   },
   /** Each upgrade of the player's club, for free. */
   club: async (client, state) => {
-    await client.query(
+    const { rowCount } = await client.query(
       `UPDATE clubs SET stadium = least(stadium + $2, $3), coach = least(coach + $2, $3), manager = least(manager + $2, $3)
        WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1)`, [state.accountId, CLUB_LEVELS, SETTINGS.club.upgrades.maxLevel]);
+    if (!rowCount) throw new Refusal("no_club");
   },
   /** A match of the player's club, in a minute and a half. */
   match: async (client, state, now) => {
-    const { rows: [member] } = await client.query<{ club_id: number }>("SELECT club_id FROM club_members WHERE account_id = $1", [state.accountId]);
-    await playNow(client, member!.club_id, now);
+    const { rows: [member] } = await client.query<{ club_id: number | null }>("SELECT club_id FROM club_members WHERE account_id = $1", [state.accountId]);
+    if (!member?.club_id) throw new Refusal("no_club");
+    await playNow(client, member.club_id, now);
   },
   /** The next round of every league, in a minute. */
   round: async (client, _state, now) => {

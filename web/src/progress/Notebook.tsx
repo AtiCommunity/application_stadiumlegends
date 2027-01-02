@@ -19,8 +19,8 @@ export const Fact = ({ name, className, children }: { name: string; className?: 
 
 interface NotebookProps {
   player: Player;
-  /** Where pressing the club leads. */
-  clubHref: string;
+  /** Where pressing the club leads. Null: nowhere, they have none. */
+  clubHref: string | null;
   league: ClubCard["league"] | undefined;
   /** Null while it is not known yet, as the record. */
   level: number | null;
@@ -53,7 +53,7 @@ export function Notebook({ player, clubHref, league, level, record, rank, nation
         <p className="fame">{level !== null && <><b>{t("profile.level", { level })}</b> · {t(fameOf(level))}</>}</p>
         <dl>
           <Fact name={t("position.label")}><PositionName position={position} /></Fact>
-          <Fact name={t("tab.club")}><Link className="club" href={clubHref}>{clubName(t, club)} <Crest design={club.crest} /></Link></Fact>
+          <Fact name={t("tab.club")}>{clubHref === null ? t("club.none") : <Link className="club" href={clubHref}>{club ? <>{clubName(t, club)} <Crest design={club.crest} /></> : t("club.none")}</Link>}</Fact>
           {league && <Fact name={t("home.league")}><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></Fact>}
           {rank && <Fact name={t("home.rank")}>{rank}</Fact>}
           <Fact name={t("nationality.label")}>{nationality}</Fact>

@@ -7,7 +7,7 @@ import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { Help } from "./Help.tsx";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { BackIcon, CoinIcon, CupIcon, GiftIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { BackIcon, CoinIcon, CupIcon, GiftIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StadiumIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { shirtOn } from "./matches/shirts.ts";
 import { goBack, Link, navigate, usePath } from "./navigation.tsx";
@@ -146,12 +146,12 @@ export function Tabs({ player }: { player: Player }) {
     ["/", "tab.home", <Portrait look={player.look} shirt={shirtOn(player)} />],
     ["/snacks", "snacks.title", <SnacksIcon />],
     ["/shop", "shop.title", <ShopIcon />],
-    ["/club", "tab.club", <Crest design={player.club.crest} />],
+    ["/club", "tab.club", player.club ? <Crest design={player.club.crest} /> : <StadiumIcon />],
     ["/mail", "letters.title", <LetterIcon />],
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
     ["/physio", "physio.title", <PhysioIcon />],
-    [player.club.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
+    [player.club?.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
   ];
   const small = useSmall();
   const { row, sight, slide } = useSwipe<HTMLDivElement>(tabOf(path));

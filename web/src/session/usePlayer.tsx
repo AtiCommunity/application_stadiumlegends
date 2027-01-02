@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ClubCard, Me, NewPlayer, Player, PlayerChanges } from "../../../server/src/api.ts";
+import type { Club, Me, NewPlayer, Player, PlayerChanges } from "../../../server/src/api.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import { navigate } from "../navigation.tsx";
 import { ApiError, call, SUSPENDED } from "./api.ts";
@@ -13,7 +13,9 @@ interface PlayerValue {
   /** The gear worn, as the server just said. */
   dress(outfit: Outfit): void;
   /** The club they belong to, as the server just said. */
-  enter(club: ClubCard): void;
+  enter(club: Club): void;
+  /** They no longer belong to any. */
+  leave(): void;
 }
 
 const PlayerContext = createContext<PlayerValue | null>(null);
@@ -36,15 +38,23 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(SUSPENDED, ask);
   }, [refresh]);
 
-  const enter = useCallback(({ id, game, side, name, crest, shirt, members, open, league }: ClubCard) => {
+  const enter = useCallback(({ id, game, side, name, crest, shirt, members, open, league, people }: Club) => {
     const club = { id, game, side, name, crest, ...(shirt && { shirt }), members, open, league };
-    setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, club } }));
+    setMe((before) => {
+      if (typeof before === "string" || !before.player) return before;
+      const { player } = before;
+      return { ...before, player: { ...player, club, number: people.find(({ nickname }) => nickname === player.nickname)?.number ?? player.number } };
+    });
+  }, []);
+  const leave = useCallback(() => {
+    setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, club: null, number: null } }));
   }, []);
 
   const value = useMemo<PlayerValue>(() => ({
     me,
     refresh,
     enter,
+    leave,
     create: async (player) => {
       try {
         const created = await call<Player>("POST", "/api/player", player);
@@ -62,7 +72,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     },
     dress: (outfit) =>
       setMe((before) => (typeof before === "string" || !before.player ? before : { ...before, player: { ...before.player, outfit } })),
-  }), [me, refresh, enter]);
+  }), [me, refresh, enter, leave]);
 
   return <PlayerContext value={value}>{children}</PlayerContext>;
 }

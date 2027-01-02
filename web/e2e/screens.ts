@@ -63,3 +63,10 @@ export async function open(page: Page, path: string) {
   await expect(page.getByRole("heading").first()).toBeVisible();
   await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
 }
+
+/** The same player, who has left every club. */
+export async function serveAlone(page: Page) {
+  await serveAll(page, true);
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player: { ...player, club: null, number: null }, account: "permanent", email: "zoe@example.org" } }));
+  await serveProgress(page, { nextMatch: null, league: null });
+}

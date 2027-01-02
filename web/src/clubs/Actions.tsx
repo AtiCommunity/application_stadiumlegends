@@ -13,7 +13,7 @@ export function Actions({ club, onLeave }: { club: Club; onLeave(): void }) {
       {hired && <p>{t("club.hired")}</p>}
       <ul>
         <li><Link href="/clubs"><CupIcon /><span>{t(hired ? "clubs.find" : "clubs.others")}</span></Link></li>
-        {!hired && <li><button type="button" onClick={onLeave}><BackIcon /><span>{t("club.leave")}</span></button></li>}
+        <li><button type="button" onClick={onLeave}><BackIcon /><span>{t("club.leave")}</span></button></li>
       </ul>
     </section>
   );

@@ -91,7 +91,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
   const settling = ends.length > 0;
   const waiting = progress?.waiting === true;
   const due = typeof known === "object"
-    ? waiting ? 0 : Math.min(...(settling ? ends.map((end) => Date.parse(end)) : [known.progress.nextDayAt, known.progress.nextEnergyAt].filter((time) => time !== null).map((time) => Date.parse(time)).concat(Date.parse(known.progress.nextMatch.at) + KICK_OFF_MS))) - known.ahead
+    ? waiting ? 0 : Math.min(...(settling ? ends.map((end) => Date.parse(end)) : [known.progress.nextDayAt, known.progress.nextEnergyAt].filter((time) => time !== null).map((time) => Date.parse(time)).concat(known.progress.nextMatch ? Date.parse(known.progress.nextMatch.at) + KICK_OFF_MS : []))) - known.ahead
     : null;
   const wake = useCallback(
     () => (waiting ? ask("POST", "/api/progress/visit") : settling ? ask("POST", "/api/progress/settle") : ask("GET", "/api/progress")),

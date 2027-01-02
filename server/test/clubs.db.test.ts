@@ -1,13 +1,14 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Club, ClubList, Progress } from "../src/api.ts";
+import type { Club, ClubList, PlayerRanking, Progress } from "../src/api.ts";
 import { deleteStaleGuests } from "../src/accounts/accounts.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { outfitOf, totalSkills } from "../src/game/gear.ts";
 import { SKILLS, STARTING_SKILLS, talentPoints } from "../src/game/skills.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
-import { playKickOff } from "../src/matches/kickoff.ts";
+import { transaction } from "../src/db/pool.ts";
+import { playAll, playKickOff } from "../src/matches/kickoff.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, give, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
@@ -57,7 +58,7 @@ test("founding a club makes its president, and only the first one is free", () =
   expect((await me(zoe)).club.name).toBe("Les Bidons");
   expect(await coinsOf(zoe)).toBe(100);
 
-  expect((await leave(zoe)).json<Club>()).toMatchObject({ name: null, members: 1, you: { role: "member", hired: true } });
+  expect((await leave(zoe)).statusCode).toBe(204);
   expect(await count(pool, "clubs WHERE game IS NULL")).toBe(0);
   game.wait(1);
   expect(code(await found(zoe, "Les Bidons"))).toEqual([409, "no_coins"]);
@@ -121,22 +122,57 @@ test("the last place goes to one of those who press together", () => withSchema(
   expect((await clubOf(zoe)).members).toBe(18);
 }));
 
-test("no wait to leave the club that hired you, 24 hours after any other", () => withSchema(async (pool) => {
+test("no wait after the club that hired you, 24 hours after any other", () => withSchema(async (pool) => {
   const game = await startGame(pool);
   const [zoe, max, bob] = [await member(game, pool, "Zoé"), await member(game, pool, "Max"), await member(game, pool, "Bob")];
   const first = (await found(zoe, "Premier")).json<Club>();
   const second = (await found(max, "Second")).json<Club>();
-  expect(code(await leave(bob))).toEqual([409, "hired"]);
+  expect((await leave(bob)).statusCode).toBe(204);
+  expect(code(await leave(bob))).toEqual([409, "no_club"]);
   expect((await join(bob, first.id)).statusCode).toBe(200);
-  const hired = (await leave(bob)).json<Club>();
-  expect(hired).toMatchObject({ game: expect.any(String), you: { role: "member", hired: true }, waitUntil: "2027-01-05T12:00:00.000Z" });
+  expect((await leave(bob)).statusCode).toBe(204);
+  expect((await bob.send("GET", `/api/clubs/${second.id}`)).json<Club>()).toMatchObject({ you: null, waitUntil: "2027-01-05T12:00:00.000Z" });
   expect(code(await join(bob, second.id))).toEqual([409, "too_soon"]);
   expect(code(await found(bob, "Troisième"))).toEqual([409, "too_soon"]);
   game.wait(1 - 1 / 86_400);
   expect(code(await join(bob, second.id))).toEqual([409, "too_soon"]);
   game.wait(1 / 86_400);
-  expect((await clubOf(bob)).waitUntil).toBeNull();
   expect((await join(bob, second.id)).statusCode).toBe(200);
+}));
+
+test("without a club, everything but the club goes on", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const [zoe, ada] = [await member(game, pool, "Zoé"), await member(game, pool, "Ada")];
+  const { id } = (await found(ada, "Les Bidons")).json<Club>();
+  const before = (await me(zoe)).club.id;
+  await leave(zoe);
+  expect(await me(zoe)).toMatchObject({ nickname: "Zoé", club: null, number: null });
+  expect((await zoe.send("GET", "/api/players/Zoé")).json()).toMatchObject({ club: null, number: null });
+  const progress = (await zoe.send("GET", "/api/progress")).json<Progress>();
+  expect(progress).toMatchObject({ nextMatch: null, league: null, news: { chat: false, requests: false }, standing: { guest: false } });
+  const job = progress.jobs[0]!;
+  expect((await zoe.send("POST", "/api/jobs", { job: job.job, hours: 1 })).statusCode).toBe(200);
+  const { players } = (await zoe.send("GET", "/api/rankings/players?fictional=hidden")).json<PlayerRanking>();
+  expect(players.map(({ nickname, club }) => [nickname, club?.name ?? null]).toSorted()).toEqual([["Ada", "Les Bidons"], ["Zoé", null]]);
+  expect((await zoe.send("GET", "/api/rankings/clubs")).json()).toMatchObject({ yours: null });
+  // Nothing of a club is theirs any more, neither the one they left nor another.
+  for (const club of [before, id]) expect((await zoe.send("GET", `/api/clubs/${club}/messages`)).statusCode).toBe(404);
+  await pool.query("UPDATE players SET stars = 5");
+  expect(code(await zoe.send("POST", `/api/clubs/${id}/friendly`))).toEqual([409, "no_club"]);
+  expect(code(await zoe.send("POST", "/api/club/donate", { coins: 10 }))).toEqual([409, "not_allowed"]);
+  // A new club gives a shirt again.
+  expect((await join(zoe, id)).json<Club>().people).toHaveLength(2);
+  expect((await me(zoe)).number).toBeGreaterThan(0);
+}));
+
+test("a kick-off leaves out those who have no club", () => withSchema(async (pool) => {
+  const game = await startGame(pool);
+  const [zoe] = [await member(game, pool, "Zoé"), await member(game, pool, "Ada")];
+  await leave(zoe);
+  await pool.query("DELETE FROM matches");
+  await transaction(pool, (client) => playAll(client, game.clock.now, game.clock.now, 60));
+  const { rows } = await pool.query("SELECT nickname FROM match_players JOIN players USING (account_id)");
+  expect(rows).toEqual([{ nickname: "Ada" }]);
 }));
 
 test("a club never stays without a president: when they leave or delete their account, the longest-standing member takes over", () => withSchema(async (pool) => {
@@ -161,7 +197,7 @@ test("everyone leaving at the same time breaks nothing", () => withSchema(async 
   const { id } = (await found(all[0]!, "Les Bidons")).json<Club>();
   for (const browser of all.slice(1)) await join(browser, id);
   const answers = await Promise.all([...all.slice(0, 3).map(leave), deleteAccount(pool, (await clubOf(all[3]!)).people.find(({ nickname }) => nickname === "Dan")!.id)]);
-  expect(answers.slice(0, 3).map((answer) => answer!.statusCode)).toEqual([200, 200, 200]);
+  expect(answers.slice(0, 3).map((answer) => answer!.statusCode)).toEqual([204, 204, 204]);
   expect(await count(pool, "clubs WHERE game IS NULL")).toBe(0);
   expect(await count(pool, "club_members")).toBe(3);
 }));

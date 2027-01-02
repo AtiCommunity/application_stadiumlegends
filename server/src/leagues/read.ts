@@ -50,8 +50,9 @@ export async function rankClubs(pool: pg.Pool, accountId: number, { from, club }
   return { from: start, total, yours, ...club !== null && { found }, clubs: rows.map(withCrest) };
 }
 
-/** What the club of this player plays next. */
-export async function readNextMatch(pool: pg.Pool, accountId: number, now: Date): Promise<NextMatch> {
+/** What the club of this player plays next. Null without a club. */
+export async function readNextMatch(pool: pg.Pool, accountId: number, now: Date): Promise<NextMatch | null> {
+  if (!(await pool.query("SELECT 1 FROM club_members WHERE account_id = $1 AND club_id IS NOT NULL", [accountId])).rowCount) return null;
   const kickOff = nextKickOff(now);
   const at = kickOff.toISOString();
   const season = await readSeason(pool);

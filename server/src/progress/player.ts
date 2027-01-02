@@ -131,7 +131,8 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     trainingDraw: row.training_draw,
     trainingLast: row.training_last,
     trainingCombo: row.training_combo,
-    levels: levels!,
+    // Without a club, nothing helps.
+    levels: levels ?? { stadium: 0, coach: 0, manager: 0 },
     activity: activity ?? null,
     owned,
     // Drawn once the time of the former ones is over, then kept: see changeState.

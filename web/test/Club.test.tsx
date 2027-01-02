@@ -133,18 +133,41 @@ test.each(["in_club", "too_soon", "club_full", "guest"] as const)("the refusal %
   await waitFor(() => expect(server.sent("GET /api/clubs/50")).toHaveLength(2));
 });
 
-test("leaving asks first and says what it costs, then shows the next club", async () => {
+test("leaving asks first and says what it costs, then shows that there is no club any more", async () => {
   const server = await open("/club", {
     "GET /api/clubs/50": ok(joined(SQUIRRELS)),
-    "GET /api/clubs/4": ok(visited(card("mud", 4), { you: { role: "member", hired: true } })),
-    "POST /api/club/leave": ok(visited(card("mud", 4), { you: { role: "member", hired: true } })),
+    "POST /api/club/leave": { status: 204, body: undefined },
   }, signed(SQUIRRELS));
   await press(en["club.leave"]);
   const box = screen.getByRole("dialog", { name: en["club.leave.title"] });
   expect(box.textContent).toContain("24 hours");
   expect(server.sent("POST /api/club/leave")).toHaveLength(0);
   await userEvent.click(within(box).getByRole("button", { name: en["club.leave.confirm"] }));
-  await title(en["club.mud"]);
+  await title(en["free.title"]);
+  expect(screen.getByRole("link", { name: en["free.find"] }).getAttribute("href")).toBe("/clubs");
+  expect(screen.getByRole("link", { name: en["found.title"] }).getAttribute("href")).toBe("/clubs/new");
+});
+
+test("the club that hired the player can be left too, and nothing makes them wait", async () => {
+  await open("/club", { "GET /api/clubs/1": ok(NAP) });
+  await press(en["club.leave"]);
+  expect(screen.getByRole("dialog").textContent).not.toContain("24 hours");
+});
+
+/** Zoé without a club. */
+const FREE: Me = { account: "permanent", email: "zoe@example.org", player: { ...ZOE.player!, club: null, number: null } };
+const ALONE = { "GET /api/progress": ok({ ...PROGRESS, nextMatch: null, league: null }) };
+
+test("without a club, the notebook says so and tells no next match", async () => {
+  await open("/", ALONE, FREE);
+  expect(screen.getByRole("link", { name: en["club.none"] }).getAttribute("href")).toBe("/club");
+  expect(screen.queryByText(en["notebook.next"])).toBeNull();
+});
+
+test("without a club, another one can be joined but not met", async () => {
+  await open("/clubs/50", { ...ALONE, "GET /api/clubs/50": ok(visited(SQUIRRELS)) }, FREE);
+  await screen.findByRole("button", { name: en["club.join"] });
+  expect(screen.queryByRole("button", { name: en["friendly.price"] })).toBeNull();
 });
 
 test("someone excluded meanwhile sees their new club", async () => {

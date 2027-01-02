@@ -1,6 +1,7 @@
 /** Single matches without points: on arrival, against a chosen club, and in the test mode. */
 import type pg from "pg";
 import type { ClubBadge } from "../api.ts";
+import { readCard } from "../clubs/read.ts";
 import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
 import { FORMATION } from "../game/formation.ts";
@@ -32,6 +33,7 @@ export async function askFriendly(pool: pg.Pool, accountId: number, opponent: nu
   const paid = await changeState(pool, accountId, now, async (state, client) => {
     const { rowCount } = await client.query("SELECT 1 FROM clubs WHERE id = $1", [opponent]);
     if (!rowCount) return null;
+    if (!await readCard(client, accountId)) throw new Refusal("no_club");
     if (state.match && state.match.endsAt > now) throw new Refusal("match_running");
     if (state.stars < friendlyStars) throw new Refusal("no_stars");
     const { rows: [club] } = await client.query<{ id: number }>(

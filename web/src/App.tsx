@@ -22,6 +22,7 @@ import { Login } from "./views/Login.tsx";
 import { Mail } from "./views/Mail.tsx";
 import { Match } from "./views/Match.tsx";
 import { NewClub } from "./views/NewClub.tsx";
+import { NoClub } from "./views/NoClub.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Physio } from "./views/Physio.tsx";
 import { Profile } from "./views/Profile.tsx";
@@ -94,8 +95,8 @@ function Screen() {
       case "/wardrobe": return <Home player={player} guest={guest} side="gear" />;
       case "/look": return <Home player={player} guest={guest} side="looks" />;
       case "/sign-up": return <SignUp />;
-      case "/hired": return <Hired player={player} />;
-      case "/club": return <Club key={player.club.id} player={player} guest={guest} />;
+      case "/hired": return player.club ? <Hired player={player} club={player.club} /> : <NoClub player={player} />;
+      case "/club": return player.club ? <Club key={player.club.id} player={player} guest={guest} id={player.club.id} own /> : <NoClub player={player} />;
       case "/gifts": return <Gifts />;
       case "/mail": return <Mail />;
       case "/clubs": return <Clubs />;

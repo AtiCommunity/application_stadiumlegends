@@ -6,7 +6,7 @@ import { Character } from "../character/Character.tsx";
 import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Hanger } from "../matches/Jersey.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOf, shirtOn } from "../matches/shirts.ts";
 import type { Acting } from "./useClub.tsx";
 
 /** The president, and the members they chose. */
@@ -47,7 +47,7 @@ export function ShirtMaker({ club, player, act, sending, onClose }: Acting & { c
       </header>
       <Scene>
         <Hanger kit={kit} />
-        <Character look={player.look} shirt={{ ...kit, number: player.number }} label={player.nickname} />
+        <Character look={player.look} shirt={{ ...shirtOn(player), ...kit }} label={player.nickname} />
       </Scene>
       <ul className="features">
         {row("pattern", SHIRT_PATTERNS.indexOf(shirt.pattern), SHIRT_PATTERNS.length, (to) => ({ pattern: SHIRT_PATTERNS[to]! }), t(`shirt.pattern.${shirt.pattern}`))}

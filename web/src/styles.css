@@ -4094,6 +4094,12 @@ html:has(.bottom) {
   margin: 0;
 }
 
+/* What is said and the two ways out stay in sight above the buttons. */
+.free .character {
+  height: calc(100dvh - 26rem);
+  min-height: 7rem;
+}
+
 /* Clubs: one of them, the search, and the foundation. Names can be one long word. */
 .clubs {
   display: flex;

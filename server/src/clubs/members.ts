@@ -1,5 +1,5 @@
 /**
- * Who belongs to which club. Everyone is always in one: whoever leaves is hired by a club run by the game.
+ * Who belongs to which club, or to none: whoever leaves is free. Newcomers, and those who did not choose to leave, are hired by a club run by the game.
  * Locks are always taken in this order, so that nobody waits for each other: one's own player, a club run by players,
  * the hiring office, then memberships. An action on someone else never locks their player.
  */
@@ -23,7 +23,7 @@ export async function hire(client: pg.PoolClient, accountId: number, now: Date):
     [accountId, await findJob(client, null), now]);
 }
 
-/** Only from a club that the game chose, and not too soon after the last one. */
+/** Without a club, or in one that the game chose, and not too soon after the last one. */
 async function checkFree(client: pg.PoolClient, accountId: number, now: Date): Promise<{ guest: boolean }> {
   const { rows: [member] } = await client.query<{ hired: boolean; left_at: Date | null; guest: boolean }>(
     "SELECT hired, left_at, email IS NULL AS guest FROM club_members m JOIN accounts a ON a.id = m.account_id WHERE account_id = $1", [accountId]);
@@ -107,15 +107,16 @@ export async function joinClub(pool: pg.Pool, accountId: number, clubId: number,
 export const withdrawRequest = (pool: pg.Pool, accountId: number, clubId: number) =>
   pool.query("DELETE FROM club_requests WHERE account_id = $1 AND club_id = $2", [accountId, clubId]);
 
-/** Leaves a club that was chosen. */
+/** Leaves for no club at all. Only those who had chosen theirs wait before the next one. */
 export async function leaveClub(pool: pg.Pool, accountId: number, now: Date): Promise<void> {
   await transaction(pool, async (client) => {
-    const { rows: [member] } = await client.query<{ club_id: number; hired: boolean }>(
-      "SELECT club_id, hired FROM club_members WHERE account_id = $1", [accountId]);
-    if (!member || member.hired) throw new Refusal("hired");
+    const { rows: [member] } = await client.query<{ club_id: number | null }>("SELECT club_id FROM club_members WHERE account_id = $1", [accountId]);
+    if (!member?.club_id) throw new Refusal("no_club");
     await client.query("SELECT 1 FROM clubs WHERE id = $1 AND game IS NULL FOR UPDATE", [member.club_id]);
     // Excluded or already gone meanwhile.
-    if (!await dismiss(client, accountId, member.club_id, now)) throw new Refusal("hired");
-    await client.query("UPDATE club_members SET left_at = $2 WHERE account_id = $1", [accountId, now]);
+    const { rowCount } = await client.query(
+      `UPDATE club_members SET club_id = NULL, role = 'member', hired = true, joined_at = $3, place = NULL, tailor = false,
+         left_at = CASE WHEN hired THEN left_at ELSE $3 END WHERE account_id = $1 AND club_id = $2`, [accountId, member.club_id, now]);
+    if (!rowCount) throw new Refusal("no_club");
   });
 }

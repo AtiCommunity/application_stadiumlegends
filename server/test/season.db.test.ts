@@ -43,7 +43,7 @@ test("a kick-off plays the next round of every league, and a missed one is not s
     expect(first.filter((one) => one.level === level && one.division === division).map((one) => [one.home_slot, one.away_slot])).toEqual(pairs(0));
   }
   const { rows: [own] } = await pool.query("SELECT home_club, away_club FROM matches m JOIN match_players p ON p.match_id = m.id WHERE kind = 'league'");
-  expect([own.home_club, own.away_club].map(({ game, name }) => game ?? name).toSorted()).toEqual([nextMatch.opponent!.game, "Les Bidons"].toSorted());
+  expect([own.home_club, own.away_club].map(({ game, name }) => game ?? name).toSorted()).toEqual([nextMatch!.opponent!.game, "Les Bidons"].toSorted());
   game.clock.now = new Date("2027-01-04T13:01:00Z");
   expect((await collect(zoe)).league).toMatchObject({ level: 2 });
   expect((await zoe.send("GET", "/api/matches/latest")).json().league).toMatchObject({ level: 2, round: 1 });

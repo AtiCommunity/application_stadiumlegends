@@ -54,7 +54,7 @@ function Trophies() {
 /** `title` and what is written under it, the other boards, then the board itself. */
 export function Room({ title, text, current, player, children }: { title: string; text: string; current: BoardName; player: Player; children: ReactNode }) {
   const { t } = useLocale();
-  const { league } = player.club;
+  const league = player.club?.league;
   const { row } = useSwipe<HTMLElement>(current);
   const boards = league ? [["league", leaguePath(league), "home.league"] as const, ...BOARDS] : BOARDS;
   return (

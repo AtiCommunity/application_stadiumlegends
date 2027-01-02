@@ -38,8 +38,8 @@ function Seen({ profile, own }: { profile: ProfileData; own: boolean }) {
       <div className="energy popularity"><span>{t("profile.popularity")}{t("sheet.colon")} {t("profile.level", { level })}</span></div>
       <Notebook
         player={profile}
-        clubHref={`/clubs/${club.id}`}
-        league={club.league}
+        clubHref={club && `/clubs/${club.id}`}
+        league={club?.league}
         level={level}
         record={record}
         rank={rank === null ? t("profile.unranked") : t("rankings.rank", { rank: new Intl.NumberFormat(locale).format(rank) })}

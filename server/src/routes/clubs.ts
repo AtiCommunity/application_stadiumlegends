@@ -6,7 +6,7 @@ import type { Deps } from "../app.ts";
 import { readChat, removeMessage, writeMessage } from "../clubs/chat.ts";
 import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
 import { buyUpgrade, donate } from "../clubs/money.ts";
-import { listClubs, readCard, readClub } from "../clubs/read.ts";
+import { listClubs, readClub } from "../clubs/read.ts";
 import { allowShirt, answerRequest, appoint, changeShirt, editClub, exclude, setLineup } from "../clubs/roles.ts";
 import { askFriendly } from "../matches/friendlies.ts";
 import { isCrest, isShirt } from "../content/clubs.ts";
@@ -87,9 +87,8 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     tell(reply, await removeMessage(pool, request.accountId!, numberIn(request.params.id) ?? 0, numberIn(request.params.message) ?? 0)));
 
   app.post("/api/club/leave", options, async (request, reply) => {
-    const now = deps.now();
-    await leaveClub(pool, request.accountId!, now);
-    return show(reply, request.accountId!, (await readCard(pool, request.accountId!))?.id ?? null, now);
+    await leaveClub(pool, request.accountId!, deps.now());
+    return reply.code(204).send();
   });
 
   app.post<{ Body: Partial<Record<Currency, number>> }>(

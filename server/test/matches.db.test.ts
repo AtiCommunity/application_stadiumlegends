@@ -36,7 +36,7 @@ test("creating a player hires them and starts their welcome match", () => withSc
   const { zoe } = await hired(pool);
   const { player: me } = (await zoe.send("GET", "/api/me")).json<Me>();
   expect(me!.club).toMatchObject({ side: 1, name: null, members: 1 });
-  const { id, members, open, league, shirt, ...badge } = me!.club;
+  const { id, members, open, league, shirt, ...badge } = me!.club!;
   expect(shirt).toBeNull();
   const match = await latest(zoe);
   expect(match).toMatchObject({

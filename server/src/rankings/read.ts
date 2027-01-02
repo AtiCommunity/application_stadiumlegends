@@ -118,17 +118,17 @@ export async function rankPlayers(pool: pg.Pool, accountId: number, field: Field
   const start = from ?? pageWith(found ?? you?.rank ?? 1);
   const [{ rows: [all] }, { rows }] = await Promise.all([
     pool.query<{ total: number }>(`WITH ${FIELD} SELECT count(*)::int AS total FROM field`, values),
-    pool.query<Omit<PlayerRanking["players"][number], "club" | "rank"> & ClubBadge>(
+    pool.query<Omit<PlayerRanking["players"][number], "club" | "rank"> & { [key in keyof ClubBadge]: ClubBadge[key] | null }>(
       `WITH ${FIELD}, page AS (SELECT * FROM field ORDER BY ${ORDER} LIMIT ${PAGE} OFFSET $9)
        SELECT nickname, position, talent, fictional, NOT fictional AND page.id = $8 AS you, game, side, name, crest
-       FROM page JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
+       FROM page LEFT JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
   ]);
   return {
     from: start,
     total: all!.total,
     ...found !== undefined && { found },
     you,
-    players: rows.map(({ game, side, name, crest, ...player }, index) => ({ ...player, rank: start + index, club: withCrest({ game, side, name, crest }) })),
+    players: rows.map(({ game, side, name, crest, ...player }, index) => ({ ...player, rank: start + index, club: side === null ? null : withCrest({ game, side, name, crest }) })),
   };
 }
 

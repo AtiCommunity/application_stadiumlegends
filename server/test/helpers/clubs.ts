@@ -1,5 +1,5 @@
 import type pg from "pg";
-import type { Club, Me } from "../../src/api.ts";
+import type { Club, ClubCard, Me, Player } from "../../src/api.ts";
 import { player, type startGame } from "./game.ts";
 
 export type Game = Awaited<ReturnType<typeof startGame>>;
@@ -7,7 +7,8 @@ export type Browser = ReturnType<Game["browser"]>;
 
 export const CREST = { shape: 2, colours: 5, symbol: "goat" };
 
-export const me = async (browser: Browser) => (await browser.send("GET", "/api/me")).json<Me>().player!;
+/** For a player who has a club. */
+export const me = async (browser: Browser) => (await browser.send("GET", "/api/me")).json<Me>().player as Player & { club: ClubCard };
 export const clubOf = async (browser: Browser) => (await browser.send("GET", `/api/clubs/${(await me(browser)).club.id}`)).json<Club>();
 export const code = (response: { statusCode: number; json(): { error?: string } }) => [response.statusCode, response.json().error ?? null];
 

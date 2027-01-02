@@ -34,7 +34,7 @@ export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Play
   if (!row) return null;
   const { worn, words, popularity, ...player } = row;
   const club = await readCard(pool, accountId);
-  return club && { ...player, ...words && { words }, outfit: outfitOf(worn.map((item) => grownAt(item, popularityLevel(popularity)))), club };
+  return { ...player, ...words && { words }, outfit: outfitOf(worn.map((item) => grownAt(item, popularityLevel(popularity)))), club };
 }
 
 export async function nicknameIsFree(pool: pg.Pool, key: string): Promise<boolean> {

@@ -49,7 +49,7 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
       <Notebook
         player={player}
         clubHref="/club"
-        league={progress?.league}
+        league={player.club && progress?.league}
         level={progress?.popularity.level ?? null}
         record={progress?.record ?? null}
         rank={standing && (
@@ -64,7 +64,7 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
         title={title}
       >
         <PlayingStyle player={player} />
-        {typeof known === "object" && match?.settled !== false && (
+        {typeof known === "object" && match?.settled !== false && player.club && known.progress.nextMatch && (
           <Fact name={t("notebook.next")} className="soonest">
             <NextOpponent match={known.progress.nextMatch} /> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} />
           </Fact>

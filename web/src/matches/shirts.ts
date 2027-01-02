@@ -12,8 +12,8 @@ export function shirtOf({ crest, shirt }: ClubBadge): Kit {
   return { cloth: SHIRT_COLOURS[shirt.colours]!, trim: SHIRT_COLOURS[shirt.trim]!, pattern: shirt.pattern };
 }
 
-/** The same on a player, with their number. */
-export const shirtOn = ({ club, number }: Pick<Player, "club" | "number">): Kit => ({ ...shirtOf(club), number });
+/** The same on a player, with their number. Without a club, a plain shirt. */
+export const shirtOn = ({ club, number }: Pick<Player, "club" | "number">): Kit => ({ ...club ? shirtOf(club) : { cloth: GREY }, ...number !== null && { number } });
 
 /** The shirts of both sides. Two clubs in the same colour: the visitors change. */
 export function shirts({ home, away }: Match): Record<Side, Kit> {

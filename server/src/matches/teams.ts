@@ -41,7 +41,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
   // Locked first, one by one: whoever deletes their account meanwhile waits, or is not selected.
   const { rows: active } = await client.query<{ account_id: number; club_id: number }>(
     `SELECT account_id, club_id FROM players p JOIN club_members USING (account_id) JOIN accounts a ON a.id = p.account_id
-     WHERE last_seen_at >= $1 AND ($2::bigint[] IS NULL OR club_id = ANY ($2)) ORDER BY account_id FOR KEY SHARE OF p`, [activeSince(now), only]);
+     WHERE last_seen_at >= $1 AND club_id IS NOT NULL AND ($2::bigint[] IS NULL OR club_id = ANY ($2)) ORDER BY account_id FOR KEY SHARE OF p`, [activeSince(now), only]);
   const there = new Set(active.map((row) => row.account_id));
   const ids = [...new Set(active.map((row) => row.club_id))];
   const squads = await readSquads(client, ids, now);
