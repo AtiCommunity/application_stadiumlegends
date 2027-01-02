@@ -149,6 +149,10 @@ for (const [width, height] of [[360, 640], [844, 340], [820, 1180], [1024, 768],
     expect(field.y).toBeGreaterThanOrEqual(frame.y + frame.height);
     expect(field.x).toBeCloseTo(frame.x, 0);
     expect(controls.x - field.x - field.width).toBeLessThan(20);
+    // As high as they are, and its goal areas are never wider than they are high.
+    expect(field.height).toBeCloseTo(controls.height, 0);
+    const area = await box(".field-lines path >> nth=0");
+    expect(area.width).toBeLessThan(area.height);
   });
 }
 
