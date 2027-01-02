@@ -5,7 +5,7 @@ import { open, serveAll } from "./screens.ts";
 /** Phones, a phone on its side, a tablet and computers, low windows included. */
 const SIZES = [[320, 568], [390, 664], [412, 915], [844, 340], [768, 700], [1024, 600], [1280, 700], [1366, 650], [1920, 1080]] as const;
 
-test("whatever the window, nothing on the ground of the club covers what is pressed, even with a fortune", async ({ page }) => {
+test("whatever the window, nothing on the ground of the club covers what is pressed, and the manager is in front of the stands", async ({ page }) => {
   await serveAll(page, true);
   const club = joined({ ...SQUIRRELS, id: 1 }, "president");
   const words = "We seldom run, we sometimes win, but the snack bar is always full. Looking for a goalkeeper with their own gloves.";
@@ -19,5 +19,12 @@ test("whatever the window, nothing on the ground of the club covers what is pres
       return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     }).map((button) => button.textContent || button.getAttribute("data-upgrade")));
     expect.soft(covered, `${width} x ${height}`).toEqual([]);
+    // The manager stands on the grass, in front of the stands.
+    const [feet, foot, edge] = await page.locator(".ground").evaluate((ground) => {
+      const box = (selector: string) => ground.querySelector(selector)!.getBoundingClientRect();
+      return [box("[data-upgrade=manager]").bottom, box(".stand").bottom, box(".turf").top];
+    });
+    expect.soft(feet!, `${width} x ${height}`).toBeGreaterThan(foot! + 10);
+    expect.soft(foot!, `${width} x ${height}`).toBeGreaterThan(edge!);
   }
 });

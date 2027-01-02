@@ -1,18 +1,15 @@
 /** The ground of a club: its stadium, its staff, its shirt, its line-up, its crest and its piggy bank. As in the original game, each of them stands in the picture and is pressed to open it. */
 import type { Club } from "../../../server/src/api.ts";
 import { may, type Upgrade } from "../../../server/src/game/club.ts";
-import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { CoinIcon, StarIcon } from "../icons.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import { Words } from "../progress/Words.tsx";
+import { Field } from "./Field.tsx";
 import { CrestBoard, Fence, FlipChart } from "./Props.tsx";
 import { Stadium } from "./Stadium.tsx";
 import { Coach, Manager } from "./Staff.tsx";
 import { stageOf } from "./stage.ts";
-
-/** What grows on the pitch, for each look of the stadium. */
-const TURFS = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5];
 
 /** What opens from the ground: the board, the shirt, the piggy bank, the settings, or what can be improved. */
 export type Spot = "edit" | "lineup" | "shirt" | "donation" | "stars" | Upgrade;
@@ -27,7 +24,7 @@ export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The 
   const short = (amount: number) => new Intl.NumberFormat(locale, amount < 10_000 ? {} : { notation: "compact" }).format(amount);
   return (
     <div className="ground">
-      <Pitch flag={false} turf={TURFS[stageOf(level)]!} />
+      <Field stage={stageOf(level)} />
       {inside
         ? <button type="button" className="stand" onClick={() => onOpen("stadium")}><Stadium level={level} label={t("ground.stadium", { level })} /></button>
         : <div className="stand"><Stadium level={0} label={null} /></div>}

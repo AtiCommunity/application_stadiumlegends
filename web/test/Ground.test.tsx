@@ -62,7 +62,7 @@ test("supporters come at every level, up to a full house", () => {
 });
 
 test("the pitch is mud at first, and only the pitch of the last level has golden lines", () => {
-  const scenery = (stadium: number) => /<svg class="scenery".*?<\/svg>/.exec(written({ stadium }))![0];
+  const scenery = (stadium: number) => /<svg class="turf".*?<\/svg>/.exec(written({ stadium }))![0];
   const golden = Array.from({ length: LAST + 1 }, (_, level) => scenery(level).includes("#ffcf33"));
   expect(golden.indexOf(true)).toBe(LAST);
   expect(scenery(0)).toContain("#6e4520");

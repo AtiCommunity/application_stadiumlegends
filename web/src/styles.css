@@ -3761,12 +3761,35 @@ html:has(.bottom) {
   background: #1767d8;
 }
 
-.ground .stand {
+/* The pitch is seen from above: it rises to 46% of the picture, behind the manager, as `Field.tsx` counts on. */
+.ground .turf {
   position: absolute;
-  bottom: 22%;
+  bottom: 0;
   left: 0;
   width: 100%;
-  height: 76%;
+  height: 46%;
+}
+
+.ground .treeline {
+  position: absolute;
+  bottom: 46%;
+  left: 0;
+  width: 100%;
+  height: 20%;
+  overflow: visible;
+}
+
+.ground .stand {
+  position: absolute;
+  bottom: 44%;
+  left: 0;
+  width: 100%;
+  height: 53%;
+}
+
+/* No stand yet: the goat and the jumpers are on the mud itself. */
+.ground .turf[data-stage="0"] ~ .stand {
+  bottom: 36%;
 }
 
 .ground .stand svg {
@@ -3848,6 +3871,28 @@ html:has(.bottom) {
   right: 1.5%;
   bottom: 1%;
   height: calc(43 * var(--u));
+}
+
+/* A shadow on the ground, under the feet and the posts. */
+.ground :is([data-upgrade="coach"], [data-upgrade="manager"], .crest-board, .fence, .flip-chart) {
+  isolation: isolate;
+}
+
+.ground :is([data-upgrade="coach"], [data-upgrade="manager"], .crest-board, .fence, .flip-chart)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: calc(-2.5 * var(--u));
+  left: -4%;
+  width: 112%;
+  height: calc(6 * var(--u));
+  border-radius: 50%;
+  background: rgb(0 0 0 / 36%);
+}
+
+.ground :is([data-upgrade="coach"], [data-upgrade="manager"])::before {
+  left: 12%;
+  width: 84%;
 }
 
 /* Their names, under a mouse or with the keyboard. */
