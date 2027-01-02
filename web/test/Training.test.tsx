@@ -93,7 +93,7 @@ test("a job says when it would be over, on the clock of the server and with the 
 test("a job starts, and the countdown follows the server's clock", async () => {
   const working: Progress = {
     ...PROGRESS,
-    activity: { kind: "job", job: "mole-negotiator", coins: 25, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T13:00:00.000Z" },
+    activity: { kind: "job", job: "mole-negotiator", coins: 25, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T13:00:00.000Z", gains: null },
   };
   const server = await open({ "POST /api/jobs": answer(working) }, "/jobs");
   await click(within(screen.getByRole("region", { name: en["job.mole-negotiator"] })).getByRole("button", { name: en["training.work"] }));
@@ -105,70 +105,94 @@ test("a job starts, and the countdown follows the server's clock", async () => {
   expect(screen.getByRole("timer").closest("[aria-live], [role=status]")).toBeNull();
 });
 
-test("the reward arrives by itself when the time is up", async () => {
-  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 1275, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 1 } };
-  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
+const GAINS = { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 1 } as const;
+const OVER: Progress = { ...TRAINING, trainingsToday: 3, combo: { count: 2, nextPercent: 20 }, activity: { ...TRAINING.activity!, gains: GAINS } };
+const list = () => [...document.querySelectorAll(".gains li")].map((row) => row.textContent);
+
+test("when the time is up, the gains wait for the player, who collects them", async () => {
+  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 1275, points: 5 }, ...PROGRESS.trainings.slice(1)], coins: 106, reward: GAINS };
+  const server = await open({ "GET /api/progress": [answer(TRAINING), answer(OVER)], "POST /api/progress/settle": answer(OVER), "POST /api/progress/collect": answer(done) });
   await settle(3.9 * MINUTE);
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(0);
   await settle(0.2 * MINUTE);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(1);
+  const gains = screen.getByRole("region", { name: en["gains.training"] });
+  expect(list()).toEqual(["+3 Shooting", "+6 Coins", "+1 Third training of the day"]);
+  expect(gains.textContent).toContain("Combo ×2");
+  expect(screen.queryByRole("timer")).toBeNull();
+  // However long it takes.
+  await settle(600 * MINUTE);
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
+  const collect = within(gains).getByRole("button", { name: en["gains.collect"] });
+  fireEvent.click(collect);
+  await click(collect);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
-  expect(screen.getByRole("status").textContent).toContain("Shooting +3, and 6 coins");
-  expect(screen.getByRole("status").textContent).toContain("here is a star!");
+  expect(screen.queryByRole("region", { name: en["gains.training"] })).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe(en["gains.collected"]);
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("1,275");
 });
 
-test("what was found at work is told with the pay", async () => {
-  const done: Progress = { ...PROGRESS, reward: { kind: "job", job: "mole-negotiator", coins: 27, popularity: 1, item: "bin-bag" } };
-  await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
-  await settle(4.1 * MINUTE);
-  expect(screen.getByRole("status").textContent).toContain(en["reward.item"].replace("{item}", en["item.bin-bag"]));
+test("what was found at work is among the gains", async () => {
+  const activity = { kind: "job", job: "mole-negotiator", coins: 27, startedAt: PROGRESS.now, endsAt: PROGRESS.now, gains: { kind: "job", job: "mole-negotiator", coins: 27, popularity: 1, item: "bin-bag" } } as const;
+  await open({ "GET /api/progress": answer({ ...PROGRESS, activity }) }, "/jobs");
+  expect(list()).toEqual(["+27 Coins", "+1 Popularity", ` ${en["gains.item"].replace("{item}", en["item.bin-bag"])}`]);
 });
 
-test("what was finished can be closed, and is not told again on another screen", async () => {
-  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 0 } };
-  const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };
-  const told = () => screen.queryByText(/Shooting \+3/);
-  await open(over);
-  await settle(4.1 * MINUTE);
-  fireEvent.click(screen.getByRole("button", { name: "Close" }));
-  expect(told()).toBeNull();
-  cleanup();
-  vi.setSystemTime("2027-01-04T11:00:00Z");
-  await open(over);
-  await settle(4.1 * MINUTE);
-  expect(told()).toBeTruthy();
-  for (const tab of ["Physio", "Training"]) {
-    fireEvent.click(within(screen.getByRole("navigation")).getByRole("link", { name: new RegExp(tab) }));
-    await settle();
-    expect(told(), tab).toBeNull();
-  }
+test("nothing starts while gains wait, and the screen leads to them", async () => {
+  await open({ "GET /api/progress": answer(OVER) }, "/jobs");
+  expect(screen.getByText(en["error.uncollected"])).toBeTruthy();
+  expect(screen.queryByRole("button", { name: en["training.work"] })).toBeNull();
+  await click(screen.getByRole("link", { name: en["gains.go"] }));
+  expect(screen.getByRole("button", { name: en["gains.collect"] })).toBeTruthy();
 });
 
-test("coming back to the tab collects what ended meanwhile, and only once", async () => {
-  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(PROGRESS) });
+test("on any screen, the button of the place shines as soon as it is over, until the gains are collected", async () => {
+  await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/settle": answer(OVER), "POST /api/progress/collect": answer(PROGRESS) }, "/physio");
+  const button = (name: string) => within(screen.getByRole("navigation")).getByRole("link", { name });
+  expect(button("Training").className).toBe("");
+  await settle(4.1 * MINUTE);
+  const ready = button("Training: finished, gains to collect");
+  expect(ready.classList.contains("ready")).toBe(true);
+  await click(ready);
+  await click(screen.getByRole("button", { name: en["gains.collect"] }));
+  expect(button("Training").classList.contains("ready")).toBe(false);
+});
+
+test("a collect that fails says why, and can be pressed again", async () => {
+  const server = await open({ "GET /api/progress": answer(OVER), "POST /api/progress/collect": ["unreachable", answer(PROGRESS)] });
+  const collect = () => screen.getByRole("button", { name: en["gains.collect"] });
+  await click(collect());
+  expect(screen.getByText(en["error.unreachable"])).toBeTruthy();
+  await click(collect());
+  expect(server.sent("POST /api/progress/collect")).toHaveLength(2);
+  expect(screen.queryByRole("region", { name: en["gains.training"] })).toBeNull();
+});
+
+test("coming back to the tab finishes what ended meanwhile, and only once", async () => {
+  const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/settle": answer(OVER) });
   // The phone slept: time went by, no timer ran.
   vi.setSystemTime("2027-01-04T12:00:00Z");
   fireEvent(document, new Event("visibilitychange"));
   await settle();
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(1);
 });
 
-test("an activity already over when the page opens is collected at once", async () => {
+test("an activity already over when the page opens is finished at once", async () => {
   const server = await open({
     "GET /api/progress": answer({ ...TRAINING, now: "2027-01-04T18:00:00.000Z" }),
-    "POST /api/progress/collect": answer(PROGRESS),
+    "POST /api/progress/settle": answer(PROGRESS),
   });
   await settle(1000);
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(1);
 });
 
-test("a collect that fails is tried again", async () => {
+test("an end that the server did not hear is tried again", async () => {
   const server = await open({
     "GET /api/progress": answer({ ...TRAINING, now: "2027-01-04T18:00:00.000Z" }),
-    "POST /api/progress/collect": ["unreachable", answer(PROGRESS)],
+    "POST /api/progress/settle": ["unreachable", answer(PROGRESS)],
   });
   await settle(30_000);
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(2);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(2);
   expect(screen.queryByRole("timer")).toBeNull();
 });
 
@@ -256,7 +280,7 @@ test("a server that does not answer leaves the home screen usable", async () => 
 
 test("a job that left the game still shows its countdown", async () => {
   await open({
-    "GET /api/progress": answer({ ...TRAINING, activity: { kind: "job", job: "gone", coins: 3, startedAt: TRAINING.activity!.startedAt, endsAt: TRAINING.activity!.endsAt } }),
+    "GET /api/progress": answer({ ...TRAINING, activity: { kind: "job", job: "gone", coins: 3, startedAt: TRAINING.activity!.startedAt, endsAt: TRAINING.activity!.endsAt, gains: null } }),
   }, "/jobs");
   expect(screen.getByRole("timer").textContent).toBe("4:00");
 });

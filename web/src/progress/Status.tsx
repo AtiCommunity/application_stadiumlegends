@@ -1,12 +1,9 @@
-/** What the player has just finished, and what to say without the server. */
-import { useEffect } from "react";
-import type { Activity, Reward } from "../../../server/src/api.ts";
+/** What the player is doing, and what to say without the server. */
+import type { Activity } from "../../../server/src/api.ts";
 import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { usePath } from "../navigation.tsx";
 import { useProgress } from "./useProgress.tsx";
-import { itemName } from "./names.ts";
 
 /** The title of a job, even of one that left the game since. */
 export const jobTitle = (job: string): MessageKey =>
@@ -14,34 +11,14 @@ export const jobTitle = (job: string): MessageKey =>
 
 export function useSubject() {
   const { t } = useLocale();
-  return (about: Activity | Reward) => t(about.kind === "job" ? jobTitle(about.job) : `skill.${about.skill}`);
+  return (about: Activity) => t(about.kind === "job" ? jobTitle(about.job) : `skill.${about.skill}`);
 }
 
-/** What has just been finished, on the first screen that can tell it. */
+/** Said to who cannot see the gains fly away. */
 export function News() {
-  const { t, locale } = useLocale();
-  const subject = useSubject();
-  const path = usePath();
-  const { reward, seeReward, closeReward } = useProgress();
-  useEffect(() => {
-    if (reward) seeReward(path);
-  }, [reward, path, seeReward]);
-  return (
-    <div role="status">
-      {reward && (
-        <div className="reward">
-          <p>{reward.kind === "job"
-            ? t("reward.job", { subject: subject(reward), coins: reward.coins, popularity: reward.popularity })
-              + (reward.item ? ` ${t("reward.item", { item: itemName(t, reward.item) })}` : "")
-            : t("reward.training", {
-              subject: subject(reward), coins: reward.coins,
-              points: new Intl.NumberFormat(locale).format(reward.points),
-            }) + (reward.stars ? ` ${t("reward.star")}` : "")}</p>
-          <button type="button" className="close" aria-label={t("popup.close")} title={t("popup.close")} onClick={closeReward}>✕</button>
-        </div>
-      )}
-    </div>
-  );
+  const { t } = useLocale();
+  const { known } = useProgress();
+  return <div role="status" className="unseen">{typeof known === "object" && known.progress.reward && t("gains.collected")}</div>;
 }
 
 export function OutOfReach() {

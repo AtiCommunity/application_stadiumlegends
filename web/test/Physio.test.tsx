@@ -14,7 +14,7 @@ beforeEach(() => {
 const ok = (body: unknown) => ({ status: 200, body });
 
 async function open(progress: object, after: object = {}) {
-  const server = serve({ "GET /api/me": ok(ZOE), "GET /api/progress": ok({ ...PROGRESS, ...progress }), "POST /api/physio": ok({ ...PROGRESS, ...progress, ...after }) });
+  const server = serve({ "GET /api/me": ok(ZOE), "GET /api/progress": ok({ ...PROGRESS, ...progress }), "POST /api/physio": ok({ ...PROGRESS, ...progress, ...after }), "POST /api/physio/collect": ok({ ...PROGRESS, ...progress, ...after, energy: 65, physioWaiting: 0 }) });
   history.replaceState(null, "", "/");
   render(<App />);
   await userEvent.click(await screen.findByRole("link", { name: "Physio" }));
@@ -22,11 +22,18 @@ async function open(progress: object, after: object = {}) {
 }
 
 test("a star gives energy back, even during a training", async () => {
-  const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { energy: 65, stars: 1, physioVisits: 1 });
+  const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { stars: 1, physioVisits: 1, physioWaiting: 25 });
   expect(screen.getByText("10 of 10 today")).toBeTruthy();
   const scene = () => document.querySelector(".massage")!.classList;
   expect([...scene()]).toEqual(["massage"]);
   await userEvent.click(lie);
+  const collect = await screen.findByRole("button", { name: en["gains.collect"] });
+  expect(screen.getByRole("region", { name: en["gains.physio"] }).textContent).toContain("+25 Energy");
+  expect(screen.getByText("Energy: 40 / 100")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Physio: finished, gains to collect" })).toBeTruthy();
+  expect(server.sent("POST /api/physio")).toHaveLength(1);
+  expect([...scene()]).toEqual(["massage", "rolled"]);
+  await userEvent.click(collect);
   expect(await screen.findByText("Energy: 65 / 100")).toBeTruthy();
   expect(screen.getByText("9 of 10 today")).toBeTruthy();
   expect(server.sent("POST /api/physio")).toHaveLength(1);

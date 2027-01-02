@@ -312,14 +312,14 @@ test.each([["/match/99", "GET /api/matches/99", { status: 404, body: { error: "n
 
 test("the final whistle credits the reward by itself, on any screen", async () => {
   const server = await open("/training", {
-    "GET /api/progress": ok(playing(false)), "POST /api/progress/collect": ok({ ...playing(true), coins: 130 }),
+    "GET /api/progress": ok(playing(false)), "POST /api/progress/settle": ok({ ...playing(true), coins: 130 }),
   });
   await settle(49 * SECOND);
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(0);
   await settle(2 * SECOND);
   expect(screen.getByText("130")).toBeTruthy();
   await settle(600 * SECOND);
-  expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
+  expect(server.sent("POST /api/progress/settle")).toHaveLength(1);
 });
 
 test.each([[false, "Watch the match live"], [true, "Read the last match report"]])(
