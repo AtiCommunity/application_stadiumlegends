@@ -108,3 +108,23 @@ export const Glasses = ({ frame = INK }: { frame?: string }) => (
     ))}
   </>
 );
+
+/** What a cook wears where the food is good. */
+export const Whites = ({ trim, scarf, double = false }: { /** Buttons and collar. */ trim: string; scarf: string; /** Two rows of buttons. */ double?: boolean }) => (
+  <Suit fill="#fff" trousers="#3a4356">
+    <path d={double ? "M-30 -14L-22 60L-14 172M30 -14L22 60L14 172" : "M0 0V172"} fill="none" stroke="#8b98b5" strokeWidth="4" />
+    {(double ? [-26, 26] : [12]).flatMap((x) => [44, 76, 108, 140].map((y) => <circle key={`${x} ${y}`} cx={x} cy={y} r="6" fill={trim} stroke={INK} strokeWidth="3" />))}
+    <path d="M-34 -14L-26 10L0 22L26 10L34 -14Z" fill={scarf} stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+    <path d="M-6 18L-16 48L0 40L14 50L6 18Z" fill={scarf} stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+  </Suit>
+);
+
+/** The hat of a cook: the better the food, the higher it stands. */
+export const Toque = ({ tall = false, band = "#fff" }: { tall?: boolean; band?: string }) => (
+  <Group x={160} y={194}>
+    {tall
+      ? <Shape d="M-74 -84L-82 -150C-112 -160 -98 -192 -66 -182C-50 -200 -20 -198 0 -186C20 -198 50 -200 66 -182C98 -192 112 -160 82 -150L74 -84Z" fill="#fff" shade="M34 -204H112V-80H40Z" width={5}><path d="M-44 -90L-50 -150M-14 -90L-16 -156M16 -90L18 -156M46 -90L52 -150" stroke="#b9c2d4" strokeWidth="5" strokeLinecap="round" /></Shape>
+      : <Shape d="M-76 -84C-116 -96 -104 -146 -62 -138C-44 -164 44 -164 62 -138C104 -146 116 -96 76 -84Z" fill="#fff" shade="M36 -164H116V-80H46Z" width={5}><path d="M-34 -96L-38 -118M0 -96V-122M34 -96L38 -118" stroke="#b9c2d4" strokeWidth="5" strokeLinecap="round" /></Shape>}
+    <Shape d="M-80 -92Q0 -106 80 -92V-66Q0 -80 -80 -66Z" fill={band} shade="M44 -110H90V-60H44Z" width={5} />
+  </Group>
+);
