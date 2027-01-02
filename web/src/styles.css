@@ -7637,10 +7637,10 @@ html:has(.bottom) {
   }
 
   .position-sheet li {
-    padding: 0.1rem 0.5rem;
+    padding: 0.1rem 0.4rem;
     border-radius: 0.5rem;
     background: var(--board);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     line-height: 1.4;
   }
 
@@ -7655,8 +7655,29 @@ html:has(.bottom) {
   }
 }
 
+/* On a laptop, the letters of some systems are wider: room is kept for them. */
+@media (--wide) and (height < 740px) {
+  .studio > .intro .logo {
+    height: 4.25rem;
+  }
+
+  #root:not(:has(.bottom)) > .studio > .panel {
+    gap: 0.35rem;
+  }
+}
+
+@media (--wide) and (height < 740px) and (pointer: fine) {
+  #root:not(:has(.bottom)) > .studio .features {
+    grid-auto-rows: minmax(2.3rem, 1fr);
+  }
+
+  #root:not(:has(.bottom)) > .studio .arrow {
+    min-height: 2.3rem;
+  }
+}
+
 /* With more height, larger choices, and what each skill is for. */
-@media (--wide) and (min-height: 800px) {
+@media (--wide) and (min-height: 880px) {
   #root:not(:has(.bottom)) > .studio .features li {
     font-size: 1rem;
     font-weight: 700;

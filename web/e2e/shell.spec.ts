@@ -33,8 +33,8 @@ for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1366, 650]]
   });
 }
 
-for (const [width, height] of [[1024, 690], [1180, 746], [1366, 650], [1920, 1080]] as const) {
-  test(`${width} px: the creation fills the goal to its foot, and fits in the window`, async ({ page }) => {
+for (const [width, height] of [[1024, 690], [1180, 746], [1366, 650], [1120, 879], [1120, 880], [1920, 1080]] as const) {
+  test(`${width}x${height}: the creation fills the goal to its foot, and fits in the window`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     await page.getByRole("button", { name: "Français" }).click();
