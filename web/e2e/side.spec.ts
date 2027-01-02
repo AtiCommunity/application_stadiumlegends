@@ -56,3 +56,20 @@ for (const [width, height] of [[664, 320], [844, 340], [932, 380]] as const) {
     await still("the match");
   });
 }
+
+for (const [width, height] of [[664, 320], [844, 340]] as const) {
+  test(`${width}x${height}: a new player is seen whole while every choice is made`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, false);
+    await open(page, "/");
+    for (const choice of [page.locator(".studio .features button").first(), page.getByLabel("Pseudo"), page.getByRole("button", { name: "Entrer sur le terrain" })]) {
+      await choice.scrollIntoViewIfNeeded();
+      await expect.soft(choice).toBeInViewport({ ratio: 0.99 });
+      await expect.soft(page.locator(".studio .character")).toBeInViewport({ ratio: 0.99 });
+    }
+    await serveAll(page, true);
+    await open(page, "/hired");
+    await expect.soft(page.locator(".hired .character")).toBeInViewport({ ratio: 0.99 });
+    await expect.soft(page.getByRole("link", { name: "Courir sur la pelouse" })).toBeInViewport({ ratio: 0.99 });
+  });
+}
