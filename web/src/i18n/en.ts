@@ -1098,6 +1098,7 @@ export const en = {
   "tab.news": "{screen}: something new",
   "letters.title": "Mail",
   "letters.waiting": "Mail: {count} unread",
+  "letters.choose": "Pick a letter. They do not open themselves.",
   "letters.write": "Write",
   "letters.writeTo": "Write to {nickname}",
   "letters.new": "New letter",

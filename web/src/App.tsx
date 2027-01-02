@@ -17,6 +17,7 @@ import { Jobs } from "./views/Jobs.tsx";
 import { Legal } from "./views/Legal.tsx";
 import { League } from "./views/League.tsx";
 import { Login } from "./views/Login.tsx";
+import { Mail } from "./views/Mail.tsx";
 import { Match } from "./views/Match.tsx";
 import { NewClub } from "./views/NewClub.tsx";
 import { NotFound } from "./views/NotFound.tsx";
@@ -35,7 +36,7 @@ import { Unreachable } from "./views/Unreachable.tsx";
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm, "/legal": Legal, "/privacy": Privacy };
-const PLAYER_ONLY = ["/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/club", "/clubs", "/clubs/new"];
+const PLAYER_ONLY = ["/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/mail", "/club", "/clubs", "/clubs/new"];
 /** Where the energy is worth watching. */
 const SPENDS_ENERGY = ["/training", "/jobs", "/shop", "/snacks", "/physio"];
 /** The address of a match: its number, or the latest one. */
@@ -91,6 +92,7 @@ function Screen() {
       case "/sign-up": return <SignUp />;
       case "/hired": return <Hired player={player} />;
       case "/club": return <Club key={player.club.id} player={player} guest={guest} />;
+      case "/mail": return <Mail />;
       case "/clubs": return <Clubs />;
       case "/clubs/new": return <NewClub guest={guest} />;
       case "/settings": return <Settings me={me} player={player} />;

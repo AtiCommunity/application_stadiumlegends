@@ -32,7 +32,7 @@ const missed = (page: Page) => page.evaluate((thumb) => {
   // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
   const cut = (element: Element, box: DOMRect) => {
     const panel = element.closest(":is(main, dialog) :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
-    const row = element.closest("li")?.getBoundingClientRect() ?? box;
+    const row = element.closest("li, tr")?.getBoundingClientRect() ?? box;
     return panel !== undefined && (Math.min(box.top, row.top) < panel.top || Math.max(box.bottom, row.bottom) > panel.bottom);
   };
   const fixed = (element: Element) => element.closest(".bottom") !== null;
