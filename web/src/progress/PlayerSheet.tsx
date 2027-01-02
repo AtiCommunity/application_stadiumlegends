@@ -4,6 +4,7 @@ import { ITEMS } from "../../../server/src/content/items.ts";
 import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, type Skills } from "../../../server/src/game/skills.ts";
 import { Likeness } from "../character/Character.tsx";
+import { Help } from "../Help.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -60,14 +61,32 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
         {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
       </div>
-      <ul className="bars" aria-busy={known === "loading"}>
-        {progress && total && worn && skills.map((skill) => (
-          <li key={skill}>
-            <SkillBar own={progress.skills[skill]} total={total[skill]} />
-            <span>{t(`skill.${skill}`)}</span> {total[skill] !== worn[skill] && <Arrow change={total[skill] - worn[skill]} />}<b>{total[skill]}</b>
-          </li>
-        ))}
-      </ul>
+      <Help
+        name={t("help.skills.name")}
+        className="skills"
+        text={(
+          <>
+            <p>{t("help.skills")}</p>
+            {progress && worn && (
+              <dl>
+                {skills.map((skill) => {
+                  const gear = worn[skill] - progress.skills[skill];
+                  return <div key={skill}><dt>{t(`skill.${skill}`)}</dt><dd>{gear > 0 ? t("help.skills.gear", { own: progress.skills[skill], gear }) : progress.skills[skill]}</dd></div>;
+                })}
+              </dl>
+            )}
+          </>
+        )}
+      >
+        <ul className="bars" aria-busy={known === "loading"}>
+          {progress && total && worn && skills.map((skill) => (
+            <li key={skill}>
+              <SkillBar own={progress.skills[skill]} total={total[skill]} />
+              <span>{t(`skill.${skill}`)}</span> {total[skill] !== worn[skill] && <Arrow change={total[skill] - worn[skill]} />}<b>{total[skill]}</b>
+            </li>
+          ))}
+        </ul>
+      </Help>
       {slots && (
         <ul className="slots">
           {SLOTS.map((slot) => {

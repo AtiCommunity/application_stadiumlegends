@@ -4,6 +4,7 @@ import type { Player } from "../../server/src/api.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
+import { Help } from "./Help.tsx";
 import { useLocale } from "./i18n/useLocale.tsx";
 import { BackIcon, CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
@@ -33,10 +34,12 @@ function Purse() {
   const number = new Intl.NumberFormat(locale);
   const { coins, stars } = known.progress;
   return (
-    <dl className="purse">
-      <div><dt><CoinIcon /><span className="unseen">{t("status.coins")}</span></dt><dd>{number.format(coins)}</dd></div>
-      <div><dt><StarIcon /><span className="unseen">{t("status.stars")}</span></dt><dd>{number.format(stars)}</dd></div>
-    </dl>
+    <Help name={t("help.purse.name")} className="in-purse" text={<><p><CoinIcon /> {t("help.coins")}</p><p><StarIcon /> {t("help.stars")}</p></>}>
+      <dl className="purse">
+        <div><dt><CoinIcon /><span className="unseen">{t("status.coins")}</span></dt><dd>{number.format(coins)}</dd></div>
+        <div><dt><StarIcon /><span className="unseen">{t("status.stars")}</span></dt><dd>{number.format(stars)}</dd></div>
+      </dl>
+    </Help>
   );
 }
 
@@ -82,12 +85,12 @@ export function Energy() {
   if (typeof known !== "object") return null;
   const { energy } = known.progress;
   return (
-    <div className="energy">
+    <Help name={t("help.energy.name")} className="energy" text={<p>{t("help.energy")}</p>}>
       <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
         <rect width={(100 * energy) / SETTINGS.energyPerDay} height="1" fill="#c79a10" />
       </svg>
       <span>{t("energy.bar", { energy, all: SETTINGS.energyPerDay })}</span>
-    </div>
+    </Help>
   );
 }
 

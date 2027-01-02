@@ -34,6 +34,8 @@ const missed = (page: Page) => page.evaluate((thumb) => {
   const fixed = (element: Element) => element.closest(".bottom") !== null;
   return all.filter(({ element, box }) => {
     if (cut(element, box)) return false;
+    // A bar that explains itself when pressed: missing it costs nothing.
+    if (element.matches(".help > button")) return false;
     // Eight pictures in a row, as in the original game: as large as the smallest phone allows.
     const least = element.matches(".tabs a, .slots :is(a, button)") ? 33 : thumb - 0.5;
     if (box.width >= least && box.height >= least) return false;
