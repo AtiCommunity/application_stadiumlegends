@@ -182,7 +182,7 @@ export const fr: Record<MessageKey, string> = {
   "shop.text": "Nouvel arrivage toutes les dix heures. Personne ne sait qui livre.",
   "shop.renew": "Nouvelle sélection",
   "shop.renew.free": "Nouvelle sélection, gratuite une fois par jour",
-  "shop.free": "gratuit",
+  "shop.free": "gratuite",
   "shop.renew.price": "Nouvelle sélection, 1 étoile",
   "shop.sold": "Vendu",
   "shop.empty": "Tu as tout acheté. Le vendeur est parti en vacances, grâce à toi.",
