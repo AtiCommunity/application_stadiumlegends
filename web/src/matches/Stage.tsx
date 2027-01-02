@@ -29,7 +29,7 @@ const Field = () => (
 );
 
 /** Players made up by the game have a face drawn from their name. */
-const drawingOf = ({ name, drawn }: MatchPlayer) => ({ look: drawn?.look ?? randomLook(createRandom(name)), outfit: drawn?.outfit ?? {} });
+const lookOf = ({ name, drawn }: MatchPlayer) => drawn?.look ?? randomLook(createRandom(name));
 
 interface OnStage {
   match: Match;
@@ -48,7 +48,7 @@ function Fighter({ match, who, role, shirt }: OnStage) {
   return (
     <div className={`fighter ${who.side} ${role}`}>
       <div className="leaving">
-        <div className="lunging"><Bust {...drawingOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
+        <div className="lunging"><Bust look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
         <Name match={match} who={who} />
       </div>
     </div>
@@ -59,7 +59,7 @@ function Fighter({ match, who, role, shirt }: OnStage) {
 function Runner({ match, who, role, shirt }: Omit<OnStage, "role"> & { role: OnStage["role"] | "waller" }) {
   return (
     <div className={`runner ${role}`}>
-      <div className="posing"><Figure {...drawingOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
+      <div className="posing"><Figure look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
     </div>
   );
 }

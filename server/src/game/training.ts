@@ -14,12 +14,19 @@ export interface TrainingOffer {
   points: number;
 }
 
-/** What `minutes` of training add to a skill, in thousandths of a point. `bonus`: 0.1 gives 10% more. */
-export function trainingThousandths(level: number, minutes: number, bonus = 0): number {
-  const { gains } = SETTINGS.training;
-  const points = gains.find(({ below }) => level < below)?.points ?? 0;
-  const most = Math.round((gains.at(-1)!.below - level) * 1000);
-  return Math.max(0, Math.min(Math.round(points * 100 * minutes * (1 + bonus)), most));
+/** What a training of this much energy adds to a skill, in thousandths of a point: fewer and fewer as it grows. `bonus`: 0.1 gives 10% more. */
+export function trainingThousandths(level: number, energy: number, bonus = 0): number {
+  const { gains, effort } = SETTINGS.training;
+  let left = energy / 10 * (1 + effort * (energy - 10)) * (1 + bonus);
+  let reached = level;
+  for (const { below, points } of gains) {
+    if (reached >= below) continue;
+    const gained = Math.min(points * left, below - reached);
+    reached += gained;
+    left -= gained / points;
+    if (left <= 0) break;
+  }
+  return Math.round((reached - level) * 1000);
 }
 
 /** `saved`: 0.1 costs 10% less. */

@@ -162,7 +162,7 @@ function Shirt() {
   );
 }
 
-/** Everything under the neck. Empty slots show the outfit of the first day. */
+/** Everything under the neck. Empty slots show the plain football kit. */
 export function Body({ outfit }: { outfit: Outfit }) {
   return (
     <>
