@@ -29,7 +29,23 @@ for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1366, 650]]
     const logo = (await page.getByRole("img", { name: "Stadium Legends" }).boundingBox())!;
     expect(logo.x + logo.width).toBeLessThanOrEqual(languages.x);
     const scene = (await page.locator(".scene").boundingBox())!;
-    expect(languages.y + languages.height).toBeLessThanOrEqual(scene.y);
+    expect(languages.y + languages.height <= scene.y || scene.x + scene.width <= languages.x, "away from the scene").toBe(true);
+  });
+}
+
+for (const [width, height] of [[1024, 690], [1180, 746], [1366, 650], [1920, 1080]] as const) {
+  test(`${width} px: the creation fills the goal to its foot, and fits in the window`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Français" }).click();
+    for (const position of ["Gardien", "Défenseur", "Milieu", "Attaquant"]) {
+      await page.locator(".roles label", { hasText: position }).click();
+      expect.soft(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight), position).toBe(0);
+    }
+    const scene = (await page.locator(".studio > .scene").boundingBox())!;
+    const last = (await page.locator(".studio .last").boundingBox())!;
+    expect(scene.height / height, "the scene takes the height").toBeGreaterThan(0.85);
+    expect(Math.abs(scene.y + scene.height - last.y - last.height), "both columns end on the same line").toBeLessThan(3);
   });
 }
 
