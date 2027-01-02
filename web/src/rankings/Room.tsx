@@ -7,10 +7,11 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { Link } from "../navigation.tsx";
 import { leaguePath } from "./league.ts";
 
-export type BoardName = "league" | "players" | "season" | "clubs";
+export type BoardName = "league" | "players" | "season" | "nation" | "clubs";
 
 const BOARDS: [name: BoardName, href: string, text: MessageKey][] = [
-  ["players", "/rankings", "rankings.players"], ["season", "/rankings/season", "rankings.season"], ["clubs", "/rankings/clubs", "rankings.clubs"],
+  ["players", "/rankings", "rankings.players"], ["season", "/rankings/season", "rankings.season"],
+  ["nation", "/rankings/nation", "rankings.nation"], ["clubs", "/rankings/clubs", "rankings.clubs"],
 ];
 
 const HANDLES = "M-52 -150Q-112 -160 -98 -104Q-86 -66 -40 -70M52 -150Q112 -160 98 -104Q86 -66 40 -70";

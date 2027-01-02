@@ -311,6 +311,8 @@ export interface PlayerRanking {
   you: PlayerStanding | null;
   /** `fictional`: a player of the game, who wins nothing. */
   players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
+  /** Only for the ranking of a nationality: which one, null when the reader has none, and those that have someone in the ranking. */
+  nation?: { country: string | null; countries: { code: string; players: number }[] };
 }
 
 /** `clubs` are run by players: those that were searched, otherwise open ones with room. */
