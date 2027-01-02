@@ -1,5 +1,5 @@
 /** Small body under the big head, neck at 0,0 and soles near 276. Each gear slot has its own layer. */
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import type { Outfit, Slot } from "../../../server/src/game/gear.ts";
 import { Gear } from "./gear/Gear.tsx";
 import { Group, INK, Ink, Shape, usePaint, type Stroke } from "./ink.tsx";
@@ -10,8 +10,31 @@ export const Layer = ({ slot, outfit, children }: { slot: Slot; outfit: Outfit; 
   <g data-layer={slot}><Gear slot={slot} item={outfit[slot]} otherwise={children} /></g>
 );
 
-export const Both = ({ children }: { children: (right: boolean) => ReactNode }) =>
-  [false, true].map((right) => <Group key={String(right)} flip={right}>{children(right)}</Group>);
+/** What the hands hold, drawn around the palm. Only for a body whose limbs move. */
+export interface Held {
+  left?: ReactNode;
+  right?: ReactNode;
+}
+
+/** Given: every arm and leg gets a class of its own, to move around the shoulder or the hip. */
+export const LimbsContext = createContext<Held | null>(null);
+
+const JOINTS = { arm: [-62, 32], leg: [-34, 186] } as const;
+
+/** One side, then its mirror. `limb`: what it is a part of. Turning a limb by a positive angle takes it outwards, on both sides. */
+export function Both({ limb, children }: { limb?: keyof typeof JOINTS; children: (right: boolean) => ReactNode }) {
+  const moving = useContext(LimbsContext) !== null && limb;
+  return [false, true].map((right) => {
+    const drawn = children(right);
+    if (!moving) return <Group key={String(right)} flip={right}>{drawn}</Group>;
+    const [x, y] = JOINTS[moving];
+    return (
+      <Group key={String(right)} flip={right}>
+        <g transform={`translate(${x} ${y})`}><g className={`${moving} ${right ? "right" : "left"}`}><g transform={`translate(${-x} ${-y})`}>{drawn}</g></g></g>
+      </Group>
+    );
+  });
+}
 
 const Mud = ({ spots }: { spots: readonly (readonly [x: number, y: number, size: number])[] }) =>
   spots.map(([x, y, size]) => <ellipse key={`${x} ${y}`} cx={x} cy={y} rx={size} ry={size * 0.7} fill="#6b4320" opacity=".75" />);
@@ -19,7 +42,7 @@ const Mud = ({ spots }: { spots: readonly (readonly [x: number, y: number, size:
 function Legs() {
   const paint = usePaint();
   return (
-    <Both>
+    <Both limb="leg">
       {(right) => (
         <>
           <Shape
@@ -37,7 +60,7 @@ function Legs() {
 function Socks() {
   const paint = usePaint();
   return (
-    <Both>
+    <Both limb="leg">
       {(right) => (
         <>
           <Shape
@@ -55,7 +78,7 @@ function Socks() {
 
 function Boots() {
   return (
-    <Both>
+    <Both limb="leg">
       {() => (
         <Group x={-38} y={270}>
           {[-34, -16, 6].map((x) => <path key={x} d={`M${x} 12l7 0l-1.5 9l-4 0Z`} fill={INK} />)}
@@ -96,7 +119,7 @@ const ARM_HAIRS: readonly Stroke[] = [[-86, 108, -89, 112, -88, 116], [-80, 120,
 function Arms() {
   const paint = usePaint();
   return (
-    <Both>
+    <Both limb="arm">
       {(right) => (
         <>
           <Shape
@@ -113,13 +136,17 @@ function Arms() {
 
 function Hands() {
   const paint = usePaint();
+  const held = useContext(LimbsContext);
   return (
-    <Both>
-      {() => (
-        <Group x={-83} y={168} rotate={6}>
-          <Shape d="M-9 -18L10 -18C18 -6 18 12 10 24C2 32 -12 28 -14 18C-22 14 -18 -2 -13 -6Z" fill={paint("skin")} width={4.4} />
-          <Ink width={3.4} strokes={[[-5, 26, -8, 14, -4, 6], [3, 26, 2, 16, 4, 8]]} />
-        </Group>
+    <Both limb="arm">
+      {(right) => (
+        <>
+          {held && <Group x={-83} y={176} flip={right}>{right ? held.right : held.left}</Group>}
+          <Group x={-83} y={168} rotate={6}>
+            <Shape d="M-9 -18L10 -18C18 -6 18 12 10 24C2 32 -12 28 -14 18C-22 14 -18 -2 -13 -6Z" fill={paint("skin")} width={4.4} />
+            <Ink width={3.4} strokes={[[-5, 26, -8, 14, -4, 6], [3, 26, 2, 16, 4, 8]]} />
+          </Group>
+        </>
       )}
     </Both>
   );
@@ -142,7 +169,7 @@ function Shirt({ trim, pattern }: Partial<Kit>) {
         <Pattern pattern={pattern} trim={trim} />
         <Mud spots={[[-30, 120, 9], [-20, 128, 5], [34, 58, 6]]} />
       </Shape>
-      <Both>
+      <Both limb="arm">
         {(right) => (
           <>
             <Shape

@@ -41,8 +41,8 @@ test.each([
   history.replaceState(null, "", path);
   render(<App />);
   const drawing = await screen.findByRole("img", { name: path === "/players/Ada" ? "Ada" : "Zoé" });
-  // The one who treats them wears what they like.
-  expectClubShirt(drawing.querySelector(".patient") ?? drawing);
+  // The physio and the coach wear what they like.
+  expectClubShirt(drawing.querySelector(".patient, .performer") ?? drawing);
   // The day they are hired, players have no buttons yet.
   const button = document.querySelector(".tabs .portrait");
   expect(button === null).toBe(path === "/hired");

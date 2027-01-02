@@ -7,11 +7,105 @@
   overflow: visible;
 }
 
-:is(.crash, .splat, .mud) {
+:is(.crash, .splat, .mud, .ouch) {
   opacity: 0;
 }
 
+/* Arms and legs: an angle is outwards on both sides. At 90 degrees an arm is level, at 180 it points up. */
+.kicking .leg.right, .passer .leg.right { transform: rotate(52deg); }
+.kicking .arm, .passer .arm { transform: rotate(38deg); }
+.coached .arm.left { transform: rotate(74deg); }
+.sliding .leg.right { transform: rotate(24deg); }
+.sliding .arm, .arms-flail .arm { transform: rotate(140deg); }
+.arm-across .arm.right, .arm-search .arm.right { transform: rotate(84deg); }
+.arm-low .arm.right { transform: rotate(50deg); }
+.arm-up .arm.right, .arms-up .arm { transform: rotate(118deg); }
+.arm-think .arm.left { transform: rotate(128deg); }
+.arm-pointing .arm.left { transform: rotate(118deg); }
+.arms-offer .arm { transform: rotate(56deg); }
+.arms-flap .arm { transform: rotate(34deg); }
+.legs-apart .leg { transform: rotate(20deg); }
+
 @media (prefers-reduced-motion: no-preference) {
+  .kicking .leg.right { animation: kick 2.6s ease-in-out infinite; }
+  .passer .leg.right { animation: kick 2.4s ease-in-out infinite; }
+  .kicking .arm { animation: balance 2.6s ease-in-out infinite; }
+  .passer .arm { animation: balance 2.4s ease-in-out infinite; }
+  .coached .arm { animation: flinch 2.4s ease-out infinite; }
+  .sliding .leg.right { animation: lead 3s ease-in-out infinite; }
+  .sliding .arm { animation: tumble 3s ease-in-out infinite; }
+  .dodging .arm { animation: dodge-arms 4.5s ease-in-out infinite; }
+  .dodging .leg { animation: dodge-legs 4.5s ease-in-out infinite; }
+  :is(.running, .legs-run) .leg.left { animation: stride 0.7s ease-in-out infinite; }
+  :is(.running, .legs-run) .leg.right { animation: stride 0.7s ease-in-out -0.35s infinite; }
+  .running .arm.left { animation: pump 0.7s ease-in-out -0.35s infinite; }
+  .running:not(.arm-low) .arm.right { animation: pump 0.7s ease-in-out infinite; }
+  .arm-across .arm.right { --from: 78deg; --to: 92deg; animation: between 0.7s ease-in-out infinite alternate; }
+  .arm-search .arm.right { --from: 66deg; --to: 108deg; animation: between 1.9s ease-in-out infinite alternate; }
+  .arm-up .arm.right { --from: 112deg; --to: 128deg; animation: between 0.5s ease-in-out infinite alternate; }
+  .arm-think .arm.left { --from: 124deg; --to: 132deg; animation: between 0.25s ease-in-out infinite alternate; }
+  .arm-pointing .arm.left { --from: 104deg; --to: 128deg; animation: between 1.2s ease-in-out infinite alternate; }
+  .arms-offer .arm { --from: 44deg; --to: 70deg; animation: between 0.9s ease-in-out infinite alternate; }
+  .arms-flap .arm { --from: 12deg; --to: 58deg; animation: between 0.45s ease-in-out infinite alternate; }
+  .arms-up .arm { --from: 96deg; --to: 126deg; animation: between 0.45s ease-in-out infinite alternate; }
+  .arms-flail .arm { animation: tumble 4s ease-in-out infinite; }
+
+  @keyframes between {
+    from { transform: rotate(var(--from)); }
+    to { transform: rotate(var(--to)); }
+  }
+
+  @keyframes kick {
+    0%, 50%, 100% { transform: none; }
+    17% { transform: rotate(-14deg); }
+    26% { transform: rotate(68deg); }
+    36% { transform: rotate(44deg); }
+  }
+
+  @keyframes balance {
+    0%, 55%, 100% { transform: rotate(8deg); }
+    17%, 30% { transform: rotate(62deg); }
+  }
+
+  @keyframes flinch {
+    0%, 40%, 92%, 100% { transform: rotate(70deg); }
+    48%, 60% { transform: rotate(150deg); }
+    74% { transform: rotate(20deg); }
+  }
+
+  @keyframes lead {
+    0%, 20%, 72%, 100% { transform: none; }
+    35%, 58% { transform: rotate(30deg); }
+  }
+
+  @keyframes tumble {
+    0%, 12%, 90%, 100% { transform: rotate(6deg); }
+    28%, 58% { transform: rotate(146deg); }
+    72% { transform: rotate(60deg); }
+  }
+
+  @keyframes dodge-arms {
+    0%, 4%, 28%, 36%, 62%, 74%, 100% { transform: rotate(14deg); }
+    10%, 17% { transform: rotate(128deg); }
+    46%, 54% { transform: rotate(50deg); }
+    78%, 90% { transform: rotate(104deg); }
+  }
+
+  @keyframes dodge-legs {
+    0%, 4%, 24%, 100% { transform: none; }
+    10%, 17% { transform: rotate(34deg); }
+  }
+
+  @keyframes stride {
+    0%, 50%, 100% { transform: none; }
+    25% { transform: translateY(-34px) rotate(16deg); }
+  }
+
+  @keyframes pump {
+    0%, 50%, 100% { transform: rotate(10deg); }
+    25% { transform: rotate(66deg); }
+  }
+
   /* Shooting: 2.6 s, the foot meets the ball at 25%, the ball meets the car at 50%. */
   .kicking {
     animation: kicking 2.6s ease-in-out infinite;
@@ -58,42 +152,48 @@
     72%, 100% { transform: scale(1.3); opacity: 0; }
   }
 
-  /* Passing: 1.8 s there and back. */
-  .back-and-forth {
-    animation: there 0.9s ease-in-out infinite alternate;
-  }
-
-  .rolling {
-    animation: rolling 0.9s ease-in-out infinite alternate;
-  }
-
+  /* Passing: 2.4 s, the foot meets the ball at 25%, the ball meets the coach at 42%. */
   .passer {
-    animation: passer 1.8s ease-in-out infinite;
+    animation: passer 2.4s ease-in-out infinite;
   }
 
-  .mate {
-    animation: mate 1.8s ease-out infinite;
+  .in-the-face {
+    animation: in-the-face 2.4s linear infinite;
   }
 
-  @keyframes there {
-    to { transform: translateX(84px); }
+  .coached {
+    animation: coached 2.4s ease-out infinite;
   }
 
-  @keyframes rolling {
-    to { transform: rotate(230deg); }
+  .ouch {
+    animation: ouch 2.4s linear infinite;
   }
 
   @keyframes passer {
-    0%, 100% { transform: rotate(-5deg); }
-    35%, 70% { transform: rotate(3deg); }
+    0%, 50%, 100% { transform: none; }
+    17% { transform: translateX(-14px) rotate(6deg); }
+    26% { transform: rotate(-9deg); }
   }
 
-  @keyframes mate {
-    0%, 48%, 100% { transform: none; }
-    56% { transform: rotate(11deg); }
-    68% { transform: rotate(-7deg); }
-    80% { transform: rotate(4deg); }
-    90% { transform: rotate(-2deg); }
+  @keyframes in-the-face {
+    0%, 24% { transform: none; }
+    42%, 48% { transform: translate(92px, -236px) rotate(400deg); }
+    62% { transform: translate(70px, -100px) rotate(300deg); animation-timing-function: ease-in; }
+    76% { transform: translate(46px, 0) rotate(160deg); }
+    92%, 100% { transform: none; }
+  }
+
+  @keyframes coached {
+    0%, 41%, 100% { transform: none; }
+    48% { transform: rotate(13deg); }
+    62% { transform: rotate(-6deg); }
+    76% { transform: rotate(4deg); }
+  }
+
+  @keyframes ouch {
+    0%, 41% { transform: scale(0.2); opacity: 0; }
+    45%, 52% { transform: none; opacity: 1; }
+    60%, 100% { transform: scale(1.3); opacity: 0; }
   }
 
   /* Tackling: 3 s, the contact is at 35%. */
