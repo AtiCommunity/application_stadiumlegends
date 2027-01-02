@@ -85,6 +85,21 @@ test("the players of the game can be hidden from every ranking, and the browser 
   expect(await screen.findByText("Toto Patatras")).toBeTruthy();
 });
 
+test("each position has its own ranking, kept from one board to the next", async () => {
+  const defenders = { from: 1, total: 1, you: null, players: [{ ...PLAYERS.players[2]!, rank: 1 }] };
+  const server = open("/rankings", { [`${ALL}&position=defender`]: ok(defenders), "GET /api/rankings/players?scope=season&position=defender": ok(defenders) });
+  const tab = async (name: string) => (await screen.findByRole("button", { name })).getAttribute("aria-pressed");
+  expect(await tab("Everybody")).toBe("true");
+  await userEvent.click(screen.getByRole("button", { name: "Defence" }));
+  expect(await screen.findByText("1 to 1 of 1")).toBeTruthy();
+  expect([await tab("Everybody"), await tab("Defence")]).toEqual(["false", "true"]);
+  await userEvent.click(screen.getByRole("link", { name: "My season" }));
+  await vi.waitFor(() => expect(server.sent("GET /api/rankings/players?scope=season&position=defender")).toHaveLength(1));
+  await userEvent.click(screen.getByRole("link", { name: "Clubs" }));
+  expect(await screen.findByText("Your club")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Defence" })).toBeNull();
+});
+
 test("a guest sees the rank they would have, and is invited to sign", async () => {
   open("/rankings", { [ALL]: ok({ ...PLAYERS, you: { rank: 3, change: null, rival: null, guest: true }, players: PLAYERS.players.filter(({ you }) => !you) }) });
   expect(await screen.findByText(/#3, if you sign up/)).toBeTruthy();

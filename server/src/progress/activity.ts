@@ -1,4 +1,5 @@
 /** Odd jobs and training: started, then collected once their time is over. */
+import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { Reward } from "../api.ts";
 import { clubBonus } from "../game/club.ts";
@@ -6,6 +7,7 @@ import { drawJobs, type JobOffer } from "../game/jobs.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
+import { findAtWork } from "../game/shop.ts";
 import type { Skill } from "../game/skills.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, type TrainingOffer } from "../game/training.ts";
 import { bonusOf, move, type PlayerState } from "./player.ts";
@@ -55,7 +57,16 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
   state.popularity += activity.popularity;
-  return { kind: "job", job: activity.subject, coins: activity.coins, popularity: activity.popularity };
+  const item = findAtWork(createRandom(randomUUID()), {
+    level: popularityLevel(state.popularity),
+    hours: activity.popularity / SETTINGS.jobs.popularityPerHour,
+    without: [...state.owned.map((own) => own.item), ...state.shop.items.filter((sold) => sold !== null)],
+  });
+  if (item !== null) {
+    state.owned.push({ item, worn: false });
+    await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
+  }
+  return { kind: "job", job: activity.subject, coins: activity.coins, popularity: activity.popularity, item };
 }
 
 async function start(client: pg.PoolClient, state: PlayerState, activity: NonNullable<PlayerState["activity"]>, energy: number): Promise<void> {

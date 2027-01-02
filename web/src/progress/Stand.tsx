@@ -5,7 +5,12 @@ import { useLocale } from "../i18n/useLocale.tsx";
 /** How far an item is pulled before it leaves its shelf, in pixels: a shaky finger only presses. */
 const PULL = 8;
 
-const onPlayer = (x: number, y: number) => Boolean(document.elementFromPoint(x, y)?.closest(".player-sheet"));
+/** How far above a finger the item is held, in pixels: under it, nobody would see it. */
+const LIFT = 56;
+
+const liftOf = ({ pointerType }: Pointer) => (pointerType === "touch" ? LIFT : 0);
+/** Is the item, or the finger that holds it, on the player? */
+const onPlayer = (event: Pointer) => [0, liftOf(event)].some((lift) => document.elementFromPoint(event.clientX, event.clientY - lift)?.closest(".player-sheet"));
 
 export interface StandProps {
   /** Null: sold, its place stays empty. */
@@ -69,7 +74,8 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
   const dismiss = ({ target }: MouseEvent) => {
     if (!(target as Element).closest("button, form")) setPressed(null);
   };
-  const move = ({ clientX: x, clientY: y }: Pointer) => {
+  const move = (event: Pointer) => {
+    const { clientX: x, clientY: y } = event;
     const from = pull.current;
     if (!from) return;
     if (!from.far) {
@@ -78,12 +84,12 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
       setPressed(null);
       setGlanced(null);
     }
-    setDragged({ item: from.item, x, y, over: onPlayer(x, y) });
+    setDragged({ item: from.item, x, y: y - liftOf(event), over: onPlayer(event) });
   };
-  const release = ({ clientX, clientY }: Pointer) => {
+  const release = (event: Pointer) => {
     const from = pull.current;
     setDragged(null);
-    if (from?.far && here(from.item) && onPlayer(clientX, clientY) && !onDrop!(from.item)) setPressed(from.item);
+    if (from?.far && here(from.item) && onPlayer(event) && !onDrop!(from.item)) setPressed(from.item);
     // The browser still says that the item was pressed.
     if (!from?.far) pull.current = null;
   };

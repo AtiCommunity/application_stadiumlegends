@@ -1,10 +1,11 @@
 /** The rankings: everybody, those who arrived in the same season, and the clubs. */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { ClubRanking, Player, PlayerRanking } from "../../../server/src/api.ts";
+import { POSITIONS, type Position } from "../../../server/src/look.ts";
 import { Invitation } from "../account/Invitation.tsx";
 import { countryName } from "../character/countries.ts";
 import { Flag } from "../character/Nationality.tsx";
-import { PositionName } from "../character/PositionChoice.tsx";
+import { PositionName, Sign } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -112,15 +113,15 @@ function Pages({ from, total, size, yours, turn }: { from: number; total: number
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   const away = yours !== null && (yours < from || yours >= from + PAGE);
+  const arrow = (sign: string, name: string, page: number) =>
+    <button type="button" className="arrow" aria-label={name} title={name} onClick={() => turn(page)}>{sign}</button>;
   return (
     <nav className="pages" aria-label={t("rankings.pages")}>
+      {from > 1 && <button type="button" className="button plain" onClick={() => turn(1)}>{t("rankings.top")}</button>}
+      {from > 1 && arrow("◀", t("rankings.before"), Math.max(1, from - PAGE))}
       <p role="status">{t("rankings.range", { from: number.format(from), to: number.format(from + size - 1), total: number.format(total) })}</p>
-      <div className="actions">
-        {from > 1 && <button type="button" className="button plain" onClick={() => turn(1)}>{t("rankings.top")}</button>}
-        {from > 1 && <button type="button" className="button plain" onClick={() => turn(Math.max(1, from - PAGE))}>{t("rankings.before")}</button>}
-        {from + PAGE <= total && <button type="button" className="button plain" onClick={() => turn(from + PAGE)}>{t("rankings.after")}</button>}
-        {away && <button type="button" className="button plain" onClick={() => turn(null)}>{t("rankings.mine")}</button>}
-      </div>
+      {from + PAGE <= total && arrow("▶", t("rankings.after"), from + PAGE)}
+      {away && <button type="button" className="button plain" onClick={() => turn(null)}>{t("rankings.mine")}</button>}
     </nav>
   );
 }
@@ -168,14 +169,28 @@ function CountryChoice({ country, countries, onChange }: NonNullable<PlayerRanki
   );
 }
 
-function Nation({ fictional }: { fictional: string | null }) {
+/** One ranking per position, as in the original game, and the one of everybody. */
+function Positions({ position, onChange }: { position: Position | null; onChange(position: Position | null): void }) {
+  const { t } = useLocale();
+  return (
+    <div className="by-position" role="group" aria-label={t("position.label")}>
+      {[null, ...POSITIONS.toReversed()].map((choice) => (
+        <button key={choice} type="button" aria-pressed={choice === position} onClick={() => onChange(choice)}>
+          {choice && <Sign position={choice} />} {t(`rankings.position.${choice ?? "all"}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Nation({ asked }: { asked: Record<string, string | null> }) {
   // Kept in the history like the page.
   const [country, setCountry] = useState<string | null>(() => (history.state as { country?: string } | null)?.country ?? null);
   const choose = (chosen: string) => {
     history.replaceState({ ...history.state, country: chosen, from: null }, "");
     setCountry(chosen);
   };
-  return <Players key={country} path="/api/rankings/nation" asked={{ country, fictional }} onCountry={choose} />;
+  return <Players key={country} path="/api/rankings/nation" asked={{ country, ...asked }} onCountry={choose} />;
 }
 
 function Players({ path, asked, onCountry }: { path: string; asked: Record<string, string | null>; onCountry?(country: string): void }) {
@@ -207,15 +222,23 @@ export function Rankings({ kind, player }: { kind: RankingKind; player: Player }
   const { t } = useLocale();
   useTitle(t("rankings.title"));
   const [shown, show] = useGameCharacters();
+  const [position, setPosition] = useState<Position | null>(() => (history.state as { position?: Position | null } | null)?.position ?? null);
+  const choose = (chosen: Position | null) => {
+    history.replaceState({ ...history.state, position: chosen, from: null }, "");
+    setPosition(chosen);
+  };
   const fictional = shown ? null : "hidden";
   // A new key starts again from the page of the reader.
-  const key = `${kind}.${shown}`;
+  const key = `${kind}.${shown}.${position}`;
   return (
     <Room title={t("rankings.title")} text={t(`rankings.${kind}.text`)} current={kind} player={player}>
-      <label className="check">
-        <input type="checkbox" checked={shown} onChange={(event) => show(event.target.checked)} />
-        {t("rankings.show")}
-      </label>
+      <div className="choices">
+        {kind !== "clubs" && <Positions position={position} onChange={choose} />}
+        <label className="check">
+          <input type="checkbox" checked={shown} onChange={(event) => show(event.target.checked)} />
+          {t("rankings.show")}
+        </label>
+      </div>
       {kind === "clubs" ? (
         <Ranking<ClubRanking> key={key} path="/api/rankings/clubs" asked={{ fictional }}>
           {({ from, total, yours, clubs }, turn) => (
@@ -225,7 +248,7 @@ export function Rankings({ kind, player }: { kind: RankingKind; player: Player }
             </>
           )}
         </Ranking>
-      ) : kind === "nation" ? <Nation key={key} fictional={fictional} /> : <Players key={key} path="/api/rankings/players" asked={{ scope: kind === "season" ? "season" : "all", fictional }} />}
+      ) : kind === "nation" ? <Nation key={key} asked={{ position, fictional }} /> : <Players key={key} path="/api/rankings/players" asked={{ scope: kind === "season" ? "season" : "all", position, fictional }} />}
     </Room>
   );
 }

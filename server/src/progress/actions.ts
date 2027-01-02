@@ -29,7 +29,7 @@ export function createActions(deps: Deps) {
 
   async function show(state: PlayerState, reward: Reward | null, now: Date, given: Given = { daily: null, trophies: [] }): Promise<Progress> {
     const [nextMatch, club, standing, trophyWaiting, record] = await Promise.all([
-      readNextMatch(pool, state.accountId, now), readCard(pool, state.accountId), readStanding(pool, state.accountId, "all", now),
+      readNextMatch(pool, state.accountId, now), readCard(pool, state.accountId), readStanding(pool, state.accountId, now),
       isTrophyWaiting(pool, state.accountId), readRecord(pool, state.accountId, now),
     ]);
     const level = popularityLevel(state.popularity);
