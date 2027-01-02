@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { ClubCard, Me, NewPlayer, Player } from "../../../server/src/api.ts";
+import type { ClubCard, Me, NewPlayer, Player, PlayerChanges } from "../../../server/src/api.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import { navigate } from "../navigation.tsx";
 import { ApiError, call, SUSPENDED } from "./api.ts";
@@ -9,7 +9,7 @@ interface PlayerValue {
   /** Asks the server again who plays on this browser. */
   refresh(): Promise<void>;
   create(player: NewPlayer): Promise<void>;
-  update(changes: Partial<Pick<Player, "look" | "position">>): Promise<void>;
+  update(changes: PlayerChanges): Promise<void>;
   /** The gear worn, as the server just said. */
   dress(outfit: Outfit): void;
   /** The club they belong to, as the server just said. */

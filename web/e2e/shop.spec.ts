@@ -8,7 +8,7 @@ test.use({ locale: "fr-FR" });
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const outfit = { head: "horned-helmet", boots: "jet-boots" };
-const player = { nickname: "Zoé", position: "goalkeeper", look, outfit, club: card("nap") };
+const player = { nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", outfit, club: card("nap") };
 const owned = Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) }));
 
 for (const width of [320, 390, 768, 1280]) {

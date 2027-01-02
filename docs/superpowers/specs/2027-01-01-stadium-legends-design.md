@@ -41,6 +41,7 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 
 - Unique **nickname**, 3 to 20 characters.
 - **Looks**: skin, head, eyes, nose, mouth, ears, hair, facial hair. Free to change at any time.
+- **Nationality**: one of 197 countries, shown with its flag. Chosen at creation, where the country of the browser's language is already selected. Free to change at any time. Players from before it was asked have none until they choose.
 - **Position**: goalkeeper, defender, midfielder, forward. Can change at any time, except for a match that has already started.
 - **Five skills**, all useful in every position, with different weights **(Claude's call)**:
 

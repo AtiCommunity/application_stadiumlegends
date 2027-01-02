@@ -35,7 +35,7 @@ for (const width of [320, 390, 768, 1280]) {
       if (message.type() === "error") errors.push(message.text());
     });
     await page.setViewportSize({ width, height: 700 });
-    const player = { nickname: WIDE, position: "forward", look, outfit: {}, club: card("odd-socks") };
+    const player = { nickname: WIDE, position: "forward", look, nationality: "FR", outfit: {}, club: card("odd-socks") };
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "permanent", email: "zoe@example.org" } }));
     await serveProgress(page, PROGRESS);
     const gameRun = ["odd-socks", "cheese", "submarine", "parachute", "nap", "mud", "snail", "kite", "iron"].map((game, n) => card(game, n + 1));
