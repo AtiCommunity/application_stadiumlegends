@@ -15,6 +15,8 @@ export interface Story {
   /** The match as the rest of the screen may tell it: a moment stays out of it until its duel is over. */
   shown: Match;
   passage: Passage;
+  /** The one it goes on from: none after a cut, such as a new start. */
+  before: Passage | null;
   /** Changes with each passage. */
   count: number;
   /** The carrier won the ball in the passage before, and is still there. */
@@ -42,7 +44,7 @@ function start(match: Match): State {
   const step = Math.max(0, Math.floor((Date.parse(match.now) - Date.parse(match.kickOff)) * liveRate(match) / BEAT / BEATS.passage));
   return {
     mode: match.end ? "over" : "live", paused: false, speed: 1, latest: match, shown: match,
-    passage: passageAt(match, step), count: 0, held: false, revealed: false, moment: false, step, between: 0,
+    passage: passageAt(match, step), before: null, count: 0, held: false, revealed: false, moment: false, step, between: 0,
   };
 }
 
@@ -54,9 +56,9 @@ function upTo(match: Match, told: number): Match {
   return { ...match, moments, score: [goals("home"), goals("away")], halfTime: second ? match.halfTime : null, end: null };
 }
 
-function play(before: State, passage: Passage): Pick<State, "passage" | "count" | "held" | "revealed"> {
+function play(before: State, passage: Passage): Pick<State, "passage" | "before" | "count" | "held" | "revealed"> {
   const held = ["lost", "block"].includes(before.passage.result) && same(before.passage.rival, passage.carrier);
-  return { passage, count: before.count + 1, held, revealed: false };
+  return { passage, before: before.passage, count: before.count + 1, held, revealed: false };
 }
 
 /** What the server has just said. */
@@ -64,18 +66,25 @@ function hear(before: State, match: Match): State {
   if (match.id !== before.latest.id) return { ...start(match), count: before.count + 1 };
   // Whoever watches the past goes on: the news wait for their turn.
   if (before.mode === "replay") return { ...before, latest: match };
+  const waiting = before.latest.moments.length > before.shown.moments.length;
+  const fresh = match.moments.length - before.latest.moments.length;
+  // The final whistle lets the moment before it finish.
+  if (waiting && fresh === 0) return { ...before, latest: match };
   // After a long sleep, or once the match is over, there is nothing left to wait for.
-  const live = match.moments.length === before.latest.moments.length + 1 && !match.end;
-  if (!live) return { ...before, mode: match.end ? "over" : "live", latest: match, shown: match, revealed: before.moment };
-  return { ...before, ...play(before, passageOf(match.moments.at(-1)!, before.passage)), latest: match, shown: before.latest, moment: true };
+  if (match.end || fresh > 1) return { ...before, mode: match.end ? "over" : "live", latest: match, shown: match, revealed: before.moment };
+  // The passage under way goes to its end first: cut short, everybody would jump. Moments are further apart than a passage lasts.
+  return { ...before, latest: match, shown: fresh > 0 ? before.shown : match };
 }
 
 function goOn(before: State): State {
   const { mode, latest, shown, between } = before;
   const step = before.step + 1;
   const madeUp = { ...before, ...play(before, passageAfter(latest, step, before.passage)), moment: false, step };
-  if (mode === "live") return { ...madeUp, shown: latest };
   const next = latest.moments[shown.moments.length];
+  if (mode === "live") {
+    if (next) return { ...before, ...play(before, passageOf(next, before.passage)), moment: true };
+    return latest.end ? { ...before, mode: "over", shown: latest } : { ...madeUp, shown: latest };
+  }
   // The replay has caught up with the real match.
   if (!next && !latest.end) return { ...madeUp, mode: "live", shown: latest };
   // Here the free kick is known in time to see the foul first.
@@ -86,8 +95,7 @@ function goOn(before: State): State {
 }
 
 function reveal(before: State): State {
-  const { mode, latest, shown } = before;
-  return { ...before, shown: mode === "replay" ? upTo(latest, shown.moments.length + 1) : latest, revealed: true };
+  return { ...before, shown: upTo(before.latest, before.shown.moments.length + 1), revealed: true };
 }
 
 function tell(before: State, event: Event): State {
@@ -100,11 +108,11 @@ function tell(before: State, event: Event): State {
     case "pause": return { ...before, mode: "replay", paused: true, between: before.mode === "live" ? BETWEEN : before.between };
     case "resume": return { ...before, paused: false };
     case "restart": return {
-      ...before, mode: "replay", paused: false, shown: upTo(latest, 0), passage: passageAt(latest, 0),
+      ...before, mode: "replay", paused: false, shown: upTo(latest, 0), passage: passageAt(latest, 0), before: null,
       count: before.count + 1, held: false, revealed: false, moment: false, step: 0, between: 1,
     };
     case "faster": return { ...before, speed: SPEEDS[(SPEEDS.findIndex((speed) => speed === before.speed) + 1) % SPEEDS.length]! };
-    case "skip": return { ...goOn({ ...before, mode: "live", paused: false }), mode: latest.end ? "over" : "live" };
+    case "skip": return { ...goOn({ ...before, mode: "live", paused: false, shown: latest }), before: null, held: false };
   }
 }
 
