@@ -434,6 +434,7 @@ export const en = {
   "slot.accessory": "Accessory",
   "back": "Back",
   "popup.close": "Close",
+  "wardrobe.all": "Everything",
   "wardrobe.gear": "Gear",
   "wardrobe.looks": "Looks",
   "wardrobe.change": "Change your looks",
