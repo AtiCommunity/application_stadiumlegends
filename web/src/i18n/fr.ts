@@ -436,6 +436,7 @@ export const fr: Record<MessageKey, string> = {
   "slot.accessory": "Accessoire",
   "back": "Retour",
   "popup.close": "Fermer",
+  "wardrobe.all": "Tout",
   "wardrobe.gear": "Équipement",
   "wardrobe.looks": "Apparence",
   "wardrobe.change": "Changer ton apparence",

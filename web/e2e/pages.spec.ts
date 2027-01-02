@@ -95,3 +95,25 @@ for (const [width, height] of PHONES) {
     await expect(page.getByLabel("Pseudo")).toBeInViewport({ ratio: 1 });
   });
 }
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: the locker shows one sort of gear at a time, and what can be done with an item`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/wardrobe");
+    const locker = page.getByRole("dialog", { name: "Casier" });
+    const cards = locker.locator(".cards > ul > li > button");
+    const all = await cards.count();
+    await locker.evaluate((window_) => window_.scrollTo(0, window_.scrollHeight));
+    const shoes = locker.getByRole("button", { name: "Chaussures", exact: true });
+    await shoes.scrollIntoViewIfNeeded();
+    await shoes.tap();
+    expect(await cards.count()).toBeLessThan(all / 3);
+    // From the first one, below the sorts.
+    await expect(cards.first()).toBeInViewport({ ratio: 1 });
+    await cards.last().tap();
+    for (const name of [/^Revendre/, /^(Porter|Enlever)/]) await expect(locker.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+    await locker.getByRole("button", { name: "Fermer" }).tap();
+    await expect(locker.locator(".bubble")).toHaveCount(0);
+  });
+}

@@ -26,7 +26,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
       const scrolls = viewport.width < 560 && [...PAGED, "/wardrobe", "/look"].includes(path);
       if (!scrolls) expect.soft(await hidden(page), path).toEqual([0, 0]);
       for (const window_ of await page.getByRole("dialog").all()) {
-        expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
+        if (path !== "/wardrobe" || !scrolls) expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
       }
     }
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));

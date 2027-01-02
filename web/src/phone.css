@@ -370,6 +370,96 @@
     font-size: 0.85rem;
   }
 
+  /* A window that holds a screen of its own takes the whole phone. */
+  .popup:has(> .closet) {
+    width: 100vw;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .popup-content.closet {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    height: auto;
+    padding: 0 0.5rem 1rem;
+  }
+
+  .popup-content.closet > header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin: 0 -0.5rem;
+    padding: 0.5rem;
+    border-bottom: 3px solid var(--ink);
+    background: #0b2c52;
+  }
+
+  .popup-content.closet > .player-sheet {
+    flex: none;
+    min-height: 11rem;
+  }
+
+  .popup-content.closet > .panel {
+    scroll-margin-top: 4.1rem;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.6rem;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .popup-content.closet .shelves,
+  .popup-content.closet .shelves ul {
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* The sorts of gear: one row that slides, and that stays in sight. */
+  .sorts {
+    position: sticky;
+    top: 4.1rem;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+    margin: 0 -0.5rem;
+    padding: 0.4rem 0.5rem;
+    overflow-x: auto;
+    overscroll-behavior: contain;
+    background: var(--board);
+    scrollbar-width: none;
+    touch-action: pan-x;
+  }
+
+  .sorts button {
+    display: flex;
+    flex: none;
+    gap: 0.35rem;
+    align-items: center;
+    min-height: 2.9rem;
+    padding: 0 0.9rem;
+    border: 3px solid var(--ink);
+    border-radius: 1.5rem;
+    background: #2f6fb5;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .sorts button[aria-pressed="true"] {
+    background: var(--card);
+    color: var(--ink);
+  }
+
+  .sorts svg {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
   /* A place: its scene, what can be chosen, then the sheet of the choice. */
   .place {
     gap: 0.5rem;

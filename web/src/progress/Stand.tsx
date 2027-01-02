@@ -49,8 +49,8 @@ export interface StandProps {
 
 export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, folder = label, effect, customer, onLook, onDrop, busy = false, children }: StandProps) {
   const { t } = useLocale();
-  /** The seller has a scene of their own there, and the goods are cards below it. */
-  const paged = usePhone() && seller !== undefined;
+  /** The goods are cards there, below the seller when there is one, and what one of them is comes up from the bottom. */
+  const paged = usePhone();
   const [side, setSide] = useState<"goods" | "customer">("goods");
   const [pressed, setPressed] = useState<string | null>(null);
   /** Under the mouse: a glance, without buttons, until it is pressed. */
@@ -65,7 +65,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
   const here = (item: string | null) => (item !== null && items.includes(item) ? item : null);
   // Gone from the shelves, gone from the hand.
   const dragged = held && here(held.item) ? held : null;
-  const chosen = here(pressed) ?? (seller ? null : items.find((item) => item !== null) ?? null);
+  const chosen = here(pressed) ?? (seller || paged ? null : items.find((item) => item !== null) ?? null);
   const shown = here(dragged?.item ?? null) ?? chosen ?? here(glanced);
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, it may open below the buttons of the bar.
@@ -84,7 +84,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
   useEffect(() => onLook?.(shown), [shown, onLook]);
 
   // A press anywhere else closes the bubble, and so does the Escape key.
-  const bubble = seller !== undefined && chosen !== null;
+  const bubble = (seller !== undefined || paged) && chosen !== null;
   useEffect(() => {
     if (!bubble) return;
     const press = ({ target }: PointerEvent) => {
@@ -142,7 +142,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
     const far = letGo.current && times > 0;
     letGo.current = false;
     // The second press of a double click does not close what the first one opened.
-    if (!far) setPressed(seller && item === chosen && times < 2 ? null : item);
+    if (!far) setPressed((seller || paged) && item === chosen && times < 2 ? null : item);
   };
   const button = (item: string) => {
     const note = tag(item);
@@ -150,7 +150,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
       <button
         type="button"
         aria-label={name(item)}
-        title={seller ? undefined : name(item)}
+        title={seller || paged ? undefined : name(item)}
         aria-pressed={item === chosen}
         onClick={(event) => press(item, event)}
         onPointerEnter={({ pointerType }) => pointerType === "mouse" && setGlanced(item)}
@@ -187,7 +187,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
         : (
           <li key={item} className={kind(item)}>
             {button(item)}
-            {seller && !dragged && item === shown && (
+            {(seller || paged) && !dragged && item === shown && (
               <div ref={sheet} className="bubble" inert={item !== chosen} onClick={dismiss}>
                 {paged && drawing(item)}
                 {children(item)}
@@ -198,6 +198,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
         )))}
     </ul>
   );
+  if (paged && !seller) return <div className="shelves cards">{goods}</div>;
   if (paged) {
     return (
       <div className="stall">
