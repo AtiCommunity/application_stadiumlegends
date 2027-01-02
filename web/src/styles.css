@@ -634,6 +634,25 @@ button.quiet {
   line-height: 1.25;
 }
 
+.home > aside.invitation {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.25rem 0.75rem;
+  width: auto;
+  max-width: 100%;
+}
+
+/* Beside its buttons: below them, it would push them out of the window. */
+.home > aside.invitation p {
+  flex: 0 1 auto;
+  margin: 0;
+  text-align: start;
+}
+
+.home > aside.invitation :is(.button, .quiet) {
+  flex: none;
+}
+
 .invitation .quiet {
   padding: 0.6rem;
 }
@@ -9528,5 +9547,16 @@ html:has(.bottom) {
 
   .home.hired > :is(.intro, .invitation) {
     grid-column: 2;
+  }
+}
+
+/* A guest is asked to sign: the title and the slots leave the room, for the button to stay above the bar. */
+@media (--wide) and (height < 760px) {
+  .home:has(> aside.invitation) > .intro {
+    display: none;
+  }
+
+  .home:has(> aside.invitation) .slots :is(button, .worn-slot, .empty-slot) {
+    height: 2.75rem;
   }
 }
