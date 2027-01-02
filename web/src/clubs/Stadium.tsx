@@ -52,34 +52,42 @@ const Floodlight = ({ x, height }: { x: number; height: number }) => (
 /** Jumpers for goalposts, and a goat that was there first. */
 const Field = ({ taken }: { taken: number }) => (
   <>
-    <Crowd seats={IN_THE_MUD} taken={taken} />
-    <Shape d="M-62 0Q-60 -18 -42 -18Q-22 -18 -20 0Z" fill="#e8413a" shade="M-40 -20H-16V2H-36Z" />
-    <Shape d="M40 0Q42 -18 60 -18Q80 -18 82 0Z" fill="#3f8bff" shade="M62 -20H86V2H66Z" />
-    <Group x={-4} y={-4} scale={0.9}>
-      <path d="M-26 -24V0M-14 -24V0M14 -24V0M24 -24V0" stroke={INK} strokeWidth="8" />
-      <Shape d="M-34 -26Q-36 -56 -6 -54H18Q34 -50 32 -26Q0 -14 -34 -26Z" fill="#fff" shade="M-40 -34H40V-10H-40Z">
-        <path d="M-40 -32Q-20 -42 0 -32T40 -34V-10H-40Z" fill="#6b4320" />
-      </Shape>
-      <Shape d="M22 -44L32 -76Q52 -80 60 -60Q48 -52 42 -36Z" fill="#fff" />
-      <path d="M36 -76Q30 -94 18 -92M42 -78Q40 -96 28 -98" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-      <circle cx="45" cy="-66" r="3.5" fill={INK} />
-      <Ink strokes={[[52, -56, 54, -46, 50, -40], [-34, -44, -44, -50, -42, -58]]} width={4} />
-    </Group>
+    <Crowd seats={IN_THE_MUD} taken={taken} scale={0.8} />
+    {/* On the left, where neither the coach nor the manager hides them. */}
+    <g transform="translate(-285 0)">
+      <Shape d="M-62 0Q-60 -18 -42 -18Q-22 -18 -20 0Z" fill="#e8413a" shade="M-40 -20H-16V2H-36Z" />
+      <Shape d="M40 0Q42 -18 60 -18Q80 -18 82 0Z" fill="#3f8bff" shade="M62 -20H86V2H66Z" />
+      <Group x={-4} y={-4} scale={0.9}>
+        <path d="M-26 -24V0M-14 -24V0M14 -24V0M24 -24V0" stroke={INK} strokeWidth="8" />
+        <Shape d="M-34 -26Q-36 -56 -6 -54H18Q34 -50 32 -26Q0 -14 -34 -26Z" fill="#fff" shade="M-40 -34H40V-10H-40Z">
+          <path d="M-40 -32Q-20 -42 0 -32T40 -34V-10H-40Z" fill="#6b4320" />
+        </Shape>
+        <Shape d="M22 -44L32 -76Q52 -80 60 -60Q48 -52 42 -36Z" fill="#fff" />
+        <path d="M36 -76Q30 -94 18 -92M42 -78Q40 -96 28 -98" fill="none" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+        <circle cx="45" cy="-66" r="3.5" fill={INK} />
+        <Ink strokes={[[52, -56, 54, -46, 50, -40], [-34, -44, -44, -50, -42, -58]]} width={4} />
+      </Group>
+    </g>
   </>
 );
 
 /** Two garden benches, a caravan for changing room, and the washing of the last match. */
 const Garden = ({ taken }: { taken: number }) => (
   <>
-    <path d="M-370 0V-112M-214 0V-112M-370 -106Q-292 -86 -214 -106" fill="none" stroke={INK} strokeWidth="6" />
-    {[[-346, "#ff5a4d"], [-302, "#3f8bff"], [-258, "#ffcf33"]].map(([x, fill]) => (
-      <Shape key={x} d={`M${x} -96H${Number(x) + 28}L${Number(x) + 36} -82L${Number(x) + 26} -76V-46H${Number(x) + 2}V-76L${Number(x) - 8} -82Z`} fill={String(fill)} width={4} />
-    ))}
-    <Shape d="M232 -18V-88Q234 -118 268 -118H352Q384 -118 388 -84V-18Z" fill="#f4f1e6" shade="M232 -44H390V-14H232Z">
-      <path d="M226 -62H394V-50H226Z" fill="#ff8a3d" />
-    </Shape>
-    <path d="M254 -102H296V-72H254ZM334 -102H370V-18H334Z" fill="#8ecbff" stroke={INK} strokeWidth="4" />
-    <circle cx="294" cy="-14" r="15" fill="#3a4152" stroke={INK} strokeWidth="5" />
+    <path d="M-386 0V-176M-204 0V-176M-386 -170Q-295 -150 -204 -170" fill="none" stroke={INK} strokeWidth="6" />
+    <g transform="translate(-3 -62)">
+      {[[-346, "#ff5a4d"], [-302, "#3f8bff"], [-258, "#ffcf33"]].map(([x, fill]) => (
+        <Shape key={x} d={`M${x} -96H${Number(x) + 28}L${Number(x) + 36} -82L${Number(x) + 26} -76V-46H${Number(x) + 2}V-76L${Number(x) - 8} -82Z`} fill={String(fill)} width={4} />
+      ))}
+    </g>
+    {/* On the left: the board with the crest stands on the right. */}
+    <g transform="translate(-605 0)">
+      <Shape d="M232 -18V-88Q234 -118 268 -118H352Q384 -118 388 -84V-18Z" fill="#f4f1e6" shade="M232 -44H390V-14H232Z">
+        <path d="M226 -62H394V-50H226Z" fill="#ff8a3d" />
+      </Shape>
+      <path d="M254 -102H296V-72H254ZM334 -102H370V-18H334Z" fill="#8ecbff" stroke={INK} strokeWidth="4" />
+      <circle cx="294" cy="-14" r="15" fill="#3a4152" stroke={INK} strokeWidth="5" />
+    </g>
     <Shape d="M-178 -54H178V-42H-178Z" fill="#b9793f" width={4} />
     <Shape d="M-160 -42H-140V0H-160ZM140 -42H160V0H140Z" fill="#8a5a30" width={4} />
     <Crowd seats={GARDEN_SEATS.slice(10)} taken={Math.max(0, taken - 10)} />
@@ -294,8 +302,8 @@ const Gold = ({ taken }: { taken: number }) => (
 const SILVER_SEATS: readonly Place[] = [...rows(3, 21, 312, -24, 26), ...rows(3, 21, 312, -136, 26)];
 const GOLD_SEATS: readonly Place[] = [...rows(3, 25, 316, -24, 26), ...rows(3, 25, 316, -136, 26)];
 
-/** Standing in the mud, round the goalposts. */
-const IN_THE_MUD: readonly Place[] = [-370, -325, -280, -235, -110, 110, 235, 280, 325, 370].map((x, index) => [x, index % 2 ? 2 : -4]);
+/** Standing in the mud, behind the goalposts. */
+const IN_THE_MUD: readonly Place[] = Array.from({ length: 10 }, (_, index) => [-388 + index * 23, index % 2 ? -42 : -48]);
 
 /** One per look, with the number of seats. */
 const LOOKS = [
@@ -321,10 +329,12 @@ export function supporters(level: number): number {
 
 /** `label` is null when the level is unknown: the drawing is then decoration only. */
 export function Stadium({ level, label }: { level: number; label: string | null }) {
-  const { Look } = LOOKS[stageOf(level)]!;
+  // In a wide picture, the small grounds stay on the left: in the middle, the coach would hide them.
+  const stage = stageOf(level);
+  const { Look } = LOOKS[stage]!;
   return (
     <svg
-      viewBox="-400 -324 800 328" preserveAspectRatio="xMidYMax meet" data-upgrade="stadium"
+      viewBox="-400 -324 800 328" preserveAspectRatio={stage < 2 ? "xMinYMax meet" : "xMidYMax meet"} data-upgrade="stadium"
       {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
       <Look taken={supporters(level)} />

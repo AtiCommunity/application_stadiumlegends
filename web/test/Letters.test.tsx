@@ -20,24 +20,25 @@ const progress = (letters: number) => ok({ ...PROGRESS, news: { ...PROGRESS.news
 
 async function open(routes: Parameters<typeof serve>[0], me = ME) {
   const server = serve({ "GET /api/me": ok(me), ...routes });
-  history.replaceState(null, "", "/settings");
+  history.replaceState(null, "", "/");
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: /^Mail/ }));
-  const window = within(screen.getByRole("dialog", { name: en["letters.title"] }));
+  await userEvent.click(await screen.findByRole("link", { name: /^Mail/ }));
+  expect(location.pathname).toBe("/mail");
+  const window = within(screen.getByRole("main"));
   const press = async (name: string) => userEvent.click(await window.findByRole("button", { name }));
   return { server, window, press };
 }
 
-test("the tool tells how many letters wait, and opening one reads it", async () => {
+test("the button of the mail tells how many letters wait, and opening one reads it", async () => {
   const { window, press, server } = await open({
     "GET /api/progress": [progress(1), progress(0)],
     "GET /api/letters": box([letter(2, "Ada", "Boots"), letter(1, "Bo", "Goat", true)]),
     "POST /api/letters/2/read": box([letter(2, "Ada", "Boots", true), letter(1, "Bo", "Goat", true)]),
   });
-  expect(screen.getByRole("button", { name: "Mail: 1 unread", hidden: true })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Mail: 1 unread" })).toBeTruthy();
   await userEvent.click(await window.findByRole("button", { name: /Ada.*Unread:\s*Boots/ }));
   expect(window.getByText("Boots, says Ada")).toBeTruthy();
-  await waitFor(() => expect(screen.getByRole("button", { name: "Mail", hidden: true })).toBeTruthy());
+  await waitFor(() => expect(screen.getByRole("link", { name: "Mail" })).toBeTruthy());
   await press(en["letters.answer"]);
   expect((window.getByLabelText(en["letters.to"]) as HTMLInputElement).value).toBe("Ada");
   expect((window.getByLabelText(en["letters.subject"]) as HTMLInputElement).value).toBe("Re: Boots");
