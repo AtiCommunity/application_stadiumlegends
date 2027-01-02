@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { JOBS } from "../../server/src/content/jobs.ts";
-import { SKILLS } from "../../server/src/game/skills.ts";
+import { SKILLS, SKILLS_OF } from "../../server/src/game/skills.ts";
+import { POSITIONS } from "../../server/src/look.ts";
 import type { Staging } from "../src/activities/Act.tsx";
 import { drillOf } from "../src/activities/drills.tsx";
 import { shiftOf } from "../src/activities/shifts.tsx";
@@ -111,10 +113,38 @@ test("the training is chosen where it takes place, in a kit that gets washed onc
     serve({ "GET /api/me": { status: 200, body: ZOE }, "GET /api/progress": { status: 200, body: { ...PROGRESS, popularity: { ...PROGRESS.popularity, level } } } });
     history.replaceState(null, "", "/training");
     const { unmount } = render(<App />);
-    await waitFor(() => expect(document.querySelector(".stage .character")).toBeTruthy());
-    seen.push({ place: document.querySelector(".stage .scenery")!.innerHTML.replace(/_r_\w+_/g, ""), muddy: document.querySelector('.stage .character [fill="#6b4320"]') !== null });
+    await waitFor(() => expect(document.querySelector(".stage .act")).toBeTruthy());
+    seen.push({ place: document.querySelector(".stage .scenery")!.innerHTML.replace(/_r_\w+_/g, ""), muddy: document.querySelector('.stage .act [fill="#6b4320"]') !== null });
     unmount();
   }
   expect(new Set(seen.map(({ place }) => place)).size).toBe(4);
   expect(seen.map(({ muddy }) => muddy)).toEqual([true, true, false, false]);
+});
+
+test("choosing a training shows its place and the player at it", async () => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+  serve({ "GET /api/me": { status: 200, body: ZOE }, "GET /api/progress": { status: 200, body: PROGRESS } });
+  history.replaceState(null, "", "/training");
+  render(<App />);
+  const place = () => [...document.querySelectorAll(".stage .scenery")].at(-1)!.innerHTML;
+  await screen.findByRole("button", { name: /^Stamina/ });
+  const first = place();
+  expect(document.querySelector(".stage .running")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^Stamina/ }));
+  expect(place()).not.toBe(first);
+  expect(document.querySelectorAll(".stage .act")).toHaveLength(1);
+  expect(document.querySelector(".stage .running")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Shooting/ }));
+  expect(place()).toBe(first);
+  expect(document.querySelectorAll(".stage .scenery")).toHaveLength(2);
+});
+
+test.each(POSITIONS)("the trainings of a %s all take place somewhere else, however famous they are", (position) => {
+  for (const tier of [0, 1, 2, 3] as const) {
+    const places = SKILLS_OF[position].map((skill) => {
+      const { Place } = drillOf(skill);
+      return renderToStaticMarkup(<Place tier={tier} />);
+    });
+    expect(new Set(places).size, `tier ${tier}`).toBe(5);
+  }
 });
