@@ -6,7 +6,7 @@ import { FORMATION } from "../src/game/formation.ts";
 import { type Lineup } from "../src/game/match.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
 import { playKickOff } from "../src/matches/kickoff.ts";
-import { type Browser, clubOf, crowd, found, type Game, guest, join, leave, me, member } from "./helpers/clubs.ts";
+import { type Browser, clubOf, code, crowd, found, type Game, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { startGame } from "./helpers/game.ts";
 
@@ -175,3 +175,54 @@ test("500 clubs are played in under five seconds", () => withSchema(async (pool)
   expect(performance.now() - start).toBeLessThan(5000);
   expect(Number((await pool.query("SELECT count(*) FROM match_players")).rows[0].count)).toBeGreaterThan(4900);
 }), 30_000);
+
+const ask = (browser: Browser, id: number) => browser.send("POST", `/api/clubs/${id}/friendly`);
+const stars = async (pool: pg.Pool, name: string, amount: number) => pool.query("UPDATE players SET stars = $2 WHERE nickname = $1", [name, amount]);
+
+test("a member pays a star for their club to meet another at once; only their side is paid", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await ready(pool);
+  const ada = await member(game, pool, "Ada");
+  const other = (await found(ada, "Club of Ada")).json<Club>().id;
+  await stars(pool, "Zoé", 3);
+  const answer = await ask(zoe, other);
+  expect(answer.statusCode).toBe(200);
+  const match = await latest(zoe);
+  expect(match).toMatchObject({ id: answer.json<{ match: number }>().match, kickOff: game.clock.now.toISOString(), league: null, you: { side: "home" }, home: { club: { name: "Les Bidons" } }, away: { club: { name: "Club of Ada" } } });
+  expect(match.away.players.map(({ name }) => name)).toContain("Ada");
+  expect((await pool.query("SELECT nickname FROM match_players JOIN players USING (account_id) WHERE match_id = $1", [match.id])).rows).toEqual([{ nickname: "Zoé" }]);
+  expect((await pool.query("SELECT stars FROM players WHERE nickname = 'Zoé'")).rows).toEqual([{ stars: 2 }]);
+
+  expect(code(await ask(zoe, other))).toEqual([409, "match_running"]);
+  game.wait(0.1);
+  expect(code(await ask(zoe, other))).toEqual([409, "friendly_done"]);
+  // The other club still has its own.
+  await stars(pool, "Ada", 1);
+  expect((await ask(ada, id)).statusCode).toBe(200);
+  game.wait(1);
+  expect((await ask(zoe, other)).statusCode).toBe(200);
+  expect(await friendlies(pool)).toHaveLength(3);
+}));
+
+test("no friendly without a star, against one's own club or against nobody, and nothing is paid", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await ready(pool);
+  const other = (await clubOf(await guest(game, "Ada"))).id;
+  await stars(pool, "Zoé", 0);
+  expect(code(await ask(zoe, other))).toEqual([409, "no_stars"]);
+  await stars(pool, "Zoé", 1);
+  expect(code(await ask(zoe, id))).toEqual([409, "not_allowed"]);
+  expect(code(await ask(zoe, 999_999))).toEqual([404, "not_found"]);
+  expect((await pool.query("SELECT stars FROM players WHERE nickname = 'Zoé'")).rows).toEqual([{ stars: 1 }]);
+  // Refusals leave the friendly of the day.
+  expect((await ask(zoe, other)).statusCode).toBe(200);
+}));
+
+test("two members ask at once: one match, one star", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await ready(pool);
+  const bob = await member(game, pool, "Bob");
+  await join(bob, id);
+  const other = (await clubOf(await guest(game, "Ada"))).id;
+  await pool.query("UPDATE players SET stars = 1");
+  const answers = await Promise.all([ask(zoe, other), ask(bob, other)]);
+  expect(answers.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
+  expect(await friendlies(pool)).toHaveLength(1);
+}));

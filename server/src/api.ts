@@ -361,6 +361,11 @@ export interface Club extends ClubCard {
   } | null;
 }
 
+/** A friendly that has just kicked off. */
+export interface AskedMatch {
+  match: number;
+}
+
 /** What the members of a club wrote, the latest last. */
 export interface Chat {
   messages: {

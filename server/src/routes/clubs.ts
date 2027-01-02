@@ -1,13 +1,14 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { checkMessage } from "../accounts/message.ts";
 import { checkNickname } from "../accounts/nickname.ts";
-import type { Chat } from "../api.ts";
+import type { AskedMatch, Chat } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { readChat, removeMessage, writeMessage } from "../clubs/chat.ts";
 import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
 import { buyUpgrade, donate } from "../clubs/money.ts";
 import { listClubs, readCard, readClub } from "../clubs/read.ts";
 import { allowShirt, answerRequest, appoint, changeShirt, editClub, exclude, setLineup } from "../clubs/roles.ts";
+import { askFriendly } from "../matches/friendlies.ts";
 import { isCrest, isShirt } from "../content/clubs.ts";
 import { UPGRADES, type Currency, type Role, type Upgrade } from "../game/club.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
@@ -62,6 +63,11 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     const id = numberIn(request.params.id);
     if (id !== null) await withdrawRequest(pool, request.accountId!, id);
     return show(reply, request.accountId!, id, deps.now());
+  });
+
+  app.post<{ Params: { id: string } }>("/api/clubs/:id/friendly", options, async (request, reply) => {
+    const match = await askFriendly(pool, request.accountId!, numberIn(request.params.id) ?? 0, deps.now());
+    return match === null ? reply.code(404).send({ error: "not_found" }) : { match } satisfies AskedMatch;
   });
 
   const tell = (reply: FastifyReply, chat: Chat | null) => chat ?? reply.code(404).send({ error: "not_found" });

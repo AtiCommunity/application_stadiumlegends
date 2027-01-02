@@ -5,6 +5,8 @@ import type { ClubCard, Me } from "../../server/src/api.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
 import { card, joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
+import { OVER } from "./helpers/match.ts";
+import { PROGRESS } from "./helpers/progress.ts";
 import { serve, ZOE } from "./helpers/server.ts";
 
 beforeEach(() => {
@@ -201,4 +203,23 @@ test("a guest signs before founding a club", async () => {
   await open("/clubs/new", {}, ZOE);
   await screen.findByText(en["error.guest"]);
   expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+test("another club is met at once for a star, and the match opens", async () => {
+  const server = await open("/clubs/50", {
+    "GET /api/clubs/50": ok(visited(SQUIRRELS)),
+    "GET /api/progress": ok({ ...PROGRESS, stars: 1 }),
+    "POST /api/clubs/50/friendly": [refused("friendly_done"), ok({ match: 7 })],
+    "GET /api/matches/7": ok(OVER),
+  });
+  await press(en["friendly.price"]);
+  await screen.findByText(en["error.friendly_done"]);
+  await press(en["friendly.price"]);
+  await waitFor(() => expect(location.pathname).toBe("/match/7"));
+  expect(server.sent("POST /api/clubs/50/friendly")).toHaveLength(2);
+});
+
+test("without a star, the friendly is out of reach", async () => {
+  await open("/clubs/50", { "GET /api/clubs/50": ok(visited(SQUIRRELS)), "GET /api/progress": ok({ ...PROGRESS, stars: 0 }) });
+  expect((await screen.findByRole("button", { name: en["friendly.price"] })).getAttribute("aria-disabled")).toBe("true");
 });

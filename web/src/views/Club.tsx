@@ -4,6 +4,7 @@ import { Confirmation } from "../account/Confirmation.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Chat } from "../clubs/Chat.tsx";
 import { Edit } from "../clubs/Edit.tsx";
+import { Friendly } from "../clubs/Friendly.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
 import { Log } from "../clubs/Log.tsx";
@@ -166,6 +167,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       <div className="office">
         {known.you && <button type="button" className="button" onClick={() => setChatting(true)}>{t("chat.open")}</button>}
         {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
+        {!known.you && <Friendly club={known} />}
         {known.you?.hired && (
           <>
             <p>{t("club.hired")}</p>

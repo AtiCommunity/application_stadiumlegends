@@ -3065,6 +3065,10 @@ html:has(.bottom) {
   }
 }
 
+.office > .button b {
+  margin-left: 0.4em;
+}
+
 .office > :is(p, form, .confirmation, .report) {
   flex: 1 0 100%;
   margin: 0;

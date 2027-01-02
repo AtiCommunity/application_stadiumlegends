@@ -116,6 +116,8 @@ export const SETTINGS = {
     welcomeSeconds: 60,
     /** Leagues and friendlies. */
     clubSeconds: 300,
+    /** What a friendly against a chosen club costs to the member who asks for it. One a day for each club. */
+    friendlyStars: 1,
     /** Fictional players are worth this much more or less than the usual player. */
     fictionalSpread: 0.2,
     daysKept: 14,
