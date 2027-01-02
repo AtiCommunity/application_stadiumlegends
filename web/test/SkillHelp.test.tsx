@@ -16,6 +16,6 @@ test.each(POSITIONS)("each skill of a %s says what it is for and what it counts"
     const said = screen.getByRole("tooltip").textContent;
     expect(said).toContain(en[`skill.${skill}.use`]);
     expect(said).toContain(`${WEIGHTS[position][skill]}%`);
-    expect(said).toContain(en[`help.talent.${position}`]);
+    expect(said).toContain(en["help.talent"]);
   }
 });
