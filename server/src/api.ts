@@ -113,6 +113,10 @@ export interface CareerRecord {
   blocks: number;
   /** Matches without a goal against, played as a goalkeeper or a defender. */
   cleanSheets: number;
+  duelsWon: number;
+  /** Shots that began with a pass, or with a dribble, that left an opponent behind. */
+  passes: number;
+  dribbles: number;
 }
 
 /** A player as everybody sees them. */

@@ -241,7 +241,7 @@ const LATER = "2030-01-01T00:00:00Z";
 const MADE: Record<keyof typeof KEPT, Record<string, unknown>> = {
   players: {
     ...Object.fromEntries(SKILLS.map((skill) => [skill, 77])),
-    won: 7, drawn: 7, lost: 7, goals: 7, shots: 7, saves: 7, blocks: 7, clean_sheets: 7,
+    won: 7, drawn: 7, lost: 7, goals: 7, shots: 7, saves: 7, blocks: 7, clean_sheets: 7, duels_won: 7, passes: 7, dribbles: 7,
     talent_points: 7777, popularity: 777, coins: 777, stars: 77, energy: 7, energy_at: LATER, energy_day: "2030-01-01", physio_visits: 2, trainings_today: 3,
     job_draw: 7, training_draw: 7, training_combo: 7, training_last: "shooting", skill_parts: { shooting: 7 },
     shop_items: ["made"], shop_until: LATER, snacks: ["made"], snacks_until: LATER, free_renewals: { gear: "2030-01-01" },

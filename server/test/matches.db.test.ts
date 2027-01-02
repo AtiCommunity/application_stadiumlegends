@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import type { Match, Me, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
+import { WAYS } from "../src/game/actions.ts";
 import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
 import { schedule } from "../src/game/schedule.ts";
 import { migrate } from "../src/db/migrate.ts";
@@ -132,13 +133,13 @@ test("coins and popularity are credited once after the final whistle, whatever t
 
 test("a finished match counts once in the record, before and after it is settled, and when it is deleted", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0 };
+  const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0, duelsWon: 0, passes: 0, dribbles: 0 };
   const shown = async () => [(await progressOf(zoe)).record, (await zoe.send("GET", "/api/players/Zo%C3%A9")).json<Profile>().record];
   game.wait(89 * SECOND);
   // Nothing gives the score away.
   expect(await shown()).toEqual([none, none]);
   game.wait(SECOND);
-  const { score, you, moments } = await latest(zoe);
+  const { score, you, moments, end } = await latest(zoe);
   const [own, other] = you!.side === "home" ? score : [score[1], score[0]];
   const attacks = moments.filter((moment) => moment.side === you!.side && moment.actor === you!.place && moment.action !== "block");
   const record = {
@@ -146,6 +147,8 @@ test("a finished match counts once in the record, before and after it is settled
     goals: attacks.filter(({ action }) => action === "goal").length, shots: attacks.length,
     // Any player can block, a forward too.
     blocks: moments.filter((moment) => moment.side !== you!.side && moment.rival === you!.place && moment.action === "block").length,
+    duelsWon: end!.duels![you!.side === "home" ? 0 : 1][you!.place]![0],
+    passes: attacks.filter(({ way }) => way === "pass").length, dribbles: attacks.filter(({ way }) => way === "dribble").length,
   };
   expect(await shown()).toEqual([record, record]);
   await Promise.all(Array.from({ length: 3 }, () => collect(zoe)));
@@ -168,15 +171,15 @@ test("matches from before the record count in it as they do now", () => withSche
   }
   // Everybody does a bit of everything, and not as often as their neighbour.
   const moments = (["home", "away"] as const).flatMap((side) => ACTIONS.flatMap((action, often) =>
-    Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor }))).flat()));
+    Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor, way: WAYS[actor % 3] }))).flat()));
   await pool.query("UPDATE matches SET result = jsonb_set(result, '{moments}', $1)", [JSON.stringify(moments)]);
   game.wait(90 * SECOND);
   for (const browser of players) await collect(browser);
-  const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets FROM players ORDER BY account_id")).rows;
+  const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets, duels_won, passes, dribbles FROM players ORDER BY account_id")).rows;
   const before = await kept();
-  for (const figure of ["goals", "shots", "saves", "blocks"]) expect(before.some((row) => row[figure] > 0), figure).toBe(true);
-  await pool.query("ALTER TABLE players DROP won, DROP drawn, DROP lost, DROP goals, DROP shots, DROP saves, DROP blocks, DROP clean_sheets");
-  await pool.query("DELETE FROM schema_migrations WHERE name = '031_match_record.sql'");
+  for (const figure of ["goals", "shots", "saves", "blocks", "duels_won", "passes", "dribbles"]) expect(before.some((row) => row[figure] > 0), figure).toBe(true);
+  await pool.query("ALTER TABLE players DROP won, DROP drawn, DROP lost, DROP goals, DROP shots, DROP saves, DROP blocks, DROP clean_sheets, DROP duels_won, DROP passes, DROP dribbles");
+  await pool.query("DELETE FROM schema_migrations WHERE name IN ('031_match_record.sql', '046_career_figures.sql')");
   await migrate(pool);
   expect(await kept()).toEqual(before);
 }));
