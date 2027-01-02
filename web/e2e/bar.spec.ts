@@ -21,7 +21,7 @@ for (const [width, height] of [[320, 568], [390, 664], [430, 800], [568, 280], [
     }
     // Large, and one of them is cut: there are more.
     const boxes = await page.locator(".tabs a").evaluateAll((all) => all.map((link) => link.getBoundingClientRect().toJSON() as DOMRect));
-    for (const box of boxes) expect.soft(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(50);
+    for (const box of boxes) expect.soft(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     const [start, size] = side ? ["y", height] as const : ["x", width] as const;
     for (const box of boxes) expect.soft(box[start === "x" ? "y" : "x"], "on one line").toBeCloseTo(boxes[0]![start === "x" ? "y" : "x"], 0);
     expect(boxes.filter((box) => box[start] >= 0 && box[start] + box.width <= size).length).toBeLessThan(9);

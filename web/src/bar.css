@@ -23,7 +23,7 @@
   }
 
   .tabs a {
-    --round: 3.2rem;
+    --round: 3.1rem;
 
     flex: none;
     width: var(--round);
@@ -110,7 +110,7 @@
     /* Nearly five in sight: the one that is cut says that there are more. */
     --place: max(4.7rem, 100vw / 4.7);
 
-    padding: 0.15rem 0 1.1rem;
+    padding: 0.1rem 0 1.05rem;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     touch-action: pan-x;
@@ -169,6 +169,13 @@
 
   .tabs .edge.before .left {
     inset: auto auto 1.25rem 0.1rem;
+  }
+}
+
+/* The smallest phones keep the height for the screen. */
+@media (--phone) and (height < 600px) {
+  .tabs a {
+    --round: 2.8rem;
   }
 }
 
