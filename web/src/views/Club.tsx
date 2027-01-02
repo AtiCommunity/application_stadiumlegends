@@ -120,7 +120,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           {inside && (
             <>
               <Log club={known} movements={inside.movements} />
-              <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} onClose={() => setPage("ground")} />
+              <Lineup key={JSON.stringify([inside.formation, inside.lineup])} club={known} inside={inside} act={act} sending={sending} onClose={() => setPage("ground")} />
             </>
           )}
         </div>

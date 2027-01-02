@@ -18,12 +18,12 @@ export interface Candidate {
 const OWN_POSITION = 0.001;
 
 /**
- * The accounts that play, in the order of `FORMATION`; null leaves the place to a substitute.
+ * The accounts that play, in the order of this formation; null leaves the place to a substitute.
  * Places without a possible wish are shared so that the side is as strong as it can be.
  */
-export function pickLineup(candidates: readonly Candidate[], wishes: readonly (number | null)[]): (number | null)[] {
+export function pickLineup(candidates: readonly Candidate[], wishes: readonly (number | null)[], formation: readonly Position[] = FORMATION): (number | null)[] {
   const left = new Map(candidates.map((candidate) => [candidate.accountId, candidate]));
-  const lineup = FORMATION.map((_, place) => {
+  const lineup = formation.map((_, place) => {
     const wish = wishes[place] ?? null;
     return wish !== null && left.delete(wish) ? wish : null;
   });
@@ -49,11 +49,11 @@ export function pickLineup(candidates: readonly Candidate[], wishes: readonly (n
     return found;
   }
 
-  let free = POSITIONS.map((position) => FORMATION.filter((other, place) => other === position && lineup[place] === null).length);
+  let free = POSITIONS.map((position) => formation.filter((other, place) => other === position && lineup[place] === null).length);
   others.forEach(({ accountId }, index) => {
     const { choice } = best(index, free);
     if (choice === -1) return;
-    lineup[FORMATION.findIndex((position, place) => position === POSITIONS[choice] && lineup[place] === null)] = accountId;
+    lineup[formation.findIndex((position, place) => position === POSITIONS[choice] && lineup[place] === null)] = accountId;
     free = free.with(choice, free[choice]! - 1);
   });
   return lineup;

@@ -1,10 +1,11 @@
 import { expect, test } from "vitest";
 import { FORMATION } from "../../server/src/game/formation.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
+import { MATCH } from "./helpers/match.ts";
 import { BEATS, beatOf, passageAt, passageOf } from "../src/matches/passages.ts";
 
 const STEPS = Array.from({ length: 200 }, (_, step) => step);
-const passages = STEPS.map((step) => passageAt(7, step));
+const passages = STEPS.map((step) => passageAt(MATCH, step));
 
 test("whoever wins the ball has it next, otherwise it stays on the same side", () => {
   for (const step of STEPS.slice(1)) {
@@ -27,8 +28,8 @@ test("duels oppose two sides, away from the goalkeepers, and the ball stays on t
 });
 
 test("everybody sees the same passages, which change from one match to the next", () => {
-  expect(STEPS.map((step) => passageAt(7, step))).toEqual(passages);
-  expect(STEPS.map((step) => passageAt(8, step))).not.toEqual(passages);
+  expect(STEPS.map((step) => passageAt(MATCH, step))).toEqual(passages);
+  expect(STEPS.map((step) => passageAt({ ...MATCH, id: 8 }, step))).not.toEqual(passages);
 });
 
 test("a moment opposes its two players near the goal under attack", () => {

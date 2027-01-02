@@ -83,6 +83,8 @@ export const SETTINGS = {
     goal: 0.4,
     /** How often a forward ends the attack rather than a midfielder. */
     forwards: 0.75,
+    /** What each player more than usual in a line adds to its strength, and each one less takes away. Every formation is as good as another between equals. */
+    numbers: { defender: 0.05, midfielder: 0.04, forward: 0.05 },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,

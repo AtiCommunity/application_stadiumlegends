@@ -2,6 +2,7 @@
 import type pg from "pg";
 import { transaction } from "../db/pool.ts";
 import type { CrestDesign } from "../content/clubs.ts";
+import type { Formation } from "../game/formation.ts";
 import { may, type ClubAction, type Levels, type Role } from "../game/club.ts";
 import { Refusal } from "../progress/refusal.ts";
 import { dismiss, enter, isFull } from "./members.ts";
@@ -71,10 +72,11 @@ export async function editClub(pool: pg.Pool, accountId: number, { crest, open }
   });
 }
 
-/** `places` holds 11 members or nulls, in the order of `FORMATION`. */
-export async function setLineup(pool: pg.Pool, accountId: number, places: (number | null)[]): Promise<number> {
+/** `places` holds 11 members or nulls, in the order of the formation. */
+export async function setLineup(pool: pg.Pool, accountId: number, formation: Formation, places: (number | null)[]): Promise<number> {
   return transaction(pool, async (client) => {
     const { id } = await lockOwnClub(client, accountId, "lineUp");
+    await client.query("UPDATE clubs SET formation = $2 WHERE id = $1", [id, formation]);
     await client.query("UPDATE club_members SET place = NULL WHERE club_id = $1 AND place IS NOT NULL", [id]);
     const wished = places.filter((member) => member !== null);
     const { rowCount } = await client.query(

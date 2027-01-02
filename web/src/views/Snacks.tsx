@@ -1,23 +1,50 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import type { Player } from "../../../server/src/api.ts";
 import { FOODS, type Food } from "../../../server/src/content/foods.ts";
 import { dishPoints, drinkBonus, foodPrice } from "../../../server/src/game/food.ts";
-import { Confirmation } from "../account/Confirmation.tsx";
-import { Cook, Kitchen } from "../character/Sellers.tsx";
+import { FoodDrawing } from "../character/Food.tsx";
+import { Cook } from "../character/Sellers.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { Choosing } from "../progress/Place.tsx";
+import { Action } from "../progress/Action.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { News, OutOfReach } from "../progress/Status.tsx";
+import { Stand } from "../progress/Stand.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
 
+/** What a product does, for how long and for how much. */
+function FoodCard({ id, price, children }: { id: string; price: number; children(about: string): ReactNode }) {
+  const { t } = useLocale();
+  const about = useId();
+  const food = FOODS[id]!;
+  const effect = (food: Food): string => {
+    if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${food.skill}`) });
+    const percent = Math.round(drinkBonus(food) * 100);
+    return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${food.skill}`) }) : t(`snacks.${food.kind}`, { percent });
+  };
+  return (
+    <section className="choice item" aria-labelledby={about}>
+      <h3 id={about}>{t(`food.${id}` as MessageKey)}</h3>
+      <p className="hint">{t(`food.${id}.line` as MessageKey)}</p>
+      <p className="facts">
+        <span>{effect(food)}</span>
+        <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.day")}</span>
+        <span>{t("fact.price", { coins: price })}</span>
+      </p>
+      {children(about)}
+    </section>
+  );
+}
+
 /** Dishes give points for good. Drinks help for a day, one of each kind at a time. */
-export function Snacks() {
+export function Snacks({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { known } = useProgress();
   const { shop, load, deal, sending, failure } = useShop();
+  const [looked, setLooked] = useState<string | null>(null);
   /** The drink wanted, and the one that it would replace. */
   const [replacing, setReplacing] = useState<{ id: string; before: string } | null>(null);
   useTitle(t("snacks.title"));
@@ -26,70 +53,75 @@ export function Snacks() {
     await deal("eat", { food });
     setReplacing(null);
   };
-  const effect = (food: Food): string => {
-    if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${food.skill}`) });
-    const percent = Math.round(drinkBonus(food) * 100);
-    return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${food.skill}`) }) : t(`snacks.${food.kind}`, { percent });
+  const look = (id: string) => {
+    setLooked(id);
+    setReplacing(null);
   };
+  // Once sold out or renewed, it is no longer what the player looks at.
+  const dish = looked !== null && typeof shop === "object" && shop.snacks.items.includes(looked) ? FOODS[looked] : undefined;
   return (
-    <main className="place snack-bar">
-      <h1>{t("snacks.title")}</h1>
-      {known === "unreachable" && <OutOfReach />}
-      {typeof known === "object" && <News reward={known.progress.reward} />}
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
-      <ShopGate shop={shop} known={known} onRetry={load}>
-        {({ snacks, drinks, eaten }, progress) => (
-          <>
-            {drinks.length === 0 ? <p className="hint">{t("snacks.text")}</p> : (
-              <p className="drinks">
-                {drinks.map(({ id, until }) => t("food.current", {
-                  food: name(id),
-                  time: new Intl.DateTimeFormat(locale, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
-                })).join(" · ")}
-              </p>
-            )}
-            <div className="stage">
-              <Kitchen />
-              <Choosing
-                heading={t("snacks.menu")}
-                action={t("food.eat")}
-                host={<Cook />}
-                busy={sending}
-                remark={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
-                question={replacing !== null && (
-                  <Confirmation
-                    title={t("food.replace")}
-                    confirm={t("food.replace.confirm")}
-                    sending={sending}
-                    onConfirm={() => void eat(replacing.id)}
-                    onCancel={() => setReplacing(null)}
-                  >
-                    <p>{t("food.replace.text", { food: name(replacing.before) })}</p>
-                  </Confirmation>
-                )}
-                choices={snacks.items.map((id) => {
+    <main className="closet shop snack-bar">
+      <div className="intro">
+        <h1>{t("snacks.title")}</h1>
+        <p className="tagline">{t("snacks.text")}</p>
+      </div>
+      <PlayerSheet player={player} gain={dish?.kind === "dish" ? { [dish.skill]: dishPoints(dish) } : undefined} />
+      <div className="panel">
+        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        <ShopGate shop={shop} known={known} onRetry={load}>
+          {({ snacks, drinks, eaten }, progress) => (
+            <>
+              {drinks.length > 0 && (
+                <p className="drinks">
+                  {drinks.map(({ id, until }) => t("food.current", {
+                    food: name(id),
+                    time: new Intl.DateTimeFormat(locale, { weekday: "short", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
+                  })).join(" · ")}
+                </p>
+              )}
+              <Stand
+                items={snacks.items}
+                label={t("snacks.menu")}
+                name={name}
+                drawing={(id) => <FoodDrawing food={id} />}
+                kind={(id) => (FOODS[id]!.kind === "dish" ? "dish" : "drink")}
+                tag={(id) => String(foodPrice(FOODS[id]!, eaten))}
+                seller={<Cook />}
+                counter={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
+                onLook={look}
+              >
+                {(id) => {
                   const food = FOODS[id]!;
                   const price = foodPrice(food, eaten);
                   const before = food.kind === "dish" ? undefined : drinks.find((drink) => FOODS[drink.id]!.kind === food.kind);
-                  return {
-                    id,
-                    name: name(id),
-                    text: t(`food.${id}.line` as MessageKey),
-                    facts: [
-                      [t("snacks.effect"), effect(food)],
-                      [t("snacks.lasts"), t(food.kind === "dish" ? "snacks.ever" : "snacks.day")],
-                      [t("sheet.price"), t("sheet.coins", { coins: price })],
-                    ],
-                    action: food.kind === "dish" ? undefined : t("food.drink"),
-                    obstacle: price > progress.coins ? t("obstacle.coins", { coins: price - progress.coins }) : null,
-                    onStart: () => (before ? setReplacing({ id, before: before.id }) : void eat(id)),
-                  };
-                })}
-              />
-            </div>
-          </>
-        )}
-      </ShopGate>
+                  return (
+                    <FoodCard key={id} id={id} price={price}>
+                      {(about) => (replacing?.id === id ? (
+                        <div className="actions" role="group" aria-label={t("food.replace")}>
+                          <p role="status">{t("food.replace.text", { food: name(replacing.before) })}</p>
+                          <button type="button" className="button plain" autoFocus onClick={() => setReplacing(null)}>{t("confirmation.cancel")}</button>
+                          <button type="button" className="button" aria-disabled={sending} onClick={() => !sending && void eat(id)}>{t("food.replace.confirm")}</button>
+                        </div>
+                      ) : (
+                        <div className="actions">
+                          <Action
+                            about={about}
+                            busy={sending}
+                            obstacle={price > progress.coins ? t("obstacle.coins", { coins: price - progress.coins }) : null}
+                            onPress={() => (before ? setReplacing({ id, before: before.id }) : void eat(id))}
+                          >
+                            {t(food.kind === "dish" ? "food.eat" : "food.drink")}
+                          </Action>
+                        </div>
+                      ))}
+                    </FoodCard>
+                  );
+                }}
+              </Stand>
+            </>
+          )}
+        </ShopGate>
+      </div>
     </main>
   );
 }

@@ -16,8 +16,6 @@ export interface Choice {
   note?: string;
   text: string;
   facts: [name: string, value: string][];
-  /** Written on its button, when it is not the usual one. */
-  action?: string;
   /** What is left to choose about it. */
   setting?: ReactNode;
   /** Why it cannot start, apart from being busy. */
@@ -80,19 +78,16 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
 
 interface ChoosingProps {
   heading: string;
-  remark?: ReactNode;
+  remark?: string | null;
   action: string;
   choices: Choice[];
   host: ReactNode;
   /** What keeps every choice from starting. */
   blocked?: string | null;
-  busy?: boolean;
-  /** Takes the place of the button, for a question. */
-  question?: ReactNode;
 }
 
 /** The list, and the sheet of the chosen one. */
-export function Choosing({ heading, remark, action, choices, host, blocked = null, busy = false, question }: ChoosingProps) {
+function Choosing({ heading, remark, action, choices, host, blocked = null }: ChoosingProps) {
   const [wanted, setWanted] = useState<string | null>(null);
   const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
   return (
@@ -103,7 +98,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
         <ul>
           {choices.map(({ id, name, note }) => (
             <li key={id}>
-              <button type="button" aria-pressed={id === chosen?.id} aria-disabled={Boolean(question)} onClick={() => !question && setWanted(id)}>
+              <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
                 <span>{name}</span>{note && <> <span>{note}</span></>}
               </button>
             </li>
@@ -117,9 +112,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
           <p>{chosen.text}</p>
           <dl>{chosen.facts.map(([name, value]) => <div key={name} className="fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           {chosen.setting}
-          {question || (
-            <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{chosen.action ?? action}</Action>
-          )}
+          <Action about="chosen" obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{action}</Action>
         </section>
       )}
     </>

@@ -7,6 +7,7 @@ import { listClubs, readCard, readClub } from "../clubs/read.ts";
 import { answerRequest, appoint, editClub, exclude, setLineup } from "../clubs/roles.ts";
 import { isCrest } from "../content/clubs.ts";
 import { UPGRADES, type Currency, type Role, type Upgrade } from "../game/club.ts";
+import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
@@ -100,14 +101,14 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     return show(reply, request.accountId!, await exclude(pool, request.accountId!, numberIn(request.params.id) ?? 0, now), now);
   });
 
-  app.put<{ Body: { places: (number | null)[] } }>(
+  app.put<{ Body: { formation: Formation; places: (number | null)[] } }>(
     "/api/club/lineup",
-    { ...options, schema: body({ places: { type: "array", minItems: 11, maxItems: 11, items: { type: ["integer", "null"], minimum: 1, maximum: 1e15 } } }) },
+    { ...options, schema: body({ formation: { enum: Object.keys(FORMATIONS) }, places: { type: "array", minItems: 11, maxItems: 11, items: { type: ["integer", "null"], minimum: 1, maximum: 1e15 } } }) },
     async (request, reply) => {
-      const { places } = request.body;
+      const { formation, places } = request.body;
       const chosen = places.filter((member) => member !== null);
       if (new Set(chosen).size < chosen.length) return reply.code(400).send({ error: "invalid_request" });
-      return show(reply, request.accountId!, await setLineup(pool, request.accountId!, places), deps.now());
+      return show(reply, request.accountId!, await setLineup(pool, request.accountId!, formation, places), deps.now());
     },
   );
 
