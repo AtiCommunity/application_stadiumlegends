@@ -11,7 +11,7 @@ import { grownAt, itemPrice, itemsAt } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
-import { move, type PlayerState } from "./player.ts";
+import { belongings, move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 import { drink, eatDish } from "./shop.ts";
 
@@ -45,7 +45,7 @@ export async function award(client: pg.PoolClient, state: PlayerState, prize: Pr
     return { [currency]: amount };
   };
   const dress = async (ids: string[], instead: () => Promise<Won>): Promise<Won> => {
-    const item = among(random, ids.filter((id) => !state.owned.some((own) => own.item === id)));
+    const item = among(random, ids.filter((id) => !belongings(state).includes(id)));
     if (item === undefined) return instead();
     state.owned.push({ item, worn: false });
     // It may have been in the shop: nobody buys what they own.

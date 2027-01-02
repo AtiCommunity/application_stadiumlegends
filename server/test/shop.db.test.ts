@@ -301,13 +301,13 @@ test("an item or a food that left the game is ignored", () => withSchema(async (
   expect((await done("eat", { food: snacks.items[0]! })).shop.snacks.items).toEqual([null, ...snacks.items.slice(1)]);
 }));
 
-test("changing clothes and shopping are allowed during an activity, and collect a finished one", () => withSchema(async (pool) => {
+test("changing clothes and shopping are allowed during an activity, and leave the gains of a finished one waiting", () => withSchema(async (pool) => {
   const { game, zoe, give, done } = await richGuest(pool);
   await give("bin-bag");
   await train(pool, zoe, "shooting");
   expect((await done("wear", { item: "bin-bag", worn: true })).progress.activity).toMatchObject({ kind: "training" });
   game.wait(1 / 24);
-  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ activity: null, reward: { kind: "training", skill: "shooting", points: 5 } });
+  expect((await done("wear", { item: "bin-bag", worn: false })).progress).toMatchObject({ reward: null, activity: { gains: { kind: "training", skill: "shooting", points: 5 } } });
 }));
 
 test("the shop needs a session", () => withSchema(async (pool) => {

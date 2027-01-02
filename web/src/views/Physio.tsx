@@ -6,6 +6,8 @@ import { WashedContext } from "../character/body.tsx";
 import { Infirmary, Massage } from "../character/Physio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
+import { gainsAt } from "../progress/gains.ts";
+import { Gains, Uncollected } from "../progress/Gains.tsx";
 import { News, OutOfReach } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { Refusal } from "../Refusal.tsx";
@@ -25,6 +27,8 @@ export function Physio({ player }: { player: Player }) {
   const [before, setBefore] = useState(visits);
   if (visits !== null && (before === null || visits < before)) setBefore(visits);
   const refusal = progress && physioRefusal({ ...progress, visits: progress.physioVisits });
+  const waiting = progress?.physioWaiting ?? 0;
+  const uncollected = progress && gainsAt(progress)[0];
   return (
     <main className="place">
       <h1>{t("physio.title")}</h1>
@@ -34,7 +38,8 @@ export function Physio({ player }: { player: Player }) {
       <div className="stage" aria-busy={known === "loading"}>
         <Infirmary tier={tier} />
         <div className="cast"><WashedContext value={tier >= WASHED_FROM}><Massage tier={tier} player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></WashedContext></div>
-        {progress && (
+        {waiting > 0 && <Gains gains={{ kind: "physio", energy: waiting }} />}
+        {progress && waiting === 0 && (
           <section className="sheet" aria-labelledby="massage">
             <h2 id="massage">{t("physio.name")}</h2>
             <p>{t(`physio.line.${tier}`)}</p>
@@ -43,7 +48,7 @@ export function Physio({ player }: { player: Player }) {
               <div className="fact"><dt>{t("sheet.price")}</dt><dd>{t("physio.price", { stars })}</dd></div>
               <div className="fact"><dt>{t("physio.left")}</dt><dd>{t("physio.visits", { left: perDay - progress.physioVisits, all: perDay })}</dd></div>
             </dl>
-            <Action about="massage" obstacle={refusal && t(`error.${refusal}`)} onPress={() => void seePhysio()}>{t("physio.action")}</Action>
+            {uncollected ? <Uncollected at={uncollected} /> : <Action about="massage" obstacle={refusal && t(`error.${refusal}`)} onPress={() => void seePhysio()}>{t("physio.action")}</Action>}
           </section>
         )}
       </div>

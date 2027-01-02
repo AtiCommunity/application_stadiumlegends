@@ -6,7 +6,7 @@ import { open, serveAll } from "./screens.ts";
 test.use({ locale: "fr-FR", hasTouch: true });
 
 const NAMES = { "/": "Joueur", "/shop": "Boutique", "/club": "Club", "/training": "Entraînement", "/physio": "Kiné", "/leagues/2/1": "Classements" };
-const JOB = { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z" };
+const JOB = { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z", gains: null };
 
 for (const [width, height] of [[320, 568], [390, 664], [430, 800], [568, 280], [664, 320], [844, 340]] as const) {
   const side = width > height;

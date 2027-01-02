@@ -1,0 +1,232 @@
+/* What waits for the player at the end of an activity. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* It is over: the scene holds still. */
+.stage.over .cast * {
+  animation: none;
+}
+
+.spoils {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  align-self: end;
+  width: min(100%, 26rem);
+  padding: 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.9rem;
+  background: rgb(15 30 24 / 92%);
+  box-shadow: inset 0 0 0 2px var(--card), 0 0 1.5rem rgb(255 207 51 / 45%);
+  text-align: center;
+}
+
+.spoils :is(h2, p, ul) {
+  margin: 0;
+}
+
+.spoils h2 {
+  color: var(--card);
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+
+.spoils p {
+  line-height: 1.25;
+}
+
+.spoils ul {
+  display: grid;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+
+.spoils li {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.2rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 10%);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.spoils strong {
+  color: var(--card);
+  font-size: 1.35rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.spoils .icons {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+}
+
+.spoils .icons svg {
+  width: 100%;
+  height: 100%;
+}
+
+.spoils .button {
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  font-size: 1.25rem;
+}
+
+.spoils.leaving li {
+  opacity: 0.45;
+}
+
+.flying {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+}
+
+/* On a wide screen, they stand beside the scene. */
+@media (orientation: landscape) and (width >= 560px) {
+  .stage.over {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .stage > .spoils {
+    grid-column: 2;
+    place-self: center;
+  }
+}
+
+@media (height < 480px) and (width >= 560px) {
+  .spoils {
+    gap: 0.3rem;
+    padding: 0.5rem;
+  }
+
+  .spoils h2 {
+    font-size: 1.1rem;
+  }
+
+  .spoils p {
+    font-size: 0.85rem;
+  }
+
+  .spoils li {
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .spoils strong {
+    font-size: 1.1rem;
+  }
+
+  .spoils .icons {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .spoils .button {
+    min-height: 2.75rem;
+  }
+}
+
+/* The button of a place where gains wait: a burst when it ends, then it shines and hops until they are collected. */
+.tabs .ready {
+  border-color: #fff3b0;
+  background: radial-gradient(circle, #fff6c4, #ffc61a 70%);
+  box-shadow: 0 0 0 3px #ffcf33, 0 0 1rem 0.35rem rgb(255 207 51 / 85%);
+  overflow: visible;
+  z-index: 1;
+}
+
+.tabs .tick {
+  position: absolute;
+  top: -0.45rem;
+  right: -0.45rem;
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.tabs .tick svg,
+.tabs svg.tick {
+  overflow: visible;
+}
+
+.tabs .rays {
+  position: absolute;
+  inset: -45%;
+  width: 190%;
+  height: 190%;
+  pointer-events: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .confetti rect {
+    animation: gains-fall 1.6s cubic-bezier(0.3, 0.5, 0.6, 1) both;
+  }
+
+  .confetti rect:nth-child(3n) { animation-duration: 2.1s; }
+  .confetti rect:nth-child(3n + 1) { animation-duration: 1.9s; animation-delay: 0.15s; }
+
+  .spoils {
+    animation: gains-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  }
+
+  .spoils .button:not([aria-disabled="true"]) {
+    animation: gains-call 1.4s ease-in-out infinite;
+  }
+
+  .tabs .ready {
+    animation: gains-hop 3.2s ease-in-out 1s infinite, gains-glow 1.6s ease-in-out infinite alternate;
+  }
+
+  .tabs .rays {
+    animation: gains-burst 0.9s ease-out 2;
+  }
+}
+
+@keyframes gains-fall {
+  from { transform: translateY(-62px) rotate(0); }
+  to { transform: none; }
+}
+
+@keyframes gains-pop {
+  from { transform: scale(0.6); opacity: 0; }
+}
+
+@keyframes gains-call {
+  50% { box-shadow: 0 0 1.25rem 0.2rem rgb(255 207 51 / 90%); }
+}
+
+@keyframes gains-hop {
+  0%, 22%, 100% { transform: none; }
+  5% { transform: translateY(-22%) rotate(-7deg); }
+  10% { transform: none; }
+  14% { transform: translateY(-11%) rotate(6deg); }
+  18% { transform: none; }
+}
+
+@keyframes gains-glow {
+  from { box-shadow: 0 0 0 3px #ffcf33, 0 0 0.5rem 0.1rem rgb(255 207 51 / 60%); }
+  to { box-shadow: 0 0 0 3px #fff3b0, 0 0 1.4rem 0.6rem rgb(255 207 51 / 95%); }
+}
+
+@keyframes gains-burst {
+  0% { transform: scale(0.3); opacity: 1; }
+  100% { transform: scale(1.25); opacity: 0; }
+}

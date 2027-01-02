@@ -24,6 +24,7 @@ async function guest(pool: pg.Pool) {
 
 const read = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>();
 const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
+const settle = async (browser: Browser) => (await browser.send("POST", "/api/progress/settle")).json<Progress>();
 const ask = (browser: Browser, skill: string) => browser.send("POST", "/api/training", { skill });
 const work = (browser: Browser, job: string, hours = 1) => browser.send("POST", "/api/jobs", { job, hours });
 
@@ -144,6 +145,7 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
   expect((await read(zoe)).combo).toEqual(combo);
   expect((await work(zoe, jobs[0]!.job)).json<Progress>().combo).toEqual({ count: 0, nextPercent: 0 });
   game.wait(1);
+  await collect(zoe);
   expect((await train(pool, zoe, "shooting")).json<Progress>().combo).toEqual({ count: 1, nextPercent: 10 });
   game.wait(10 * MINUTE);
   await collect(zoe);
@@ -183,13 +185,59 @@ test("simultaneous collects pay once", () => withSchema(async (pool) => {
   await checkLedger(pool);
 }));
 
-test("starting something new collects what is finished", () => withSchema(async (pool) => {
+test("nothing new starts before the gains are collected, and nothing else collects them", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "shooting");
   game.wait(10 * MINUTE);
-  expect((await train(pool, zoe, "shooting")).json()).toMatchObject({
-    coins: 106, energy: 80, skills: { shooting: 15 }, reward: { kind: "training", skill: "shooting", points: 5 }, activity: { kind: "training", skill: "shooting" },
-  });
+  const gains = { kind: "training", skill: "shooting", points: 5, coins: 6, stars: 0 };
+  const waiting = { coins: 100, energy: 90, skills: { shooting: 10 }, reward: null, activity: { kind: "training", skill: "shooting", gains } };
+  expect(await settle(zoe)).toMatchObject(waiting);
+  await pool.query("UPDATE players SET stars = 1");
+  const { jobs, trainings } = await read(zoe);
+  const starts = [await train(pool, zoe, "shooting"), await ask(zoe, trainings[0]!.skill), await work(zoe, jobs[0]!.job), await zoe.send("POST", "/api/physio")];
+  for (const answer of starts) expect([answer.statusCode, answer.json()]).toEqual([409, { error: "uncollected" }]);
+  await zoe.send("POST", "/api/progress/visit");
+  // They never expire, and rest counts from the end.
+  game.wait(40);
+  expect(await settle(zoe)).toMatchObject({ ...waiting, energy: 100 });
+  expect(await collect(zoe)).toMatchObject({ coins: 106, skills: { shooting: 15 }, reward: gains, activity: null });
+  expect((await train(pool, zoe, "shooting")).statusCode).toBe(200);
+}));
+
+test("gains are fixed once the activity is over", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  const jobs: { clothesPerHour: number } = SETTINGS.jobs;
+  const usual = jobs.clothesPerHour;
+  jobs.clothesPerHour = 1;
+  try {
+    await work(zoe, (await read(zoe)).jobs[0]!.job);
+    game.wait(HOUR);
+    const { gains } = (await settle(zoe)).activity!;
+    expect(gains).toMatchObject({ kind: "job", item: expect.any(String) });
+    jobs.clothesPerHour = 0;
+    // A better player since then: the same gains.
+    await pool.query("UPDATE players SET popularity = 100000");
+    game.wait(3);
+    expect((await settle(zoe)).activity!.gains).toEqual(gains);
+    expect((await collect(zoe)).reward).toEqual(gains);
+  } finally {
+    jobs.clothesPerHour = usual;
+  }
+}));
+
+test("the star is for the day when the training ended, not when it is collected", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  for (let time = 0; time < 3; time++) {
+    await train(pool, zoe, "shooting");
+    game.wait(10 * MINUTE);
+    if (time < 2) await collect(zoe);
+  }
+  game.wait(1);
+  const collected = await collect(zoe);
+  expect(collected).toMatchObject({ stars: 1, trainingsToday: 0, reward: { stars: 1 } });
+  await train(pool, zoe, "shooting");
+  game.wait(10 * MINUTE);
+  expect(await collect(zoe)).toMatchObject({ stars: 1, trainingsToday: 1, reward: { stars: 0 } });
 }));
 
 test("energy comes back with rest, not with the new day", () => withSchema(async (pool) => {
@@ -222,14 +270,15 @@ test("a cancelled job pays nothing, and a cancelled training gives no energy bac
   expect(await collect(zoe)).toMatchObject({ reward: null, coins: 100, skills: { shooting: 10 } });
 }));
 
-test("cancelling what has just ended gives its reward, and breaks no combo", () => withSchema(async (pool) => {
+test("cancelling what has just ended loses nothing, and breaks no combo", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "shooting");
   game.wait(10 * MINUTE);
-  for (const reward of [{ points: 5 }, null]) {
+  for (let time = 0; time < 2; time++) {
     const answer = (await zoe.send("POST", "/api/progress/cancel")).json<Progress>();
-    expect(answer).toMatchObject({ reward, skills: { shooting: 15 }, combo: { count: 1 } });
+    expect(answer).toMatchObject({ reward: null, activity: { gains: { points: 5 } }, combo: { count: 1 } });
   }
+  expect(await collect(zoe)).toMatchObject({ reward: { points: 5 }, skills: { shooting: 15 }, combo: { count: 1 } });
 }));
 
 test("offers stay the same until a job starts", () => withSchema(async (pool) => {
@@ -255,6 +304,7 @@ test("three trainings are offered until one starts, and no other can", () => wit
     const { trainings: [first] } = await read(zoe);
     draws.add(JSON.stringify((await ask(zoe, first!.skill)).json<Progress>().trainings.map(({ skill }) => skill)));
     game.wait(20 * MINUTE);
+    await collect(zoe);
   }
   expect(draws.size).toBeGreaterThan(2);
 }));
