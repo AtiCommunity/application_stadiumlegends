@@ -36,6 +36,8 @@ export interface Config {
 
 const MAIL_SETTINGS = ["SMTP_HOST", "SMTP_USER", "SMTP_PASSWORD", "MAIL_FROM"];
 const LOCAL_HOSTS = ["localhost", "127.0.0.1"];
+/** Addresses of a local network, then those Hamachi (25.x) and Tailscale (100.64 to 100.127) give to their devices. */
+const PRIVATE_HOST = /^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01])|25\.\d+|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))\.\d+\.\d+$|\.local$/;
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const required = (name: string) => {
@@ -48,10 +50,15 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const databaseUrl = required("DATABASE_URL");
   if (!/^postgres(ql)?:\/\//.test(databaseUrl)) throw invalid("DATABASE_URL", "a postgres:// address");
 
+  const mode = (env["TEST_MODE"] ?? "").trim();
+  if (mode !== "" && mode !== "1") throw invalid("TEST_MODE", "1, or nothing for the real game");
+  const testMode = mode === "1";
+
   const base = URL.parse(required("BASE_URL"));
-  const secure = base?.protocol === "https:" || (base?.protocol === "http:" && LOCAL_HOSTS.includes(base.hostname));
+  const plain = (host: string) => LOCAL_HOSTS.includes(host) || (testMode && PRIVATE_HOST.test(host));
+  const secure = base?.protocol === "https:" || (base?.protocol === "http:" && plain(base.hostname));
   if (!base || !secure || base.href !== `${base.origin}/`) {
-    throw invalid("BASE_URL", "https://domain-name without a path (http is accepted for localhost)");
+    throw invalid("BASE_URL", "https://domain-name without a path (http is accepted for localhost, and on a local network or a VPN in test mode)");
   }
 
   const portOf = (name: string, usual: string) => {
@@ -76,8 +83,5 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const legal = { host: optional("LEGAL_HOST"), publisher: optional("LEGAL_PUBLISHER"), contact: optional("CONTACT_EMAIL") };
   if (legal.contact && !isAddress(legal.contact)) throw invalid("CONTACT_EMAIL", "one e-mail address alone");
 
-  const testMode = (env["TEST_MODE"] ?? "").trim();
-  if (testMode !== "" && testMode !== "1") throw invalid("TEST_MODE", "1, or nothing for the real game");
-
-  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail, legal, testMode: testMode === "1" };
+  return { databaseUrl, baseUrl: base.origin, port: portOf("PORT", "3000"), mail, legal, testMode };
 }
