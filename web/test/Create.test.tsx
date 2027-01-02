@@ -52,7 +52,7 @@ test("\"Surprise me\" changes the face and keeps the nickname", async () => {
   await userEvent.type(await nickname(), "Zoé");
   const first = drawing();
   vi.mocked(Math.random).mockReturnValue(0.5);
-  await userEvent.click(button("Surprise me"));
+  await userEvent.click(screen.getAllByRole("button", { name: "Surprise me" })[0]!);
   expect(drawing()).not.toBe(first);
   expect((await nickname()).value).toBe("Zoé");
 });
