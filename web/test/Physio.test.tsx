@@ -23,12 +23,12 @@ async function open(progress: object, after: object = {}) {
 
 test("a star gives energy back, even during a training", async () => {
   const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { energy: 65, stars: 1, physioVisits: 1 });
-  expect(screen.getByText("2 of 2 today")).toBeTruthy();
+  expect(screen.getByText("10 of 10 today")).toBeTruthy();
   const scene = () => document.querySelector(".massage")!.classList;
   expect([...scene()]).toEqual(["massage"]);
   await userEvent.click(lie);
   expect(await screen.findByText("Energy: 65 / 100")).toBeTruthy();
-  expect(screen.getByText("1 of 2 today")).toBeTruthy();
+  expect(screen.getByText("9 of 10 today")).toBeTruthy();
   expect(server.sent("POST /api/physio")).toHaveLength(1);
   expect([...scene()]).toEqual(["massage", "rolled"]);
 });
@@ -41,7 +41,7 @@ test("a visit made before the screen opened is not played again", async () => {
 test.each([
   ["no star", { energy: 40, stars: 0 }, en["error.no_stars"]],
   ["enough energy", { energy: 76, stars: 1 }, en["error.too_fresh"]],
-  ["twice already", { energy: 40, stars: 1, physioVisits: 2 }, en["error.physio_closed"]],
+  ["ten times already", { energy: 40, stars: 1, physioVisits: 10 }, en["error.physio_closed"]],
 ])("out of reach, it says why: %s", async (_name, progress, reason) => {
   const { server, lie } = await open(progress);
   expect(screen.getByText(reason)).toBeTruthy();
