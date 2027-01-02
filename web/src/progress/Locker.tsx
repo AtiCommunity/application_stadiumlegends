@@ -2,9 +2,11 @@
 import { useState, type ReactNode } from "react";
 import type { Player, Progress, Shop } from "../../../server/src/api.ts";
 import { itemOf, resalePrice, SLOTS } from "../../../server/src/game/gear.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "./Action.tsx";
+import { itemName } from "./names.ts";
 import { Shelves } from "./Shelves.tsx";
 import type { useShop } from "./useShop.ts";
 
@@ -40,25 +42,25 @@ export function Locker({ owned, player, progress, deal, sending, empty }: Locker
         tag={(item) => (isWorn(owned, item) ? "✓" : null)}
       >
         {(item, about) => {
-          const price = resalePrice(itemOf(item)!);
+          const own = itemOf(item)!;
+          const coins = resalePrice(own);
+          const legendary = own.rarity === "legendary";
           const worn = isWorn(owned, item);
           return selling === item ? (
             <Confirmation
-              title={t("wardrobe.undress.title")}
-              confirm={t("wardrobe.undress")}
+              title={t(legendary ? "legendary.sell" : "wardrobe.undress.title")}
+              confirm={t(legendary ? "legendary.sell.yes" : "wardrobe.undress")}
               sending={sending}
               onConfirm={() => void sell(item)}
               onCancel={() => setSelling(null)}
             >
-              <p>{t("wardrobe.undress.text")}</p>
+              <p>{legendary ? t("legendary.sell.text", { item: itemName(t, item), coins, stars: SETTINGS.gear.legendaryStars }) : t("wardrobe.undress.text")}</p>
             </Confirmation>
           ) : (
             <div className="actions">
-              {price !== null && (
-                <Action about={about} plain busy={sending} onPress={() => (worn ? setSelling(item) : void sell(item))}>
-                  {t("item.sell", { coins: price })}
-                </Action>
-              )}
+              <Action about={about} plain busy={sending} onPress={() => (worn || legendary ? setSelling(item) : void sell(item))}>
+                {t("item.sell", { coins })}
+              </Action>
               <Action about={about} busy={sending} onPress={() => void deal("wear", { item, worn: !worn })}>
                 {t(worn ? "item.remove" : "item.wear")}
               </Action>

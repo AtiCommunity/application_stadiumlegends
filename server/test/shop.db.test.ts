@@ -187,11 +187,17 @@ test("selling gives 30% back and undresses the player", () => withSchema(async (
   await ledger();
 }));
 
-test("a legendary item can be worn, not sold", () => withSchema(async (pool) => {
-  const { give, done, refused } = await richGuest(pool);
+test("a legendary item can be worn, and sold for coins, never for stars", () => withSchema(async (pool) => {
+  const { give, done, refused, outfit, ledger } = await richGuest(pool);
   await give("wire-halo");
   expect((await done("wear", { item: "wire-halo", worn: true })).progress.talent).toBe(talentWith("wire-halo"));
-  await refused("sell", { item: "wire-halo" }, "not_for_sale");
+  const { stars } = (await pool.query("SELECT stars FROM players")).rows[0];
+  const sold = await done("sell", { item: "wire-halo" });
+  expect(sold.progress).toMatchObject({ coins: 10_075, stars, talent: 50 });
+  expect(sold.shop.owned).toEqual([]);
+  expect(await outfit()).toEqual({});
+  await ledger();
+  await refused("sell", { item: "wire-halo" }, "not_owned");
 }));
 
 /** Puts everything on the menu, for long enough. */

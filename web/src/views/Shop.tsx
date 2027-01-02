@@ -46,7 +46,7 @@ export function Shop({ player }: { player: Player }) {
   const prices = usePrices();
   const [tried, setTried] = useState<Outfit>({});
   const [looked, setLooked] = useState<string | null>(null);
-  /** The legendary item about to be bought: it is never taken back, so buying it asks twice. */
+  /** The legendary item about to be bought: the stars never come back, so buying it asks twice. */
   const [asking, setAsking] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   useTitle(t("shop.title"));

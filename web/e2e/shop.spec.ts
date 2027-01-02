@@ -34,6 +34,13 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Arbitre de poche" }).click();
     await expect(page.getByRole("heading", { name: "Arbitre de poche" })).toBeVisible();
     await fits("wardrobe");
+    await page.getByRole("button", { name: /^Revendre/ }).click();
+    const sale = page.getByText(/^Arbitre de poche : 129 pièces/);
+    await expect(sale).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: "Vendre la légende" })).toBeInViewport({ ratio: 1 });
+    await fits("sale of a legendary item");
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(sale).toBeHidden();
     // The buttons of the bar stay apart from each other.
     const links = await page.locator(".tabs a").evaluateAll((all) => all.map((link) => link.getBoundingClientRect()).map(({ left, right }) => [left, right]));
     for (const [index, [left]] of links.entries()) if (index > 0) expect(left!).toBeGreaterThanOrEqual(links[index - 1]![1]!);

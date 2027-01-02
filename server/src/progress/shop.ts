@@ -95,7 +95,6 @@ export function restockSnacks(state: PlayerState, now: Date): void {
 export async function sell(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   const own = ownedItem(state, item);
   const price = resalePrice(itemOf(item)!);
-  if (price === null) throw new Refusal("not_for_sale");
   state.owned = state.owned.filter((other) => other !== own);
   await client.query("DELETE FROM owned_items WHERE account_id = $1 AND item = $2", [state.accountId, item]);
   await move(client, state, { currency: "coins", amount: price, reason: "resale" }, now);
