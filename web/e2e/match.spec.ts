@@ -6,7 +6,7 @@ import { serveProgress } from "./progress.ts";
 test.use({ locale: "fr-FR" });
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, outfit: {}, club: card("odd-socks") };
+const player = { nickname: "WWWWWWWWWWWWWWWWWWWW", position: "forward", look, nationality: "FR", outfit: {}, club: card("odd-socks") };
 const LONGEST = { name: player.nickname, position: "midfielder" };
 
 for (const width of [320, 390, 768, 1280]) {
@@ -46,3 +46,18 @@ for (const width of [320, 390, 768, 1280]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("a replay stops and goes on with every movement, even those still to come", async ({ page }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+  await serveProgress(page);
+  await page.route("**/api/matches/7", (route) => route.fulfill({ json: OVER }));
+  await page.goto("/match/7");
+  await page.getByRole("button", { name: "Revoir le match" }).click();
+  const states = () => page.evaluate(() =>
+    document.querySelector(".match-stage .leaving")!.getAnimations().map(({ playState, playbackRate }) => [playState, playbackRate]));
+  await page.getByRole("button", { name: "Pause" }).click();
+  expect(await states()).toEqual([["paused", 1]]);
+  await page.getByRole("button", { name: "Vitesse : ×1" }).click();
+  await page.getByRole("button", { name: "Reprendre" }).click();
+  expect(await states()).toEqual([["running", 2]]);
+});

@@ -6,6 +6,7 @@ import { Folders } from "../Folders.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { momentText } from "../matches/commentary.ts";
+import { Controls } from "../matches/Controls.tsx";
 import { Scoreboard } from "../matches/Scoreboard.tsx";
 import { Stage } from "../matches/Stage.tsx";
 import { useMatch } from "../matches/useMatch.ts";
@@ -71,7 +72,7 @@ function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
 
 function Report({ match: latest }: { match: MatchData }) {
   const { t, locale } = useLocale();
-  const story = useStory(latest);
+  const [story, order] = useStory(latest);
   // While a duel is played, the rest of the screen does not know how it ends.
   const match = story.shown;
   const lines = useLines(match);
@@ -82,12 +83,18 @@ function Report({ match: latest }: { match: MatchData }) {
   const { you, end } = match;
   const number = new Intl.NumberFormat(locale);
   useTitle(`${clubName(t, match.home.club)} – ${clubName(t, match.away.club)}`);
+  const again = <button type="button" className="button again" onClick={() => order("restart")}>{t("match.again")}</button>;
   return (
     <main className="match" data-page={page}>
-      <Scoreboard match={match} />
-      {!match.end && <Stage match={match} story={story} />}
+      <Scoreboard match={match} replay={story.mode === "replay"} />
+      {story.mode !== "over" && (
+        <div className="match-scene">
+          <Stage match={match} story={story} />
+          <Controls story={story} over={latest.end !== null} onOrder={order} />
+        </div>
+      )}
       <p className="unseen" role="status" aria-label={t("match.live")}>
-        {lines.length > already ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
+        {lines.length > already && story.mode !== "replay" ? `${last.minute}' ${last.text} ${match.score.join(" - ")}` : ""}
       </p>
       {you && end?.reward && (
         <section className="yourMatch" aria-labelledby="your-match">
@@ -97,9 +104,10 @@ function Report({ match: latest }: { match: MatchData }) {
             <div><dt>{t("status.coins")}</dt><dd>+{end.reward.coins}</dd></div>
             <div><dt>{t("match.popularity")}</dt><dd>+{end.reward.popularity}</dd></div>
           </dl>
-          <Link className="button" href="/training">{t("home.train")}</Link>
+          <div className="then">{again}<Link className="button" href="/training">{t("home.train")}</Link></div>
         </section>
       )}
+      {story.mode === "over" && !(you && end?.reward) && again}
       <Folders<"told" | "lineups">
         label={t("match.report")}
         current={page}

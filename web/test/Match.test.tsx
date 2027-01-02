@@ -135,6 +135,75 @@ test("a real player has their own face in the scene, and the shirt of the club",
   expect(carrier.querySelector("linearGradient[id$=shirt] stop")!.getAttribute("stop-color")).toBe(COLOURS[home.club.crest!.colours]![0]);
 });
 
+const press = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+/** Lets passages follow one another: each one starts its timers once it is drawn. */
+const watch = async (seconds: number) => {
+  for (let tick = 0; tick < seconds * 4; tick++) await settle(SECOND / 4);
+};
+
+test("a finished match can be watched again, until its result comes back", async () => {
+  const server = await open("/match/7", { "GET /api/matches/7": ok(OVER) });
+  press("Watch the match again");
+  expect(screen.getByText("Replay")).toBeTruthy();
+  expect(score()).toBe("0 - 0");
+  expect(lines()).toHaveLength(1);
+  expect(screen.queryByRole("region", { name: "Your match" })).toBeNull();
+  // Two made-up passages of two seconds, then the save.
+  await watch(6);
+  expect(lines()).toHaveLength(2);
+  expect(score()).toBe("0 - 0");
+  await watch(7);
+  expect(score()).toBe("1 - 0");
+  await watch(8);
+  expect(screen.getByText("Full time")).toBeTruthy();
+  expect(document.querySelector(".match-stage")).toBeNull();
+  expect(server.sent("GET /api/matches/7")).toHaveLength(1);
+});
+
+test("a replay can be stopped, sped up, started again and skipped", async () => {
+  await open("/match/7", { "GET /api/matches/7": ok(OVER) });
+  press("Watch the match again");
+  await watch(3);
+  press("Pause");
+  await watch(30);
+  expect(lines()).toHaveLength(1);
+  press("Resume");
+  press("Speed: ×1");
+  press("Speed: ×2");
+  // Three seconds were left.
+  await watch(1);
+  expect(lines()).toHaveLength(2);
+  press("Start again from kick-off");
+  expect(lines()).toHaveLength(1);
+  press("Skip to the result");
+  expect(score()).toBe("1 - 0");
+  expect(screen.getByRole("region", { name: "Your match" })).toBeTruthy();
+});
+
+test("a live match waits during a break, then tells what was missed before it goes on live", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
+  press("Pause");
+  await watch(15);
+  expect(score()).toBe("0 - 0");
+  press("Resume");
+  await watch(4);
+  expect(score()).toBe("1 - 0");
+  await watch(2);
+  expect(screen.getByText("Live", { selector: ".badge *" })).toBeTruthy();
+});
+
+test("the final whistle during a break waits too, and whoever is in a hurry goes back to live", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok({ ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 3000).toISOString() }), ok(OVER)] });
+  press("Pause");
+  await watch(11);
+  expect(screen.getByRole("button", { name: "Back to live" })).toBeTruthy();
+  await watch(4);
+  expect(screen.queryByText("Full time")).toBeNull();
+  press("Skip to the result");
+  expect(screen.getByText("Full time")).toBeTruthy();
+  expect(score()).toBe("1 - 0");
+});
+
 test("the final whistle during a duel tells everything at once", async () => {
   const soon = { ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 500).toISOString() };
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(soon), ok(OVER)] });
