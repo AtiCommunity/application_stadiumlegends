@@ -1,4 +1,4 @@
-/** A match as it can be seen now: nothing that has not happened yet ever leaves the server. */
+/** A match as it can be seen now: of what has not happened yet, only who attacks next ever leaves the server. */
 import type pg from "pg";
 import type { ClubBadge, Match, MatchPlayer, MatchSide } from "../api.ts";
 import { withCrest } from "../clubs/read.ts";
@@ -41,6 +41,7 @@ function show(row: Row, now: Date): Match {
   const moments = result.moments.filter((_, index) => happened(at(times.moments[index]!)));
   const goals = (side: "home" | "away") => moments.filter((moment) => moment.side === side && moment.action === "goal").length;
   const next = [...times.moments, times.halfTime].map(at).concat(row.ends_at.getTime()).filter((time) => !happened(time));
+  const coming = result.moments[moments.length];
   return {
     id: row.id,
     now: now.toISOString(),
@@ -55,6 +56,7 @@ function show(row: Row, now: Date): Match {
     halfTime: happened(at(times.halfTime)) ? result.halfTime : null,
     moments,
     nextAt: over ? null : new Date(Math.min(...next)).toISOString(),
+    next: coming && !over ? { side: coming.side, actor: coming.actor, ...(coming.foul && { foul: coming.foul }), at: new Date(at(times.moments[moments.length]!)).toISOString() } : null,
     end: over ? {
       line: result.final,
       grades: result.grades,

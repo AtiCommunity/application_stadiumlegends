@@ -2,8 +2,11 @@
 import { Group, Ink, INK, Shape } from "../character/ink.tsx";
 import { Ball } from "../icons.tsx";
 import { Puff } from "./props.tsx";
+import { ChangingRoom } from "./rooms.tsx";
 import { Act, Coach, Moving, type Staging } from "./Act.tsx";
-import { Avenue, Backstreet, Bog, ChangingRoom, Field, Gymnasium, Outskirts, Terraces, Track } from "./places.tsx";
+import { Cage, Cart, Hanger, Mannequin, Missile, Pacer, Pole, Rebounder, Splash, Spray, TackleBag, TallGoal, Target } from "./equipment.tsx";
+import { Ground, hallAfter, Lane, pitchAfter, Stands } from "./grounds.tsx";
+import { Avenue, Backstreet, Bog, Gymnasium, Outskirts } from "./places.tsx";
 
 export const BigBall = () => <Group scale={1.5}><Ball /></Group>;
 
@@ -22,33 +25,39 @@ const Car = () => (
 
 /** The goal is under the car park. The ball is not. */
 const shooting: Staging = {
-  Place: Outskirts,
-  Scene: ({ player }) => (
+  Place: pitchAfter(Outskirts, "day"),
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
       motion="kicking"
       behind={
         <>
-          <Shape d="M286 318H302V450H286ZM500 318H516V450H500Z" fill="#94a9bf" width={4} />
-          <Shape d="M262 300H560V322H262Z" fill="#b4b8c4" shade="M262 312H560V324H262Z" width={4} />
-          <Moving x={382} y={290} motion="startled"><Car /></Moving>
-          <path d="M320 450V350H486V450M340 350V450M364 350V450M388 350V450M412 350V450M436 350V450M460 350V450M320 376H486M320 402H486M320 428H486" fill="none" stroke="#fff" strokeWidth="2.5" />
-          <path d="M314 454V344H492V454" fill="none" stroke={INK} strokeWidth="13" strokeLinejoin="round" />
-          <path d="M314 452V344H492V452" fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+          {tier === 0
+            ? (
+              <>
+                <Shape d="M286 318H302V450H286ZM500 318H516V450H500Z" fill="#94a9bf" width={4} />
+                <Shape d="M262 300H560V322H262Z" fill="#b4b8c4" shade="M262 312H560V324H262Z" width={4} />
+                <Moving x={382} y={290} motion="startled"><Car /></Moving>
+                <path d="M320 450V350H486V450M340 350V450M364 350V450M388 350V450M412 350V450M436 350V450M460 350V450M320 376H486M320 402H486M320 428H486" fill="none" stroke="#fff" strokeWidth="2.5" />
+                <path d="M314 454V344H492V454" fill="none" stroke={INK} strokeWidth="13" strokeLinejoin="round" />
+                <path d="M314 452V344H492V452" fill="none" stroke="#fff" strokeWidth="6" strokeLinejoin="round" />
+              </>
+            )
+            : <><g transform="translate(382 204)"><TallGoal tier={tier} /></g><Moving x={374} y={248} motion="startled"><Target tier={tier} /></Moving></>}
           <Moving x={372} y={232} motion="crash"><Burst color="#ffcf33" /></Moving>
         </>
       }
     >
-      <Moving x={252} y={484} motion="shot"><BigBall /></Moving>
+      <Moving x={252} y={484} motion={tier === 0 ? "shot" : "shot on-target"}><BigBall /></Moving>
     </Act>
   ),
 };
 
 /** The coach shows where the ball should go. Not there. */
 const passing: Staging = {
-  Place: Backstreet,
-  Scene: ({ player }) => (
-    <Act player={player} motion="passer" behind={<Moving x={362} y={505} motion=""><Coach motion="coached" /></Moving>}>
+  Place: pitchAfter(Backstreet, "dusk"),
+  Scene: ({ player, tier }) => (
+    <Act player={player} motion="passer" behind={<Moving x={362} y={505} motion="">{tier < 2 ? <Coach tier={tier} motion="coached" /> : <Rebounder tier={tier as 2 | 3} />}</Moving>}>
       <Moving x={252} y={484} motion="in-the-face"><BigBall /></Moving>
       <Moving x={336} y={222} motion="ouch"><Burst color="#ffcf33" /></Moving>
     </Act>
@@ -70,13 +79,13 @@ const Dummy = () => (
 );
 
 const tackling: Staging = {
-  Place: Bog,
-  Scene: ({ player }) => (
+  Place: pitchAfter(Bog, "rain"),
+  Scene: ({ player, tier }) => (
     <Act player={player} motion="sliding">
-      <Moving x={392} y={505} motion="dummy"><Dummy /></Moving>
+      <Moving x={392} y={505} motion="dummy">{tier === 0 ? <Dummy /> : <TackleBag tier={tier} />}</Moving>
       <Moving x={312} y={484} motion="tackled-ball"><BigBall /></Moving>
       <Moving x={286} y={505} motion="mud">
-        <Shape d="M-60 6Q-66-20-44-24Q-50-54-26-44Q-16-80 2-48Q24-72 28-38Q56-42 44-16Q64-12 58 6Z" fill="#8a5a30" shade="M-60-6H60V8H-60Z" width={4} />
+        {tier === 0 ? <Shape d="M-60 6Q-66-20-44-24Q-50-54-26-44Q-16-80 2-48Q24-72 28-38Q56-42 44-16Q64-12 58 6Z" fill="#8a5a30" shade="M-60-6H60V8H-60Z" width={4} /> : <Spray tier={tier} />}
       </Moving>
     </Act>
   ),
@@ -106,20 +115,20 @@ const Pie = () => (
 
 /** Jumps over the first thing, ducks under the second. Not under the third. */
 const reflexes: Staging = {
-  Place: Gymnasium,
-  Scene: ({ player }) => (
+  Place: hallAfter(Gymnasium),
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
       motion="dodging"
       worn={
         <Moving x={160} y={205} motion="splat">
-          <Shape d="M-66-10Q-84-50-44-56Q-30-92 2-68Q44-88 56-48Q92-34 70 2Q84 44 42 46Q28 82-4 60Q-44 78-52 38Q-88 24-66-10Z" fill="#fff" shade="M20-90H100V90H10Q50 10 20-90Z" width={5} />
+          {tier < 2 ? <Shape d="M-66-10Q-84-50-44-56Q-30-92 2-68Q44-88 56-48Q92-34 70 2Q84 44 42 46Q28 82-4 60Q-44 78-52 38Q-88 24-66-10Z" fill="#fff" shade="M20-90H100V90H10Q50 10 20-90Z" width={5} /> : <Splash />}
         </Moving>
       }
     >
-      <Moving x={400} y={470} motion="thrown"><Tomato /></Moving>
-      <Moving x={400} y={110} motion="thrown second"><Fish /></Moving>
-      <Moving x={400} y={300} motion="thrown third"><Pie /></Moving>
+      <Moving x={400} y={470} motion="thrown">{tier === 0 ? <Tomato /> : <Missile tier={tier} />}</Moving>
+      <Moving x={400} y={110} motion="thrown second">{tier === 0 ? <Fish /> : <Missile tier={tier} />}</Moving>
+      <Moving x={400} y={300} motion="thrown third">{tier < 2 ? <Pie /> : <Missile tier={tier as 2 | 3} third />}</Moving>
     </Act>
   ),
 };
@@ -137,15 +146,15 @@ const Snail = () => (
 );
 
 const stamina: Staging = {
-  Place: Track,
-  Scene: ({ player }) => (
+  Place: Lane,
+  Scene: ({ player, tier }) => (
     <Act player={player} motion="running">
       {["one", "two", "three"].map((drop, index) => (
         <Moving key={drop} x={[66, 250, 84][index]!} y={[150, 130, 90][index]!} motion={`sweat ${drop}`}>
           <Shape d="M0-16Q12 2 8 10Q0 20-8 10Q-12 2 0-16Z" fill="#8ecbff" width={3} />
         </Moving>
       ))}
-      <Moving x={352} y={515} motion="overtaking"><g className="crawling"><Snail /></g></Moving>
+      <Moving x={352} y={515} motion="overtaking">{tier === 0 ? <g className="crawling"><Snail /></g> : <Pacer tier={tier} />}</Moving>
     </Act>
   ),
 };
@@ -154,8 +163,8 @@ const Sweat = () => <Shape d="M0-16Q12 2 8 10Q0 20-8 10Q-12 2 0-16Z" fill="#8ecb
 
 /** It comes from so far that there is time to think about it. */
 const longShots: Staging = {
-  Place: Field,
-  Scene: ({ player }) => (
+  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Scene: ({ player, tier }) => (
     <Act player={player} motion="waiting" behind={<Moving x={330} y={440} motion="from-afar"><BigBall /></Moving>}>
       <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>
       <Moving x={252} y={130} motion="sweat two"><Sweat /></Moving>
@@ -166,9 +175,9 @@ const longShots: Staging = {
 
 /** There is not much room in there. That is the point. */
 const closeShots: Staging = {
-  Place: ChangingRoom,
-  Scene: ({ player }) => (
-    <Act player={player} motion="point-blank" behind={<Moving x={364} y={505} motion=""><Coach motion="shooter" /></Moving>}>
+  Place: hallAfter(() => <ChangingRoom tier={0} />),
+  Scene: ({ player, tier }) => (
+    <Act player={player} motion="point-blank" behind={<Moving x={364} y={505} motion=""><Coach tier={tier} motion="shooter" /></Moving>}>
       <Moving x={298} y={484} motion="bullet"><BigBall /></Moving>
       <Moving x={196} y={384} motion="ouch early"><Burst color="#ff8a3d" /></Moving>
     </Act>
@@ -177,8 +186,8 @@ const closeShots: Staging = {
 
 /** The garden next door, and what will never come back from it. */
 const clearances: Staging = {
-  Place: Outskirts,
-  Scene: ({ player }) => (
+  Place: pitchAfter(Outskirts, "day"),
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
       motion="kicking"
@@ -186,10 +195,16 @@ const clearances: Staging = {
         <>
           {[[330, 372], [372, 360], [414, 374], [350, 334], [394, 330]].map(([x, y]) => <g key={`${x} ${y}`} transform={`translate(${x} ${y})`}><BigBall /></g>)}
           <Moving x={376} y={300} motion="crash"><Burst color="#ffcf33" /></Moving>
-          {[290, 322, 354, 386, 418, 450].map((x) => <Shape key={x} d={`M${x - 14} 462V372L${x} 356L${x + 14} 372V462Z`} fill="#d9a05c" shade={`M${x + 4} 350H${x + 16}V464H${x + 4}Z`} width={4} />)}
-          <Shape d="M340 392H416V430H340Z" fill="#fff" width={4} />
-          <path d="M352 402L372 420M372 402L352 420" stroke="#e8413a" strokeWidth="7" strokeLinecap="round" />
-          <g transform="translate(396 411) scale(.8)"><Ball /></g>
+          {tier === 0
+            ? (
+              <>
+                {[290, 322, 354, 386, 418, 450].map((x) => <Shape key={x} d={`M${x - 14} 462V372L${x} 356L${x + 14} 372V462Z`} fill="#d9a05c" shade={`M${x + 4} 350H${x + 16}V464H${x + 4}Z`} width={4} />)}
+                <Shape d="M340 392H416V430H340Z" fill="#fff" width={4} />
+                <path d="M352 402L372 420M372 402L352 420" stroke="#e8413a" strokeWidth="7" strokeLinecap="round" />
+                <g transform="translate(396 411) scale(.8)"><Ball /></g>
+              </>
+            )
+            : <g transform="translate(372 462)"><Cage tier={tier} /></g>}
         </>
       }
     >
@@ -208,12 +223,12 @@ const Cone = ({ smug = false }: { smug?: boolean }) => (
 );
 
 const dribbling: Staging = {
-  Place: Terraces,
-  Scene: ({ player }) => (
-    <Act player={player} motion="weaving" behind={[-84, 30, 290, 404].map((x, index) => <g key={x} transform={`translate(${x} 486)`}><Cone smug={index === 2} /></g>)}>
+  Place: Stands,
+  Scene: ({ player, tier }) => (
+    <Act player={player} motion="weaving" behind={[-84, 30, 290, 404].map((x, index) => <g key={x} transform={`translate(${x} 486)`}>{tier === 0 ? <Cone smug={index === 2} /> : <Pole tier={tier} />}</g>)}>
       <Moving x={206} y={488} motion="close-control"><g className="rolling"><BigBall /></g></Moving>
-      <Moving x={352} y={516} motion="tripped"><Cone smug /></Moving>
-      <g transform="translate(-26 516)"><Cone /></g>
+      <Moving x={352} y={516} motion="tripped">{tier === 0 ? <Cone smug /> : <Pole tier={tier} />}</Moving>
+      <g transform="translate(-26 516)">{tier === 0 ? <Cone /> : <Pole tier={tier} />}</g>
     </Act>
   ),
 };
@@ -233,15 +248,15 @@ const Mate = () => (
 );
 
 const interceptions: Staging = {
-  Place: Field,
-  Scene: ({ player }) => (
+  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Scene: ({ player, tier }) => (
     <Act
       player={player}
       motion="stealing"
       behind={
         <>
-          <g transform="translate(-52 500)"><Mate /></g>
-          <Moving x={372} y={505} motion=""><Coach motion="passes-by" /></Moving>
+          <g transform="translate(-52 500)">{tier === 0 ? <Mate /> : <Mannequin tier={tier} />}</g>
+          <Moving x={372} y={505} motion=""><Coach tier={tier} motion="passes-by" /></Moving>
         </>
       }
     >
@@ -252,14 +267,14 @@ const interceptions: Staging = {
 
 /** The ball hangs from the ceiling. The head goes up by itself. */
 const heading: Staging = {
-  Place: Gymnasium,
-  Scene: ({ player }) => (
+  Place: hallAfter(Gymnasium),
+  Scene: ({ player, tier }) => (
     <Act player={player} motion="jumping-at-it">
       <Moving x={300} y={-260} motion="hanging">
-        <path d="M0 0V300" stroke={INK} strokeWidth="8" /><path d="M0 0V300" stroke="#f2e6c8" strokeWidth="3" />
+        {tier === 0 ? <><path d="M0 0V300" stroke={INK} strokeWidth="8" /><path d="M0 0V300" stroke="#f2e6c8" strokeWidth="3" /></> : <Hanger tier={tier} />}
         <g transform="translate(0 318)"><BigBall /></g>
       </Moving>
-      {[[70, 34], [160, -10], [246, 40]].map(([x, y]) => <Moving key={x} x={x!} y={y!} motion="stars"><Shape d="M0-18L5-6L18-5L8 4L11 17L0 10L-11 17L-8 4L-18-5L-5-6Z" fill="#ffcf33" width={3.5} /></Moving>)}
+      {tier < 2 && [[70, 34], [160, -10], [246, 40]].map(([x, y]) => <Moving key={x} x={x!} y={y!} motion="stars"><Shape d="M0-18L5-6L18-5L8 4L11 17L0 10L-11 17L-8 4L-18-5L-5-6Z" fill="#ffcf33" width={3.5} /></Moving>)}
     </Act>
   ),
 };
@@ -274,9 +289,9 @@ const Bus = () => (
 );
 
 const sprint: Staging = {
-  Place: Avenue,
-  Scene: ({ player }) => (
-    <Act player={player} motion="running flat-out" behind={<Moving x={372} y={478} motion="missed"><Bus /></Moving>}>
+  Place: ({ tier }) => (tier === 0 ? <Avenue /> : <Lane tier={tier} />),
+  Scene: ({ player, tier }) => (
+    <Act player={player} motion="running flat-out" behind={<Moving x={372} y={478} motion="missed">{tier === 0 ? <Bus /> : <Cart tier={tier} />}</Moving>}>
       <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>
       <Moving x={84} y={90} motion="sweat three"><Sweat /></Moving>
       <Moving x={258} y={470} motion="do-rise"><Puff color="#94a9bf" /></Moving>

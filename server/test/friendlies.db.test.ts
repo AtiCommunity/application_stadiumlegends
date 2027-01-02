@@ -4,6 +4,7 @@ import type { Club, Match, Progress } from "../src/api.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { type Lineup } from "../src/game/match.ts";
+import { talentPoints } from "../src/game/skills.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
 import { playKickOff } from "../src/matches/kickoff.ts";
@@ -120,6 +121,10 @@ test("the line-up of the captains is the one that plays, with the gear and the d
   expect((await latest(zoe)).you!.place).toBe(0);
   const [{ home_club: homeClub, home, away }] = await friendlies(pool) as [Stored];
   expect(Math.floor((homeClub.name === "Les Bidons" ? home : away).players[0]!.strength)).toBe(expected);
+  // The engine gets the same thing skill by skill, the members of the crowd included, and no reader of the match does.
+  for (const { position, strength, skills } of [...home.players, ...away.players].filter(({ skills }) => skills)) expect(talentPoints(skills!, position) / 20).toBeCloseTo(strength);
+  expect((homeClub.name === "Les Bidons" ? home : away).players[0]!.skills).toBeTruthy();
+  expect(JSON.stringify(await latest(zoe))).not.toMatch(/"(skills|strength)"/);
 }));
 
 test("whoever leaves during the match is still paid, once; whoever deletes their account leaves no name", () => withSchema(async (pool) => {
@@ -149,6 +154,7 @@ test("the stadium makes its side stronger at home, and only there", () => withSc
   for (const { home, away } of await friendlies(pool)) for (const name of ["Zoé", "Ada"]) {
     for (const strength of strengths(home, name)) expect(strength).toBeCloseTo(70);
     for (const strength of strengths(away, name)) expect(strength).toBe(50);
+    for (const { skills } of home.players.filter((player) => player.name === name)) expect(skills!.stamina).toBeCloseTo(14);
     seen += strengths(home, name).length + strengths(away, name).length;
   }
   expect(seen).toBe(2);

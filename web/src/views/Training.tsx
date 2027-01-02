@@ -8,6 +8,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { shirtOn } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { tierOf } from "../tiers.ts";
 
 const { star } = SETTINGS.training;
 
@@ -16,6 +17,7 @@ export function Training({ player }: { player: Player }) {
   const { known, startTraining } = useProgress();
   const activity = typeof known === "object" ? known.progress.activity : null;
   const drill = activity?.kind === "training" ? drillOf(activity.skill) : null;
+  const tier = tierOf(typeof known === "object" ? known.progress.popularity.level : 1);
   const number = (value: number, digits = 0) => new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(value);
   return (
     <Place
@@ -23,9 +25,9 @@ export function Training({ player }: { player: Player }) {
       heading={t("training.sessions")}
       action={t("training.train")}
       kind="training"
-      backdrop={drill ? <drill.Place /> : <Pitch />}
+      backdrop={drill ? <drill.Place tier={tier} /> : <Pitch />}
       host={<Character look={player.look} shirt={shirtOn(player)} label={player.nickname} />}
-      busy={drill && <drill.Scene player={player} />}
+      busy={drill && <drill.Scene player={player} tier={tier} />}
       remarks={({ combo, trainingsToday }) => [
         combo.nextPercent > 0 ? t("combo.next", { count: combo.count, percent: combo.nextPercent }) : t("combo.start"),
         ...trainingsToday < star.trainings ? [t("training.star", { done: trainingsToday, all: star.trainings })] : [],

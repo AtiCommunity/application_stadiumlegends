@@ -26,3 +26,18 @@ for (const [name, viewport] of Object.entries({ "small phone": { width: 320, hei
     await fits("an answer");
   });
 }
+
+test("the longest name of a sender does not run under the date", async ({ page }) => {
+  for (const [width, height] of [[390, 664], [1024, 600]] as const) {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/mail");
+    expect(await page.locator(".letter-box li b").first().evaluate((name) => name.scrollWidth - name.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+    const range = await page.locator(".letter-box li b").first().evaluate((name) => {
+      const words = document.createRange();
+      words.selectNodeContents(name);
+      return words.getBoundingClientRect().right;
+    });
+    expect(range, `${width} px`).toBeLessThanOrEqual((await page.locator(".letter-box li time").first().boundingBox())!.x);
+  }
+});

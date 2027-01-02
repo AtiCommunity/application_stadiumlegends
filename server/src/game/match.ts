@@ -1,3 +1,4 @@
+import { controlOf, goesPast, KINDS, saves, shoots, stops, WAYS, type Kind, type Way } from "./actions.ts";
 import { OPEN_PLAY } from "../content/commentary.ts";
 import type { Position } from "../look.ts";
 import { duel, playDuels, type Duels } from "./duels.ts";
@@ -5,12 +6,13 @@ import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
+import type { Skills } from "./skills.ts";
 import type { Styles } from "./styles.ts";
 import type { Tactic } from "./tactics.ts";
 
 /** Eleven players, in the order of their formation. */
 export interface Lineup {
-  players: ({ name: string; number?: number; position: Position; strength: number } & Partial<Styles>)[];
+  players: ({ name: string; number?: number; position: Position; strength: number; skills?: Skills } & Partial<Styles>)[];
   /** Balanced without it. */
   tactic?: Tactic;
 }
@@ -27,8 +29,11 @@ export interface Moment {
   line: number;
   /** The player who attacks, as an index in the line-up of `side`. */
   actor: number;
-  /** The one who faces them, as an index in the other line-up. */
+  /** The one who faces them, as an index in the other line-up: the goalkeeper, or whoever stops the attack. */
   rival: number;
+  /** How the actor shoots, and how they went past their opponents, or tried to. Matches played before skills had their own effect have neither. */
+  kind?: Kind;
+  way?: Way;
   /** When the chance is a free kick: which defender made the foul on the actor, as an index in the other line-up, and the line that tells it. */
   foul?: { by: number; line: number };
 }
@@ -67,42 +72,62 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
   const take = (values: number[]) => values.splice(below(values.length), 1)[0]!;
 
   const lines = [linesOf(home), linesOf(away)] as const;
-  const midfield = ({ players }: Lineup, { midfielder: { places, edge } }: ReturnType<typeof linesOf>) =>
-    places.reduce((sum, index) => sum + players[index]!.strength, 0) / places.length * edge;
-  const homeAttacks = duel(midfield(home, lines[0]), midfield(away, lines[1]), 0.5);
+  const controls = [controlOf(home.players), controlOf(away.players)] as const;
+  /** The chance that the home side attacks. */
+  const attacks = (minute: number) => duel(controls[0](minute) * lines[0].midfielder.edge, controls[1](minute) * lines[1].midfielder.edge, 0.5);
   const score: [number, number] = [0, 0];
   const linesLeft = Object.fromEntries(ACTIONS.map((action) => [action, numbers(rules.lines)])) as Record<Action, number[]>;
 
-  function attack(): Omit<Moment, "minute" | "line"> {
-    const team = random() < homeAttacks ? 0 : 1;
+  /** One of these, as often as its share says. */
+  const draw = <T>(values: readonly T[], share: (value: T) => number): T => {
+    let left = random() * values.reduce((sum, value) => sum + share(value), 0);
+    return values.find((value) => (left -= share(value)) < 0) ?? values.at(-1)!;
+  };
+
+  function attack(minute: number): Omit<Moment, "minute" | "line"> {
+    const team = random() < attacks(minute) ? 0 : 1;
     const [own, other] = team === 0 ? [home, away] : [away, home];
     const [attacking, defending] = team === 0 ? lines : [lines[1], lines[0]];
-    const actor = pick(attacking[random() < rules.forwards ? "forward" : "midfielder"].places);
-    const attacker = own.players[actor]!.strength * attacking.forward.edge;
-    const defender = pick(defending.defender.places);
+    const from = draw(["forward", "midfielder"] as const, (line) => rules.attacks[line].often);
+    const actor = pick(attacking[from].places);
+    const attacker = own.players[actor]!;
+    const { edge } = attacking.forward;
+    const { kinds, meets } = rules.attacks[from];
+    const kind = draw(KINDS, (one) => kinds[one]);
+    const passing = rules.passing[attacker.passingStyle ?? "mixed"];
+    const side = team === 0 ? "home" as const : "away" as const;
+    /** What this player does best, more often than the rest. */
+    const way = draw(WAYS, (one) => 1 + goesPast(attacker, one, 0));
+
+    let hard: number = 0;
+    for (const line of ["midfielder", "defender"] as const) {
+      if (random() >= meets[line]) continue;
+      const rival = pick(defending[line === "midfielder" ? line : draw(["defender", "midfielder", "forward"] as const, (one) => (one === "defender" ? 1 - rules.helps.midfielder - rules.helps.forward : rules.helps[one]))].places);
+      const opponent = other.players[rival]!;
+      const tackling = rules.tackling[opponent.tacklingStyle ?? "normal"];
+      hard = tackling.goal;
+      // The more defenders, the harder to beat each of them and the goalkeeper behind them.
+      if (random() < duel(stops(opponent, way, minute) * defending[line].edge, goesPast(attacker, way, minute) * edge, rules.block + passing.block + tackling.block)) {
+        return { side, action: "block", actor, rival, kind, way };
+      }
+    }
     const { goalkeeper } = defending;
-    // The more defenders, the harder to beat each of them and the goalkeeper behind them.
-    const resists = (place: number) => other.players[place]!.strength * defending.defender.edge;
-    const told = (action: Action, rival: number) => ({ side: team === 0 ? "home" as const : "away" as const, action, actor, rival });
-
-    const passing = rules.passing[own.players[actor]!.passingStyle ?? "mixed"];
-    const tackling = rules.tackling[other.players[defender]!.tacklingStyle ?? "normal"];
-
-    if (random() < duel(resists(defender), attacker, rules.block + passing.block + tackling.block)) return told("block", defender);
+    const told = (action: Action) => ({ side, action, actor, rival: goalkeeper, kind, way });
+    const chances = rules.skills.kinds[kind];
     const shot = random();
-    const miss = rules.miss + passing.miss;
-    if (shot < miss) return told("miss", goalkeeper);
-    if (shot < miss + rules.woodwork) return told("woodwork", goalkeeper);
-    const scores = random() < duel(attacker, resists(goalkeeper), rules.goal + tackling.goal);
-    return told(scores && score[team] < rules.maxGoals ? "goal" : "save", goalkeeper);
+    const miss = chances.miss + passing.miss;
+    if (shot < miss) return told("miss");
+    if (shot < miss + rules.woodwork) return told("woodwork");
+    const scores = random() < duel(shoots(attacker, kind, minute) * edge, saves(other.players[goalkeeper]!, kind, minute) * defending.defender.edge, chances.goal + hard);
+    return told(scores && score[team] < rules.maxGoals ? "goal" : "save");
   }
 
   const minutesLeft = numbers(90).map((index) => index + 1);
   const count = rules.moments.min + below(rules.moments.max - rules.moments.min + 1);
   const minutes = numbers(count).map(() => take(minutesLeft)).toSorted((a, b) => a - b);
   const moments = minutes.map((minute): Moment => {
-    let played = attack();
-    while (linesLeft[played.action].length === 0) played = attack();
+    let played = attack(minute);
+    while (linesLeft[played.action].length === 0) played = attack(minute);
     if (played.action === "goal") score[played.side === "home" ? 0 : 1]++;
     return { minute, ...played, line: take(linesLeft[played.action]) };
   });
@@ -135,7 +160,7 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
   }
   const won = duels.map((team) => team.reduce((sum, [own]) => sum + own, 0)) as [number, number];
   // The ball belongs to the best midfield and to whoever wins the duels.
-  const possession = Math.round(100 * (homeAttacks + won[0] / (won[0] + won[1])) / 2);
+  const possession = Math.round(100 * (attacks(45) + won[0] / (won[0] + won[1])) / 2);
 
   return {
     moments,

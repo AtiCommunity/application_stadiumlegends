@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Me, Progress, Shop, ShopAnswer } from "../../server/src/api.ts";
@@ -403,4 +403,19 @@ test("a dish that came back better says so, with its points", async () => {
   expect(curry.textContent).toContain(en["finish.silver.dish.finishing"]);
   expect(curry.textContent).toContain("+14 ");
   expect(document.querySelector(".shelves .item-drawing")).toBeTruthy();
+});
+
+test("the shop grows more serious with the popularity of its customer", async () => {
+  const setting = async (level: number) => {
+    await open("/shop", { "GET /api/progress": ok({ ...PROGRESS, popularity: { level, points: 0, next: 110 } }) });
+    await waitFor(() => expect(document.querySelector("svg.scenery")).toBeTruthy());
+    // The ids of the paints change from one drawing to the next.
+    const html = document.querySelector("svg.scenery")!.innerHTML.replace(/_r_\w+_/g, "");
+    cleanup();
+    return html;
+  };
+  const market = await setting(1);
+  expect(await setting(4)).toBe(market);
+  expect(await setting(20)).not.toBe(market);
+  expect(await setting(300)).toBe(await setting(20));
 });

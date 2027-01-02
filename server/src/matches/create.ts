@@ -10,6 +10,7 @@ import { numberSide } from "../game/numbers.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { playMatch } from "../game/match.ts";
 import { createRandom } from "../game/random.ts";
+import { SKILLS, type Skills } from "../game/skills.ts";
 import type { Styles } from "../game/styles.ts";
 import type { Tactic } from "../game/tactics.ts";
 
@@ -20,8 +21,8 @@ export interface Team {
   stadium?: number;
   formation: Formation;
   tactic: Tactic;
-  /** Without an account: a player of a club run by the game. */
-  players: ({ accountId: number | null; name: string; strength: number; styles?: Styles } | null)[];
+  /** Without an account: a player of a club run by the game, whose skills are all equal. */
+  players: ({ accountId: number | null; name: string; strength: number; skills?: Skills; styles?: Styles } | null)[];
   substitute(random: () => number): number;
 }
 
@@ -53,8 +54,9 @@ export async function saveMatch(
     const numbers = numbersOf(team);
     const shown = FORMATIONS[formation].map((position, place) => {
       const player = players[place];
-      const { name, strength, styles } = player ?? { name: newName(), strength: Math.round(substitute(random)), styles: undefined };
-      return { name, number: numbers[place]!, position, strength: strength * (1 + advantage), ...styles };
+      const { name, strength, skills, styles } = player ?? { name: newName(), strength: Math.round(substitute(random)), skills: undefined, styles: undefined };
+      const better = skills && Object.fromEntries(SKILLS.map((skill) => [skill, skills[skill] * (1 + advantage)])) as Skills;
+      return { name, number: numbers[place]!, position, strength: strength * (1 + advantage), ...better && { skills: better }, ...styles };
     });
     return { tactic, players: shown };
   };

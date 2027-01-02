@@ -3,7 +3,7 @@ import type { Player, Progress } from "../../../server/src/api.ts";
 import { itemOf, itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
-import { Boutique } from "../character/Counters.tsx";
+import { Boutique } from "../character/Boutique.tsx";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -14,6 +14,7 @@ import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { Refusal } from "../Refusal.tsx";
+import { tierOf } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
 import { itemName } from "../progress/names.ts";
@@ -101,8 +102,8 @@ export function Shop({ player }: { player: Player }) {
                 onLook={look}
                 onDrop={(item) => drop(item, progress)}
                 busy={sending}
-                seller={<Seller />}
-                setting={<Boutique />}
+                seller={<Seller tier={tierOf(progress.popularity.level)} />}
+                setting={<Boutique tier={tierOf(progress.popularity.level)} />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 tag={prices.tag}
                 facts={(item) => [prices.price(item)]}
