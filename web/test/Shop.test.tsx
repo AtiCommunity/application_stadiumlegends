@@ -145,6 +145,18 @@ test("a star brings other items, without one the button does nothing", async () 
   expect(sentTo(server)).toEqual(["POST /api/shop/renew"]);
 });
 
+test("the first renewal of the day is free, even without a star", async () => {
+  const server = await open("/shop", {
+    "GET /api/progress": ok({ ...PROGRESS, stars: 0 }),
+    "GET /api/shop": ok({ ...SHOP, freeRenewal: true }),
+    "POST /api/shop/renew": answer({ items: ["tutu"] }, { stars: 0 }),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: en["shop.renew.free"] }));
+  await card(en["item.tutu"]);
+  expect(screen.getByRole("button", { name: en["shop.renew.price"] }).getAttribute("aria-disabled")).toBe("true");
+  expect(sentTo(server)).toEqual(["POST /api/shop/renew"]);
+});
+
 test("the new items arrive by themselves on a page left open", async () => {
   await open("/shop", { "GET /api/shop": [ok({ ...SHOP, renewsAt: PROGRESS.now }), ok({ ...SHOP, items: ["tutu"] })] });
   await screen.findByRole("button", { name: en["item.tutu"] });
@@ -241,6 +253,19 @@ test("the dressing room has two sides: gear and looks", async () => {
   await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
   expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
   expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
+});
+
+test("in the dressing room, pressing the player opens their looks", async () => {
+  await open("/wardrobe");
+  const sheet = within(screen.getByRole("region", { name: "Your player" }));
+  await userEvent.click(sheet.getByRole("link", { name: en["wardrobe.change"] }));
+  expect(location.pathname).toBe("/look");
+  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
+});
+
+test("the shop is not left by pressing the player", async () => {
+  await open("/shop");
+  expect(screen.queryByRole("link", { name: en["wardrobe.change"] })).toBeNull();
 });
 
 /** Opens the locker above the shop. */

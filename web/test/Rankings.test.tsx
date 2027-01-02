@@ -72,6 +72,28 @@ test("the ranking of the season may be empty, and a server out of reach is asked
   expect(await screen.findByText("Nobody here yet. The first place is free.")).toBeTruthy();
 });
 
+test("the ranking of a country opens on the reader's, and another one can be chosen", async () => {
+  const countries = [{ code: "FR", players: 120 }, { code: "SN", players: 1 }];
+  const senegal = { from: 1, total: 1, you: null, players: [{ ...PLAYERS.players[2]!, rank: 1 }], nation: { country: "SN", countries } };
+  const server = open("/rankings", { "GET /api/rankings/nation": ok({ ...PLAYERS, nation: { country: "FR", countries } }), "GET /api/rankings/nation?country=SN": ok(senegal) });
+  await userEvent.click(await screen.findByRole("link", { name: "My country" }));
+  const choice = await screen.findByRole<HTMLSelectElement>("combobox", { name: "Nationality" });
+  expect([...choice.options].map(({ textContent }) => textContent)).toEqual(["France (120)", "Senegal (1)"]);
+  expect(choice.value).toBe("FR");
+  expect(screen.getByText("You")).toBeTruthy();
+  await userEvent.selectOptions(choice, "SN");
+  expect(await screen.findByText("1 to 1 of 1")).toBeTruthy();
+  expect(screen.queryByText("You")).toBeNull();
+  expect(screen.getByRole<HTMLSelectElement>("combobox").value).toBe("SN");
+  expect(server.sent("GET /api/rankings/nation?country=SN")).toHaveLength(1);
+});
+
+test("without a nationality, the reader is offered to choose one", async () => {
+  open("/rankings/nation", { "GET /api/rankings/nation": ok({ from: 1, total: 0, you: null, players: [], nation: { country: null, countries: [{ code: "SN", players: 1 }] } }) });
+  expect((await screen.findByRole("link", { name: "Choose a country" })).getAttribute("href")).toBe("/look");
+  expect(screen.queryByText("Nobody here yet. The first place is free.")).toBeNull();
+});
+
 test("the ranking of the clubs leads to the league of the reader, whose zones are written", async () => {
   open("/rankings/clubs");
   expect((await screen.findByText("Your club")).closest("li")!.textContent).toContain("34 pts");

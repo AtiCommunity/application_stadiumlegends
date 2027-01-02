@@ -42,7 +42,7 @@ async function richGuest(pool: pg.Pool, coins = 10_000) {
 const priceOf = (id: string) => itemPrice(ITEMS[id]!)!;
 const talentWith = (...items: string[]) => {
   const skills = { ...STARTING_SKILLS };
-  for (const id of items) for (const [skill, points] of Object.entries(itemBonus(ITEMS[id]!))) skills[skill as keyof typeof skills] += points;
+  for (const id of items) for (const [skill, points] of Object.entries(itemBonus(ITEMS[id]!, "forward"))) skills[skill as keyof typeof skills] += points;
   return talent(talentPoints(skills, "forward"));
 };
 
@@ -62,8 +62,29 @@ test("eight items, the same for ten hours, then others", () => withSchema(async 
   expect(Date.parse(second.renewsAt) - Date.parse(first.renewsAt)).toBe(10 * 3_600_000);
 }));
 
+/** Today's free renewals are behind. */
+const USED = `UPDATE players SET free_renewals = '{"gear": "2027-01-04", "snacks": "2027-01-04"}'`;
+
+test("each shop can be renewed once a day for free", () => withSchema(async (pool) => {
+  const { game, shop, done, refused, ledger } = await richGuest(pool);
+  const first = await shop();
+  expect([first.freeRenewal, first.snacks.freeRenewal]).toEqual([true, true]);
+  const gear = (await done("renew", { counter: "gear" })).shop;
+  expect([gear.freeRenewal, gear.snacks.freeRenewal]).toEqual([false, true]);
+  expect(gear.items).not.toEqual(first.items);
+  expect(gear.snacks).toEqual(first.snacks);
+  await refused("renew", { counter: "gear" }, "no_stars");
+  expect((await done("renew", { counter: "snacks" })).shop.snacks.freeRenewal).toBe(false);
+  expect(await shop()).toMatchObject({ items: gear.items, freeRenewal: false, snacks: { freeRenewal: false } });
+  await ledger();
+  // At four in the morning in Paris.
+  game.clock.now = new Date("2027-01-05T03:00:00Z");
+  expect(await shop()).toMatchObject({ freeRenewal: true, snacks: { freeRenewal: true } });
+}));
+
 test("a star brings other items at once, for ten hours", () => withSchema(async (pool) => {
   const { game, zoe, shop, done, refused } = await richGuest(pool);
+  await pool.query(USED);
   const first = await shop();
   await refused("renew", { counter: "gear" }, "no_stars");
   await pool.query("UPDATE players SET stars = 2");
@@ -171,7 +192,7 @@ test("a dish gives its points for good, and the next one of its skill costs more
   expect(first.shop.snacks.items.filter((id) => id === null)).toHaveLength(1);
   await refused("eat", { food: "cold-chips" }, "not_for_sale");
   expect((await done("eat", { food: "volcano-curry" })).progress).toMatchObject({ coins: 9_940 - 138, skills: { shooting: 13 } });
-  expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, passing: 1 });
+  expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, heading: 1 });
   await pool.query("UPDATE players SET snacks = ARRAY['stale-bread']");
   for (const food of ["cold-chips", "no-such-food", "constructor"]) await refused("eat", { food }, "not_for_sale");
   await ledger();
@@ -209,6 +230,7 @@ test("drinks raise the pay of jobs, and shorten jobs and trainings", () => withS
 
 test("the snack bar changes every ten hours, or for a star, without touching the shop", () => withSchema(async (pool) => {
   const { game, shop, done } = await richGuest(pool);
+  await pool.query(USED);
   const first = await shop();
   expect(first.snacks.items).toHaveLength(8);
   expect((await shop()).snacks).toEqual(first.snacks);

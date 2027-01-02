@@ -49,6 +49,8 @@ export interface PlayerState {
   shop: { items: (string | null)[]; until: Date };
   /** The same for the snack bar. */
   snacks: { items: (string | null)[]; until: Date };
+  /** The last day on which each of them was renewed for free. */
+  freeRenewals: { gear?: string; snacks?: string };
   drinks: Drinks;
   /** The points bought so far in each skill. */
   eaten: Partial<Skills>;
@@ -61,13 +63,13 @@ export interface PlayerState {
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
   energy: number; energy_at: Date; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
-  shop_until: Date; shop_items: (string | null)[]; snacks_until: Date; snacks: (string | null)[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number;
+  shop_until: Date; shop_items: (string | null)[]; snacks_until: Date; snacks: (string | null)[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number; free_renewals: PlayerState["freeRenewals"];
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
     `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, job_draw, training_draw, training_last, training_combo, skill_parts,
-       shop_until, shop_items, snacks_until, snacks, drinks, eaten, visit_day, visit_streak
+       shop_until, shop_items, snacks_until, snacks, drinks, eaten, visit_day, visit_streak, free_renewals
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
@@ -111,6 +113,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     // Drawn once the time of the former ones is over, then kept: see changeState.
     shop: row.shop_until > now ? { items: row.shop_items.filter((item) => item === null || Object.hasOwn(ITEMS, item)).map((item) => (owned.some((own) => own.item === item) ? null : item)), until: row.shop_until } : newShop(),
     snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => id === null || Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
+    freeRenewals: row.free_renewals,
     drinks: Object.fromEntries(Object.entries(row.drinks)
       .map(([kind, drink]) => [kind, { id: drink!.id, until: new Date(drink!.until) }] as const)
       .filter(([kind, { id, until }]) => Object.hasOwn(FOODS, id) && FOODS[id]!.kind === kind && until > now)),
@@ -146,7 +149,7 @@ export async function changeState<T>(
     const state = await read(client, accountId, now, "FOR UPDATE");
     if (!state) return null;
     const result = await change(state, client);
-    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
+    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state), state.position), state.position);
     await client.query(
       `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 24}`).join(", ")},
          position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,

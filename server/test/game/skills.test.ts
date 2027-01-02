@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { popularityLevel } from "../../src/game/popularity.ts";
-import { SKILLS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
+import { SKILL_OF, SKILLS, SKILLS_OF, WEIGHTS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
 
 const all = (value: number) => Object.fromEntries(SKILLS.map((skill) => [skill, value])) as Skills;
@@ -12,11 +12,20 @@ test.each(POSITIONS)("five equal skills give their plain sum: %s", (position) =>
 
 test.each(POSITIONS)("one more point in any skill raises the talent points: %s", (position) => {
   const before = talentPoints(all(10), position);
-  for (const skill of SKILLS) expect(talentPoints({ ...all(10), [skill]: 11 }, position)).toBeGreaterThan(before);
+  for (const skill of SKILLS_OF[position]) expect(talentPoints({ ...all(10), [skill]: 11 }, position)).toBeGreaterThan(before);
+});
+
+test.each(POSITIONS)("each position uses five skills, and the others count for nothing: %s", (position) => {
+  const own = SKILLS_OF[position].toSorted();
+  expect(own).toHaveLength(5);
+  expect(Object.keys(WEIGHTS[position]).toSorted()).toEqual(own);
+  expect(Object.values(SKILL_OF[position]).toSorted()).toEqual(own);
+  const before = talentPoints(all(10), position);
+  for (const skill of SKILLS.filter((other) => !own.includes(other))) expect(talentPoints({ ...all(10), [skill]: 99 }, position)).toBe(before);
 });
 
 test("each position has its own best skill", () => {
-  const best = POSITIONS.map((position) => SKILLS.toSorted((a, b) =>
+  const best = POSITIONS.map((position) => SKILLS_OF[position].toSorted((a, b) =>
     talentPoints({ ...all(0), [b]: 1 }, position) - talentPoints({ ...all(0), [a]: 1 }, position))[0]);
   expect(best).toEqual(["reflexes", "tackling", "passing", "shooting"]);
 });

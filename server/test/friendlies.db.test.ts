@@ -87,7 +87,7 @@ test("after a day of interruption, only the latest kick-off is played", () => wi
 
 test("empty places: beginners in a club run by players, players around the usual level in the others", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
-  await pool.query("UPDATE players SET shooting = 60, passing = 60, tackling = 60, reflexes = 60, stamina = 60, talent_points = 6000");
+  await pool.query("UPDATE players SET shooting = 60, heading = 60, dribbling = 60, sprint = 60, stamina = 60, talent_points = 6000");
   await playKickOff(pool, at(game, TWO));
   const [{ home_club: homeClub, home, away }] = await friendlies(pool) as [Stored];
   const [own, other] = homeClub.name === "Les Bidons" ? [home, away] : [away, home];

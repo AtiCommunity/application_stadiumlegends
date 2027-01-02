@@ -1,7 +1,8 @@
 import { FOODS, type Dish, type Drink, type Food } from "../content/foods.ts";
+import type { Position } from "../look.ts";
 import { SETTINGS } from "./settings.ts";
 import { pick } from "./shop.ts";
-import type { Skills } from "./skills.ts";
+import { SKILL_OF, type Skills } from "./skills.ts";
 
 const { dishes, drinks, items } = SETTINGS.food;
 
@@ -11,10 +12,10 @@ export const dishPoints = ({ level }: Dish): number => dishes.points[level];
 /** What a drink adds: 0.1 is 10% more, or 10% less time. */
 export const drinkBonus = ({ kind, level }: Drink): number => drinks.byLevel[level][kind];
 
-/** In coins. A dish costs more with every point already bought in its skill: `eaten`. */
-export function foodPrice(food: Food, eaten: Partial<Skills>): number {
+/** In coins. A dish costs more with every point already bought in the skill it improves: `eaten`. */
+export function foodPrice(food: Food, position: Position, eaten: Partial<Skills>): number {
   if (food.kind !== "dish") return drinks.byLevel[food.level].price;
-  return Math.round(dishes.price * dishPoints(food) * dishes.priceGrowth ** (eaten[food.skill] ?? 0));
+  return Math.round(dishes.price * dishPoints(food) * dishes.priceGrowth ** (eaten[SKILL_OF[position][food.trait]] ?? 0));
 }
 
 /** What the snack bar offers for a while. Those `seen` a moment ago come back only when there are not enough others. */

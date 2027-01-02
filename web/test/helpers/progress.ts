@@ -1,6 +1,5 @@
 import type { CareerRecord, Progress, Shop } from "../../../server/src/api.ts";
-
-const EVERYWHERE = (value: number) => ({ shooting: value, passing: value, tackling: value, reflexes: value, stamina: value });
+import { STARTING_SKILLS } from "../../../server/src/game/skills.ts";
 
 export const RECORD: CareerRecord = { won: 5, drawn: 3, lost: 4, goals: 2, shots: 9, saves: 31, blocks: 17, cleanSheets: 6 };
 
@@ -13,7 +12,7 @@ export const PROGRESS: Progress = {
   energy: 100,
   nextEnergyAt: null,
   physioVisits: 0,
-  skills: EVERYWHERE(10),
+  skills: STARTING_SKILLS,
   talent: 50,
   popularity: { level: 1, points: 0, next: 50 },
   activity: null,
@@ -31,7 +30,7 @@ export const PROGRESS: Progress = {
   ],
   trainings: [
     { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5 },
-    { skill: "reflexes", minutes: 5, energy: 5, coins: 2, level: 10, points: 2.5 },
+    { skill: "sprint", minutes: 5, energy: 5, coins: 2, level: 10, points: 2.5 },
     { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10 },
   ],
   combo: { count: 0, nextPercent: 0 },
@@ -49,11 +48,13 @@ export const TRAINING: Progress = {
 export const SHOP: Shop = {
   items: ["bin-bag", "flippers", "paper-hat", "fan-scarf", "odd-socks", "oven-mitts", "pyjama-top", "holey-socks"],
   renewsAt: "2027-01-04T20:00:00.000Z",
+  freeRenewal: false,
   legendary: { item: "wire-halo", until: "2027-01-11T03:00:00.000Z" },
   owned: [],
   snacks: {
     items: ["cold-chips", "shared-crisps", "stale-bread", "popping-candy", "triple-coffee", "shaken-soda", "boss-lemonade", "turbo-syrup"],
     renewsAt: "2027-01-04T20:00:00.000Z",
+    freeRenewal: false,
   },
   drinks: [],
   eaten: {},

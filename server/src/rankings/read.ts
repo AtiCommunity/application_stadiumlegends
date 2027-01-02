@@ -7,7 +7,8 @@ import { FORMATION } from "../game/formation.ts";
 import { SEASON_HOUR } from "../game/season.ts";
 
 type Db = pg.Pool | pg.PoolClient;
-export type Scope = "all" | "season";
+/** Everybody, those who arrived in the same season as the reader, or those of one country. */
+export type Scope = "all" | "season" | { country: string };
 
 const PAGE = 50;
 /** As players see it: two players who show the same talent are equal. */
@@ -18,17 +19,20 @@ const TALENT = "talent_points / 20";
  * Without $2 and $3, fictional players too. They come after real ones of the same talent.
  */
 export const RANKED = `ranked AS (
-  SELECT account_id AS id, nickname, position, ${TALENT} AS talent, popularity, false AS fictional, club_id
+  SELECT account_id AS id, nickname, position, ${TALENT} AS talent, popularity, false AS fictional, club_id, nationality
   FROM players JOIN accounts a ON a.id = account_id JOIN club_members USING (account_id)
   WHERE email IS NOT NULL AND last_seen_at >= $1 AND ($2::timestamptz IS NULL OR a.created_at >= $2) AND ($3::timestamptz IS NULL OR a.created_at < $3)
   UNION ALL
-  SELECT club_id * 11 + place, name, ($4::text[])[place + 1], ${TALENT}, -1, true, club_id
+  SELECT club_id * 11 + place, name, ($4::text[])[place + 1], ${TALENT}, -1, true, club_id, NULL
   FROM fictional_players JOIN league_places USING (club_id) WHERE talent_points IS NOT NULL AND $2::timestamptz IS NULL AND $3::timestamptz IS NULL)`;
 export const ORDER = "talent DESC, popularity DESC, id";
 
+/** Those of the scope: $5 is a country, or null for all of them. Players of the game have none. */
+const FIELD = `${RANKED}, field AS (SELECT * FROM ranked WHERE $5::text IS NULL OR nationality = $5)`;
+
 /** When those who arrived in the same season as this player did. Both are null for everybody. */
 async function arrivals(db: Db, accountId: number, scope: Scope): Promise<[Date | null, Date | null]> {
-  if (scope === "all") return [null, null];
+  if (scope !== "season") return [null, null];
   const [{ rows: [account] }, { rows: seasons }] = await Promise.all([
     db.query<{ created_at: Date }>("SELECT created_at FROM accounts WHERE id = $1", [accountId]),
     db.query<{ starts_on: string }>("SELECT DISTINCT starts_on::text FROM seasons ORDER BY 1"),
@@ -39,16 +43,16 @@ async function arrivals(db: Db, accountId: number, scope: Scope): Promise<[Date 
   return [starts.findLast((start) => start <= arrived) ?? new Date(0), starts.find((start) => start > arrived) ?? null];
 }
 
-const bounds = async (db: Db, accountId: number, scope: Scope, now: Date) => [activeSince(now), ...await arrivals(db, accountId, scope), FORMATION];
+const bounds = async (db: Db, accountId: number, scope: Scope, now: Date) => [activeSince(now), ...await arrivals(db, accountId, scope), FORMATION, typeof scope === "object" ? scope.country : null];
 
 /** Where this player is, or would be if they were not a guest. Null when their account has just been deleted. */
 export async function readStanding(db: Db, accountId: number, scope: Scope, now: Date): Promise<PlayerStanding | null> {
   const { rows: [you] } = await db.query<{ above: number; talent: number; guest: boolean; day_rank: number | null; rival: string | null; rival_talent: number | null }>(
-    `WITH ${RANKED}, me AS (
+    `WITH ${FIELD}, me AS (
        SELECT account_id AS id, ${TALENT} AS talent, popularity, email IS NULL AS guest, (SELECT rank FROM daily_ranks d WHERE d.account_id = p.account_id) AS day_rank
-       FROM players p JOIN accounts a ON a.id = account_id WHERE account_id = $5
+       FROM players p JOIN accounts a ON a.id = account_id WHERE account_id = $6
      ), above AS (
-       SELECT r.nickname, r.talent, r.popularity, r.id FROM ranked r, me
+       SELECT r.nickname, r.talent, r.popularity, r.id FROM field r, me
        WHERE (r.fictional OR r.id <> me.id) AND (r.talent, r.popularity, -r.id) > (me.talent, me.popularity, -me.id)
      ) SELECT me.talent, guest, day_rank, (SELECT count(*)::int FROM above) AS above, rival.nickname AS rival, rival.talent AS rival_talent
        FROM me LEFT JOIN (SELECT * FROM above ORDER BY talent, popularity, id DESC LIMIT 1) rival ON true`,
@@ -63,16 +67,19 @@ export async function readStanding(db: Db, accountId: number, scope: Scope, now:
   };
 }
 
+const comesFrom = async (pool: pg.Pool, accountId: number, country: string) =>
+  (await pool.query("SELECT 1 FROM players WHERE account_id = $1 AND nationality = $2", [accountId, country])).rows.length > 0;
+
 /** A page of the ranking. Without `from`, the one where the reader is. */
 export async function rankPlayers(pool: pg.Pool, accountId: number, scope: Scope, from: number | null, now: Date): Promise<PlayerRanking> {
-  const you = await readStanding(pool, accountId, scope, now);
+  const you = typeof scope === "object" && !await comesFrom(pool, accountId, scope.country) ? null : await readStanding(pool, accountId, scope, now);
   const start = from ?? Math.floor(((you?.rank ?? 1) - 1) / PAGE) * PAGE + 1;
   const values = await bounds(pool, accountId, scope, now);
   const [{ rows: [all] }, { rows }] = await Promise.all([
-    pool.query<{ total: number }>(`WITH ${RANKED} SELECT count(*)::int AS total FROM ranked`, values),
+    pool.query<{ total: number }>(`WITH ${FIELD} SELECT count(*)::int AS total FROM field`, values),
     pool.query<Omit<PlayerRanking["players"][number], "club" | "rank"> & ClubBadge>(
-      `WITH ${RANKED}, page AS (SELECT * FROM ranked ORDER BY ${ORDER} LIMIT ${PAGE} OFFSET $6)
-       SELECT nickname, position, talent, fictional, NOT fictional AND page.id = $5 AS you, game, side, name, crest
+      `WITH ${FIELD}, page AS (SELECT * FROM field ORDER BY ${ORDER} LIMIT ${PAGE} OFFSET $7)
+       SELECT nickname, position, talent, fictional, NOT fictional AND page.id = $6 AS you, game, side, name, crest
        FROM page JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
   ]);
   return {
@@ -81,6 +88,19 @@ export async function rankPlayers(pool: pg.Pool, accountId: number, scope: Scope
     you,
     players: rows.map(({ game, side, name, crest, ...player }, index) => ({ ...player, rank: start + index, club: withCrest({ game, side, name, crest }) })),
   };
+}
+
+/** The same for one nationality, that of the reader unless another is asked. */
+export async function rankNation(pool: pg.Pool, accountId: number, asked: string | null, from: number | null, now: Date): Promise<PlayerRanking> {
+  const [{ rows: [own] }, { rows: countries }] = await Promise.all([
+    pool.query<{ nationality: string | null }>("SELECT nationality FROM players WHERE account_id = $1", [accountId]),
+    pool.query<{ code: string; players: number }>(
+      `WITH ${RANKED} SELECT nationality AS code, count(*)::int AS players FROM ranked WHERE nationality IS NOT NULL GROUP BY 1 ORDER BY 1`,
+      [activeSince(now), null, null, FORMATION]),
+  ]);
+  const country = asked ?? own?.nationality ?? null;
+  const ranking = country === null ? { from: 1, total: 0, you: null, players: [] } : await rankPlayers(pool, accountId, { country }, from, now);
+  return { ...ranking, nation: { country, countries } };
 }
 
 /** Keeps the ranks of this moment, to tell later who climbed. */

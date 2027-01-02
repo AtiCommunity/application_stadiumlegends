@@ -6,7 +6,7 @@ import { activeSince } from "../clubs/read.ts";
 import { CLUBS } from "../content/clubs.ts";
 import { fictionalLevel } from "../game/fiction.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
-import { pickLineup } from "../game/lineup.ts";
+import { pickLineup, worthIn } from "../game/lineup.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS } from "../game/skills.ts";
 import { strength } from "../game/strength.ts";
@@ -55,7 +55,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     `SELECT f.club_id, place, f.name, form, level, (SELECT max(level) FROM league_places) AS levels
      FROM fictional_players f JOIN league_places p USING (club_id) WHERE club_id = ANY ($1)`, [clubs.map(({ id }) => id)]);
 
-  const all = [...squads.values()].flatMap(({ candidates }) => candidates.map(({ skills, position }) => strength(skills, position, null))).toSorted((a, b) => a - b);
+  const all = [...squads.values()].flatMap(({ candidates }) => candidates.map((candidate) => worthIn({ ...candidate, drink: null }, candidate.position))).toSorted((a, b) => a - b);
   const level = Math.max(BEGINNER, all[Math.floor(all.length / 2)] ?? 0);
   const teams = new Map(clubs.map(({ stadium, formation, tactic, ...club }): [number, Team] => {
     const squad = squads.get(club.id);
@@ -63,7 +63,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes, FORMATIONS[formation]) : [];
     const players: Team["players"] = FORMATIONS[formation].map((position, place) => {
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
-      return player ? { accountId: player.accountId, name: player.name, strength: strength(player.skills, position, player.drink) } : null;
+      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position) } : null;
     });
     return [club.id, { club, stadium, formation, tactic, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
   }));

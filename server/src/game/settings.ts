@@ -40,7 +40,7 @@ export const SETTINGS = {
     basePrice: 150,
     /** Each level costs this many times the one before. */
     priceGrowth: 1.3,
-    /** Points shared between the skills of the item. */
+    /** Points shared between the skills that the item improves. */
     bonusPerLevel: 2,
     dodgyBonus: 0.25,
     resale: 0.3,
@@ -49,7 +49,7 @@ export const SETTINGS = {
   },
   shop: {
     items: 8,
-    /** New ones come this often, or at once for a star. */
+    /** New ones come this often, or at once: free once a day, then for a star. */
     hours: 10,
     renewalStars: 1,
     /** They are drawn among this many, the best that the player may buy. */

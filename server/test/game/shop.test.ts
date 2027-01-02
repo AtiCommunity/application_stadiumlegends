@@ -46,15 +46,15 @@ test("a dish costs more with every point already bought in its skill, a better o
   const chips = FOODS["cold-chips"] as Dish;
   const curry = FOODS["volcano-curry"] as Dish;
   expect([dishPoints(chips), dishPoints(curry)]).toEqual([1, 2]);
-  expect([foodPrice(chips, {}), foodPrice(curry, {})]).toEqual([60, 120]);
-  expect(foodPrice(chips, { shooting: 1 })).toBe(69);
-  expect(foodPrice(chips, { passing: 9 })).toBe(60);
+  expect([foodPrice(chips, "forward", {}), foodPrice(curry, "forward", {})]).toEqual([60, 120]);
+  expect(foodPrice(chips, "forward", { shooting: 1 })).toBe(69);
+  expect(foodPrice(chips, "forward", { heading: 9 })).toBe(60);
 });
 
 test("a better drink costs more and helps more", () => {
   for (const [plain, fancy] of [["boss-lemonade", "golden-smoothie"], ["turbo-syrup", "tornado-shake"]] as const) {
     expect(drinkBonus(FOODS[fancy] as Drink)).toBeGreaterThan(drinkBonus(FOODS[plain] as Drink));
-    expect(foodPrice(FOODS[fancy]!, {})).toBeGreaterThan(foodPrice(FOODS[plain]!, {}));
+    expect(foodPrice(FOODS[fancy]!, "forward", {})).toBeGreaterThan(foodPrice(FOODS[plain]!, "forward", {}));
   }
 });
 
