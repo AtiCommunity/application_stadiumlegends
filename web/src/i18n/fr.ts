@@ -222,8 +222,6 @@ export const fr: Record<MessageKey, string> = {
   "daily.stars": "{amount} étoiles",
   "help.skill.name": "À quoi sert : {skill}",
   "help.skill.gear": "{own} + {gear} d'équipement",
-  "help.skill.weight": "Compte pour {percent} % du talent.",
-  "help.talent": "Le talent résume tes cinq stats pour les classements.",
   "help.popularity.name": "À quoi sert la popularité",
   "help.popularity": "Plus tu es connu, mieux les boulots paient et plus la boutique te gâte. Les matchs et les boulots te font connaître. Prochain niveau dans {left} points.",
   "help.energy.name": "À quoi sert l'énergie",

@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
-import { SKILLS_OF, type Skills, WEIGHTS } from "../../../server/src/game/skills.ts";
+import { SKILLS_OF, type Skills } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { ChangingRoom } from "../activities/rooms.tsx";
 import { Character, Likeness } from "../character/Character.tsx";
@@ -111,7 +111,6 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
                 <>
                   <p><b>{t(`skill.${skill}`)}</b>{gear > 0 && <>{t("sheet.colon")} {t("help.skill.gear", { own, gear })}</>}</p>
                   <p>{t(`skill.${skill}.use`)}</p>
-                  <p>{t("help.skill.weight", { percent: WEIGHTS[player.position][skill]! })} {t("help.talent")}</p>
                 </>
               )}
             >
