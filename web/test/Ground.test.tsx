@@ -40,7 +40,8 @@ test("the ground shows the coach, the manager and the stadium, and no player", (
   ]);
 });
 
-test.each(UPGRADES)("every level of the %s changes its drawing, and only its own", (upgrade) => {
+// The stadium fills up with every level. The staff do not pile anything up: a club finds someone better every ten levels.
+test.each([["stadium", LAST + 1], ["coach", 11], ["manager", 11]] as const)("the levels of the %s change its drawing, and only its own: %i drawings", (upgrade, count) => {
   const others = UPGRADES.filter((other) => other !== upgrade);
   const seen = new Set<string>();
   const rest = new Set<string>();
@@ -49,7 +50,7 @@ test.each(UPGRADES)("every level of the %s changes its drawing, and only its own
     seen.add(drawn[upgrade]!);
     rest.add(others.map((other) => drawn[other]).join(""));
   }
-  expect(seen.size).toBe(LAST + 1);
+  expect(seen.size).toBe(count);
   expect(rest.size).toBe(1);
 });
 
