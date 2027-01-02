@@ -144,13 +144,10 @@ body {
   height: 1.75rem;
 }
 
-.letters {
-  position: relative;
-}
-
-.letters .count {
+/* How many letters wait, on the button of the mail. */
+.tabs .count {
   position: absolute;
-  top: 0.1rem;
+  top: 0;
   right: 0;
   min-width: 1.2rem;
   padding: 0 0.25rem;
@@ -202,15 +199,60 @@ body {
   text-align: center;
 }
 
-.post {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+.mail {
+  display: flex;
+  flex-direction: column;
   gap: 0.5rem;
+  width: 100%;
+  max-width: 64rem;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0 0.75rem 0.5rem;
+}
+
+.mail h1 {
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+/* A letter is a sheet of paper. */
+article.letter {
+  padding: 0.6rem 0.9rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  background: #f3e7b4;
+  color: var(--ink);
+}
+
+article.letter :is(.from a, .quiet) {
+  color: inherit;
+}
+
+article.letter .letter-text {
+  font-size: 1.05rem;
+}
+
+/* Nothing open: only seen where the letter stands beside the others. */
+.no-letter {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  color: var(--chalk-soft);
+  text-align: center;
+}
+
+.no-letter svg {
+  width: 6rem;
+  height: 6rem;
+  opacity: 0.6;
 }
 
 /* The letters, and the open one beside them, or in their place on a phone. */
 .letter-box {
   display: grid;
+  flex: 1 1 0;
+  grid-template-rows: minmax(0, 1fr);
   gap: 0.75rem;
   min-height: 0;
 }
@@ -225,6 +267,20 @@ body {
 }
 
 @media (--narrow) {
+  .letter .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The button at the bottom already names the place. */
+  .mail h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .letter-box[data-open] > section,
   .letter-box:not([data-open]) > .letter-page {
     display: none;
@@ -236,7 +292,7 @@ body {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
 
-  .letter-page {
+  .letter-page:not(:has(> article)) {
     padding: 0.75rem;
     border: 3px solid var(--ink);
     border-radius: 0.75rem;
@@ -3155,17 +3211,6 @@ button.quiet {
   }
 }
 
-/* On a phone, the button to the screen before takes the place of the letters. */
-@media (--narrow) or (height < 480px) {
-  .tools .letters:has(+ button) {
-    display: none;
-  }
-
-  #root:has(.test-tools) .tools > .letters + button {
-    margin-left: 2.75rem;
-  }
-}
-
 .test-tools .actions {
   margin: 0.25rem 0 0.5rem;
 }
@@ -3262,9 +3307,9 @@ html:has(.bottom) {
   position: relative;
   display: grid;
   place-items: center;
-  /* Eight of them fit in the narrowest phone. */
-  width: min(12vw, 4rem, max(2.75rem, 8dvh));
-  height: min(12vw, 4rem, max(2.75rem, 8dvh));
+  /* Nine of them fit in the narrowest phone. */
+  width: min(10.4vw, 4rem, max(2.75rem, 8dvh));
+  height: min(10.4vw, 4rem, max(2.75rem, 8dvh));
   overflow: hidden;
   border: 3px solid var(--ink);
   border-radius: 50%;
@@ -7360,15 +7405,15 @@ html:has(.bottom) {
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-columns: repeat(9, minmax(0, 1fr));
     justify-items: center;
     /* Where the name of the screen is written. */
     padding-bottom: 1rem;
   }
 
   .tabs a {
-    width: min(11.6vw, 3.25rem);
-    height: min(11.6vw, 3.25rem);
+    width: min(10.4vw, 3.25rem);
+    height: min(10.4vw, 3.25rem);
     overflow: visible;
   }
 
@@ -7418,7 +7463,7 @@ html:has(.bottom) {
    and stand in a rail on the left. A phone upright with its keyboard open is as low, but narrower. */
 @media (width >= 560px) and (height < 480px) {
   #root:has(.bottom) {
-    --rail: 8.5rem;
+    --rail: 9.5rem;
 
     grid-template-rows: 1fr;
     width: auto;
@@ -7502,26 +7547,33 @@ html:has(.bottom) {
 
   .tabs {
     display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 0.25rem;
+    grid-template-columns: repeat(3, auto);
+    gap: 0.5rem 0.1rem;
   }
 
   .tabs a {
     justify-self: center;
-    width: min(3rem, (100dvh - 9rem) / 4);
-    height: min(3rem, (100dvh - 9rem) / 4);
+    width: 2.75rem;
+    height: 2.75rem;
   }
 
   /* Its name stays in the rail. */
-  .tabs a .here {
+  .tabs a:nth-child(3n + 1) .here {
     right: auto;
-    left: -0.6rem;
+    left: -0.25rem;
     transform: none;
   }
 
-  .tabs a:nth-child(even) .here {
-    right: -0.6rem;
+  .tabs a:nth-child(3n + 2) .here {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .tabs a:nth-child(3n) .here {
+    right: -0.25rem;
     left: auto;
+    transform: none;
   }
 
   html:has(.bottom) {

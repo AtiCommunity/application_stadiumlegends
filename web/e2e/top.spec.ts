@@ -8,8 +8,7 @@ for (const width of [320, 390, 768, 1280]) {
       await page.setViewportSize({ width, height: 700 });
       await serveAll(page, true, testMode);
       await open(page, "/settings");
-      // The letters leave their place to the button to the screen before, where there is no room for both.
-      const names = [".tools a", ...(testMode ? [".test-tools"] : []), ...(width < 768 ? [] : [".letters"]), ".tools button:last-child", ".brand", ".purse"];
+      const names = [".tools a", ...(testMode ? [".test-tools"] : []), ".tools button:last-child", ".brand", ".purse"];
       const boxes = await Promise.all(names.map(async (name) => (await page.locator(name).boundingBox())!));
       for (const [index, { x }] of boxes.entries()) {
         // The name of the game has empty corners.

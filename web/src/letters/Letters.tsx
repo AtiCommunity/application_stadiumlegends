@@ -118,7 +118,8 @@ function Reading({ letter: { id, at, from, subject, text }, blocked, sending, on
   );
 }
 
-function Box() {
+/** The letters, and the open one. */
+export function LetterBox() {
   const { t } = useLocale();
   const when = useWhen();
   const { refresh } = useProgress();
@@ -174,6 +175,7 @@ function Box() {
       <div className="letter-page">
         <button type="button" className="quiet to-letters" onClick={() => setOpen(null)}>← {t("letters.all")}</button>
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {open === null && <div className="no-letter"><LetterIcon /><p>{t("letters.choose")}</p></div>}
         {open === "sent" && <p role="status">{t("letters.sent")}</p>}
         {writing && <Writing key={open.to} draft={open} onSent={() => setOpen("sent")} />}
         {letter && (
@@ -185,23 +187,5 @@ function Box() {
         )}
       </div>
     </div>
-  );
-}
-
-/** Among the tools at the top, with how many letters wait. */
-export function LetterBox() {
-  const { t } = useLocale();
-  const { known } = useProgress();
-  const [open, setOpen] = useState(false);
-  const unread = typeof known === "object" ? known.progress.news.letters : 0;
-  const name = unread > 0 ? t("letters.waiting", { count: unread }) : t("letters.title");
-  return (
-    <>
-      <button type="button" className="tool letters" aria-label={name} title={name} onClick={() => setOpen(true)}>
-        <LetterIcon />
-        {unread > 0 && <span className="count" aria-hidden="true">{unread}</span>}
-      </button>
-      {open && <Popup title={t("letters.title")} layout="post" onClose={() => setOpen(false)}><Box /></Popup>}
-    </>
   );
 }
