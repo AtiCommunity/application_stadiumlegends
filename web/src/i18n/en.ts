@@ -940,7 +940,7 @@ export const en = {
   "money.yours": "You have {coins}. What is given is given.",
   "money.gameRun": "A fictional president spends it on the cheapest works. They have never lost a receipt, having never kept one.",
   "club.log": "Club log",
-  "chat.open": "Club chat",
+  "chat.open": "Chat",
   "chat.title": "Club chat",
   "chat.label": "Your message",
   "chat.send": "Send",

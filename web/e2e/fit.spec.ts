@@ -47,7 +47,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(locker).toBeHidden();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
     await open(page, "/club");
-    await page.getByRole("button", { name: "Chat du club" }).click();
+    await page.getByRole("button", { name: "Chat", exact: true }).click();
     const chat = page.getByRole("dialog", { name: "Chat du club" });
     // The latest message and the field below it are in sight.
     await expect(chat.getByText("W".repeat(200))).toBeInViewport();

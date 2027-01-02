@@ -2920,6 +2920,13 @@ html:has(.bottom) {
   justify-content: center;
 }
 
+/* Two buttons on a line, on a phone too. */
+@media (width < 768px) {
+  .office > .button {
+    padding: 0 0.8rem;
+  }
+}
+
 .office > :is(p, form, .confirmation, .report) {
   flex: 1 0 100%;
   margin: 0;
