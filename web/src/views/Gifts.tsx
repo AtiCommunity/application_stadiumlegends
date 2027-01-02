@@ -17,6 +17,7 @@ import { PrizeIcon, turnTo, Wheel } from "../progress/Wheel.tsx";
 import { Refusal } from "../Refusal.tsx";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
+import { useSwipe } from "../useSwipe.ts";
 import { useTitle } from "../useTitle.ts";
 
 const SPIN = { turns: 6, duration: 5000, easing: "cubic-bezier(0.15, 0.7, 0.1, 1)" };
@@ -96,9 +97,10 @@ function useStars() {
 function Week({ day: today, ready }: { day: number; ready: boolean }) {
   const { t } = useLocale();
   const stars = useStars();
+  const { row } = useSwipe<HTMLOListElement>(String(today));
   return (
     <section className="week" aria-label={t("gifts.week")}>
-      <ol>
+      <ol ref={row}>
         {Array.from({ length: STREAK }, (_, index) => {
           const day = index + 1;
           const done = day < today || (day === today && !ready);
