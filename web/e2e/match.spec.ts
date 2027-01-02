@@ -115,6 +115,30 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
   });
 }
 
+for (const [width, height] of [[360, 640], [844, 340], [820, 1180], [1024, 768], [1366, 650]] as const) {
+  test(`names stand below the scene, one on each side, and cover nothing, in ${width} x ${height} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page);
+    const named = (side: typeof MATCH.home) => ({ ...side, players: side.players.map((one) => ({ ...one, name: LONGEST.name })) });
+    const moments = [{ minute: 5, side: "home", action: "save", line: 2, actor: 9, rival: 0 }];
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, home: named(OVER.home), away: named(OVER.away), moments } }));
+    await page.clock.install();
+    await page.goto("/match/7");
+    await page.getByRole("button", { name: "Revoir le match" }).click();
+    for (let second = 0; second < 60 && !await page.locator(".match-stage.save").count(); second++) await page.clock.runFor(1000);
+    const box = async (selector: string) => (await page.locator(selector).boundingBox())!;
+    const [view, left, right, field, controls] = [await box(".stage-view"), await box(".stage-name.left"), await box(".stage-name.right"), await box(".stage-field"), await box(".match-controls")];
+    for (const name of [left, right]) {
+      expect(name.y).toBeGreaterThanOrEqual(view.y + view.height);
+      expect(name.width).toBeGreaterThan(130);
+      for (const other of [field, controls]) expect(name.y + name.height <= other.y + 1 || name.x + name.width <= other.x || name.x >= other.x + other.width).toBe(true);
+    }
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(field.y).toBeGreaterThanOrEqual(view.y + view.height);
+  });
+}
+
 /** Every action of a match, for one side then the other. */
 const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flatMap((action) =>
   [{ side: "home", line: 2 }, { side: "away", line: 11 }, ...(action === "block" ? [] : [{ side: "home", line: 2, foul: { by: 3, line: 1 } }])]
