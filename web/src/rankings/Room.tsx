@@ -56,7 +56,7 @@ export function Room({ title, text, current, player, children }: { title: string
   const { league } = player.club;
   const boards = league ? [["league", leaguePath(league), "home.league"] as const, ...BOARDS] : BOARDS;
   return (
-    <main className="clubs rankings">
+    <main className="clubs rankings" data-board={current}>
       <div className="intro">
         <h1>{title}</h1>
         <p className="tagline">{text}</p>
