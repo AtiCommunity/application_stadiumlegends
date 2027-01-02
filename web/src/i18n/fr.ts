@@ -838,7 +838,7 @@ export const fr: Record<MessageKey, string> = {
   "test.energy": "Énergie pleine",
   "test.tired": "Énergie à 0",
   "test.skills": "Compétences +50",
-  "test.fame": "Popularité max",
+  "test.fame": "Popularité +10",
   "test.stars": "10 étoiles",
   "test.shops": "Autres articles",
   "test.legendary": "Objet légendaire",

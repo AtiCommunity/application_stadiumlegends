@@ -836,7 +836,7 @@ export const en = {
   "test.energy": "Full energy",
   "test.tired": "No energy",
   "test.skills": "Skills +50",
-  "test.fame": "Top popularity",
+  "test.fame": "Popularity +10",
   "test.stars": "10 stars",
   "test.shops": "Other items",
   "test.legendary": "Legendary item",

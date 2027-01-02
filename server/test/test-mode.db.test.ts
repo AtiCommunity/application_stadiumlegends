@@ -135,10 +135,10 @@ test("the skills of the position go past 100", () => withSchema(async (pool) => 
   expect(skills).toMatchObject({ shooting: 110, stamina: 110 });
 }));
 
-test("popularity reaches its last level at once", () => withSchema(async (pool) => {
+test("popularity climbs ten levels at once", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("fame");
-  expect((await read()).popularity).toMatchObject({ level: 10, next: null });
+  expect((await read()).popularity).toMatchObject({ level: 11, points: 1380 });
 }));
 
 test("the next visit brings the gift of the seventh day", () => withSchema(async (pool) => {
