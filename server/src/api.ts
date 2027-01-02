@@ -1,5 +1,5 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
-import type { CrestDesign } from "./content/clubs.ts";
+import type { CrestDesign, ShirtDesign } from "./content/clubs.ts";
 import type { Currency, Levels, Role, Upgrade } from "./game/club.ts";
 import type { Formation } from "./game/formation.ts";
 import type { Outfit } from "./game/gear.ts";
@@ -249,6 +249,8 @@ export interface ClubBadge {
   name: string | null;
   /** Null when the club left the game since. */
   crest: CrestDesign | null;
+  /** Only where players are drawn. Without one, they wear the colours of the crest. */
+  shirt?: ShirtDesign | null;
 }
 
 export interface ClubCard extends ClubBadge {
@@ -343,5 +345,7 @@ export interface Club extends ClubCard {
     lineup: { id: number | null; wished: boolean; strength: number }[];
     /** For those who may answer them. */
     requests: { id: number; nickname: string; position: Position; talent: number }[] | null;
+    /** Who may change the shirt, besides the president. */
+    tailors: number[];
   } | null;
 }

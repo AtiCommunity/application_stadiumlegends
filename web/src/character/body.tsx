@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { Outfit, Slot } from "../../../server/src/game/gear.ts";
 import { Gear } from "./gear/Gear.tsx";
 import { Group, INK, Ink, Shape, usePaint, type Stroke } from "./ink.tsx";
+import { Pattern, type Kit } from "./kit.tsx";
 
 /** One gear slot: the worn item, otherwise what every player starts with. */
 export const Layer = ({ slot, outfit, children }: { slot: Slot; outfit: Outfit; children?: ReactNode }) => (
@@ -127,7 +128,7 @@ function Hands() {
 // Drawn rather than written: every device shows the same number.
 const THIRTEEN = "M-27 64L-15 55L-15 97M5 56L29 56L16 72C34 70 34 97 15 97C9 97 5 95 2 91";
 
-function Shirt() {
+function Shirt({ trim, pattern }: Partial<Kit>) {
   const paint = usePaint();
   return (
     <>
@@ -138,6 +139,7 @@ function Shirt() {
         light="M-46 20C-50 50 -48 80 -50 110L-40 110C-40 80 -38 50 -34 18Z"
         lightOpacity={0.22}
       >
+        <Pattern pattern={pattern} trim={trim} />
         <Mud spots={[[-30, 120, 9], [-20, 128, 5], [34, 58, 6]]} />
       </Shape>
       <Both>
@@ -152,7 +154,7 @@ function Shirt() {
           </>
         )}
       </Both>
-      <Shape d="M-22 -12C-10 8 10 8 22 -12L28 -4C14 18 -14 18 -28 -4Z" fill="#ffd23f" width={3.6} />
+      <Shape d="M-22 -12C-10 8 10 8 22 -12L28 -4C14 18 -14 18 -28 -4Z" fill={trim?.[0] ?? "#ffd23f"} width={3.6} />
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <path d={THIRTEEN} stroke={INK} strokeWidth="21" />
         <path d={THIRTEEN} stroke="#fff" strokeWidth="11" />
@@ -163,7 +165,7 @@ function Shirt() {
 }
 
 /** Everything under the neck. Empty slots show the plain football kit. */
-export function Body({ outfit }: { outfit: Outfit }) {
+export function Body({ outfit, shirt }: { outfit: Outfit; shirt?: Kit | undefined }) {
   return (
     <>
       <Legs />
@@ -171,7 +173,7 @@ export function Body({ outfit }: { outfit: Outfit }) {
       <Layer slot="boots" outfit={outfit}><Boots /></Layer>
       <Layer slot="shorts" outfit={outfit}><Shorts /></Layer>
       <Arms />
-      <Layer slot="shirt" outfit={outfit}><Shirt /></Layer>
+      <Layer slot="shirt" outfit={outfit}><Shirt {...shirt} /></Layer>
       <Layer slot="accessory" outfit={outfit} />
       <Hands />
       <Layer slot="gloves" outfit={outfit} />

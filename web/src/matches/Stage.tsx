@@ -5,11 +5,12 @@ import { createRandom } from "../../../server/src/game/random.ts";
 import { randomLook } from "../../../server/src/look.ts";
 import { Bust } from "../character/Character.tsx";
 import { INK } from "../character/ink.tsx";
+import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
 import { beatOf, type Who } from "./passages.ts";
-import { shirts, type Colours } from "./shirts.ts";
+import { shirts } from "./shirts.ts";
 import { rateOf, type Story } from "./useStory.ts";
 
 const Ball = () => (
@@ -29,7 +30,7 @@ const Field = () => (
 );
 
 /** Players made up by the game have a face drawn from their name. */
-function Fighter({ match, who, role, shirt }: { match: Match; who: Who; role: "carrier" | "rival"; shirt: Colours }) {
+function Fighter({ match, who, role, shirt }: { match: Match; who: Who; role: "carrier" | "rival"; shirt: Kit }) {
   const { name, drawn } = match[who.side].players[who.place]!;
   const yours = match.you?.side === who.side && match.you.place === who.place;
   return (
@@ -67,7 +68,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
   return (
     <div ref={stage} className={`match-stage ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
-        <div className="stage-crowd"><Crowd home={colours.home[0]} away={colours.away[0]} /></div>
+        <div className="stage-crowd"><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
         {/* Whoever won the ball stays where they are for the next passage. */}
         {rival && <Fighter key={`${rival.side} ${rival.place} ${count}`} match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
         <Fighter key={`${carrier.side} ${carrier.place} ${held ? count - 1 : count}`} match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />

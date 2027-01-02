@@ -24,10 +24,11 @@ export const withCrest = <T extends ClubBadge>(club: T): T =>
   ({ ...club, crest: club.crest ?? (club.game !== null && Object.hasOwn(CLUBS, club.game) ? CLUBS[club.game]! : null) });
 
 /** What a match keeps of a club. */
-export const copyOf = ({ game, side, name, crest }: ClubBadge): ClubBadge => ({ game, side, name, crest: game === null ? crest : null });
+export const copyOf = ({ game, side, name, crest, shirt }: ClubBadge): ClubBadge =>
+  ({ game, side, name, crest: game === null ? crest : null, ...(shirt && { shirt }) });
 
 /** What a list shows of a club `c`. */
-export const CARD = `c.id, c.game, c.side, c.name, c.crest, c.open,
+export const CARD = `c.id, c.game, c.side, c.name, c.crest, c.shirt, c.open,
   (SELECT count(*)::int FROM club_members others WHERE others.club_id = c.id) AS members,
   (SELECT jsonb_build_object('level', p.level, 'division', p.division, 'rank', 1 + (
      SELECT count(*) FROM league_places o WHERE (o.level, o.division) = (p.level, p.division)
@@ -93,7 +94,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
 
 /** What only the members see. */
 async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Promise<Club["inside"]> {
-  const [{ rows: [club] }, { rows: movements }, { rows: requests }, squads] = await Promise.all([
+  const [{ rows: [club] }, { rows: movements }, { rows: requests }, { rows: tailors }, squads] = await Promise.all([
     pool.query<Levels & { coins: number; stars: number; formation: Formation; tactic: Tactic }>("SELECT coins, stars, formation, tactic, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
     pool.query<{ nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: Date }>(
       `SELECT nickname, currency, amount, reason, l.created_at AS at FROM club_ledger l LEFT JOIN players USING (account_id)
@@ -101,6 +102,7 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     pool.query<{ id: number; nickname: string; position: Position; talent: number }>(
       `SELECT account_id AS id, nickname, position, talent_points AS talent FROM club_requests JOIN players USING (account_id)
        WHERE club_id = $1 ORDER BY asked_at, account_id`, [id]),
+    pool.query<{ id: number }>("SELECT account_id AS id FROM club_members WHERE club_id = $1 AND tailor ORDER BY account_id", [id]),
     readSquads(pool, [id], now),
   ]);
   // The last member left between two requests.
@@ -121,5 +123,6 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
       return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATIONS[formation][place]!, drink)) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,
+    tailors: tailors.map((member) => member.id),
   };
 }

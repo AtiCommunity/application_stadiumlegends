@@ -10,6 +10,7 @@ import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
 import { Donate, UpgradeSheet } from "../clubs/Money.tsx";
 import { Requests } from "../clubs/Requests.tsx";
+import { mayDress, ShirtMaker } from "../clubs/ShirtMaker.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
 import { useClub, type Acting } from "../clubs/useClub.tsx";
 import { may } from "../../../server/src/game/club.ts";
@@ -73,7 +74,7 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
-type Page = "ground" | "members" | "lineup";
+type Page = "ground" | "members" | "lineup" | "shirt";
 
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
@@ -82,7 +83,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { known: progress } = useProgress();
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
-  const [spot, setSpot] = useState<Exclude<Spot, "lineup"> | null>(null);
+  const [spot, setSpot] = useState<Exclude<Spot, "lineup" | "shirt"> | null>(null);
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -116,7 +117,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       {inside && (
         <Folders<"ground" | "members">
           label={clubName(t, known)}
-          current={page === "lineup" ? "ground" : page}
+          current={page === "members" ? page : "ground"}
           onOpen={setPage}
           folders={[
             ["ground", t("club.ground"), "narrow"],
@@ -126,10 +127,11 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       )}
       <div className="club-house">
         <div className="plot">
-          <Ground club={known} onOpen={(pressed) => (pressed === "lineup" ? setPage(pressed) : setSpot(pressed))} />
+          <Ground club={known} dresses={mayDress(known, player.nickname)} onOpen={(pressed) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed))} />
           {inside && (
             <>
               <Log club={known} movements={inside.movements} />
+              {page === "shirt" && <ShirtMaker club={known} player={player} act={act} sending={sending} onClose={() => setPage("ground")} />}
               <Lineup key={JSON.stringify([inside.formation, inside.tactic, inside.lineup])} club={known} inside={inside} act={act} sending={sending} onClose={() => setPage("ground")} />
             </>
           )}
@@ -138,7 +140,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           {requests.length > 0 && <Requests requests={requests} act={act} sending={sending} />}
           <Members club={known} nickname={player.nickname}>
             {(person) => known.you && known.game === null && may(known.you.role, "appoint") && person.nickname !== player.nickname && (
-              <Manage person={person} act={act} sending={sending} />
+              <Manage person={person} tailor={inside?.tailors.includes(person.id) ?? false} act={act} sending={sending} />
             )}
           </Members>
         </div>
