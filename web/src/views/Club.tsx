@@ -76,7 +76,7 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
-type Page = "ground" | "chat" | "members" | "actions" | "lineup" | "shirt";
+type Page = "ground" | "chat" | "members" | "lineup" | "shirt";
 /** What opens above the screen. */
 type Above = Exclude<Spot | ClubAction, "lineup" | "shirt">;
 const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
@@ -121,7 +121,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {!spot && <Refusal failure={failure} />}
       {inside && (
-        <Folders<"ground" | "chat" | "members" | "actions">
+        <Folders<"ground" | "chat" | "members">
           label={clubName(t, known)}
           current={page === "lineup" || page === "shirt" ? "ground" : page}
           onOpen={setPage}
@@ -129,7 +129,6 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             ["ground", t("club.ground"), "narrow"],
             ["chat", t("chat.open"), "narrow"],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
-            ["actions", t("club.actions.short"), "narrow"],
           ]}
         />
       )}
@@ -152,7 +151,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             )}
           </Members>
         </div>
-        {known.you && <Actions club={known} dresses={mayDress(known, player.nickname)} onOpen={open} />}
+        {known.you && <Actions club={known} onOpen={open} />}
       </div>
       {spot && (
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
