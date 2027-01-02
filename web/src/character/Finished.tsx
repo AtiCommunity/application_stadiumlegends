@@ -9,7 +9,7 @@ import { Line, Star } from "./gear/prints.tsx";
 const RAMPS: Record<Metal, readonly string[]> = {
   bronze: ["#17110f", "#6b3417", "#a8592a", "#d98a4e", "#c47238", "#f0b27c", "#ffe0bd"],
   silver: ["#17110f", "#4d586b", "#8392a8", "#c3cfde", "#a3b1c6", "#e6edf6", "#ffffff"],
-  gold: ["#17110f", "#b56a00", "#e09a08", "#ffc81e", "#f2ae0c", "#ffe25e", "#fffbd0"],
+  gold: ["#17110f", "#e09400", "#eba60a", "#ffc81e", "#f2ae0c", "#ffe25e", "#fffbd0"],
   diamond: ["#10162b", "#1767a8", "#2fa9e0", "#8fe6ff", "#5ccdf5", "#d3f8ff", "#ffffff"],
   space: ["#0d0a24", "#3a1490", "#7a22d0", "#e23fd0", "#8a4cff", "#55e0ff", "#f4ffff"],
 };
