@@ -7405,6 +7405,74 @@ html:has(.bottom) {
     border-radius: 0.35rem;
   }
 
+  /* The room goes to the rows: the bar and the folders already name the board. Only a league tells how far its season is. */
+  .rankings .intro h1 {
+    font-size: 1.1rem;
+  }
+
+  .rankings:is([data-board="players"], [data-board="season"], [data-board="nation"]) > .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .rankings .choices {
+    gap: 0;
+  }
+
+  .rankings .check {
+    min-height: 2.75rem;
+    padding: 0;
+    font-size: 0.8rem;
+  }
+
+  .rankings .standing {
+    padding-block: 0;
+    font-size: 0.85rem;
+  }
+
+  /* The name of the club and its next match on one line, its league below. */
+  .one-club > .intro:has(.soon) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    /* A thumb on the league does not open a folder. */
+    padding-bottom: 0.5rem;
+  }
+
+  .one-club > .intro:has(.soon) .sign {
+    grid-column: 1;
+    text-align: start;
+  }
+
+  .one-club > .intro:has(.soon) .sign h1 {
+    font-size: 1.25rem;
+    text-align: start;
+  }
+
+  .one-club > .intro:has(.soon) .soon {
+    grid-row: 1;
+    grid-column: 2;
+    font-size: 0.8rem;
+  }
+
+  .one-club > .intro:has(.soon) .standing {
+    display: flex;
+    grid-column: 1 / -1;
+    gap: 0 0.75rem;
+    justify-content: space-between;
+  }
+
+  #root .ground {
+    max-height: none;
+  }
+
+  /* The match is what is looked at: the taller the phone, the larger it is. */
+  .match-scene .stage-view {
+    height: clamp(5rem, 100dvh - 30.5rem, 18rem);
+  }
+
   /* The bar already names the screen. */
   .place h1 {
     position: absolute;
