@@ -19,6 +19,15 @@ test("whatever the window, nothing on the ground of the club covers what is pres
       return !button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
     }).map((button) => button.textContent || button.getAttribute("data-upgrade")));
     expect.soft(covered, `${width} x ${height}`).toEqual([]);
+    // Everything has its own place, with the ground showing around it.
+    const hidden = await page.locator(".ground").evaluate((ground) => {
+      const things = ["[data-upgrade=coach]", "[data-upgrade=manager]", ".crest-board", ".fence", ".flip-chart"]
+        .map((name) => ({ name, box: ground.querySelector(name)!.getBoundingClientRect() }));
+      return things.flatMap((a, index) => things.slice(index + 1)
+        .filter((b) => a.box.left < b.box.right && b.box.left < a.box.right && a.box.top < b.box.bottom && b.box.top < a.box.bottom)
+        .map((b) => `${a.name} ${b.name}`));
+    });
+    expect.soft(hidden, `${width} x ${height}`).toEqual([]);
     // The manager stands on the grass, in front of the stands.
     const [feet, foot, edge] = await page.locator(".ground").evaluate((ground) => {
       const box = (selector: string) => ground.querySelector(selector)!.getBoundingClientRect();

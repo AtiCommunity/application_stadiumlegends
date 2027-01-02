@@ -3893,28 +3893,28 @@ html:has(.bottom) {
 
 .ground .crest-board {
   right: 2%;
-  bottom: 23%;
-  height: calc(74 * var(--u));
+  bottom: 38%;
+  height: calc(40 * var(--u));
 }
 
 .crest-board .crest {
   position: absolute;
-  top: 5%;
+  top: 7%;
   left: 15%;
   width: 70%;
-  height: 44%;
+  height: 57%;
 }
 
 .ground .fence {
   bottom: -1%;
   left: 0;
-  height: calc(43 * var(--u));
+  height: calc(36 * var(--u));
 }
 
 .ground .flip-chart {
   right: 1.5%;
   bottom: 1%;
-  height: calc(43 * var(--u));
+  height: calc(35 * var(--u));
 }
 
 /* A shadow on the ground, under the feet and the posts. */
@@ -3961,7 +3961,7 @@ html:has(.bottom) {
 }
 
 .ground .crest-board .name {
-  bottom: 38%;
+  bottom: 0;
 }
 
 .ground button:is(:hover, :focus-visible) > .name {
@@ -3992,7 +3992,7 @@ html:has(.bottom) {
 /* Beside the flip chart. */
 .purses {
   position: absolute;
-  right: calc(1.5% + 34 * var(--u));
+  right: calc(1.5% + 28 * var(--u));
   bottom: 0;
   display: grid;
   justify-items: end;
@@ -4020,8 +4020,8 @@ html:has(.bottom) {
   line-height: 1;
 }
 
-/* A narrow picture: the coach is close. */
-@container (width < 20rem) {
+/* A small picture: the coach and the manager are close. */
+@container (width < 20rem) or ((height < 23rem) and (width < 32rem)) {
   .purses button {
     gap: 0.2rem;
     font-size: 0.95rem;
@@ -4033,8 +4033,15 @@ html:has(.bottom) {
   }
 }
 
-/* A low picture: side by side, below the manager. */
-@container (height < 15rem) {
+/* Below the feet of the manager. */
+@container (height < 23rem) {
+  .purses {
+    bottom: -0.5rem;
+  }
+}
+
+/* A low picture: side by side. */
+@container (height < 15rem) or ((height < 23rem) and (width >= 32rem)) {
   .purses {
     display: flex;
     gap: 0.75rem;

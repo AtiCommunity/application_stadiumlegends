@@ -51,9 +51,9 @@ export function CrestBoard({ crest, level }: { crest: Club["crest"]; level: numb
   const [light, dark] = postsOf(level);
   return (
     <>
-      <svg viewBox="0 0 170 320" aria-hidden="true">
-        <Shape d="M22 100H38V320H22ZM132 100H148V320H132Z" fill={light} shade="M31 90H38V324H31ZM141 90H148V324H141Z" />
-        <Shape d="M36 196L60 160H74L36 218ZM134 196L110 160H96L134 218Z" fill={dark} width={4} />
+      <svg viewBox="0 0 170 246" aria-hidden="true">
+        <Shape d="M22 100H38V246H22ZM132 100H148V246H132Z" fill={light} shade="M31 90H38V250H31ZM141 90H148V250H141Z" />
+        <Shape d="M30 190H140V204H30Z" fill={dark} width={4} />
         <Shape d="M6 10L164 4L166 164L4 168Z" fill="#4a3626" shade="M140 0H170V172H144Z">
           <Ink strokes={[[6, 46, 80, 42, 164, 44], [6, 88, 80, 92, 164, 86], [6, 130, 80, 126, 164, 128]]} width={3} />
         </Shape>
