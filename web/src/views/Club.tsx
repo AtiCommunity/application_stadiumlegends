@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Club as ClubState, Player } from "../../../server/src/api.ts";
-import { Confirmation } from "../account/Confirmation.tsx";
+import { Actions, type ClubAction } from "../clubs/Actions.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Edit } from "../clubs/Edit.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
@@ -14,6 +14,7 @@ import { mayDress, ShirtMaker } from "../clubs/ShirtMaker.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
 import { useClub, type Acting } from "../clubs/useClub.tsx";
 import { may } from "../../../server/src/game/club.ts";
+import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Report } from "../moderation/Report.tsx";
@@ -58,23 +59,25 @@ function Join({ club, act, sending, guest }: PartProps & { guest: boolean }) {
   );
 }
 
-/** For those who chose this club. */
+/** For those who chose this club: asks once more, and says what it costs. */
 function Leave({ club, act, sending }: PartProps) {
   const { t } = useLocale();
-  const [asking, setAsking] = useState(false);
   const leave = async () => {
     if (await act("POST", "/api/club/leave")) navigate("/club");
   };
-  if (!asking) return <button type="button" className="quiet" onClick={() => setAsking(true)}>{t("club.leave")}</button>;
   return (
-    <Confirmation title={t("club.leave.title")} confirm={t("club.leave.confirm")} sending={sending} onConfirm={() => void leave()} onCancel={() => setAsking(false)}>
+    <div className="upgrade">
       <p>{t("club.leave.text", { club: clubName(t, club) })}</p>
       {club.you?.role === "president" && <p>{t("club.leave.president")}</p>}
-    </Confirmation>
+      <button type="button" className="button" aria-disabled={sending} onClick={() => void leave()}>{t("club.leave.confirm")}</button>
+    </div>
   );
 }
 
-type Page = "ground" | "members" | "lineup" | "shirt";
+type Page = "ground" | "members" | "actions" | "lineup" | "shirt";
+/** What opens above the screen. */
+type Above = Exclude<Spot | ClubAction, "lineup" | "shirt">;
+const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
 
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
@@ -83,7 +86,8 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { known: progress } = useProgress();
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
-  const [spot, setSpot] = useState<Exclude<Spot, "lineup" | "shirt"> | null>(null);
+  const [spot, setSpot] = useState<Above | null>(null);
+  const open = (pressed: Spot | ClubAction) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed));
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -115,19 +119,20 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {failure && !spot && <p className="failure" role="alert">{t(failure)}</p>}
       {inside && (
-        <Folders<"ground" | "members">
+        <Folders<"ground" | "members" | "actions">
           label={clubName(t, known)}
-          current={page === "members" ? page : "ground"}
+          current={page === "members" || page === "actions" ? page : "ground"}
           onOpen={setPage}
           folders={[
             ["ground", t("club.ground"), "narrow"],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
+            ["actions", t("club.actions.short"), "narrow"],
           ]}
         />
       )}
       <div className="club-house">
         <div className="plot">
-          <Ground club={known} dresses={mayDress(known, player.nickname)} onOpen={(pressed) => (pressed === "lineup" || pressed === "shirt" ? setPage(pressed) : setSpot(pressed))} />
+          <Ground club={known} dresses={mayDress(known, player.nickname)} onOpen={open} />
           {inside && (
             <>
               <Log club={known} movements={inside.movements} />
@@ -144,28 +149,25 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             )}
           </Members>
         </div>
+        {known.you && <Actions club={known} dresses={mayDress(known, player.nickname)} onOpen={open} />}
       </div>
-      {inside && spot && (
-        <Popup small title={t(spot === "donation" ? "money.title" : spot === "stars" ? "money.stars" : `upgrade.${spot}`)} onClose={() => setSpot(null)}>
+      {spot && (
+        <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
           {failure && <p className="failure" role="alert">{t(failure)}</p>}
-          {spot === "donation" || spot === "stars"
-            ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
+          {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
+            : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
+            : !inside ? null
+            : spot === "donation" || spot === "stars" ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
             : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
         </Popup>
       )}
-      <div className="office">
-        {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
-        {known.you?.hired && (
-          <>
-            <p>{t("club.hired")}</p>
-            <Link className="button" href="/clubs">{t("clubs.find")}</Link>
-          </>
-        )}
-        {known.you && may(known.you.role, "edit") && <Edit club={known} act={act} sending={sending} />}
-        {!known.you?.hired && <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>}
-        {known.you && !known.you.hired && <Leave club={known} act={act} sending={sending} />}
-        {!known.you && known.game === null && <Report target={{ kind: "club", id: known.id }} />}
-      </div>
+      {!known.you && (
+        <div className="office">
+          <Join club={known} act={act} sending={sending} guest={guest} />
+          <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>
+          {known.game === null && <Report target={{ kind: "club", id: known.id }} />}
+        </div>
+      )}
     </main>
   );
 }
