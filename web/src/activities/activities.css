@@ -1,4 +1,4 @@
-/* The scene of a training or a job that goes on, or of a training that is being chosen. Without motion, each one is a still picture that makes sense. */
+/* The scene of a training or a job that goes on. Without motion, each one is a still picture that makes sense. */
 .act {
   position: absolute;
   inset: 0;
@@ -7,22 +7,12 @@
   overflow: visible;
 }
 
-/* The player stands in the middle of the drawing: what they train with may go behind the panels. */
-.stage:not(.under-way) .act {
-  /* Room to jump. */
-  top: 6%;
+/* A training that is being chosen is a picture: nothing moves, neither the player nor the place. */
+.act.still {
   left: 50%;
   width: auto;
-  height: 94%;
-  aspect-ratio: 580 / 540;
+  aspect-ratio: 580 / 544;
   translate: -50%;
-}
-
-/* Lying back beside the panels, they need the room behind them. */
-@media (width >= 560px) {
-  .stage:not(.under-way) .act:has(.sliding) {
-    left: 72%;
-  }
 }
 
 :is(.crash, .splat, .mud, .ouch, .caught, .stars) {
@@ -48,9 +38,6 @@
 .legs-apart .leg { transform: rotate(20deg); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .stage:not(.under-way) .act,
-  .training-ground + .training-ground { animation: preview-in 0.35s ease-out; }
-
   .kicking .leg.right { animation: kick 2.6s ease-in-out infinite; }
   .passer .leg.right { animation: kick 2.4s ease-in-out infinite; }
   .kicking .arm { animation: balance 2.6s ease-in-out infinite; }
@@ -718,6 +705,6 @@
   }
 }
 
-@keyframes preview-in {
-  from { opacity: 0; }
+:is(.still, .training-ground) * {
+  animation: none;
 }
