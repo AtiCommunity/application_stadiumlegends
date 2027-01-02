@@ -188,23 +188,26 @@ test("a league that does not exist is not found", async () => {
   expect(screen.queryByRole("table")).toBeNull();
 });
 
-test("the home screen shows the rank, the rival, the league and the next opponent, and follows a training", async () => {
+test("the home screen shows the rank, the league and the next opponent, and follows a training", async () => {
   const before = { ...PROGRESS, standing: { rank: 12, change: -2, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false }, nextMatch: { ...PROGRESS.nextMatch, opponent: badge("mud") } };
   const training = { ...before, activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:54:00.000Z", endsAt: "2027-01-04T12:00:00.000Z" } };
   const after = { ...before, standing: { rank: 11, change: -1, rival: null, guest: false } };
   open("/", { "GET /api/progress": ok(training), "POST /api/progress/collect": ok(after) });
-  expect(await screen.findByText("Nobody. Look behind you.")).toBeTruthy();
-  expect(screen.getByRole("link", { name: "#11" }).getAttribute("href")).toBe("/rankings");
+  expect((await screen.findByRole("link", { name: "#11" })).getAttribute("href")).toBe("/rankings");
   expect(screen.getByText("down 1 today")).toBeTruthy();
   expect(screen.getByRole("link", { name: "#5 in the Sunday Morning League, group 1" }).getAttribute("href")).toBe("/leagues/2/1");
-  expect(screen.getByText(/^Against /)).toBeTruthy();
+  expect(within(screen.getByText("Next match").parentElement!).getByRole("timer")).toBeTruthy();
 });
 
-test("the same talent as the rival is told, and a friendly too", async () => {
-  open("/", { "GET /api/progress": ok({ ...PROGRESS, standing: { rank: 2, change: 0, rival: { nickname: "Ada", talent: 50, gap: 0 }, guest: false }, nextMatch: { at: PROGRESS.nextMatch.at, league: false, opponent: null } }) });
+test("the same talent as the rival is told beside the ranking", async () => {
+  open("/rankings", { [ALL]: ok({ ...PLAYERS, you: { rank: 2, change: 0, rival: { nickname: "Ada", talent: 50, gap: 0 }, guest: false } }) });
   expect(await screen.findByText("Ada, same talent but more popular")).toBeTruthy();
   expect(screen.getByText("no change today")).toBeTruthy();
-  expect(screen.getByText(/^A friendly/)).toBeTruthy();
+});
+
+test("the home screen tells a friendly", async () => {
+  open("/", { "GET /api/progress": ok({ ...PROGRESS, nextMatch: { at: PROGRESS.nextMatch.at, league: false, opponent: null } }) });
+  expect(await screen.findByText("Friendly match")).toBeTruthy();
 });
 
 test.each([

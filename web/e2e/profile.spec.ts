@@ -28,8 +28,10 @@ for (const locale of ["fr-FR", "en-GB"]) {
       await page.getByRole("button", { name: /50/ }).click();
       await page.getByRole("link", { name: WIDE }).click();
       await expect(page.getByRole("heading", { level: 1, name: WIDE })).toBeVisible();
+      await page.getByRole("button", { name: locale === "fr-FR" ? "Trophées" : "Trophies" }).click();
       await expect(page.locator(".trophies li")).toHaveCount(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      await page.keyboard.press("Escape");
       await page.getByRole("button", { name: locale === "fr-FR" ? "Signaler ce joueur" : "Report this player" }).click();
       await expect(page.getByRole("group").last().getByRole("button")).toHaveCount(4);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

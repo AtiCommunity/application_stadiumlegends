@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Club } from "../../../server/src/api.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crest } from "../matches/Crest.tsx";
@@ -7,10 +8,35 @@ import { useWhen } from "../useWhen.ts";
 
 const outcome = ([own, other]: [number, number]) => (own > other ? "won" : own < other ? "lost" : "drawn");
 
+type Result = NonNullable<Club["season"]>["results"][number];
+
+/** Matches that are over, each of them leading to its report. `children`: what to add about one. */
+export function MatchList<T extends Result>({ results, children }: { results: T[]; children?(result: T): ReactNode }) {
+  const { t } = useLocale();
+  const time = useWhen();
+  return (
+    <ul>
+      {results.map((result) => {
+        const { match, at, home, opponent, score } = result;
+        return (
+          <li key={match}>
+            <Link href={`/match/${match}`}>
+              <b className={`outcome ${outcome(score)}`}>{t(`club.result.${outcome(score)}`)}</b>
+              <span className="opponent"><Crest design={opponent.crest} /> <span>{clubName(t, opponent)}</span></span>
+              <small>{children ? children(result) : t(home ? "club.result.home" : "club.result.away")}</small>
+              <strong>{score.join(" - ")}</strong>
+              <time dateTime={at}>{time(at)}</time>
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** For visitors, in place of the chat: the season of the club in numbers, and its last matches. */
 export function Results({ season }: { season: NonNullable<Club["season"]> }) {
   const { t, locale } = useLocale();
-  const time = useWhen();
   const { played, won, drawn, lost, scored, conceded, points, results } = season;
   const difference = new Intl.NumberFormat(locale, { signDisplay: "exceptZero" }).format(scored - conceded);
   return (
@@ -23,21 +49,7 @@ export function Results({ season }: { season: NonNullable<Club["season"]> }) {
           ))}
         </dl>
       </div>
-      {results.length === 0 ? <p className="hint">{t("club.results.none")}</p> : (
-        <ul>
-          {results.map(({ match, at, home, opponent, score }) => (
-            <li key={match}>
-              <Link href={`/match/${match}`}>
-                <b className={`outcome ${outcome(score)}`}>{t(`club.result.${outcome(score)}`)}</b>
-                <span className="opponent"><Crest design={opponent.crest} /> <span>{clubName(t, opponent)}</span></span>
-                <small>{t(home ? "club.result.home" : "club.result.away")}</small>
-                <strong>{score.join(" - ")}</strong>
-                <time dateTime={at}>{time(at)}</time>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      {results.length === 0 ? <p className="hint">{t("club.results.none")}</p> : <MatchList results={results} />}
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { MATCH, OVER } from "../test/helpers/match.ts";
 import { SHOP } from "../test/helpers/progress.ts";
 import { PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
-import { open, PAGED, PLAYER, serveAll } from "./screens.ts";
+import { LONG, open, PAGED, PLAYER, serveAll } from "./screens.ts";
 
 /** What is left of the screen of a phone and of a laptop, between the bars of the browser. */
 const WINDOWS = { "phone": { width: 390, height: 664 }, "laptop": { width: 1366, height: 650 } };
@@ -21,7 +21,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.setViewportSize(viewport);
     await serveAll(page, true);
     for (const path of PLAYER) {
-      if (viewport.width < 560 && PAGED.includes(path)) continue;
+      if (viewport.width < 560 && [...PAGED, ...LONG].includes(path)) continue;
       await open(page, path);
       expect.soft(await hidden(page), path).toEqual([0, 0]);
       for (const window_ of await page.getByRole("dialog").all()) {
@@ -96,7 +96,10 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await serveProgress(page, { match: { id: 7, endsAt: "2027-01-04T12:00:00.000Z", settled: true }, nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: card("nap", 7) } });
     await open(page, "/");
     await expect(page.getByRole("link", { name: "Lire le dernier match" })).toBeVisible();
-    expect.soft(await hidden(page), "the notebook").toEqual([0, 0]);
+    if (!phone) {
+      expect.soft(await hidden(page), "the notebook").toEqual([0, 0]);
+      expect.soft(await page.locator(".leaf").evaluateAll((leaves) => leaves.map((leaf) => leaf.getBoundingClientRect().bottom <= document.querySelector(".bottom")!.getBoundingClientRect().top)), "both pages above the buttons").toEqual([true, true]);
+    }
     // What goes on fills the scene, and so does the question before it is cancelled.
     await serveProgress(page, { activity: { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z" } });
     await open(page, "/jobs");

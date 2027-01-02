@@ -17,6 +17,9 @@ export const PLAYER = [
 /** Those that scroll on a phone: a scene, then what it is about. */
 export const PAGED = ["/shop", "/snacks"];
 
+/** Those that are longer than a phone: the two pages of the notebook follow each other. */
+export const LONG = ["/", "/players/Ada"];
+
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const outfit = { head: "horned-helmet", boots: "jet-boots" };
 const own = { ...SQUIRRELS, id: 1 };
