@@ -96,7 +96,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Season end, active members of a promoted club | 3 |
 | Season end, active members of the top league's champion | 5 |
 
-**Daily login**: days 1 to 4 give coins, day 5 a dish, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
+**Daily gift**: a page of its own, with the seven days and a wheel. Each day gives one spin, days 6 and 7 also give 1 and 2 stars, then back to day 1. A day without a spin goes back to day 1. The wheel holds coins, a dish, a drink, popularity, a star, something to wear and, rarely, a legendary item; coins, dishes and clothes follow the popularity level. Each part of the wheel is as large as its chance, and the chances are written on the page. The server draws the prize, and a spin is never sold. Asked by Antoine.
 
 ## The record
 

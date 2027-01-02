@@ -19,6 +19,7 @@ export const PROGRESS: Progress = {
   activity: null,
   reward: null,
   waiting: false,
+  spin: { day: 1, ready: false },
   daily: null,
   trophies: [],
   match: null,

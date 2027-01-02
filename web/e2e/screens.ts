@@ -10,7 +10,7 @@ import { serveProgress } from "./progress.ts";
 
 export const VISITOR = ["/", "/login", "/forgot", "/reset", "/confirm", "/legal", "/privacy", "/nowhere"];
 export const PLAYER = [
-  "/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/mail",
+  "/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/mail", "/gifts",
   "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/nation", "/rankings/clubs", "/leagues/2/1", "/players/Ada",
 ];
 

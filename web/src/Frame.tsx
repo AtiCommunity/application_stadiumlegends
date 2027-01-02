@@ -7,7 +7,7 @@ import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { Help } from "./Help.tsx";
 import { useLocale } from "./i18n/useLocale.tsx";
-import { BackIcon, CoinIcon, CupIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
+import { BackIcon, CoinIcon, CupIcon, GiftIcon, JobsIcon, LetterIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
 import { shirtOn } from "./matches/shirts.ts";
 import { goBack, Link, usePath } from "./navigation.tsx";
@@ -50,9 +50,18 @@ const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/
 
 /** Where the back button leads who came straight to a screen that has none in the bar. Null for the others. */
 function parentOf(path: string): string | null {
-  if (path === "/settings" || path === "/sign-up") return "/";
+  if (path === "/settings" || path === "/sign-up" || path === "/gifts") return "/";
   if (path.startsWith("/players/")) return "/rankings";
   return /^\/(match|clubs)(\/|$)/.test(path) ? tabOf(path) : null;
+}
+
+/** To the wheel of the day. It gives its place to the back button: three drawings fit beside the name of the game. */
+function GiftLink() {
+  const { t } = useLocale();
+  const { known } = useProgress();
+  const ready = typeof known === "object" && known.progress.spin.ready;
+  const name = t(ready ? "gifts.waiting" : "gifts.title");
+  return <Link className={ready ? "tool news" : "tool"} href="/gifts" aria-label={name} title={name}><GiftIcon /></Link>;
 }
 
 /** With a player, the language is in the settings: coins and stars take its place. */
@@ -67,6 +76,7 @@ export function Top({ purse = false }: { purse?: boolean }) {
           <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
             <WrenchIcon />
           </Link>
+          {parent === null && <GiftLink />}
           {parent !== null && (
             <button type="button" className="tool" aria-label={t("back")} title={t("back")} onClick={() => goBack(parent)}>
               <BackIcon />

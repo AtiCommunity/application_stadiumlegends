@@ -129,14 +129,21 @@ export interface Profile extends Player {
   trophies: Omit<Trophy, "stars">[];
 }
 
-/** The gift of the day: one of the three. */
+/** What the wheel of the day gave: one of the prizes. */
 export interface DailyReward {
   /** How many days in a row, from 1 to 7. */
   day: number;
+  /** The part of the wheel where it stopped. */
+  part: number;
+  /** The stars that the day adds, whatever the wheel says. */
+  bonus: number;
   coins?: number;
   stars?: number;
-  /** A dish, eaten at once: its points are already in the skills. */
+  popularity?: number;
+  /** Eaten or drunk at once: the points of a dish are already in the skills. */
   food?: string;
+  /** In the locker. */
+  item?: string;
 }
 
 export interface Progress {
@@ -161,7 +168,9 @@ export interface Progress {
   reward: Reward | null;
   /** Something is waiting for the player: a visit gives it. */
   waiting: boolean;
-  /** Given by this very visit. */
+  /** The day of the week of gifts, from 1 to 7, and whether its spin is still to come. */
+  spin: { day: number; ready: boolean };
+  /** Given by this very spin. */
   daily: DailyReward | null;
   /** Paid by this very visit. */
   trophies: Trophy[];

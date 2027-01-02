@@ -178,7 +178,7 @@ Do this on a machine at home only, never on a rented server: port 3001 would be 
 `compose.test.yaml` sets `TEST_MODE=1`. Every screen of a player then has a flask at the top left, **Test mode**. It opens a window whose buttons change the game at once, in four tabs:
 
 - **Gains**: coins, stars, skills, skills with the popularity that usually comes with them, or popularity levels, each in three amounts.
-- **Player**: finish the activity under way, start a new day, fill or empty the energy, get the gift of the seventh day, get other items in the shops, or receive a legendary item.
+- **Player**: finish the activity under way, start a new day, fill or empty the energy, get the spin of the seventh day, get other items in the shops, or receive a legendary item.
 - **Club**: play a match, play a round of every league, end the season, or raise each upgrade of the club by ten levels.
 - **Other**: open the latest e-mail, or start again as a new player, after a confirmation. The club then loses its money, upgrades and tactic too, for all its members.
 

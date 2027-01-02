@@ -115,6 +115,15 @@ export function eatDish(state: PlayerState, dish: Dish): void {
   state.skills[SKILL_OF[state.position][dish.trait]] += dishPoints(dish);
 }
 
+/** The effect of a drink, after what is left of the same one. */
+export function drink(state: PlayerState, id: string, now: Date): void {
+  const food = foodOf(id)!;
+  if (food.kind === "dish") return;
+  const before = state.drinks[food.kind];
+  const from = before?.id === id ? before.until : now;
+  state.drinks[food.kind] = { id, until: new Date(from.getTime() + SETTINGS.food.drinks.days * 24 * HOUR) };
+}
+
 /** A dish gives its points. A drink replaces the one of the same kind, whose effect stops. */
 export async function eat(client: pg.PoolClient, state: PlayerState, id: string, now: Date): Promise<void> {
   const food = state.snacks.items.includes(id) ? foodOf(id) : null;
@@ -126,6 +135,7 @@ export async function eat(client: pg.PoolClient, state: PlayerState, id: string,
     const skill = SKILL_OF[state.position][food.trait];
     state.eaten[skill] = (state.eaten[skill] ?? 0) + dishPoints(food);
   } else {
-    state.drinks[food.kind] = { id, until: new Date(now.getTime() + SETTINGS.food.drinks.days * 24 * HOUR) };
+    delete state.drinks[food.kind];
+    drink(state, id, now);
   }
 }

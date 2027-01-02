@@ -11,7 +11,6 @@ import { Crest } from "../matches/Crest.tsx";
 import { goBack, Link } from "../navigation.tsx";
 import { PlayingStyle } from "../progress/PlayingStyle.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
-import { Daily } from "../progress/Daily.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { OwnWords } from "../progress/Words.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
@@ -24,7 +23,7 @@ import { OwnWardrobe, type Side } from "./Wardrobe.tsx";
 /** The player, and what there is to know in a notebook. `side`: what the address opens above it. */
 export function Home({ player, guest, side }: { player: Player; guest: boolean; side?: Side }) {
   const { t, locale } = useLocale();
-  const { known, daily, closeDaily, trophies, closeTrophies } = useProgress();
+  const { known, trophies, closeTrophies } = useProgress();
   const title = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Side | null>(null);
   const open = side ?? pressed;
@@ -35,14 +34,13 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
   const standing = progress?.standing;
   const league = progress?.league;
   const close = () => {
-    // One thing at a time: the season first.
     // The notebook has to be back before its title takes the focus.
-    flushSync(trophies.length > 0 ? closeTrophies : closeDaily);
+    flushSync(closeTrophies);
     title.current?.focus();
   };
   return (
     <main className="home changing-room">
-      {trophies.length > 0 ? <SeasonEnd trophies={trophies} onClose={close} /> : daily && <Daily daily={daily} onClose={close} />}
+      {trophies.length > 0 && <SeasonEnd trophies={trophies} onClose={close} />}
       {/* As in the shops, so that the sheet stays in place from one to the other. */}
       <div className="intro">
         <p className="place-name">{t("home.room")}</p>
