@@ -4,7 +4,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { fictionalName } from "../content/names.ts";
+import { fictionalCountry, fictionalName } from "../content/names.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 
@@ -93,6 +93,17 @@ async function nameEveryone(client: pg.PoolClient): Promise<void> {
     [players.map(({ id }) => id), players.map(({ place }) => place), players.map(({ name }) => name), players.map(({ form }) => form)]);
 }
 
+/** Also those named before players had a nationality. */
+async function giveNationalities(client: pg.PoolClient): Promise<void> {
+  const { rows } = await client.query<{ club_id: number; place: number }>("SELECT club_id, place FROM fictional_players WHERE nationality IS NULL ORDER BY club_id, place");
+  if (rows.length === 0) return;
+  const random = createRandom(randomUUID());
+  await client.query(
+    `UPDATE fictional_players f SET nationality = t.nationality FROM unnest($1::bigint[], $2::integer[], $3::text[]) AS t (club_id, place, nationality)
+     WHERE (f.club_id, f.place) = (t.club_id, t.place)`,
+    [rows.map((row) => row.club_id), rows.map(({ place }) => place), rows.map(() => fictionalCountry(random))]);
+}
+
 /** Leaves no place empty, and no club with real members without a place. */
 export async function arrangePlaces(client: pg.PoolClient): Promise<void> {
   await openOffice(client);
@@ -100,4 +111,5 @@ export async function arrangePlaces(client: pg.PoolClient): Promise<void> {
   for (const { id } of rows) await takePlace(client, id);
   await fillPlaces(client);
   await nameEveryone(client);
+  await giveNationalities(client);
 }

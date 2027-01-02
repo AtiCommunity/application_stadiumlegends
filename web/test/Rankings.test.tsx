@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { App } from "../src/App.tsx";
@@ -10,6 +10,7 @@ import { serve, ZOE } from "./helpers/server.ts";
 
 const scrolled = vi.fn();
 beforeEach(() => {
+  localStorage.clear();
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
   vi.stubGlobal("scrollTo", () => {});
   scrolled.mockClear();
@@ -56,6 +57,32 @@ test("the next page loads, and one button comes back to the reader", async () =>
   await userEvent.click(screen.getByRole("button", { name: "Back to me" }));
   expect(await screen.findByText("Ada")).toBeTruthy();
   expect(server.sent(ALL)).toHaveLength(2);
+});
+
+test("the players of the game can be hidden from every ranking, and the browser remembers it", async () => {
+  const real = { ...PLAYERS, total: 2, you: { ...PLAYERS.you!, rank: 1, rival: null }, players: PLAYERS.players.filter(({ fictional }) => !fictional) };
+  const server = open("/rankings", {
+    [`${ALL}&from=51`]: ok(PLAYERS), [`${ALL}&fictional=hidden`]: ok(real), "GET /api/rankings/clubs?fictional=hidden": ok(CLUB_RANKING),
+    "GET /api/rankings/nation?fictional=hidden": ok({ ...real, nation: { country: "FR", countries: [{ code: "FR", players: 2 }] } }),
+  });
+  await userEvent.click(await screen.findByRole("button", { name: "Next 50" }));
+  const box = () => screen.getByRole<HTMLInputElement>("checkbox", { name: "Show game characters" });
+  expect(box().checked).toBe(true);
+  await userEvent.click(box());
+  // From the page of the reader, not the one that was open.
+  expect(await screen.findByText("1 to 2 of 2")).toBeTruthy();
+  expect(screen.queryByText("Toto Patatras")).toBeNull();
+  await userEvent.click(screen.getByRole("link", { name: "My country" }));
+  expect(await screen.findByRole("combobox")).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: "Clubs" }));
+  expect(await screen.findByText("Your club")).toBeTruthy();
+  expect(box().checked).toBe(false);
+  expect(server.sent("GET /api/rankings/clubs?fictional=hidden")).toHaveLength(1);
+  cleanup();
+  open("/rankings", { [`${ALL}&fictional=hidden`]: ok(real) });
+  expect(await screen.findByText("1 to 2 of 2")).toBeTruthy();
+  await userEvent.click(box());
+  expect(await screen.findByText("Toto Patatras")).toBeTruthy();
 });
 
 test("a guest sees the rank they would have, and is invited to sign", async () => {
