@@ -94,8 +94,8 @@ export const SETTINGS = {
     breakLines: 6,
     /** How much a difference in strength weighs: 1 would follow the ratio, 0 would ignore it. */
     weight: 2,
-    /** No ratio of strengths counts for more than this. */
-    maxRatio: 2,
+    /** No ratio of strengths counts for more than this. Twice as strong already wins 99 times out of 100: this only keeps the numbers sound. */
+    maxRatio: 5,
     maxGoals: 5,
     /** Duels between the chances, in both sides together. */
     duels: { min: 40, max: 60 },

@@ -87,6 +87,12 @@ test("a side 20% stronger wins about 65% of the matches, at home or away", () =>
   }
 });
 
+test("surprises need sides that are close: three times stronger wins practically always, and clearly", () => {
+  const matches = play(side(300), side(100), 2000);
+  expect(share(matches, ({ score }) => score[0] > score[1])).toBeGreaterThan(0.995);
+  expect(mean(matches.map(({ score }) => score[0] - score[1]))).toBeGreaterThan(4);
+});
+
 test("better midfielders attack more often, a better goalkeeper concedes less, better defenders block more", () => {
   const count = (matches: PlayedMatch[], kept: (moment: PlayedMatch["moments"][number]) => boolean) =>
     mean(matches.map(({ moments }) => moments.filter(kept).length));
