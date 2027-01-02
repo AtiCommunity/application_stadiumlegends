@@ -6,6 +6,7 @@ const SCREENS = {
   "small phone": { width: 320, height: 568 },
   "phone": { width: 390, height: 664 },
   "phone on its side": { width: 664, height: 320 },
+  "larger phone on its side": { width: 844, height: 340 },
   "tablet": { width: 768, height: 1024 },
 };
 const THUMB = 44;

@@ -1,6 +1,7 @@
-/* A computer, or a tablet or a phone on its side: wide enough for two columns. Upright, a tablet is a large phone. */
-@custom-media --wide (width >= 768px) and (orientation: landscape);
-@custom-media --narrow (width < 768px) or (orientation: portrait);
+/* A computer, or a tablet on its side: wide enough for two columns. Upright, a tablet is a large phone.
+   A phone on its side has its own layouts, in the last block of this file. */
+@custom-media --wide (width >= 768px) and (height >= 480px) and (orientation: landscape);
+@custom-media --narrow (width < 768px) or (height < 480px) or (orientation: portrait);
 
 :root {
   --sky: #1767d8;
@@ -30,7 +31,7 @@
   }
 }
 
-@media (--wide) and (height >= 480px) and (pointer: coarse) {
+@media (--wide) and (pointer: coarse) {
   :root {
     font-size: clamp(16px, min(100vw / 62, 100dvh / 40.5), 32px);
   }
@@ -3156,7 +3157,7 @@ button.quiet {
 }
 
 /* On a phone, the button to the screen before takes the place of the letters. */
-@media (--narrow) or (height < 480px) {
+@media (--narrow) {
   .tools .letters:has(+ button) {
     display: none;
   }
@@ -4255,13 +4256,6 @@ html:has(.bottom) {
   .messages .about {
     float: right;
     margin: 0;
-  }
-}
-
-/* Where the page scrolls, a long list of members does not stretch the ground. */
-@media (--wide) and (max-height: 479.98px) {
-  .plot {
-    align-self: start;
   }
 }
 
@@ -6734,7 +6728,7 @@ html:has(.bottom) {
   }
 }
 
-@media (--wide) and (min-height: 480px) {
+@media (--wide) {
   .popup-content.studio {
     grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
@@ -7333,7 +7327,7 @@ html:has(.bottom) {
 }
 
 /* On a computer, the posts of the goal stand outside of the column: nothing is cut on the sides. */
-@media (--wide) and (min-height: 480px) {
+@media (--wide) {
   #root:has(.bottom) {
     overflow: visible clip;
   }
@@ -7533,7 +7527,7 @@ html:has(.bottom) {
     bottom: 0.35rem;
   }
   /* The player stands beside the seller or the notebook, and not above: each has the whole height. */
-  #root:has(.bottom) > main:is(.closet.shop, .changing-room) {
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room, .profile) {
     --sheet: clamp(12rem, 28vw, 15rem);
 
     position: relative;
@@ -7542,7 +7536,7 @@ html:has(.bottom) {
   }
 
   /* The round buttons already name the place. */
-  #root:has(.bottom) > main:is(.closet.shop, .changing-room) > .intro {
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room, .profile) > .intro {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -7550,7 +7544,7 @@ html:has(.bottom) {
     clip-path: inset(50%);
   }
 
-  #root:has(.bottom) > main:is(.closet.shop, .changing-room) > .player-sheet {
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room, .profile) > .player-sheet {
     position: absolute;
     top: 0.6rem;
     bottom: 0.5rem;
@@ -7564,27 +7558,27 @@ html:has(.bottom) {
     max-height: calc(100dvh - 1.1rem);
   }
 
-  #root main:is(.closet.shop, .changing-room) > .player-sheet > * {
+  #root main:is(.closet.shop, .changing-room, .profile) > .player-sheet > * {
     grid-row: auto;
     grid-column: 1;
   }
 
-  #root main:is(.closet.shop, .changing-room) .bars {
+  #root main:is(.closet.shop, .changing-room, .profile) .bars {
     gap: 0.15rem;
   }
 
-  #root main:is(.closet.shop, .changing-room) .bars li {
+  #root main:is(.closet.shop, .changing-room, .profile) .bars li {
     min-height: 1.15rem;
     padding-block: 0;
     border-width: 2px;
   }
 
-  #root main:is(.closet.shop, .changing-room) .slots {
+  #root main:is(.closet.shop, .changing-room, .profile) .slots {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.25rem;
   }
 
-  #root main:is(.closet.shop, .changing-room) .slots button {
+  #root main:is(.closet.shop, .changing-room, .profile) .slots button {
     height: 2.75rem;
   }
 
@@ -7630,5 +7624,489 @@ html:has(.bottom) {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     min-height: 2.2rem;
+  }
+  /* What can be chosen stands in one row, and leaves its height to the sheet. */
+  .offers ul {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: auto;
+    justify-content: space-between;
+  }
+
+  .offers button {
+    gap: 0.4rem;
+    font-size: 0.9rem;
+  }
+
+  .offers .remark {
+    font-size: 0.75rem;
+    line-height: 1.3;
+  }
+
+  .sheet :is(p, dl) {
+    font-size: 0.8rem;
+    line-height: 1.3;
+  }
+
+  /* A screen with folders: who it is about and the folders on one line, then what is open, on all the height that is left. */
+  #root:has(.bottom) > main:is(.one-club, .rankings, .match) {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 0.5rem;
+    height: 100dvh;
+    padding-bottom: 0.4rem;
+  }
+
+  #root main:is(.one-club, .rankings, .match) > * {
+    grid-column: 1 / -1;
+  }
+
+  #root main:is(.one-club, .rankings, .match) > .folders {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: end;
+    margin: 0;
+  }
+
+  #root .one-club > .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    grid-row: 1;
+    grid-column: 1;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    text-align: start;
+  }
+
+  #root .one-club > .intro :is(h1, p, .standing, .standing a) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    font-size: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #root .one-club > .intro .sign h1 {
+    font-size: 1.05rem;
+  }
+
+  #root .one-club > .intro :is(.standing .badge, .sign .tagline) {
+    display: none;
+  }
+
+  #root .one-club > .intro .sign {
+    order: -1;
+  }
+
+  /* One line for what can be done with the club of somebody else. */
+  #root .one-club > .office {
+    display: flex;
+    grid-row: 4;
+    gap: 0.35rem;
+    align-items: center;
+    margin-top: 0.35rem;
+  }
+
+  #root .one-club > .office > * {
+    flex: 1 1 auto;
+    width: auto;
+    margin: 0;
+  }
+
+  .office .button {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  #root .one-club > .club-house {
+    grid-row: 3;
+    min-height: 0;
+    margin-top: 0.35rem;
+    overflow-y: auto;
+  }
+
+  #root .one-club .plot {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  #root .one-club :is(.ground, .chat, .messages) {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* The coach's board and the tailor take the whole screen. */
+  #root .one-club:is([data-page="lineup"], [data-page="shirt"]) > .intro {
+    display: none;
+  }
+
+  .one-club .tactics {
+    display: grid;
+    flex: 1 1 0;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 0.35rem 0.5rem;
+    min-height: 0;
+  }
+
+  .tactics > * {
+    grid-column: 1;
+  }
+
+  .tactics header {
+    flex-wrap: wrap;
+  }
+
+  .tactics header .button:not([aria-label]) {
+    flex: 1 0 auto;
+    order: 1;
+    justify-content: center;
+    padding: 0 0.3rem;
+    font-size: 0.8rem;
+  }
+
+  .tactics > .hint {
+    overflow-y: auto;
+  }
+
+  .tactics .field-board {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    gap: 0;
+    min-height: 0;
+    padding-block: 0.15rem;
+  }
+
+  .field-board li {
+    line-height: 1.05;
+  }
+
+  .field-board .shirt {
+    width: 1.6rem;
+    height: 1.6rem;
+    border-width: 2px;
+  }
+
+  .one-club .shirt-maker {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 15rem;
+  }
+
+  .shirt-maker .scene {
+    grid-row: 1 / -1;
+    min-height: 0;
+  }
+
+  /* The name of the board is in its folder. What to show stands beside the rows, and not above. */
+  #root .rankings > .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #root main.rankings > .folders {
+    grid-column: 1 / -1;
+    justify-self: stretch;
+    justify-content: center;
+  }
+
+  #root .rankings > .room {
+    grid-row: 3;
+    min-height: 0;
+  }
+
+  .rankings .board {
+    display: grid;
+    grid-template-rows: repeat(6, auto) minmax(0, 1fr);
+    grid-template-columns: 12.5rem minmax(0, 1fr);
+    gap: 0.35rem 0.5rem;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .rankings .board > * {
+    grid-column: 1;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .rankings .board > .long {
+    grid-row: 2 / -1;
+    grid-column: 2;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .rankings .by-position {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.25rem;
+    width: 100%;
+  }
+
+  .rankings .by-position button {
+    min-width: 0;
+    padding-inline: 0;
+  }
+
+  .rankings .board > .standing {
+    grid-row: 1;
+    grid-column: 2;
+    align-self: start;
+    font-size: 0.85rem;
+  }
+
+  /* As high as it needs, beside the first rows. */
+  .rankings .board > .choices {
+    grid-row: 1 / 4;
+  }
+
+  .rankings .board:not(:has(> .standing)) > .long {
+    grid-row-start: 1;
+  }
+
+  .rankings .check {
+    font-size: 0.8rem;
+  }
+
+  .rankings .find {
+    flex-wrap: wrap;
+  }
+
+  #root main.match > .folders > * {
+    min-width: 0;
+    padding-inline: 0.5rem;
+    font-size: 0.85rem;
+  }
+
+  #root:has(.bottom) > main.match {
+    grid-template-columns: minmax(10rem, 1fr) minmax(0, auto);
+  }
+
+  /* The match: the scene on the left, what is said about it on the right. */
+  #root .match > .scoreboard {
+    position: static;
+    grid-row: 1;
+    grid-column: 1 / -1;
+  }
+
+  #root .match > .scoreboard:not(:has(~ .match-scene)) {
+    grid-column: 1;
+    font-size: 0.75rem;
+  }
+
+  #root .match > .scoreboard:not(:has(~ .match-scene)) :is(h1, .stake, .badge) {
+    font-size: inherit;
+  }
+
+  .scoreboard > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .scoreboard h1 {
+    flex: 1 0 100%;
+    font-size: 0.9rem;
+  }
+
+  .scoreboard .score {
+    order: -1;
+    font-size: 1.5rem;
+  }
+
+  .scoreboard h1 {
+    order: -2;
+  }
+
+  .scoreboard .jersey {
+    width: 3rem;
+  }
+
+  #root:has(.bottom) > main.match:has(> .match-scene) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+
+  #root .match > .match-scene {
+    grid-row: 2 / 4;
+    grid-column: 1;
+    align-self: start;
+    margin-top: 0.35rem;
+  }
+
+  .match-scene .stage-view {
+    height: calc(100dvh - 7.25rem);
+  }
+
+  #root main.match > .match-scene ~ .folders {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: stretch;
+    justify-content: center;
+    margin-top: 0.35rem;
+  }
+
+  #root .match > .match-scene ~ .report-pages {
+    grid-column: 2;
+  }
+
+  #root .match > :is(.report-pages, .recap) {
+    grid-row: 3;
+    min-height: 0;
+    margin-top: 0.35rem;
+    overflow-y: auto;
+  }
+
+  /* The smallest phones: the score, then the folders. */
+  @media (width < 760px) {
+    #root .match > .scoreboard:not(:has(~ .match-scene)) {
+      grid-column: 1 / -1;
+    }
+
+    #root main.match > .folders {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: stretch;
+      margin-top: 0.25rem;
+    }
+
+    #root main.match > .folders > * {
+      padding-inline: 0.3rem;
+    }
+
+    #root main.match > .match-scene ~ .folders > * {
+      font-size: 0.72rem;
+    }
+
+    #root .one-club > .office {
+      flex-wrap: nowrap;
+      font-size: 0.75rem;
+    }
+
+    .office .button {
+      padding: 0 0.3rem;
+      font-size: 0.8rem;
+    }
+
+    .open-book .career small {
+      font-size: 0.65rem;
+    }
+  }
+
+  /* The windows: who it is about on the left, under their title, and what can be changed on all the height at the right. */
+  .popup-content:is(.closet, .studio) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 0.35rem 0.75rem;
+    height: 100%;
+    min-height: 0;
+    padding-block: 0.4rem;
+  }
+
+  .popup-content:is(.closet, .studio) > :is(header, .player-sheet, .scene) {
+    grid-column: 1;
+  }
+
+  .popup-content:is(.closet, .studio) > .panel {
+    grid-row: 1 / -1;
+    grid-column: 2;
+    min-height: 0;
+  }
+
+  .popup-content.studio {
+    grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr);
+  }
+
+  .popup-content.closet {
+    grid-template-columns: 12rem minmax(0, 1fr);
+  }
+
+  .popup-content:is(.closet, .studio) > header .button {
+    padding: 0 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .popup-content:is(.closet, .studio) > header h2 {
+    font-size: 1.2rem;
+  }
+
+  .popup-content.closet > .player-sheet {
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    min-height: 0;
+  }
+
+  .popup-content.closet .bars {
+    gap: 0.15rem;
+  }
+
+  .popup-content.closet .bars li {
+    min-height: 1.15rem;
+    padding-block: 0;
+    border-width: 2px;
+  }
+
+  .popup-content.closet > .panel:has(.item-sheet) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 13rem;
+  }
+
+  .popup-content.closet > .panel:has(.item-sheet) > * {
+    grid-column: 1 / -1;
+  }
+
+  .popup-content.closet > .panel > .shelves {
+    grid-row: 2;
+    grid-column: 1;
+  }
+
+  .popup-content.closet > .panel > .item-sheet {
+    grid-row: 2;
+    grid-column: 2;
+    overflow-y: auto;
+  }
+
+  .popup-content.studio > .scene {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .popup-content.studio .character {
+    position: absolute;
+    inset: 0 0 0 5.5rem;
+    width: calc(100% - 5.5rem);
+    height: calc(100% - 1.75rem);
+    max-width: none;
+    margin: 0;
+  }
+
+  .popup-content.studio .features {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .popup-content.studio .features li:last-child:nth-child(odd) {
+    grid-column: auto;
+  }
+
+  .popup-content.studio .features li {
+    font-size: 0.75rem;
   }
 }
