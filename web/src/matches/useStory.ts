@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { Match } from "../../../server/src/api.ts";
-import { BEATS, beatOf, foulOf, passageAfter, passageAt, passageOf, type Passage, type Who } from "./passages.ts";
+import { BEAT, BEATS, foulOf, liveRate, passageAfter, passageAt, passageOf, type Passage, type Who } from "./passages.ts";
 
 export const SPEEDS = [1, 2, 4] as const;
 /** Made-up passages before each moment of a replay. */
@@ -10,7 +10,7 @@ export interface Story {
   /** `live`: as it happens. `replay`: behind the real match, or after it. `over`: the result. */
   mode: "live" | "replay" | "over";
   paused: boolean;
-  /** Of a replay. Nothing goes faster than a live match. */
+  /** Of a replay. */
   speed: number;
   /** The match as the rest of the screen may tell it: a moment stays out of it until its duel is over. */
   shown: Match;
@@ -39,7 +39,7 @@ type Event = Order | "reveal" | "next" | Match;
 const same = (one: Who | null, other: Who) => one !== null && one.side === other.side && one.place === other.place;
 
 function start(match: Match): State {
-  const step = Math.max(0, Math.floor((Date.parse(match.now) - Date.parse(match.kickOff)) / beatOf(match) / BEATS.passage));
+  const step = Math.max(0, Math.floor((Date.parse(match.now) - Date.parse(match.kickOff)) * liveRate(match) / BEAT / BEATS.passage));
   return {
     mode: match.end ? "over" : "live", paused: false, speed: 1, latest: match, shown: match,
     passage: passageAt(match, step), count: 0, held: false, revealed: false, moment: false, step, between: 0,
@@ -109,7 +109,7 @@ function tell(before: State, event: Event): State {
 }
 
 /** How fast the passages go: 0 during a break. */
-export const rateOf = ({ mode, paused, speed }: Story): number => (paused ? 0 : mode === "replay" ? speed : 1);
+export const rateOf = ({ mode, paused, speed, shown }: Story): number => (paused ? 0 : mode === "replay" ? speed : liveRate(shown));
 
 /** Plays a match, live or again, one passage after another. */
 export function useStory(match: Match): [Story, (order: Order) => void] {
@@ -117,7 +117,6 @@ export function useStory(match: Match): [Story, (order: Order) => void] {
   if (state.latest !== match) dispatch(match);
 
   const { count, moment, mode, revealed } = state;
-  const beat = beatOf(match);
   const over = mode === "over";
   const rate = rateOf(state);
   /** How much of the passage has been played, in beats: breaks and changes of speed keep it. */
@@ -127,14 +126,14 @@ export function useStory(match: Match): [Story, (order: Order) => void] {
     if (over || rate === 0) return;
     const { beats } = played.current;
     const since = Date.now();
-    const at = (due: number, event: Event) => window.setTimeout(() => dispatch(event), Math.max(0, due - beats) * beat / rate);
+    const at = (due: number, event: Event) => window.setTimeout(() => dispatch(event), Math.max(0, due - beats) * BEAT / rate);
     const timers = [at(moment ? BEATS.moment : BEATS.passage, "next")];
     if (moment && !revealed) timers.push(at(BEATS.result, "reveal"));
     return () => {
       timers.forEach(clearTimeout);
-      played.current.beats = beats + (Date.now() - since) * rate / beat;
+      played.current.beats = beats + (Date.now() - since) * rate / BEAT;
     };
-  }, [count, moment, beat, over, rate, revealed]);
+  }, [count, moment, over, rate, revealed]);
 
   return [state, dispatch];
 }

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { FORMATION } from "../../server/src/game/formation.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { MATCH } from "./helpers/match.ts";
-import { BEATS, beatOf, foulOf, passageAfter, passageAt, passageOf, type Passage } from "../src/matches/passages.ts";
+import { BEAT, BEATS, foulOf, liveRate, passageAfter, passageAt, passageOf, type Passage } from "../src/matches/passages.ts";
 
 const STEPS = Array.from({ length: 200 }, (_, step) => step);
 const passages = STEPS.map((step) => passageAt(MATCH, step));
@@ -108,6 +108,8 @@ test("a blocked attack is a shoulder charge, unless the commentary tells otherwi
 });
 
 test.each([SETTINGS.match.welcomeSeconds, SETTINGS.match.clubSeconds])("in a match of %d seconds, a moment is over before the next one", (seconds) => {
-  const beat = beatOf({ kickOff: new Date(0).toISOString(), endsAt: new Date(seconds * 1000).toISOString() });
-  expect(beat * BEATS.moment).toBeLessThanOrEqual(seconds * 1000 * SETTINGS.match.readingTime);
+  const rate = liveRate({ kickOff: new Date(0).toISOString(), endsAt: new Date(seconds * 1000).toISOString() });
+  expect(BEAT * BEATS.moment / rate).toBeLessThanOrEqual(seconds * 1000 * SETTINGS.match.readingTime);
+  // League matches and friendlies are long enough for the pace of the original.
+  if (seconds === SETTINGS.match.clubSeconds) expect(rate).toBe(1);
 });

@@ -9,7 +9,7 @@ import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
-import { beatOf, BEATS, otherSide, type Passage, type Who } from "./passages.ts";
+import { BEAT, BEATS, otherSide, type Passage, type Who } from "./passages.ts";
 import { shirts } from "./shirts.ts";
 import { rateOf, type Story } from "./useStory.ts";
 
@@ -129,7 +129,6 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
   const { carrier, rival, beaten, foul, result, shot, wall, ball, end } = passage;
   const rate = rateOf(story);
   const stage = useRef<HTMLDivElement>(null);
-  const beat = beatOf(match);
   // From one goal to the other. A shot is taken in front of the goal, and so is a free kick.
   const atGoal = shot === "freeKick" || ["goal", "save", "miss", "woodwork"].includes(result);
   const goal = carrier.side === "home" ? 100 : 0;
@@ -142,7 +141,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
     const moves = seen.current >= 0 && (shot === "close" || shot === "tackle");
     if (seen.current === count || scenery.current!.animate === undefined || !matchMedia(MOVING).matches) return;
     seen.current = count;
-    const duration = moves ? beat * BEATS.passage : 0;
+    const duration = moves ? BEAT * BEATS.passage : 0;
     travel(scenery.current!, [sceneryAt(view[0]), sceneryAt(view[1])], result, duration);
     travel(spot.current!, [ballAt(ball), ballAt(end)], result, duration);
   });
@@ -159,7 +158,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
     }
   }, [count, revealed, rate]);
   const colours = shirts(match);
-  const style = { "--beat": `${beat}ms`, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
+  const style = { "--beat": `${BEAT}ms`, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
   return (
     <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">

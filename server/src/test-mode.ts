@@ -146,7 +146,7 @@ export const SHORTCUTS = {
       `UPDATE clubs SET stadium = least(stadium + $2, $3), coach = least(coach + $2, $3), manager = least(manager + $2, $3)
        WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1)`, [state.accountId, CLUB_LEVELS, SETTINGS.club.upgrades.maxLevel]);
   },
-  /** A match of the player's club, in a minute. */
+  /** A match of the player's club, in two minutes. */
   match: async (client, state, now) => {
     const { rows: [member] } = await client.query<{ club_id: number }>("SELECT club_id FROM club_members WHERE account_id = $1", [state.accountId]);
     await playNow(client, member!.club_id, now);

@@ -4757,7 +4757,7 @@ html:has(.bottom) {
 
   /* After a pass or a shot, players drop out of sight: they do not run back. */
   .leaving {
-    animation: match-fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 2.3) forwards;
+    animation: match-fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 2.9) forwards;
   }
 
   :is(.goal, .save, .miss, .woodwork) .leaving {
@@ -4935,7 +4935,7 @@ html:has(.bottom) {
   }
 
   .stage-ball svg {
-    animation: match-ball-roll calc(var(--beat) * 1.2) linear infinite, match-ball-hop calc(var(--beat) * 1.3) linear infinite;
+    animation: match-ball-roll calc(var(--beat) * 2) linear infinite, match-ball-hop calc(var(--beat) * 1.2) linear infinite;
   }
 
   .freeKick .stage-ball svg,
@@ -4945,7 +4945,7 @@ html:has(.bottom) {
 
   /* It turns the other way once it is won. */
   :is(.lost, .block):not(.foul) .stage-ball svg {
-    animation: match-ball-turn calc(var(--beat) * 4) linear both, match-ball-hop calc(var(--beat) * 1.3) linear infinite;
+    animation: match-ball-turn calc(var(--beat) * 4) linear both, match-ball-hop calc(var(--beat) * 1.2) linear infinite;
   }
 
   .stage-shout {
@@ -4978,7 +4978,7 @@ html:has(.bottom) {
       translate: calc(var(--step) * (var(--from) + (1 - var(--from)) * 0.55));
     }
 
-    55% {
+    68% {
       translate: calc(var(--step) * (var(--from) + (1 - var(--from)) * 0.7));
     }
 
@@ -5001,11 +5001,11 @@ html:has(.bottom) {
       translate: calc(var(--step) * (var(--from) + (1 - var(--from)) * 0.55));
     }
 
-    55% {
+    68% {
       translate: calc(var(--step) * (var(--from) + (1 - var(--from)) * 0.7));
     }
 
-    66%,
+    78%,
     100% {
       translate: 0;
     }
@@ -5017,11 +5017,11 @@ html:has(.bottom) {
     }
 
     14%,
-    55% {
+    68% {
       transform: translateX(var(--own));
     }
 
-    66%,
+    78%,
     92% {
       transform: none;
     }
@@ -5048,16 +5048,16 @@ html:has(.bottom) {
 
   @keyframes match-walk-past-by {
     0%,
-    56% {
+    66% {
       transform: translateY(125%);
     }
 
-    66%,
-    74% {
+    76%,
+    82% {
       transform: translateX(calc(var(--way) * 14cqw));
     }
 
-    96% {
+    99% {
       transform: translateX(calc(var(--way) * -75cqw));
     }
 
@@ -5288,12 +5288,12 @@ html:has(.bottom) {
 
   @keyframes match-ball-hop {
     0%,
-    55%,
+    64%,
     100% {
       translate: 0;
     }
 
-    78% {
+    82% {
       translate: 0 calc(var(--u) * -11);
     }
   }
@@ -5660,11 +5660,11 @@ html:has(.bottom) {
 
   @keyframes match-ball-turn {
     60% {
-      transform: rotate(calc(var(--way) * 720deg));
+      transform: rotate(calc(var(--way) * 440deg));
     }
 
     100% {
-      transform: rotate(calc(var(--way) * 240deg));
+      transform: rotate(calc(var(--way) * 180deg));
     }
   }
 

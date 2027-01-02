@@ -1,6 +1,7 @@
 /** What the scene of a match shows: one passage of play after another. */
 import type { Match, Moment } from "../../../server/src/api.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 
 export type Side = "home" | "away";
 
@@ -34,9 +35,12 @@ export interface Passage {
 /** In beats: how long passages last, and when the result of a moment is known. */
 export const BEATS = { passage: 4, moment: 5, result: 3 } as const;
 
-/** In milliseconds. Two moments are never closer than five beats, see `readingTime` on the server. */
-export const beatOf = ({ kickOff, endsAt }: Pick<Match, "kickOff" | "endsAt">): number =>
-  Math.min(1000, Math.max(500, (Date.parse(endsAt) - Date.parse(kickOff)) / 24 / BEATS.moment));
+/** In milliseconds, at the pace of the original game: about five seconds for each player who has the ball. */
+export const BEAT = 1500;
+
+/** How much faster the scenes of a live match go when it is too short for that pace. Two moments are never closer than five beats, see `readingTime` on the server. */
+export const liveRate = ({ kickOff, endsAt }: Pick<Match, "kickOff" | "endsAt">): number =>
+  Math.max(1, BEAT / ((Date.parse(endsAt) - Date.parse(kickOff)) * SETTINGS.match.readingTime / BEATS.moment));
 
 /** How far the ball goes, as a share of the pitch: a carrier in one passage, and whoever wins it in what is left of that passage. */
 const RUN = { min: 7, max: 13 };

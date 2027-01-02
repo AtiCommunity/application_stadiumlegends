@@ -146,7 +146,8 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - **Filling the leagues**: the game starts with 3 leagues (levels 1 and 2), that is 48 game-run clubs of 11 fictional players. A new club takes the place, points included, of a game-run club without real members in the lowest level. When none is left there, a new lowest level opens, filled with game-run clubs. A removed club is replaced by a game-run one.
 - Fictional players have strengths spread between 40% and 120% of the median of active players, higher in the upper leagues, and follow it every day. They appear in the rankings, clearly marked, but receive nothing: rewards go to real players only, and the 10% counts real players only.
 - **Friendly for a star**, as in the original: on the page of another club, a member pays 1 star and their club meets it at once, at home. One a day for each club, and none while the player's own match is running. It pays the side that asked like any match; the other club plays as it is, without reward and without a trace in its records, so nobody can be paid, or disturbed, by someone else.
-- **Welcome match**: once hired, the player immediately watches their new club play a friendly.
+- **Welcome match**: once hired, the player immediately watches their new club play a friendly. It lasts two minutes.
+- **Scenes of a match**: the pace of the original, measured on video: about five seconds for each player who has the ball, in front of a scenery that never stops. A replay starts at that pace, and twice or four times as fast on request. A welcome match is shorter than that allows: its scenes go a little faster while it is live.
 
 ## The match
 
