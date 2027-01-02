@@ -5926,6 +5926,61 @@ html:has(.bottom) {
     animation: match-ball-turn calc(var(--beat) * 4) linear both, match-ball-hop calc(var(--beat) * 1.2) linear infinite;
   }
 
+  /*
+   * A ball that crosses the pitch, see `KICKED` and `DOWN` in `Stage.tsx`: it leaves the carrier behind, the scenery
+   * follows it, and whoever waits for it only shows up at the end.
+   */
+  .match-far .stage-view {
+    --settling: 1;
+    --height: calc(var(--u) * -60);
+  }
+
+  .match-far .carrier .leaving {
+    --leave: match-far-behind calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 1.25) forwards;
+  }
+
+  .match-far .carrier .lunging {
+    animation: match-pass-kick calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 0.9);
+  }
+
+  .match-far .sizing {
+    --flight: match-ball-lob calc(var(--beat) * 1.6) linear calc(var(--beat) * 1.2);
+  }
+
+  .match-far:is(.cut, .pass-home) .sizing {
+    --flight: match-ball-lob calc(var(--beat) * 1.4) linear calc(var(--beat) * 1.2);
+  }
+
+  .match-far .fighter.rival {
+    --in: match-fighter-in calc(var(--beat) * 0.6) ease-out calc(var(--beat) * 2.1) backwards;
+  }
+
+  .match-far.cut .fighter.rival,
+  .pass-home .fighter.receiver {
+    --in: match-fighter-in calc(var(--beat) * 0.5) ease-out calc(var(--beat) * 2) backwards;
+  }
+
+  .pass-home .fighter.receiver {
+    animation: var(--in);
+  }
+
+  .pass-home .receiver .leaving {
+    animation: none;
+  }
+
+  /* The ball goes up, and the head meets it on its way down. */
+  .match-headed .stage-view {
+    --settling: 1;
+  }
+
+  .match-headed .sizing {
+    --flight: match-ball-header calc(var(--beat) * 2) linear var(--beat);
+  }
+
+  .match-headed .carrier .lunging {
+    animation: match-nod calc(var(--beat) * 1.2) ease-in-out calc(var(--beat) * 1.8);
+  }
+
   .stage-shout {
     animation: match-shout calc(var(--beat) * 2) ease-out forwards;
   }
@@ -6044,6 +6099,48 @@ html:has(.bottom) {
 
     100% {
       translate: calc(var(--way) * var(--next));
+    }
+  }
+
+  @keyframes match-far-behind {
+    to {
+      translate: calc(var(--way) * -52cqw);
+    }
+  }
+
+  @keyframes match-ball-lob {
+    25%,
+    75% {
+      translate: 0 calc(var(--height) * 0.75);
+    }
+
+    50% {
+      translate: 0 var(--height);
+    }
+  }
+
+  @keyframes match-ball-header {
+    0% {
+      animation-timing-function: ease-out;
+    }
+
+    40% {
+      translate: calc(var(--way) * var(--u) * -9) calc(var(--u) * -88);
+      animation-timing-function: ease-in;
+    }
+
+    75% {
+      translate: calc(var(--way) * var(--u) * -12) calc(var(--u) * -46);
+    }
+  }
+
+  @keyframes match-nod {
+    40% {
+      transform: rotate(calc(var(--way) * -14deg));
+    }
+
+    60% {
+      transform: rotate(calc(var(--way) * 14deg));
     }
   }
 
