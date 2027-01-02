@@ -35,7 +35,7 @@ for (const [width, height] of PHONES) {
       await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
       // The folders or the button follow, and so does the bar at the bottom.
       if (!(path in SHEET)) await expect.soft(first, `${path} at its end`).toBeInViewport({ ratio: 1 });
-      await expect.soft(page.getByRole("link", { name: "Classements" }), `${path} at its end`).toBeInViewport({ ratio: 1 });
+      await expect.soft(page.locator(".tabs"), `${path} at its end`).toBeInViewport({ ratio: 1 });
     }
   });
 }

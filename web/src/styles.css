@@ -3929,7 +3929,7 @@ html:has(.bottom) {
   text-shadow: 0 1px 2px #000, 0 0 3px #000;
 }
 
-.tabs {
+.swiped {
   display: flex;
   justify-content: space-evenly;
 }
@@ -8640,7 +8640,7 @@ html:has(.bottom) {
     background: #0b2c52;
   }
 
-  .tabs {
+  .swiped {
     display: grid;
     grid-template-columns: repeat(9, minmax(0, 1fr));
     justify-items: center;
@@ -8769,7 +8769,7 @@ html:has(.bottom) {
    and stand in a rail on the left. A phone upright with its keyboard open is as low, but narrower. */
 @media (width >= 560px) and (height < 480px) {
   #root:has(.bottom) {
-    --rail: 9.5rem;
+    --rail: 8.7rem;
 
     grid-template-rows: 1fr;
     width: auto;
@@ -8840,37 +8840,6 @@ html:has(.bottom) {
 
   .bottom .energy {
     font-size: 0.7rem;
-  }
-
-  .tabs {
-    display: grid;
-    grid-template-columns: repeat(3, auto);
-    gap: 0.5rem 0.1rem;
-  }
-
-  .tabs a {
-    justify-self: center;
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-
-  /* Its name stays in the rail. */
-  .tabs a:nth-child(3n + 1) .here {
-    right: auto;
-    left: -0.25rem;
-    transform: none;
-  }
-
-  .tabs a:nth-child(3n + 2) .here {
-    right: auto;
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .tabs a:nth-child(3n) .here {
-    right: -0.25rem;
-    left: auto;
-    transform: none;
   }
 
   html:has(.bottom) {

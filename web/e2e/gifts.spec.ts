@@ -59,7 +59,8 @@ for (const [width, height] of [[320, 568], [390, 664], [820, 1106], [1366, 650],
     await open(page, "/");
     await expect(page.getByRole("link", { name: /Cadeaux du jour/ })).toBeInViewport({ ratio: 1 });
     const [gift, flask] = [(await page.getByRole("link", { name: /Cadeaux du jour/ }).boundingBox())!, (await page.locator(".test-tools summary").boundingBox())!];
-    expect.soft(gift.x, "after the flask").toBeGreaterThanOrEqual(flask.x + flask.width - 8);
+    // Beside it, or below it in the strip of a phone on its side.
+    expect.soft(gift.x >= flask.x + flask.width - 8 || gift.y >= flask.y + flask.height - 8, "after the flask").toBe(true);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}-home.png` });
   });
 }

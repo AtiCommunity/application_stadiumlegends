@@ -1,0 +1,327 @@
+/* The round buttons of a phone: large, each with its name, on one row that slides under the finger. Held on its side, on
+   one column along the left edge. See useSwipe.ts. */
+@custom-media --phone (width < 560px);
+@custom-media --side (width >= 560px) and (height < 480px);
+
+@media (--phone) or (--side) {
+  .tabs {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .swiped {
+    display: flex;
+    justify-content: start;
+    /* Its end does not pull the page, nor the page before it. */
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .swiped::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs a {
+    --round: 3.1rem;
+
+    flex: none;
+    width: var(--round);
+    height: var(--round);
+    overflow: visible;
+    scroll-snap-align: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabs a:nth-child(n) :is(.name, .here) {
+    position: absolute;
+    inset: auto auto -1.15rem 50%;
+    padding: 0;
+    transform: translateX(-50%);
+    border: 0;
+    background: none;
+    color: var(--chalk);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .tabs a .here {
+    color: var(--card);
+    font-weight: 800;
+  }
+
+  .tabs .left,
+  .tabs a[aria-current] .left {
+    inset: auto -0.2rem 0.1rem;
+    border-radius: 0.35rem;
+    font-size: 0.8rem;
+  }
+
+  .tabs .count {
+    font-size: 0.8rem;
+  }
+
+  /* There is more behind this edge, and what happens there. */
+  .tabs .edge {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: var(--chalk);
+    animation: none;
+    cursor: pointer;
+  }
+
+  .edge i {
+    width: 0.7rem;
+    height: 0.7rem;
+    border: solid var(--chalk);
+    border-width: 4px 4px 0 0;
+  }
+
+  .edge.news::after {
+    position: absolute;
+    width: 1rem;
+    height: 1rem;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: #ff5a3c;
+    content: "";
+  }
+
+  .tabs .edge .left {
+    z-index: 1;
+    border: 2px solid var(--ink);
+    background: var(--card);
+    color: var(--ink);
+    font-size: 0.75rem;
+    font-weight: 800;
+  }
+}
+
+@media (--phone) {
+  .swiped {
+    /* Nearly five in sight: the one that is cut says that there are more. */
+    --place: max(4.7rem, 100vw / 4.7);
+
+    padding: 0.1rem 0 1.05rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    touch-action: pan-x;
+  }
+
+  .bottom {
+    padding-inline: 0;
+  }
+
+  .bottom .energy {
+    margin-inline: 0.25rem;
+  }
+
+  .tabs a {
+    margin-inline: calc((var(--place) - var(--round)) / 2);
+  }
+
+  /* A thumb never falls between two of them. */
+  .tabs a::before {
+    position: absolute;
+    inset: -0.3rem calc((var(--round) - var(--place)) / 2) -1.3rem;
+    content: "";
+  }
+
+  .tabs .edge {
+    inset-block: 0;
+    width: 1.9rem;
+  }
+
+  .edge.after {
+    right: 0;
+    background: linear-gradient(90deg, transparent, #0b2c52 65%);
+  }
+
+  .edge.before {
+    left: 0;
+    background: linear-gradient(270deg, transparent, #0b2c52 65%);
+  }
+
+  .edge.after i {
+    transform: translateX(0.15rem) rotate(45deg);
+  }
+
+  .edge.before i {
+    transform: translateX(-0.15rem) rotate(225deg);
+  }
+
+  .edge.news::after {
+    top: 0.1rem;
+  }
+
+  .tabs .edge .left {
+    inset: auto 0.1rem 1.25rem auto;
+    padding: 0 0.2rem;
+  }
+
+  .tabs .edge.before .left {
+    inset: auto auto 1.25rem 0.1rem;
+  }
+}
+
+/* The smallest phones keep the height for the screen. */
+@media (--phone) and (height < 600px) {
+  .tabs a {
+    --round: 2.8rem;
+  }
+}
+
+/* The buttons under the thumb, then a slim strip: tools, purse, energy. */
+@media (--side) {
+  #root:has(.bottom) {
+    --column: 5.2rem;
+  }
+
+  #root:has(.bottom) .bottom {
+    z-index: 3;
+    display: block;
+    width: calc(env(safe-area-inset-left) + var(--column));
+    padding: 0 0 0 env(safe-area-inset-left);
+  }
+
+  #root:has(.bottom) .top {
+    left: calc(env(safe-area-inset-left) + var(--column));
+    z-index: 2;
+    align-content: start;
+    justify-items: center;
+    width: calc(var(--rail) - var(--column));
+    height: 100dvh;
+    padding: 0.25rem 0 0;
+    background: #0b2c52;
+  }
+
+  #root:has(.bottom) .tools {
+    flex-direction: column;
+    margin: 0;
+  }
+
+  #root:has(.bottom) > .test-tools {
+    top: 3rem;
+    left: calc(env(safe-area-inset-left) + var(--column) + 0.35rem);
+  }
+
+  #root:has(.bottom):has(.test-tools) .tools > * + * {
+    margin: 2.75rem 0 0;
+  }
+
+  #root:has(.bottom) .purse {
+    gap: 0.25rem;
+    justify-items: center;
+  }
+
+  #root:has(.bottom) .purse div {
+    flex-direction: column;
+    gap: 0;
+    font-size: 0.8rem;
+  }
+
+  #root:has(.bottom) .purse svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  #root:has(.bottom) .bottom .energy {
+    position: fixed;
+    bottom: calc(env(safe-area-inset-bottom) + 0.3rem);
+    left: calc(env(safe-area-inset-left) + var(--column) + 0.15rem);
+    width: calc(var(--rail) - var(--column) - 0.3rem);
+    height: 2.1rem;
+    font-size: 0.62rem;
+    line-height: 0.85rem;
+  }
+
+  .tabs {
+    height: 100dvh;
+  }
+
+  .swiped {
+    --place: max(4.9rem, 100dvh / 3.6);
+
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+    touch-action: pan-y;
+  }
+
+  .tabs a {
+    margin-block: calc((var(--place) - var(--round) - 1rem) / 2) calc((var(--place) - var(--round) + 1rem) / 2);
+  }
+
+  .tabs a::before {
+    position: absolute;
+    inset: -0.3rem -0.7rem -1.2rem;
+    content: "";
+  }
+
+  .tabs a:nth-child(n) :is(.name, .here) {
+    font-size: 0.66rem;
+    letter-spacing: -0.02em;
+  }
+
+  .tabs .edge {
+    inset-inline: 0;
+    height: 1.7rem;
+  }
+
+  .edge.after {
+    bottom: 0;
+    background: linear-gradient(180deg, transparent, var(--board) 50%);
+  }
+
+  .edge.before {
+    top: 0;
+    background: linear-gradient(0deg, transparent, var(--board) 50%);
+  }
+
+  .edge.after i {
+    transform: translateY(0.1rem) rotate(135deg);
+  }
+
+  .edge.before i {
+    transform: translateY(0.15rem) rotate(-45deg);
+  }
+
+  .edge.news::after {
+    right: 0.3rem;
+  }
+
+  .tabs .edge .left {
+    inset: auto auto 0.2rem 0.2rem;
+    padding: 0 0.2rem;
+  }
+}
+
+/* The bar takes more height than it did: on the smallest phones, the lines of the gifts give it back, whatever the letters. */
+@media (width < 560px) and (height < 600px) {
+  .gifts {
+    gap: 0.15rem;
+  }
+
+  .gifts h1 {
+    line-height: 1.1;
+  }
+
+  .verdict {
+    min-height: 5.6rem;
+    line-height: 1.25;
+  }
+
+  .chances li {
+    line-height: 1.2;
+  }
+}
