@@ -3,14 +3,16 @@
 # lines of that folder's .env turn it on: the commands stay the same, without any option.
 #
 # - Its own Docker project: database, volumes, network and containers are its own.
-# - No Caddy: only "tailscale serve", on the machine, makes it reachable, and only from your devices.
+# - No Caddy: only "tailscale serve", on the machine, makes it reachable, and only from your devices,
+#   unless .env opens it to the local network.
 # - Memory and processor are capped: a runaway test must not slow the real game down.
 services:
   server:
     # Another image name: otherwise "--build" here would replace the image of the real game.
     image: stadium-legends-server-test
     ports:
-      - "127.0.0.1:3001:3000"
+      # TEST_LISTEN=0.0.0.0 in .env opens it to the local network (docs/hosting.md, "On the local network").
+      - "${TEST_LISTEN:-127.0.0.1}:3001:3000"
     environment:
       # Shortcuts to try everything quickly (docs/hosting.md, "Shortcuts of the test mode"). Never in compose.yaml.
       TEST_MODE: "1"

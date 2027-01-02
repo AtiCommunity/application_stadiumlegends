@@ -156,6 +156,20 @@ The game answers at `https://machine.tailnet.ts.net` on any device connected to 
 
 If port 443 is already taken on the machine, use another one: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:3001`, then add `:8443` at the end of `BASE_URL` and run `docker compose up -d --wait`.
 
+### On the local network
+
+Without `tailscale serve`, the devices of the same local network, or of the same VPN such as Hamachi, can open the game directly. In `.env`, with the address of the machine on that network:
+
+```sh
+TEST_LISTEN=0.0.0.0
+SITE_ADDRESS=192.168.1.20
+BASE_URL=http://192.168.1.20:3001
+```
+
+Then run `docker compose up -d --wait` and open exactly the address in `BASE_URL`. From any other one, `localhost` included, the pages show but the game refuses every action.
+
+Do this on a machine at home only, never on a rented server: port 3001 would be open to the whole Internet, as Docker goes around the usual firewalls. On a local network nothing is encrypted either, so choose a password that you use nowhere else. The real game still requires `https://`.
+
 ### Shortcuts of the test mode
 
 `compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins, play a match at once or raise the popularity by one level. All the other rules are those of the real game.
