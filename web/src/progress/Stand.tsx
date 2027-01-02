@@ -1,5 +1,5 @@
 /** Goods side by side. Those of a seller stay on their shelves: what they are shows in a bubble next to them. Otherwise, pressing one opens its sheet below. */
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as Pointer, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as Pointer, type ReactNode } from "react";
 import { useLocale } from "../i18n/useLocale.tsx";
 
 /** How far an item is pulled before it leaves its shelf, in pixels: a shaky finger only presses. */
@@ -50,6 +50,15 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
   useEffect(() => {
     if (pressed !== null) sheet.current?.scrollIntoView?.({ block: "nearest" });
   }, [pressed]);
+  // A bubble taller than what is left below its item climbs, over the player: the window never grows. What it says may change at any time.
+  useLayoutEffect(() => {
+    const bubble = sheet.current;
+    const shelves = bubble?.closest(".with-seller");
+    if (!bubble || !shelves) return;
+    bubble.style.marginTop = "";
+    const below = bubble.getBoundingClientRect().bottom - shelves.getBoundingClientRect().bottom;
+    if (below > 0) bubble.style.marginTop = `${-below}px`;
+  });
   useEffect(() => onLook?.(shown), [shown, onLook]);
 
   // A press anywhere else closes the bubble, and so does the Escape key.
