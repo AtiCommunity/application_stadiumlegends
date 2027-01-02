@@ -73,7 +73,8 @@ test("a skill outside the five of a position is the closest one, unless it was t
 
 test("the shares of every mix add up to 1", () => {
   const { ways, kinds, control } = SETTINGS.match.skills;
-  const mixes = [...WAYS.flatMap((way) => [ways[way].attack, ways[way].defend]), ...KINDS.flatMap((kind) => [kinds[kind].attack, kinds[kind].defend]), ...control.map(({ mix }) => mix)];
-  for (const mix of mixes) expect(Object.values(mix).reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
+  const mixes: Partial<Skills>[] = [...WAYS.flatMap((way) => [ways[way].attack, ways[way].defend]), ...KINDS.flatMap((kind) => [kinds[kind].attack, kinds[kind].defend]), ...control.map(({ mix }) => mix)];
+  // Nobody saves an empty goal.
+  for (const mix of mixes.filter((one) => Object.keys(one).length > 0)) expect(Object.values(mix).reduce((sum, share) => sum + share, 0)).toBeCloseTo(1);
   expect(control.reduce((sum, { weight }) => sum + weight, 0)).toBeCloseTo(1);
 });

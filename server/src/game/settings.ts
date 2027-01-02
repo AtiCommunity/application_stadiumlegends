@@ -104,6 +104,9 @@ export const SETTINGS = {
         close: { attack: { shooting: 1 }, defend: { reflexes: 0.7, close_shots: 0.3 }, miss: 0.15, goal: 0.42 },
         long: { attack: { shooting: 1 }, defend: { reflexes: 0.6, long_shots: 0.4 }, miss: 0.32, goal: 0.34 },
         header: { attack: { heading: 1 }, defend: { reflexes: 0.7, close_shots: 0.3 }, miss: 0.2, goal: 0.4 },
+        clearance: { attack: { clearances: 1 }, defend: { reflexes: 0.5, long_shots: 0.5 }, miss: 0.5, goal: 0.3 },
+        /** Nobody saves it. */
+        empty: { attack: { shooting: 1 }, defend: {}, miss: 0.35, goal: 1 },
       },
       /** To have the ball, and so to attack. */
       control: [
@@ -116,8 +119,21 @@ export const SETTINGS = {
     },
     /** How often each line ends the attacks, the kinds of its shots, and how many opponents of each line it meets on its way: the further from the goal, the more there are. */
     attacks: {
-      forward: { often: 0.75, kinds: { close: 0.6, long: 0.15, header: 0.25 }, meets: { midfielder: 0, defender: 1 } },
-      midfielder: { often: 0.25, kinds: { close: 0.45, long: 0.45, header: 0.1 }, meets: { midfielder: 0.5, defender: 1 } },
+      forward: { often: 0.66, kinds: { close: 0.6, long: 0.15, header: 0.25, clearance: 0 }, meets: { forward: 0, midfielder: 0, defender: 1 } },
+      midfielder: { often: 0.22, kinds: { close: 0.45, long: 0.45, header: 0.1, clearance: 0 }, meets: { forward: 0, midfielder: 0.5, defender: 1 } },
+      defender: { often: 0.08, kinds: { close: 0.1, long: 0.4, header: 0.5, clearance: 0 }, meets: { forward: 0.5, midfielder: 0.5, defender: 1 } },
+      /** All the way, or from home. */
+      goalkeeper: { often: 0.04, kinds: { close: 0.3, long: 0.2, header: 0, clearance: 0.5 }, meets: { forward: 1, midfielder: 1, defender: 1 } },
+    },
+    /** How often whoever stops a goalkeeper far from home gets the next chance, in front of an empty goal. */
+    emptyGoal: 0.6,
+    /** Lines of commentary for what is not an ordinary attack. "keeper": a goalkeeper who went up the pitch. */
+    special: {
+      long: { goal: 5, save: 5, miss: 5, block: 0, woodwork: 5 },
+      header: { goal: 5, save: 5, miss: 5, block: 0, woodwork: 5 },
+      clearance: { goal: 4, save: 4, miss: 4, block: 0, woodwork: 4 },
+      empty: { goal: 4, save: 0, miss: 4, block: 0, woodwork: 2 },
+      keeper: { goal: 3, save: 3, miss: 3, block: 3, woodwork: 3 },
     },
     /** How often a midfielder or a forward who came back stands there rather than a defender. */
     helps: { midfielder: 0.15, forward: 0.05 },

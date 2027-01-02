@@ -8,7 +8,7 @@ interface Names {
 /** What the commentator says about a moment. */
 export function momentText(
   t: (key: MessageKey, params: Params) => string,
-  { side, action, line, actor, rival, foul }: Moment,
+  { side, action, line, actor, rival, foul, report }: Moment,
   lineups: { home: Names; away: Names },
 ): string {
   const other = side === "home" ? "away" : "home";
@@ -16,6 +16,6 @@ export function momentText(
     actor: lineups[side].players[actor]!.name,
     rival: lineups[other].players[against]!.name,
   });
-  const told = tell(`match.${action}.${line}`, rival);
+  const told = tell(`match.${report ? `${report}.` : ""}${action}.${line}`, rival);
   return foul ? `${tell(`match.foul.${foul.line}`, foul.by)} ${told}` : told;
 }

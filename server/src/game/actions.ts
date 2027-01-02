@@ -7,8 +7,8 @@ import { SKILLS_OF, type Skill, type Skills } from "./skills.ts";
 export const WAYS = ["dribble", "run", "pass"] as const;
 export type Way = (typeof WAYS)[number];
 
-/** How a shot leaves. */
-export const KINDS = ["close", "long", "header"] as const;
+/** How a shot leaves. A goalkeeper may also shoot from home, over everybody. An empty goal is the one that a goalkeeper left. */
+export const KINDS = ["close", "long", "header", "clearance", "empty"] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** Every action is open to everybody. Whoever lacks a skill among the five of their position uses the closest one. */
