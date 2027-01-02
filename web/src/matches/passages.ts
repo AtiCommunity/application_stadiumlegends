@@ -1,7 +1,6 @@
 /** What the scene of a match shows: one passage of play after another. */
 import type { Match, Moment } from "../../../server/src/api.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
-import { SETTINGS } from "../../../server/src/game/settings.ts";
 
 export type Side = "home" | "away";
 
@@ -18,10 +17,14 @@ export interface Passage {
   rival: Who | null;
   /** How it ends: handed to a friend, kept or lost in a duel, or as the commentary says. */
   result: "pass" | "kept" | "lost" | "foul" | Moment["action"];
+  /** How it is passed: on the ground, over an opponent, or to somebody behind. */
+  pass?: "short" | "high" | "back";
+  /** The friend who gets the pass. */
+  receiver?: Who;
   /** An opponent whom a pass goes past. */
   beaten: Who | null;
-  /** How it is shown: two players up close, with a shoulder charge for a tackle, the referee at kick-off, or everybody from a distance for a free kick. */
-  shot: "close" | "tackle" | "kickOff" | "freeKick";
+  /** How it is shown: two players up close, with a shoulder charge for a tackle, a pass cut off by an opponent, the referee at kick-off, or everybody from a distance for a free kick. */
+  shot: "close" | "tackle" | "cut" | "kickOff" | "freeKick";
   /** The whistle blows for a foul. */
   foul: boolean;
   /** Who stands in line in front of a free kick, as in the line-up of the defending side. */
@@ -30,7 +33,7 @@ export interface Passage {
   start: number;
   /** Where they take it, from the goal of the home side, 0, to the other one, 100. Always closer to the goal they attack than before. */
   ball: number;
-  /** Where it is when the passage ends: whoever won it has already started the other way. */
+  /** Where it is when the passage ends: a pass takes it further, and whoever won it has already started the other way. */
   end: number;
 }
 
@@ -47,13 +50,15 @@ const DUEL = 1.3;
 export const stretchOf = ({ result }: Pick<Passage, "result">): number =>
   (result === "block" ? BEATS.moment / BEATS.passage : ["kept", "lost", "foul"].includes(result) ? DUEL : 1);
 
-/** How much faster the scenes of a live match go when it is too short for that pace. Two moments are never closer than five beats, see `readingTime` on the server. */
-export const liveRate = ({ kickOff, endsAt }: Pick<Match, "kickOff" | "endsAt">): number =>
-  Math.max(1, BEAT / ((Date.parse(endsAt) - Date.parse(kickOff)) * SETTINGS.match.readingTime / BEATS.moment));
+/** In beats. */
+export const lengthOf = (passage: Pick<Passage, "result">): number => BEATS.passage * stretchOf(passage);
 
 /** How far players take the ball, as a share of the pitch: a carrier in one passage, and whoever wins it in what is left of that passage. Little: it takes many of them to cross the pitch. */
-const RUN = { min: 4, max: 7 };
+const RUN = { min: 4, max: 6 };
 const BACK = 6;
+/** Whoever passes the ball only runs a little, the pass does the rest. */
+const CARRY = 3;
+const FLIGHT = { back: 1, short: 7, high: 12 };
 /** Nobody gets further without a moment of the commentary, and even then, not past the last one. */
 const FURTHEST = 78;
 const LAST = 88;
@@ -80,19 +85,21 @@ type Sides = Pick<Match, "id" | Side>;
 /** The goalkeepers stay at home. */
 const someone = (random: () => number, side: Side): Who => ({ side, place: 1 + Math.floor(random() * (PLAYERS - 1)) });
 
-/** Who has the ball after a passage: a place when it can only be that player. */
-function holder({ carrier, rival, result }: Passage): { side: Side; place?: number } {
+/** Who has the ball after a passage: a place when it can only be that player, who is still in the scene. */
+export function holder({ carrier, rival, receiver, result }: Passage): { side: Side; place?: number } {
   if (result === "lost" || result === "block") return rival!;
+  if (result === "kept") return carrier;
+  if (receiver) return receiver;
   // A goal is followed by a kick-off, and the goalkeeper starts again after any other shot.
-  return { side: result === "pass" || result === "kept" || result === "foul" ? carrier.side : otherSide(carrier.side) };
+  return { side: result === "pass" || result === "foul" ? carrier.side : otherSide(carrier.side) };
 }
 
 /**
  * Nobody knows who has the ball between two moments, so it is made up, without any effect on the match.
  * It goes on from where the passage before left it, and every carrier goes towards the goal they attack.
- * `aim`: the side known to attack next, which wins the ball if needed, and keeps it.
+ * `aim`: the side known to attack next, which wins the ball if needed, and keeps it, or the very player who must have it now, close to the goal if a pass can bring it there.
  */
-export function passageAfter(match: Sides, step: number, before: Passage, aim?: Side): Passage {
+export function passageAfter(match: Sides, step: number, before: Passage, aim?: { side: Side; place?: number }): Passage {
   const random = createRandom(`${match.id} passage ${step}`);
   const has = holder(before);
   const someoneElse = someone(random, has.side);
@@ -101,20 +108,50 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   // After a goal, from the middle. After any other shot, from wherever the goalkeeper sends it.
   const start = before.result === "goal" ? 50 : SHOTS.includes(before.result) ? towards(side, CLEARED) : before.end;
   const from = towards(side, start);
-  const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), (LAST - from) / 2);
+  const room = LAST - from;
+  const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), room / 2);
   const ball = towards(side, advance);
-  const rival = someone(random, otherSide(side));
+  const wanted = aim?.place;
+  const rival = aim && aim.side !== side && wanted !== undefined ? { side: aim.side, place: wanted } : someone(random, otherSide(side));
   const fate = random();
+  const how = random();
   const passage = { carrier, rival, beaten: null, foul: false, shot: "close", wall: [], start, ball, end: ball } as const;
-  if (aim ? side !== aim : (fate < 0.5 && advance >= LOST) || advance + RUN.max > FURTHEST) return { ...passage, result: "lost", shot: random() < 0.5 ? "tackle" : "close", end: towards(side, advance - BACK) };
-  if (fate < 0.7) return { ...passage, result: "kept" };
-  return { ...passage, result: "pass", rival: null, beaten: random() < 0.6 ? rival : null };
+  const loses = aim ? side !== aim.side : (fate < 0.4 && advance >= LOST) || advance + RUN.max > FURTHEST;
+  if (loses) return { ...passage, result: "lost", shot: how < 0.4 ? "tackle" : how < 0.7 ? "cut" : "close", end: towards(side, advance - BACK) };
+  // Nobody dribbles past two opponents in a row.
+  if (wanted === undefined ? fate < 0.6 && before.result !== "kept" : wanted === carrier.place) return { ...passage, result: "kept" };
+  const friend = 1 + Math.floor(random() * (PLAYERS - 2));
+  const receiver = { side, place: wanted ?? (friend < carrier.place ? friend : friend + 1) };
+  const wished = how < 0.25 ? "back" : how < 0.55 ? "high" : "short";
+  // Never back twice in a row, unless there is no room left in front of them.
+  const pass = (["short", "back"] as const).find((other) => (CARRY + FLIGHT[wished] > room || wished === before.pass && wished === "back") && CARRY + FLIGHT[other] <= room) ?? wished;
+  const kicked = from + Math.min(CARRY, room / 2);
+  // The attack is known: the ball goes all the way.
+  const attack = SHOT - RUN.max - kicked;
+  if (wanted !== undefined && attack > FLIGHT.short) return { ...passage, result: "pass", pass: "high", receiver, rival: null, beaten: rival, ball: towards(side, kicked), end: towards(side, kicked + attack) };
+  return {
+    ...passage, result: "pass", pass, receiver, rival: null, beaten: pass === "high" ? rival : null,
+    ball: towards(side, kicked), end: towards(side, kicked + FLIGHT[pass]),
+  };
+}
+
+/** Who attacks next. */
+export type Attack = Pick<Moment, "side" | "actor" | "foul">;
+
+/** How long it takes to bring them the ball, in beats: a pass, or a duel against the other side, and the foul before a free kick. */
+export function wayTo({ side, actor, foul }: Attack, before: Passage): number {
+  if (before.result === "foul") return 0;
+  const has = holder(before);
+  const way = has.side !== side ? lengthOf({ result: "lost" }) : has.place === actor ? 0 : lengthOf({ result: "pass" });
+  return way + (foul ? lengthOf({ result: "foul" }) : 0);
 }
 
 /** The referee stands in the middle, and nobody dares to move yet. */
 function kickOff(match: Sides): Passage {
   const random = createRandom(`${match.id} kick-off`);
-  return { carrier: someone(random, random() < 0.5 ? "home" : "away"), rival: null, result: "pass", beaten: null, foul: false, shot: "kickOff", wall: [], start: 50, ball: 50, end: 50 };
+  const carrier = someone(random, random() < 0.5 ? "home" : "away");
+  // Whoever takes it goes on.
+  return { carrier, receiver: carrier, rival: null, result: "pass", beaten: null, foul: false, shot: "kickOff", wall: [], start: 50, ball: 50, end: 50 };
 }
 
 /** The passage of this step since the kick-off, the same for everybody who arrives then. */
@@ -160,7 +197,7 @@ export function passageOf({ side, action, line, actor, rival, foul }: Moment, be
 }
 
 /** The foul before a free kick, for whoever knows that it is coming. */
-export function foulOf({ side, actor, foul }: Moment, before: Passage): Passage | null {
+export function foulOf({ side, actor, foul }: Attack, before: Passage): Passage | null {
   const ball = near(side, before);
   return foul ? {
     carrier: { side, place: actor }, rival: { side: otherSide(side), place: foul.by }, result: "foul", beaten: null,

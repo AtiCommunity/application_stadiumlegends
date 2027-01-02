@@ -114,11 +114,11 @@ test("a new day gives back the energy and fills the shop again", () => withSchem
   expect(days.size).toBeGreaterThan(1);
 }));
 
-test("a match can be played at once, and lasts two minutes", () => withSchema(async (pool) => {
+test("a match can be played at once, and lasts three minutes", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   expect((await use("match")).statusCode).toBe(204);
   const { match } = await read();
-  expect(match).toMatchObject({ endsAt: "2027-01-04T12:02:00.000Z", settled: false });
+  expect(match).toMatchObject({ endsAt: "2027-01-04T12:03:00.000Z", settled: false });
   expect((await pool.query("SELECT kind FROM matches WHERE id = $1", [match!.id])).rows).toEqual([{ kind: "friendly" }]);
 }));
 

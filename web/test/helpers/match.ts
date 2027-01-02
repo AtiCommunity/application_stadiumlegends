@@ -23,6 +23,7 @@ export const MATCH: Match = {
   halfTime: null,
   moments: [{ minute: 9, side: "away", action: "save", line: 1, actor: 9, rival: 0 }],
   nextAt: "2027-01-04T12:00:20.000Z",
+  next: { side: "home", actor: 8, at: "2027-01-04T12:00:20.000Z" },
   end: null,
 };
 
@@ -33,6 +34,7 @@ export const GOAL: Match = {
   score: [1, 0],
   moments: [...MATCH.moments, { minute: 30, side: "home", action: "goal", line: 3, actor: 8, rival: 0 }],
   nextAt: "2027-01-04T12:01:00.000Z",
+  next: null,
 };
 
 /** And her club wins. */

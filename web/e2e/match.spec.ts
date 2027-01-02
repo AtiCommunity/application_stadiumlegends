@@ -35,8 +35,8 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.locator(".badge.live b")).toHaveText(/^\d+'$/);
     await expect(page.locator(".match-stage .carrier")).toBeVisible();
     await fits("live");
-    await expect(page.getByRole("group", { name: "Score" })).toHaveText("1 - 0");
-    await expect(page.getByText("Terminé", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Score" })).toHaveText("1 - 0", { timeout: 20_000 });
+    await expect(page.getByText("Terminé", { exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("region", { name: "Ton match" })).toContainText("8,5");
     await expect(page.locator(".match-stage")).toHaveCount(0);
     await fits("over");
@@ -54,7 +54,7 @@ test("a replay stops and goes on with every movement, even those still to come",
   await page.goto("/match/7");
   await page.getByRole("button", { name: "Revoir le match" }).click();
   const states = () => page.evaluate(() =>
-    document.querySelector(".match-stage .leaving")!.getAnimations().map(({ playState, playbackRate }) => [playState, playbackRate]));
+    document.querySelector(".match-stage .fighter.carrier")!.getAnimations().map(({ playState, playbackRate }) => [playState, playbackRate]));
   await page.getByRole("button", { name: "Pause" }).click();
   expect(await states()).toEqual([["paused", 1]]);
   await page.getByRole("button", { name: "Vitesse : ×1" }).click();
@@ -63,7 +63,7 @@ test("a replay stops and goes on with every movement, even those still to come",
 });
 
 for (const [width, height] of [[390, 664], [1366, 650]] as const) {
-  test(`whoever has the ball goes towards the goal they attack, with the scenery and the small pitch, in ${width} px`, async ({ page }) => {
+  test(`whoever has the ball goes towards the goal they attack, with the scenery and the small pitch, in ${width} x ${height} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
     await serveProgress(page);
@@ -78,7 +78,7 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
     for (let passage = 0; passage < 19; passage++) {
       await page.getByRole("button", { name: "Pause" }).click();
       // Every instant of the passage, one after another.
-      const { shot, way, track } = await page.evaluate(() => {
+      const { shot, from: whole, way, track } = await page.evaluate(() => {
         const stage = document.querySelector<HTMLElement>(".match-stage")!;
         const middle = (selector: string) => {
           const { left, width } = stage.querySelector(selector)!.getBoundingClientRect();
@@ -89,21 +89,21 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
         const track = Array.from({ length: 41 }, (_, step) => {
           for (const animation of animations) animation.currentTime = step * beat / 10;
           const scenery = stage.querySelector(".stage-crowd")!.getBoundingClientRect().left;
-          return { ball: middle(".stage-ball svg") - scenery, carrier: middle(stage.querySelector(".fighter.carrier") ? ".fighter.carrier" : ".runner.carrier") - scenery, rival: stage.querySelector(".fighter.rival") ? middle(".fighter.rival") - scenery : 0, scenery: -scenery, small: middle(".stage-field i svg") };
+          return { ball: middle(".stage-ball svg") - scenery, carrier: middle(stage.querySelector(".fighter.carrier") ? ".fighter.carrier svg" : ".runner.carrier") - scenery, rival: stage.querySelector(".fighter.rival") ? middle(".fighter.rival") - scenery : 0, scenery: -scenery, small: middle(".stage-field i svg") };
         });
         // Almost over: at their very end, movements would start again after the break.
         for (const animation of animations) animation.currentTime = 4 * beat - 1;
         // Not what the passage before was.
-        return { shot: stage.className.replace(/ after-\S+/g, ""), way: Number(stage.style.getPropertyValue("--way")), track };
+        return { shot: stage.className.replace(/ after-\S+/g, ""), from: stage.className, way: Number(stage.style.getPropertyValue("--way")), track };
       });
       const forward = (what: keyof (typeof track)[number], way: number, from: number, to: number) => {
-        for (let step = from + 1; step <= to; step++) expect((track[step]![what] - track[step - 1]![what]) * way, `${what}, ${shot}, step ${step}`).toBeGreaterThan(-1);
+        for (let step = from + 1; step <= to; step++) expect((track[step]![what] - track[step - 1]![what]) * way, `${what}, ${whole}, step ${step}`).toBeGreaterThan(-1);
         return (track[to]![what] - track[from]![what]) * way;
       };
       if (!/freeKick|kickOff/.test(shot)) {
         seen.add(shot);
-        // A loose ball only follows the carrier once they have run up to it.
-        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, what === "ball" ? 6 : 2, 22), `${what}, ${shot}`).toBeGreaterThan(3);
+        // Before anybody leans to kick it. A loose ball only follows the carrier once they have run up to it.
+        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, what === "ball" ? 6 : 2, 18), `${what}, ${shot}`).toBeGreaterThan(3);
         // Then whoever won it starts the other way.
         if (/lost(?! foul)|block/.test(shot)) for (const what of ["ball", "rival", "scenery", "small"] as const) expect(forward(what, -way, 28, 40), `${what}, ${shot}, won`).toBeGreaterThan(3);
       }
@@ -121,8 +121,8 @@ const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flat
     .map((moment) => ({ action, actor: 9, rival: action === "block" ? 2 : 0, ...moment })))
   .map((moment, index) => ({ ...moment, minute: 3 + index * 6 }));
 
-for (const [width, height] of [[390, 664], [820, 1180], [1366, 650]] as const) {
-  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} px`, async ({ page }) => {
+for (const [width, height] of [[390, 664], [390, 844], [430, 932], [820, 1180], [1366, 650]] as const) {
+  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} x ${height} px`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
@@ -192,7 +192,7 @@ for (const [width, height] of [[390, 664], [820, 1180], [1366, 650]] as const) {
       while (await ball!.evaluate((before) => before.isConnected)) await page.clock.runFor(250);
       if (await page.locator(".match-stage").count() === 0) break;
     }
-    for (const shot of ["kickOff", "pass", "kept", "lost", "block", "goal", "save", "miss", "woodwork", "foul", "freeKick"]) expect([...seen].join()).toContain(shot);
+    for (const shot of ["kickOff", "pass", "kept", "lost", "block", "goal", "save", "miss", "woodwork", "foul", "freeKick", "pass-short", "pass-high", "pass-back"]) expect([...seen].join()).toContain(shot);
     expect([...jumps]).toEqual([]);
   });
 }

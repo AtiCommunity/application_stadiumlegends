@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { FORMATION } from "../../server/src/game/formation.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { MATCH } from "./helpers/match.ts";
-import { BEAT, BEATS, foulOf, liveRate, passageAfter, passageAt, passageOf, stretchOf, type Passage } from "../src/matches/passages.ts";
+import { BEAT, BEATS, foulOf, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Passage } from "../src/matches/passages.ts";
 
 const STEPS = Array.from({ length: 200 }, (_, step) => step);
 const passages = STEPS.map((step) => passageAt(MATCH, step));
@@ -41,6 +41,7 @@ test("whoever has the ball always takes it towards the goal they attack, whateve
     expect((ball - from) * ways[side]).toBeLessThanOrEqual(7);
     for (const place of [ball, end]) expect(Math.abs(place - 50)).toBeLessThanOrEqual(40);
     if (result === "lost" || result === "block") expect((ball - end) * ways[side]).toBeGreaterThan(0);
+    else if (result === "pass") expect((end - ball) * ways[side]).toBeCloseTo({ back: 1, short: 7, high: 12 }[passage.pass!]);
     else expect(end).toBe(ball);
     before = passage;
   };
@@ -66,7 +67,7 @@ test("a goalkeeper sends the ball far away, and a striker too far from the goal 
 test("a replay, where the next attack is known, gives the ball to that side and lets it advance", () => {
   for (const aim of ["home", "away"] as const) {
     let before = passages[0]!;
-    for (let step = 1; step < 9; step++) before = passageAfter(MATCH, step, before, aim);
+    for (let step = 1; step < 9; step++) before = passageAfter(MATCH, step, before, { side: aim });
     expect(before.carrier.side).toBe(aim);
     expect((before.end - 50) * (aim === "home" ? 1 : -1)).toBeGreaterThan(20);
   }
@@ -80,6 +81,29 @@ test("duels last longer than the rest", () => {
 test("a match starts with the referee, in the middle", () => {
   expect(passages[0]).toMatchObject({ shot: "kickOff", result: "pass", rival: null, ball: 50 });
   expect(passages.slice(1).filter(({ shot }) => shot === "kickOff")).toEqual([]);
+});
+
+test("a pass goes to a friend, who has the ball next", () => {
+  for (const step of STEPS.slice(1)) {
+    const before = passages[step - 1]!;
+    const { carrier } = passages[step]!;
+    // The referee gives the ball to whoever takes the kick-off.
+    if (before.result === "pass") expect(carrier).toEqual(before.receiver);
+    if (before.result === "pass" && step > 1) expect(before.receiver).not.toEqual(before.carrier);
+    if (before.result === "kept") {
+      expect(carrier).toEqual(before.carrier);
+      expect(passages[step]!.result).not.toBe("kept");
+    }
+  }
+  expect(new Set(passages.slice(1).map(({ pass }) => pass))).toEqual(new Set([undefined, "short", "high", "back"]));
+});
+
+test("in a replay, the ball comes to whoever needs it", () => {
+  const before = passages.find(({ result, carrier }, step) => step > 0 && result === "pass" && carrier.place !== 9)!;
+  const { side } = before.carrier;
+  const pass = passageAfter(MATCH, 5, before, { side, place: before.receiver!.place === 9 ? 8 : 9 });
+  expect(pass).toMatchObject({ result: "pass", receiver: { side, place: before.receiver!.place === 9 ? 8 : 9 } });
+  expect(passageAfter(MATCH, 5, before, before.receiver).result).toBe("kept");
 });
 
 test("some passes go past an opponent, and nothing else does", () => {
@@ -106,7 +130,7 @@ test("a moment opposes its two players near the goal under attack", () => {
 
 test("some balls are lost to a shoulder charge, others without", () => {
   const lost = passages.filter(({ result }) => result === "lost");
-  expect(new Set(lost.map(({ shot }) => shot))).toEqual(new Set(["tackle", "close"]));
+  expect(new Set(lost.map(({ shot }) => shot))).toEqual(new Set(["tackle", "close", "cut"]));
   expect(passages.slice(1).filter(({ result, shot }) => result !== "lost" && shot !== "close")).toEqual([]);
 });
 
@@ -132,9 +156,22 @@ test("a blocked attack is a shoulder charge, unless the commentary tells otherwi
   expect(passageOf({ ...block, line: 2 }, passages[0]!).shot).toBe("close");
 });
 
-test.each([SETTINGS.match.welcomeSeconds, SETTINGS.match.clubSeconds])("in a match of %d seconds, a moment is over before the next one", (seconds) => {
-  const rate = liveRate({ kickOff: new Date(0).toISOString(), endsAt: new Date(seconds * 1000).toISOString() });
-  expect(BEAT * BEATS.moment / rate).toBeLessThanOrEqual(seconds * 1000 * SETTINGS.match.readingTime);
-  // League matches and friendlies are long enough for the pace of the original.
-  if (seconds === SETTINGS.match.clubSeconds) expect(rate).toBe(1);
+test.each([SETTINGS.match.welcomeSeconds, SETTINGS.match.clubSeconds])("in a match of %d seconds, a moment ends and the ball gets to the next attack in time", (seconds) => {
+  const gap = seconds * 1000 * SETTINGS.match.readingTime / BEAT;
+  for (const before of [passages[1]!, passageOf({ minute: 9, side: "home", action: "block", line: 2, actor: 9, rival: 2 }, passages[0]!)])
+    for (const side of ["home", "away"] as const) expect(BEATS.moment + wayTo({ side, actor: 5 }, before)).toBeLessThanOrEqual(gap);
+});
+
+test("the way to the next attack is a duel, a pass, or nothing at all, then the foul", () => {
+  const before = passages.find(({ result, carrier }) => result === "kept" && carrier.side === "home")!;
+  const { place } = before.carrier;
+  expect(wayTo({ side: "home", actor: place }, before)).toBe(0);
+  expect(wayTo({ side: "home", actor: place === 9 ? 8 : 9 }, before)).toBe(4);
+  const duel = passageAfter(MATCH, 3, before, { side: "away", place: 9 });
+  expect(duel).toMatchObject({ result: "lost", rival: { side: "away", place: 9 } });
+  expect(wayTo({ side: "away", actor: 9 }, before)).toBe(lengthOf(duel));
+  expect(wayTo({ side: "away", actor: 9 }, duel)).toBe(0);
+  const foul = { by: 3, line: 1 };
+  expect(wayTo({ side: "away", actor: 9, foul }, duel)).toBe(lengthOf({ result: "foul" }));
+  expect(wayTo({ side: "away", actor: 9, foul }, foulOf({ side: "away", actor: 9, foul }, duel)!)).toBe(0);
 });
