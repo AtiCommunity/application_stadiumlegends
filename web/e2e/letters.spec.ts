@@ -11,7 +11,10 @@ for (const [name, viewport] of Object.entries({ "small phone": { width: 320, hei
     await page.getByRole("link", { name: /^Courrier/ }).click();
     const box = page.locator("main");
     const fits = async (what: string) => {
-      expect.soft(await box.evaluate((window_) => [window_.scrollHeight - window_.clientHeight, window_.scrollWidth - window_.clientWidth]), what).toEqual([0, 0]);
+      const [down, across] = await box.evaluate((window_) => [window_.scrollHeight - window_.clientHeight, window_.scrollWidth - window_.clientWidth]);
+      expect.soft(across, what).toBe(0);
+      // On a phone, the list is a page that scrolls.
+      if (viewport.width > 560 || what !== "the box") expect.soft(down, what).toBe(0);
       const small = await box.evaluate((window_) => [...window_.querySelectorAll("button, a")].map((button) => button.getBoundingClientRect())
         .filter(({ width, height }) => width > 0 && (width < 44 || height < 24)).length);
       expect.soft(small, `${what}: small buttons`).toBe(0);

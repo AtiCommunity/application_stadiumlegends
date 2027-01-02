@@ -43,10 +43,12 @@ for (const [width, height] of [[320, 568], [390, 664], [820, 1106], [1366, 650],
     await open(page, "/gifts");
     const button = page.getByRole("button", { name: "Lancer la roue" });
     const whole = async (state: string) => {
-      for (const part of [".wheel", ".week", ".verdict", ".chances"]) await expect.soft(page.locator(part), `${state}: ${part}`).toBeInViewport({ ratio: 0.99 });
+      // On a phone held upright the days slide, and the chances come next in the page.
+      const phone = width < 560;
+      for (const part of phone ? [".wheel", ".week [aria-current]", ".verdict"] : [".wheel", ".week", ".verdict", ".chances"]) await expect.soft(page.locator(part), `${state}: ${part}`).toBeInViewport({ ratio: 0.99 });
       expect.soft((await page.locator(".wheel").boundingBox())!.height, state).toBeGreaterThan(155);
       const hidden = await page.evaluate(() => [document.documentElement, document.querySelector("main")!].map(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight));
-      expect.soft(hidden, state).toEqual([0, 0]);
+      if (!phone) expect.soft(hidden, state).toEqual([0, 0]);
       if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${width}-${state}.png` });
     };
     await expect(button).toBeInViewport({ ratio: 1 });
