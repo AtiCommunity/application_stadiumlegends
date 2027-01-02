@@ -4,7 +4,7 @@ import { FORMATION } from "./formation.ts";
 import { totalSkills, type Outfit } from "./gear.ts";
 import type { Skills } from "./skills.ts";
 import type { Styles } from "./styles.ts";
-import { strength } from "./strength.ts";
+import { matchSkills, strength } from "./strength.ts";
 
 export interface Candidate {
   accountId: number;
@@ -22,6 +22,10 @@ export interface Candidate {
 /** What this player is worth in this position, which also decides what the gear improves. */
 export const worthIn = ({ skills, outfit, drink }: Pick<Candidate, "skills" | "outfit" | "drink">, position: Position): number =>
   strength(totalSkills(skills, outfit, position), position, drink);
+
+/** With their gear and their drink. */
+export const skillsIn = ({ skills, outfit, drink }: Pick<Candidate, "skills" | "outfit" | "drink">, position: Position): Skills =>
+  matchSkills(totalSkills(skills, outfit, position), position, drink);
 
 /** Only decides between equals: everyone prefers their own position. */
 const OWN_POSITION = 0.001;

@@ -7,7 +7,7 @@ import { CLUBS } from "../content/clubs.ts";
 import { elevenNames } from "../content/names.ts";
 import { fictionalLevel } from "../game/fiction.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
-import { pickLineup, worthIn } from "../game/lineup.ts";
+import { pickLineup, skillsIn, worthIn } from "../game/lineup.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { BEGINNER, sharedLevel, substituteLevel } from "../game/substitutes.ts";
 import type { Tactic } from "../game/tactics.ts";
@@ -63,7 +63,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes, FORMATIONS[formation]) : [];
     const players: Team["players"] = FORMATIONS[formation].map((position, place) => {
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
-      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position), styles: player.styles }
+      return player ? { accountId: player.accountId, name: player.name, strength: worthIn(player, position), skills: skillsIn(player, position), styles: player.styles }
         : club.game === null ? { accountId: null, name: names.get(club.id)![place]!, strength: substituteLevel(best(club.id)) } : null;
     });
     return [club.id, { club, stadium, formation, tactic, players, substitute: around(level) }];
