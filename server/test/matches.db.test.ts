@@ -62,6 +62,9 @@ test("the player is in the line-up, in their position, under their nickname, amo
     expect(home.players[you!.place]).toMatchObject({ name: `My ${position}`, position });
     for (const side of [home, away]) expect(side.players.map((one) => one.position)).toEqual(FORMATION);
     expect(new Set([...home.players, ...away.players].map(({ name }) => name)).size).toBe(22);
+    for (const side of [home, away]) expect(new Set(side.players.map(({ number }) => number)).size).toBe(11);
+    const { player: me } = (await browser.send("GET", "/api/me")).json<Me>();
+    expect(home.players[you!.place]!.number).toBe(me!.number);
   }
 }));
 

@@ -4,6 +4,7 @@ import type { Outfit, Slot } from "../../../server/src/game/gear.ts";
 import { Gear } from "./gear/Gear.tsx";
 import { Group, INK, Ink, Shape, usePaint, type Stroke } from "./ink.tsx";
 import { Pattern, type Kit } from "./kit.tsx";
+import { ShirtNumber } from "./number.tsx";
 
 /** One gear slot: the worn item, otherwise what every player starts with. */
 export const Layer = ({ slot, outfit, children }: { slot: Slot; outfit: Outfit; children?: ReactNode }) => (
@@ -152,10 +153,7 @@ function Hands() {
   );
 }
 
-// Drawn rather than written: every device shows the same number.
-const THIRTEEN = "M-27 64L-15 55L-15 97M5 56L29 56L16 72C34 70 34 97 15 97C9 97 5 95 2 91";
-
-function Shirt({ trim, pattern }: Partial<Kit>) {
+function Shirt({ trim, pattern, number }: Partial<Kit>) {
   const paint = usePaint();
   return (
     <>
@@ -182,10 +180,7 @@ function Shirt({ trim, pattern }: Partial<Kit>) {
         )}
       </Both>
       <Shape d="M-22 -12C-10 8 10 8 22 -12L28 -4C14 18 -14 18 -28 -4Z" fill={trim?.[0] ?? "#ffd23f"} width={3.6} />
-      <g fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d={THIRTEEN} stroke={INK} strokeWidth="21" />
-        <path d={THIRTEEN} stroke="#fff" strokeWidth="11" />
-      </g>
+      {number !== undefined && <ShirtNumber number={number} />}
       <Ink strokes={[[-60, 132, -46, 122, -34, 134], [58, 120, 42, 112, 34, 126]]} />
     </>
   );

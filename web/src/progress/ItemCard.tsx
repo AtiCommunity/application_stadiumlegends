@@ -1,10 +1,9 @@
 import { useId, type ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { itemBonus, itemOf, modelOf, type Outfit, totalSkills } from "../../../server/src/game/gear.ts";
+import { itemBonus, itemOf, type Outfit, totalSkills } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, talent, talentPoints } from "../../../server/src/game/skills.ts";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { itemName } from "./names.ts";
+import { itemLine, itemName } from "./names.ts";
 
 const signed = (value: number) => (value < 0 ? `−${-value}` : `+${value}`);
 
@@ -33,7 +32,7 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
     <section className={`choice item ${rarity}`} aria-labelledby={about}>
       <h3 id={about}>{itemName(t, item)}</h3>
       {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}</p>}
-      <p className="hint">{t(`item.${modelOf(item).model}.line` as MessageKey)}</p>
+      <p className="hint">{itemLine(t, item)}</p>
       <p className="facts">
         {SKILLS_OF[player.position].map((skill) => bonus[skill] && <span key={skill}>{`+${bonus[skill]} ${t(`skill.${skill}`)}`}</span>)}
         {!worn && <span className={gain < 0 ? "loss" : "gain"}>{t("fact.talent", { change: signed(gain) })}</span>}

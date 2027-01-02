@@ -5,10 +5,10 @@ import type { Look } from "../../../server/src/look.ts";
 import { LimbsContext, type Held } from "../character/body.tsx";
 import { Drawing } from "../character/Character.tsx";
 import { Group } from "../character/ink.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOn } from "../matches/shirts.ts";
 
 /** Who does it. */
-export type Actor = Pick<Player, "nickname" | "look" | "club">;
+export type Actor = Pick<Player, "nickname" | "look" | "club" | "number">;
 
 /** Where something goes on, and what the player does there. */
 export interface Staging {
@@ -57,7 +57,7 @@ export function Act({ player, motion, behind, worn, held = {}, children }: ActPr
       {behind}
       <Moving x={160} y={505} motion={motion}>
         <g className="performer" transform="translate(-160 -505)">
-          <LimbsContext value={grip(held)}><Drawing look={player.look} shirt={shirtOf(player.club)} /></LimbsContext>
+          <LimbsContext value={grip(held)}><Drawing look={player.look} shirt={shirtOn(player)} /></LimbsContext>
           {worn}
         </g>
       </Moving>

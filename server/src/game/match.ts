@@ -10,7 +10,7 @@ import type { Tactic } from "./tactics.ts";
 
 /** Eleven players, in the order of their formation. */
 export interface Lineup {
-  players: ({ name: string; position: Position; strength: number } & Partial<Styles>)[];
+  players: ({ name: string; number?: number; position: Position; strength: number } & Partial<Styles>)[];
   /** Balanced without it. */
   tactic?: Tactic;
 }
