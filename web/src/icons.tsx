@@ -120,6 +120,15 @@ export const LockerIcon = () => (
   </Icon>
 );
 
+export const PencilIcon = () => (
+  <Icon>
+    <Group rotate={45}>
+      <Shape d="M-8-28H8V14L0 30L-8 14Z" fill="#ffd23f" shade="M2-32H12V32H2Z" />
+      <path d="M-8-16H8M-8 14H8" stroke={INK} strokeWidth="3.5" />
+    </Group>
+  </Icon>
+);
+
 /** The silhouette of an empty slot. */
 const empty = (d: string) => <Icon><path d={d} fill="none" stroke="currentColor" strokeWidth="3" strokeDasharray="6 4" strokeLinejoin="round" /></Icon>;
 

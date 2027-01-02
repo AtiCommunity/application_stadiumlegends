@@ -255,6 +255,19 @@ test("the dressing room has two sides: gear and looks", async () => {
   expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
 });
 
+test("in the dressing room, pressing the player opens their looks", async () => {
+  await open("/wardrobe");
+  const sheet = within(screen.getByRole("region", { name: "Your player" }));
+  await userEvent.click(sheet.getByRole("link", { name: en["wardrobe.change"] }));
+  expect(location.pathname).toBe("/look");
+  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
+});
+
+test("the shop is not left by pressing the player", async () => {
+  await open("/shop");
+  expect(screen.queryByRole("link", { name: en["wardrobe.change"] })).toBeNull();
+});
+
 /** Opens the locker above the shop. */
 const locker = async () => {
   await userEvent.click(screen.getByRole("button", { name: en["look.title"] }));

@@ -271,6 +271,7 @@ export const fr: Record<MessageKey, string> = {
   "popup.close": "Fermer",
   "wardrobe.gear": "Équipement",
   "wardrobe.looks": "Apparence",
+  "wardrobe.change": "Changer ton apparence",
   "wardrobe.empty": "Un cintre, une mite, aucun vêtement.",
   "wardrobe.shop": "Aller à la boutique",
   "wardrobe.undress.title": "Vendre ce que tu portes ?",

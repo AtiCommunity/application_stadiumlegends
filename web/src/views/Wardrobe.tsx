@@ -21,7 +21,7 @@ export function Wardrobe({ player }: { player: Player }) {
         <h1>{t("look.title")}</h1>
         <Sides />
       </div>
-      <PlayerSheet player={player} />
+      <PlayerSheet player={player} editable />
       <div className="panel">
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
