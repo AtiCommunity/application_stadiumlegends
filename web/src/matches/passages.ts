@@ -66,6 +66,8 @@ const FLIGHT = { back: 1, short: 7, high: 12 };
 /** Nobody gets further without a moment of the commentary, and even then, not past the last one. */
 const FURTHEST = 78;
 const LAST = 88;
+/** An attack that waits there still goes on, less and less, up to this. */
+const WAITS = 96;
 /** The ball is only lost from there on: whoever wins it needs some room ahead for a passage. */
 const LOST = 50;
 /** Where a shot is taken, and the least for an attack that is stopped or a free kick. */
@@ -78,14 +80,14 @@ const STEP = 2;
 /** Where a goalkeeper waits for the ball, and how far from home they still shoot from there. */
 const HOME = 14;
 const AT_HOME = 20;
-/** Where the clearance of a goalkeeper lands, for their own side. */
-const CLEARED = 35;
+/** Where the goalkeeper sends the ball after any shot, even a goal, for their own side: past the middle, as in the original game. */
+const CLEARED = 62;
 
 const towards = (side: Side, advance: number) => (side === "home" ? advance : 100 - advance);
 
 export const otherSide = (side: Side): Side => (side === "home" ? "away" : "home");
 
-const SHOTS: readonly Passage["result"][] = ["goal", "save", "miss", "woodwork"];
+export const SHOTS: readonly Passage["result"][] = ["goal", "save", "miss", "woodwork"];
 
 /** Seen from in front of the goal: shots and free kicks. */
 export const atGoal = ({ shot, result }: Passage): boolean => shot === "freeKick" || SHOTS.includes(result);
@@ -96,12 +98,15 @@ type Sides = Pick<Match, "id" | Side>;
 /** The goalkeepers stay at home. */
 const someone = (random: () => number, side: Side): Who => ({ side, place: 1 + Math.floor(random() * (PLAYERS - 1)) });
 
+/** Where the ball comes down after a shot. */
+const cleared = ({ carrier: { side } }: Passage) => towards(otherSide(side), CLEARED);
+
 /** Who has the ball after a passage: a place when it can only be that player, who is still in the scene. */
 export function holder({ carrier, rival, receiver, result }: Passage): { side: Side; place?: number } {
   if (result === "lost" || result === "block") return rival!;
   if (result === "kept") return carrier;
   if (receiver) return receiver;
-  // A goal is followed by a kick-off, and the goalkeeper starts again after any other shot.
+  // The goalkeeper starts again after any shot.
   return { side: result === "pass" || result === "foul" ? carrier.side : otherSide(carrier.side) };
 }
 
@@ -116,10 +121,9 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const someoneElse = someone(random, has.side);
   const carrier = has.place === undefined ? someoneElse : { side: has.side, place: has.place };
   const { side } = carrier;
-  // After a goal, from the middle. After any other shot, from wherever the goalkeeper sends it.
-  const start = before.result === "goal" ? 50 : SHOTS.includes(before.result) ? towards(side, CLEARED) : before.end;
+  const start = SHOTS.includes(before.result) ? cleared(before) : before.end;
   const from = towards(side, start);
-  const room = LAST - from;
+  const room = Math.max(LAST - from, (WAITS - from) / 2);
   const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), room / 2);
   const ball = towards(side, advance);
   const wanted = aim?.place;
@@ -143,14 +147,14 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const receiver = { side, place: wanted ?? (friend < carrier.place ? friend : friend + 1) };
   const wished = how < 0.25 ? "back" : how < 0.55 ? "high" : "short";
   // Never back twice in a row, unless there is no room left in front of them.
-  const pass = (["short", "back"] as const).find((other) => (CARRY + FLIGHT[wished] > room || wished === before.pass && wished === "back") && CARRY + FLIGHT[other] <= room) ?? wished;
+  const pass = (["short", "back"] as const).find((other) => (CARRY + FLIGHT[wished] > room || wished === before.pass && wished === "back") && CARRY + FLIGHT[other] <= room) ?? (CARRY + FLIGHT[wished] <= room ? wished : "back");
   const kicked = from + Math.min(CARRY, room / 2);
   // The attack is known: the ball goes all the way.
   const attack = (aim?.kind === "long" ? AFAR.shot : SHOT) - RUN.max - kicked;
   if (wanted !== undefined && attack > FLIGHT.short) return { ...passage, result: "pass", pass: "high", receiver, rival: null, beaten: rival, ball: towards(side, kicked), end: towards(side, kicked + attack) };
   return {
     ...passage, result: "pass", pass, receiver, rival: null, beaten: pass === "high" ? rival : null,
-    ball: towards(side, kicked), end: towards(side, kicked + FLIGHT[pass]),
+    ball: towards(side, kicked), end: towards(side, kicked + (pass === "back" ? Math.min(FLIGHT.back, room / 2) : FLIGHT[pass])),
   };
 }
 
@@ -163,6 +167,12 @@ export function wayTo({ side, actor, foul }: Attack, before: Passage): number {
   const has = holder(before);
   const way = has.side !== side ? lengthOf({ result: "lost" }) : has.place === actor ? 0 : lengthOf({ result: "pass" });
   return way + (foul ? lengthOf({ result: "foul" }) : 0);
+}
+
+/** How long that side needs to take the ball from there to the goal in one go, at the usual pace, in beats. */
+export function attackFrom({ side }: Pick<Attack, "side">, before: Passage): number {
+  const from = SHOTS.includes(before.result) ? cleared(before) : before.end;
+  return Math.max(0, SHOT - towards(side, from)) / ((RUN.min + RUN.max) / 2) * BEATS.passage * DUEL;
 }
 
 /** The referee stands in the middle, and nobody dares to move yet. */
@@ -187,20 +197,23 @@ const WALL = [2, 3, 5, 6];
 
 /** Whoever is too far to run there gets a through ball. */
 function startOf(side: Side, before: Passage, ball: number): number {
-  const from = before.result === "goal" ? 50 : before.end;
+  const from = before.result === "goal" ? cleared(before) : before.end;
   const left = towards(side, ball) - towards(side, from);
   return left >= 0 && left <= RUN.max ? from : towards(side, towards(side, ball) - RUN.min);
 }
 
+/** Where a shot is taken, a little further for an attack that had to wait there. */
+const shotAt = (from: number) => Math.max(SHOT, Math.min(WAITS, from + STEP / 2));
+
 /** Where an attack ends near the goal, never behind where it was. */
-const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.min(SHOT, Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min)));
+const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.min(shotAt(towards(side, before.end)), Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min)));
 
 /** Where a shot is taken: from wherever they are at an empty goal, which does not wait. */
 function shotFrom(side: Side, before: Passage, kind: Moment["kind"]): number {
   const from = towards(side, before.end);
   if (kind === "empty") return Math.min(SHOT, from + STEP);
   if (kind === "clearance") return from >= RUN.min && from <= AT_HOME ? from + STEP : HOME + STEP;
-  return kind === "long" ? Math.min(SHOT, Math.max(AFAR.shot, from + STEP)) : SHOT;
+  return kind === "long" ? Math.min(SHOT, Math.max(AFAR.shot, from + STEP)) : shotAt(before.result === "goal" ? 0 : from);
 }
 
 /** A moment of the commentary, at last something true, after that passage. */

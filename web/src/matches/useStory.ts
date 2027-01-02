@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { Match } from "../../../server/src/api.ts";
-import { BEAT, BEATS, foulOf, holder, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Attack, type Passage, type Who } from "./passages.ts";
+import { attackFrom, BEAT, BEATS, foulOf, holder, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Attack, type Passage, type Who } from "./passages.ts";
 
 /** Any faster, a passage would be over before anybody sees who has the ball. */
 export const SPEEDS = [1, 2] as const;
@@ -10,7 +10,7 @@ const AFTER = 6;
 /** The usual length of a made-up passage, and what is too little for one more. */
 const USUAL = 4.6;
 const LITTLE = 3.6;
-/** From then on, the ball goes to the side that attacks next. */
+/** At the latest from then on, the ball goes to the side that attacks next. */
 const SOON = 10;
 /** How much faster or slower passages go, without anybody noticing, for a live attack to come in time. */
 const FIT = { least: 0.85, most: 1.2 };
@@ -109,7 +109,8 @@ function makeUp(before: State, attack: Attack | null, left: number): State {
   const step = before.step + 1;
   const way = attack ? wayTo(attack, before.passage) : 0;
   const free = !attack || left - way >= LITTLE;
-  const aim = !attack || (free && left - way >= SOON) ? undefined : { side: attack.side, ...(!free && { place: attack.actor, kind: attack.kind }) };
+  // As in the original game, an attack goes in one go from one half to the goal: until then, anybody has the ball.
+  const aim = !attack || (free && left - way >= Math.max(SOON, attackFrom(attack, before.passage))) ? undefined : { side: attack.side, ...(!free && { place: attack.actor, kind: attack.kind }) };
   // They already have it: only the foul is missing.
   const ready = attack?.foul && !free && way === lengthOf({ result: "foul" });
   const passage = (ready && foulOf(attack, before.passage)) || passageAfter(before.latest, step, before.passage, aim);

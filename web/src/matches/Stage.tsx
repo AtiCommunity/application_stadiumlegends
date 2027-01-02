@@ -9,7 +9,7 @@ import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
-import { atGoal, BEATS, holder, otherSide, type Passage, type Who } from "./passages.ts";
+import { atGoal, BEATS, holder, otherSide, SHOTS, type Passage, type Who } from "./passages.ts";
 import { shirts } from "./shirts.ts";
 import { rateOf, type Story } from "./useStory.ts";
 
@@ -112,6 +112,7 @@ const turnOf = (result: Passage["result"]) => (result === "pass" || result === "
 
 /** How long the view takes to go to a free kick, or to follow a long ball, in beats. */
 const PAN = 1;
+const LONG = 1.3;
 
 /** Somewhere to be, when, as a share of the movement, and how to get there. */
 type Stop = readonly [transform: string, offset: number, easing?: string];
@@ -125,6 +126,28 @@ const FLIGHT = "cubic-bezier(.3, .15, .7, .85)";
 /** A ball that crosses the pitch: kicked there, in beats, and down after that many for a shot, or a pass. */
 const KICKED = 1.2;
 const DOWN = { shot: 2.8, pass: 2.6 };
+
+/** The ball of the small pitch moves as in the original game, where it rests, then goes on all at once: for how long, and from when, in beats. */
+const HOP = { lasts: 0.8, run: 0.3, landed: 1.4, pass: 2.24, shot: 2.5 };
+/** Where the small pitch shows a ball that reaches the goal. */
+const AT_GOAL = 97;
+
+/** The way of that ball, from where the passage starts. */
+function hops({ carrier: { side }, result, pass, start, ball, end }: Passage, long: boolean): Stop[] {
+  const stops: Stop[] = [];
+  let place = start;
+  const hop = (to: number, from: number) => {
+    stops.push([ballAt(place), from / BEATS.passage], [ballAt(to), (from + HOP.lasts) / BEATS.passage, "ease-in-out"]);
+    place = to;
+  };
+  if (pass) hop(end, HOP.pass);
+  else {
+    hop(ball, long ? HOP.landed : HOP.run);
+    if (result === "lost" || result === "block") hop(end, turnOf(result));
+    else if (SHOTS.includes(result)) hop(side === "home" ? AT_GOAL : 100 - AT_GOAL, HOP.shot);
+  }
+  return [...stops, [ballAt(place), 1]];
+}
 
 /** Moves the scenery or the ball of the small pitch, from wherever they are. */
 function travel(element: Element, stops: readonly Stop[], duration: number) {
@@ -171,8 +194,8 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
       [at(last), 1, turn < 1 ? AFTER_TURN : undefined],
     ];
     const duration = arriving ? 0 : beat * BEATS.passage;
-    const first = (at: string) => (long ? [[at, pan, FAR] as const] : []);
-    travel(spot.current!, [...first(ballAt(start)), ...ways(ballAt, ball, end)], duration);
+    const first = (at: string) => (long ? [[at, LONG / BEATS.passage, FAR] as const] : []);
+    travel(spot.current!, [...first(ballAt(start)), ...(passage.far ? ways(ballAt, ball, atGoal(passage) ? 50 + (AT_GOAL - 50) * (goal ? 1 : -1) : end) : hops(passage, long))], duration);
     travel(scenery.current!, !before || shot === "freeKick" ? [[sceneryAt(view), pan, FAR], [sceneryAt(view), 1]]
       : atGoal(passage) && !passage.far ? [...first(sceneryAt((start + goal) / 2)), ...ways(sceneryAt, view, view)]
         : [...first(sceneryAt(start)), ...ways(sceneryAt, ball, view)], duration);
