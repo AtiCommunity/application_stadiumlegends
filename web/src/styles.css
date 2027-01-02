@@ -2445,7 +2445,7 @@ button.quiet {
     flex: 0 0 clamp(10.5rem, 24dvh, 16rem);
     align-self: stretch;
     height: auto;
-    min-height: 10.5rem;
+    min-height: 9.5rem;
     max-height: 20rem;
   }
 
@@ -2588,22 +2588,13 @@ button.quiet {
   text-align: center;
 }
 
-/* As high as it can be: the messages scroll in the middle, the field stays below. */
-.popup.small:has(.chat) {
-  width: min(100% - 1rem, 34rem);
-  height: min(100dvh - 1rem, 38rem);
-}
-
-.popup.small .popup-content:has(> .chat) {
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-}
-
-.chat {
+/* Below the ground of the club: the messages scroll, the field stays. */
+.clubs .chat {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 0.5rem;
-  min-height: 0;
+  min-height: 10.5rem;
 }
 
 .chat > :is(.failure, .hint) {
@@ -2650,7 +2641,16 @@ button.quiet {
   font-size: 0.85rem;
 }
 
+.messages article header > :not(.about) {
+  margin-right: 0.5rem;
+}
+
+/* Lines this thin are pressed on a larger box than they show. */
 .messages article a {
+  display: inline-block;
+  min-width: 2.75rem;
+  margin-block: -0.75rem;
+  padding-block: 0.75rem;
   color: inherit;
 }
 
@@ -2673,8 +2673,9 @@ button.quiet {
 }
 
 .messages .about button {
-  min-width: 2rem;
-  min-height: 1.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-block: -0.6rem;
   border: 0;
   background: none;
   color: inherit;
@@ -3209,8 +3210,8 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club[data-page="lineup"] :is(.ground, .log, .club-actions),
-.one-club[data-page="shirt"] :is(.ground, .log, .club-actions),
+.one-club[data-page="lineup"] :is(.ground, .chat, .club-actions),
+.one-club[data-page="shirt"] :is(.ground, .chat, .club-actions),
 .one-club:not([data-page="lineup"]) .tactics {
   display: none;
 }
@@ -3625,8 +3626,59 @@ html:has(.bottom) {
   .one-club:not([data-page="members"], :not([data-page])) .people,
   .one-club:is([data-page="lineup"], [data-page="shirt"]) > .folders,
   .one-club:is([data-page="members"], [data-page="actions"]) .plot,
+  .one-club:not([data-page="chat"]) .chat,
+  .one-club[data-page="chat"] .ground,
   .one-club[data-page]:not([data-page="actions"]) .club-actions {
     display: none;
+  }
+}
+
+/* On a computer it shares the height with the ground: a message a line, like in a log. */
+@media (min-width: 1024px) {
+  .messages {
+    gap: 0.1rem;
+  }
+
+  .messages :is(article, .yours) {
+    display: flow-root;
+    align-self: stretch;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1.35;
+  }
+
+  .messages article :is(header, p:not(.thanks)) {
+    display: inline;
+  }
+
+  .messages article time {
+    color: var(--card);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .messages article a {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-weight: 700;
+  }
+
+  .messages .about button {
+    min-width: 2rem;
+    min-height: 1.5rem;
+    margin: 0;
+  }
+
+  .messages .yours a {
+    color: var(--card);
+  }
+
+  .messages .about {
+    float: right;
+    margin: 0;
   }
 }
 

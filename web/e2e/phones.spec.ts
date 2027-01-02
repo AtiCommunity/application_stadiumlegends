@@ -28,10 +28,11 @@ const missed = (page: Page) => page.evaluate((thumb) => {
     .filter((element) => !element.closest("label") || element.matches("label"))
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0);
-  // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
+  // At the edge of a panel that scrolls, a row can be brought away from it.
   const cut = (element: Element, box: DOMRect) => {
     const panel = element.closest(":is(main, dialog) :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
-    return panel !== undefined && (box.top < panel.top || box.bottom > panel.bottom);
+    const around = Math.max(0, thumb - box.height) / 2;
+    return panel !== undefined && (box.top - around < panel.top || box.bottom + around > panel.bottom);
   };
   const fixed = (element: Element) => element.closest(".bottom") !== null;
   return all.filter(({ element, box }) => {

@@ -7,7 +7,6 @@ import { Edit } from "../clubs/Edit.tsx";
 import { Friendly } from "../clubs/Friendly.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
-import { Log } from "../clubs/Log.tsx";
 import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
 import { Donate, UpgradeSheet } from "../clubs/Money.tsx";
@@ -77,10 +76,10 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
-type Page = "ground" | "members" | "actions" | "lineup" | "shirt";
+type Page = "ground" | "chat" | "members" | "actions" | "lineup" | "shirt";
 /** What opens above the screen. */
 type Above = Exclude<Spot | ClubAction, "lineup" | "shirt">;
-const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", chat: "chat.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
+const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
 
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
@@ -122,12 +121,13 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {!spot && <Refusal failure={failure} />}
       {inside && (
-        <Folders<"ground" | "members" | "actions">
+        <Folders<"ground" | "chat" | "members" | "actions">
           label={clubName(t, known)}
-          current={page === "members" || page === "actions" ? page : "ground"}
+          current={page === "lineup" || page === "shirt" ? "ground" : page}
           onOpen={setPage}
           folders={[
             ["ground", t("club.ground"), "narrow"],
+            ["chat", t("chat.open"), "narrow"],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
             ["actions", t("club.actions.short"), "narrow"],
           ]}
@@ -138,7 +138,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           <Ground club={known} dresses={mayDress(known, player.nickname)} onOpen={open} />
           {inside && (
             <>
-              <Log club={known} movements={inside.movements} />
+              <Chat club={known.id} page={page} onGone={() => void load()} />
               {page === "shirt" && <ShirtMaker club={known} player={player} act={act} sending={sending} onClose={() => setPage("ground")} />}
               <Lineup key={JSON.stringify([inside.formation, inside.tactic, inside.lineup])} club={known} inside={inside} act={act} sending={sending} onClose={() => setPage("ground")} />
             </>
@@ -158,10 +158,6 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
           <Refusal failure={failure} />
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
-            : spot === "chat" ? <Chat club={known.id} onGone={() => {
-              setSpot(null);
-              void load();
-            }} />
             : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
             : !inside ? null
             : spot === "donation" || spot === "stars" ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />

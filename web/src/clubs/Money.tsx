@@ -5,6 +5,7 @@ import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { Log } from "./Log.tsx";
 import type { Acting } from "./useClub.tsx";
 
 const { minDonation, upgrades } = SETTINGS.club;
@@ -15,7 +16,7 @@ interface MoneyProps extends Acting {
 }
 
 /** Everyone may give. */
-export function Donate({ inside, act, sending, currency }: MoneyProps & { currency: Currency }) {
+export function Donate({ club, inside, act, sending, currency }: MoneyProps & { currency: Currency }) {
   const { t } = useLocale();
   const { known, refresh } = useProgress();
   const [typed, setTyped] = useState(currency === "coins" ? "50" : "1");
@@ -46,6 +47,7 @@ export function Donate({ inside, act, sending, currency }: MoneyProps & { curren
       <p className="thanks" role="status">{given !== null && t(currency === "coins" ? "donate.thanks" : "donate.thanks.stars", { [currency]: given })}</p>
       <Action about="donate" obstacle={given === null ? obstacle : null} busy={sending || obstacle !== null} onPress={() => void give()}>{t("donate.submit")}</Action>
       <p className="hint">{currency === "coins" ? t("money.yours", { coins: yours }) : t("money.yours.stars", { stars: yours })}</p>
+      <Log club={club} movements={inside.movements} />
     </div>
   );
 }

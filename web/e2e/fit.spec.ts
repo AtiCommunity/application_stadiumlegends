@@ -59,16 +59,17 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(locker).toBeHidden();
     await serveAll(page, true);
     await open(page, "/club");
-    const actions = page.getByRole("button", { name: "Actions", exact: true });
-    if (await actions.isVisible()) await actions.click();
-    await page.getByRole("button", { name: "Chat", exact: true }).click();
-    const chat = page.getByRole("dialog", { name: "Chat du club" });
+    const folder = page.getByRole("button", { name: "Chat", exact: true });
+    const phone = await folder.isVisible();
+    if (phone) await folder.click();
+    const chat = page.getByRole("region", { name: "Chat du club" });
     // The latest message and the field below it are in sight.
     await expect(chat.getByText("W".repeat(200))).toBeInViewport();
     await expect(chat.getByRole("button", { name: "Envoyer" })).toBeInViewport({ ratio: 1 });
-    expect.soft((await chat.getByRole("log").boundingBox())!.height, "most of the window is for the messages").toBeGreaterThan(400);
+    expect.soft((await chat.getByRole("log").boundingBox())!.height, "room for the messages").toBeGreaterThan(phone ? 300 : 90);
     expect.soft(await chat.evaluate((box) => [box, box.querySelector(".messages")!].map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)), "chat").toEqual([0, 0]);
     expect.soft(await chat.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "chat").toBe(0);
+    expect.soft(await hidden(page), "the club with its chat").toEqual([0, 0]);
     // The question is in sight, even about a message that is not the last.
     await chat.getByRole("button", { name: "Signaler ce message" }).nth(6).click();
     await expect(chat.getByRole("button", { name: "Signaler", exact: true })).toBeInViewport({ ratio: 1 });
