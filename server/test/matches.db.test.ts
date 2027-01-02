@@ -5,6 +5,7 @@ import type { Match, Me, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
+import { schedule } from "../src/game/schedule.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { readPlayer } from "../src/accounts/accounts.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
@@ -71,6 +72,7 @@ test("the player is in the line-up, in their position, under their nickname, amo
 test("before its time, no answer gives away a moment, the score, a grade, a reward or how much is left", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
   const { result } = await stored(pool);
+  const { halfTime } = schedule(result.moments.map(({ minute }) => minute), 180);
   const { next: _next, ...match } = await latest(zoe);
   const early = JSON.stringify([match, await progressOf(zoe)]);
   expect(early).not.toMatch(/"(grades|strength|result|final|reward":\{|actor)/);
@@ -81,7 +83,8 @@ test("before its time, no answer gives away a moment, the score, a grade, a rewa
     expect(match.moments).toEqual(result.moments.slice(0, match.moments.length));
     expect(match.moments.length).toBeGreaterThanOrEqual(seen);
     expect(match.moments.length).toBeLessThanOrEqual(seen + 1);
-    expect(match.halfTime).toBe(Date.parse(match.now) >= Date.parse(match.kickOff) + 90_000 ? result.halfTime : match.halfTime);
+    // Many moments before it push half-time past the middle of the match.
+    expect(match.halfTime).toBe(Date.parse(match.now) >= Date.parse(match.kickOff) + halfTime * 1000 ? result.halfTime : null);
     for (const side of [0, 1] as const) {
       expect(match.score[side]).toBe(match.moments.filter((one) => one.action === "goal" && one.side === (side === 0 ? "home" : "away")).length);
     }
