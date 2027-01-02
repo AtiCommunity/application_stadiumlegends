@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Player } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { Nationality } from "../character/Nationality.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
@@ -43,7 +44,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
           <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
-            <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
+            <div><dt>{t("position.label")}</dt><dd><PositionName position={player.position} /></dd></div>
             <div><dt>{t("nationality.label")}</dt><dd>{player.nationality ? <Nationality country={player.nationality} /> : <Link href="/look">{t("nationality.choose")}</Link>}</dd></div>
             {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
             {standing && (

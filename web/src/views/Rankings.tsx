@@ -4,6 +4,7 @@ import type { ClubRanking, Player, PlayerRanking } from "../../../server/src/api
 import { Invitation } from "../account/Invitation.tsx";
 import { countryName } from "../character/countries.ts";
 import { Flag } from "../character/Nationality.tsx";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -42,7 +43,7 @@ function PlayerRows({ players }: Pick<PlayerRanking, "players">) {
           <span className="name">
             {fictional ? <strong>{nickname}</strong> : <PlayerLink nickname={nickname} />}
             <small>
-              {t(`position.${position}`)} <span>{clubName(t, club)}</span>
+              <PositionName position={position} /> <span>{clubName(t, club)}</span>
               {you && <b className="role">{t("rankings.you")}</b>}
               {fictional && <em>{t("rankings.fictional")}</em>}
             </small>

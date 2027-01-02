@@ -1,4 +1,5 @@
 import type { Club } from "../../../server/src/api.ts";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import type { Acting } from "./useClub.tsx";
 
@@ -15,7 +16,7 @@ export function Requests({ requests, act, sending }: Acting & { requests: NonNul
             <li key={id}>
               <span className="name">
                 <strong id={`asker-${id}`}>{nickname}</strong>
-                <small>{t(`position.${position}`)}</small>
+                <small><PositionName position={position} /></small>
               </span>
               <span className="talent">{t("club.talent", { talent })}</span>
               <div className="actions">
