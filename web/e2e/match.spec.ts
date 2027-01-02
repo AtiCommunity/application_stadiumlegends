@@ -70,9 +70,10 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
     const moments = (["save", "block", "goal", "miss", "woodwork", "block"] as const).map((action, index) =>
       ({ minute: 5 + index * 10, side: index % 2 ? "home" : "away", action, line: index === 1 ? 11 : 2, actor: 9, rival: 2, ...(index === 3 && { foul: { by: 3, line: 1 } }) }));
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments } }));
+    // The passages do not wait for a real clock: each one is looked at instant by instant.
+    await page.clock.install();
     await page.goto("/match/7");
     await page.getByRole("button", { name: "Revoir le match" }).click();
-    for (const speed of [1, 2]) await page.getByRole("button", { name: `Vitesse : ×${speed}` }).click();
     const seen = new Set<string>();
     for (let passage = 0; passage < 19; passage++) {
       await page.getByRole("button", { name: "Pause" }).click();
@@ -85,13 +86,13 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
         };
         const beat = parseFloat(stage.style.getPropertyValue("--beat"));
         const animations = stage.getAnimations({ subtree: true });
-        const times = animations.map(({ currentTime }) => currentTime);
         const track = Array.from({ length: 41 }, (_, step) => {
           for (const animation of animations) animation.currentTime = step * beat / 10;
           const scenery = stage.querySelector(".stage-crowd")!.getBoundingClientRect().left;
           return { ball: middle(".stage-ball svg") - scenery, carrier: middle(stage.querySelector(".fighter.carrier") ? ".fighter.carrier" : ".runner.carrier") - scenery, rival: stage.querySelector(".fighter.rival") ? middle(".fighter.rival") - scenery : 0, scenery: -scenery, small: middle(".stage-field i svg") };
         });
-        animations.forEach((animation, index) => { animation.currentTime = times[index]!; });
+        // Almost over: at their very end, movements would start again after the break.
+        for (const animation of animations) animation.currentTime = 4 * beat - 1;
         return { shot: stage.className, way: Number(stage.style.getPropertyValue("--way")), track };
       });
       const forward = (what: keyof (typeof track)[number], way: number, from: number, to: number) => {
@@ -106,7 +107,7 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
       }
       const ball = await page.locator(".stage-ball").elementHandle();
       await page.getByRole("button", { name: "Reprendre" }).click();
-      await page.waitForFunction((before) => !before!.isConnected, ball, { polling: 20, timeout: 10_000 });
+      while (await ball!.evaluate((before) => before.isConnected)) await page.clock.runFor(500);
     }
     for (const shot of ["pass", "kept", "lost", "block", "goal", "save", "foul"]) expect([...seen].join()).toContain(shot);
   });

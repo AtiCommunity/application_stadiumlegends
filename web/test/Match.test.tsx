@@ -148,13 +148,13 @@ test("a finished match can be watched again, until its result comes back", async
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(1);
   expect(screen.queryByRole("region", { name: "Your match" })).toBeNull();
-  // Two made-up passages of two seconds, then the save.
-  await watch(6);
+  // Two made-up passages of six seconds, then the save.
+  await watch(18);
   expect(lines()).toHaveLength(2);
   expect(score()).toBe("0 - 0");
-  await watch(7);
+  await watch(20);
   expect(score()).toBe("1 - 0");
-  await watch(8);
+  await watch(20);
   expect(screen.getByText("Full time")).toBeTruthy();
   expect(document.querySelector(".match-stage")).toBeNull();
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
@@ -163,14 +163,14 @@ test("a finished match can be watched again, until its result comes back", async
 test("a replay can be stopped, sped up, started again and skipped", async () => {
   await open("/match/7", { "GET /api/matches/7": ok(OVER) });
   press("Watch the match again");
-  await watch(3);
+  await watch(13);
   press("Pause");
   await watch(30);
   expect(lines()).toHaveLength(1);
   press("Resume");
   press("Speed: ×1");
   press("Speed: ×2");
-  // Three seconds were left.
+  // Four seconds were left.
   await watch(1);
   expect(lines()).toHaveLength(2);
   press("Start again from kick-off");
@@ -185,7 +185,7 @@ test("a replay shows the foul before its free kick, and whistles once", async ()
   await open("/match/7", { "GET /api/matches/7": ok(kick) });
   press("Watch the match again");
   const seen: string[] = [];
-  for (let second = 0; second < 30; second++) {
+  for (let second = 0; second < 50; second++) {
     const stage = document.querySelector(".match-stage");
     if (!stage) break;
     const shot = `${stage.classList.contains("foul") ? "foul" : stage.classList.contains("freeKick") ? "freeKick" : "play"}${stage.querySelector(".stage-foul") ? " whistled" : ""}`;
@@ -201,9 +201,9 @@ test("a live match waits during a break, then tells what was missed before it go
   await watch(15);
   expect(score()).toBe("0 - 0");
   press("Resume");
-  await watch(4);
+  await watch(12);
   expect(score()).toBe("1 - 0");
-  await watch(2);
+  await watch(4);
   expect(screen.getByText("Live", { selector: ".badge *" })).toBeTruthy();
 });
 

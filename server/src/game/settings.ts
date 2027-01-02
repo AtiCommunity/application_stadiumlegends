@@ -121,7 +121,7 @@ export const SETTINGS = {
     fouls: { soft: 0.15, normal: 0.3, hard: 0.5 },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
-    welcomeSeconds: 60,
+    welcomeSeconds: 120,
     /** Leagues and friendlies. */
     clubSeconds: 300,
     /** What a friendly against a chosen club costs to the member who asks for it. One a day for each club. */

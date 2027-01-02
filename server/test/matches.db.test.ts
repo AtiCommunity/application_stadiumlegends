@@ -38,7 +38,7 @@ test("creating a player hires them and starts their welcome match", () => withSc
   expect(shirt).toBeNull();
   const match = await latest(zoe);
   expect(match).toMatchObject({
-    now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:01:00.000Z",
+    now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:02:00.000Z",
     score: [0, 0], moments: [], halfTime: null, end: null, home: { club: badge }, you: { side: "home" },
   });
   expect(CLUBS[match.away.club.game!]).toEqual(match.away.club.crest);
@@ -74,18 +74,18 @@ test("before its time, no answer gives away a moment, the score, a grade, a rewa
   const early = JSON.stringify([await latest(zoe), await progressOf(zoe)]);
   expect(early).not.toMatch(/"(grades|strength|result|final|reward":\{|actor)/);
   let seen = 0;
-  for (let second = 0; second < 60; second++) {
+  for (let second = 0; second < 120; second += 2) {
     const match = await latest(zoe);
     expect(match.end).toBeNull();
     expect(match.moments).toEqual(result.moments.slice(0, match.moments.length));
     expect(match.moments.length).toBeGreaterThanOrEqual(seen);
     expect(match.moments.length).toBeLessThanOrEqual(seen + 1);
-    expect(match.halfTime).toBe(Date.parse(match.now) >= Date.parse(match.kickOff) + 45_000 ? result.halfTime : match.halfTime);
+    expect(match.halfTime).toBe(Date.parse(match.now) >= Date.parse(match.kickOff) + 90_000 ? result.halfTime : match.halfTime);
     for (const side of [0, 1] as const) {
       expect(match.score[side]).toBe(match.moments.filter((one) => one.action === "goal" && one.side === (side === 0 ? "home" : "away")).length);
     }
     seen = match.moments.length;
-    game.wait(SECOND);
+    game.wait(2 * SECOND);
   }
   expect((await latest(zoe)).moments).toEqual(result.moments);
 }));
@@ -111,7 +111,7 @@ test("nextAt says when something new can be seen, until the final whistle", () =
 
 test("coins and popularity are credited once after the final whistle, whatever the number of tabs", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  game.wait(59 * SECOND);
+  game.wait(119 * SECOND);
   expect(await collect(zoe)).toMatchObject({ coins: 100, popularity: { points: 0 }, match: { settled: false } });
   game.wait(SECOND);
   const { end } = await latest(zoe);
@@ -126,7 +126,7 @@ test("a finished match counts once in the record, before and after it is settled
   const { game, zoe } = await hired(pool);
   const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0 };
   const shown = async () => [(await progressOf(zoe)).record, (await zoe.send("GET", "/api/players/Zo%C3%A9")).json<Profile>().record];
-  game.wait(59 * SECOND);
+  game.wait(119 * SECOND);
   // Nothing gives the score away.
   expect(await shown()).toEqual([none, none]);
   game.wait(SECOND);
@@ -160,7 +160,7 @@ test("matches from before the record count in it as they do now", () => withSche
   const moments = (["home", "away"] as const).flatMap((side) => ACTIONS.flatMap((action, often) =>
     Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor }))).flat()));
   await pool.query("UPDATE matches SET result = jsonb_set(result, '{moments}', $1)", [JSON.stringify(moments)]);
-  game.wait(60 * SECOND);
+  game.wait(120 * SECOND);
   for (const browser of players) await collect(browser);
   const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets FROM players ORDER BY account_id")).rows;
   const before = await kept();
@@ -180,7 +180,7 @@ test("whoever leaves before the end is paid on their next visit", () => withSche
 
 test("a match stays as it was played when its player changes look or position", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  game.wait(60 * SECOND);
+  game.wait(120 * SECOND);
   const before = await latest(zoe);
   const look = { ...LOOK, nose: 2 };
   await zoe.send("PATCH", "/api/player", { position: "goalkeeper", look });
@@ -199,7 +199,7 @@ test("real players have their face, the others have none", () => withSchema(asyn
   expect(home.players[you!.place]!.drawn).toEqual({ look: LOOK });
   expect([...home.players, ...away.players].filter(({ drawn }) => drawn)).toHaveLength(1);
   // A finished match can be watched again.
-  game.wait(60 * SECOND);
+  game.wait(120 * SECOND);
   expect((await latest(zoe)).home.players[you!.place]!.drawn).toBeTruthy();
 }));
 
