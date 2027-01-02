@@ -31,6 +31,8 @@ const missed = (page: Page) => page.evaluate((thumb) => {
     .filter(({ box }) => box.width > 0 && box.height > 0);
   // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
   const cut = (element: Element, box: DOMRect) => {
+    // The round buttons slide, and the edges say that there are more.
+    if (element.closest(".tabs")) return element.matches(".edge") || box.left < 0 || box.right > innerWidth || box.top < 0 || box.bottom > innerHeight;
     const panel = element.closest(":is(main, dialog) :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
     const row = element.closest("li, tr")?.getBoundingClientRect() ?? box;
     return panel !== undefined && (Math.min(box.top, row.top) < panel.top || Math.max(box.bottom, row.bottom) > panel.bottom);
@@ -93,17 +95,18 @@ test("a phone on its side: the round buttons stand beside the screen, which has 
       await open(page, path);
       const where = `${viewport.width} ${path}`;
       const main = (await page.locator("main").boundingBox())!;
-      const bars = await page.locator(".tools, .purse, .bottom .energy, .tabs a, .tabs .here, .test-tools").evaluateAll((all) => all.map((element) => {
+      const bars = await page.locator(".tools, .purse, .bottom .energy, .tabs, .tabs .here, .test-tools").evaluateAll((all) => all.map((element) => {
         const { left, right, top, bottom } = element.getBoundingClientRect();
         return { name: element.className.toString() || element.getAttribute("aria-label"), left, right, top, bottom };
       }));
       expect.soft(bars.filter(({ left, right, top, bottom }) => left < 0 || right > main.x + 1 || top < 0 || bottom > viewport.height), where).toEqual([]);
-      for (const upper of bars.filter(({ name }) => name === "purse")) {
-        expect.soft(bars.filter(({ name, top }) => !["tools", "purse", "test-tools"].includes(name!) && top < upper.bottom), where).toEqual([]);
-      }
+      // The round buttons, then the strip with the rest, where nothing covers anything.
+      const over = bars.filter((a) => bars.some((b) => a !== b && !/here|tabs/.test(a.name! + b.name) && !/test-tools.*tools$|^tools.*test-tools/.test(`${a.name} ${b.name}`)
+        && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+      expect.soft(over, where).toEqual([]);
       // They stay there while the page scrolls.
       await page.evaluate(() => window.scrollTo(0, 1000));
-      await expect.soft(page.getByRole("link", { name: "Classements" }).last(), where).toBeInViewport({ ratio: 1 });
+      await expect.soft(page.locator(".tabs"), where).toBeInViewport({ ratio: 1 });
       await page.evaluate(() => window.scrollTo(0, 0));
     }
   }
@@ -164,7 +167,7 @@ for (const [name, viewport] of Object.entries({ ...SCREENS, computer: { width: 1
     await page.locator(".test-tools summary").click();
     const hidden = () => page.evaluate(() => {
       const shown = document.querySelector(".test-window")!.getBoundingClientRect();
-      return [...document.querySelectorAll(".purse, .tabs a")].map((element) => element.getBoundingClientRect())
+      return [...document.querySelectorAll(".purse, .tabs")].map((element) => element.getBoundingClientRect())
         .filter((box) => box.right > shown.left + 1 && box.left < shown.right - 1 && box.bottom > shown.top + 1 && box.top < shown.bottom - 1).length;
     });
     for (const tab of ["Gains", "Joueur", "Club", "Autre"]) {

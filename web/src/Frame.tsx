@@ -14,6 +14,8 @@ import { goBack, Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { useProgress } from "./progress/useProgress.tsx";
 import { leaguePath } from "./rankings/league.ts";
+import { useSmall } from "./usePhone.ts";
+import { useSwipe } from "./useSwipe.ts";
 
 export function LanguageSwitch() {
   const { locale, setLocale, t } = useLocale();
@@ -138,22 +140,42 @@ export function Tabs({ player }: { player: Player }) {
     ["/physio", "physio.title", <PhysioIcon />],
     [player.club.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
   ];
+  const small = useSmall();
+  const { row, sight, slide } = useSwipe<HTMLDivElement>(tabOf(path));
+  /** What happens behind an edge shows on that edge. The links say it all to a screen reader. */
+  const edge = (way: 1 | -1) => {
+    const beyond = tabs.slice(...(way === 1 ? [sight.last + 1] : [0, sight.first])).map(([href]) => href);
+    if (beyond.length === 0) return null;
+    return (
+      <button
+        type="button" tabIndex={-1} aria-hidden="true" onClick={() => slide(way)}
+        className={`edge ${way === 1 ? "after" : "before"}${beyond.some((href) => called.has(href)) ? " news" : ""}`}
+      >
+        <i />
+        {activity && typeof known === "object" && beyond.includes(doing!) && <Left end={activity.endsAt} ahead={known.ahead} />}
+      </button>
+    );
+  };
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
-      {tabs.map(([href, name, icon]) => {
-        const current = tabOf(path) === tabOf(href);
-        return (
-          <Link
-            key={href} href={href} title={t(name)} aria-current={current ? "page" : undefined}
-            aria-label={!called.has(href) ? t(name) : href === "/mail" ? t("letters.waiting", { count: unread }) : t("tab.news", { screen: t(name) })} className={called.has(href) ? "news" : undefined}
-          >
-            {icon}
-            {href === "/mail" && unread > 0 && <span className="count" aria-hidden="true">{unread}</span>}
-            {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
-            {current && <span className="here" aria-hidden="true">{t(name)}</span>}
-          </Link>
-        );
-      })}
+      <div ref={row} className="swiped">
+        {tabs.map(([href, name, icon]) => {
+          const current = tabOf(path) === tabOf(href);
+          return (
+            <Link
+              key={href} href={href} title={t(name)} aria-current={current ? "page" : undefined}
+              aria-label={!called.has(href) ? t(name) : href === "/mail" ? t("letters.waiting", { count: unread }) : t("tab.news", { screen: t(name) })} className={called.has(href) ? "news" : undefined}
+            >
+              {icon}
+              {href === "/mail" && unread > 0 && <span className="count" aria-hidden="true">{unread}</span>}
+              {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
+              {(current || small) && <span className={current ? "here" : "name"} aria-hidden="true">{t(name)}</span>}
+            </Link>
+          );
+        })}
+      </div>
+      {small && edge(-1)}
+      {small && edge(1)}
     </nav>
   );
 }
