@@ -24,8 +24,8 @@ const ada: Profile = {
 };
 const president = joined(own, "president");
 
-export async function serveAll(page: Page, known: boolean) {
-  await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org" } : { player: null, account: "none" } }));
+export async function serveAll(page: Page, known: boolean, testMode = false) {
+  await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org", testMode } : { player: null, account: "none" } }));
   await serveProgress(page, { coins: 5000, combo: { count: 5, nextPercent: 50 } });
   const answers: [address: RegExp, body: object][] = [
     [/\/api\/shop$/, { ...SHOP, drinks: ["triple-coffee", "golden-smoothie", "tornado-shake"].map((id) => ({ id, until: "2027-01-05T12:00:00.000Z" })), owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],

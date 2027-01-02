@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { TestShortcut } from "../../server/src/api.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
+import { FlaskIcon } from "./icons.tsx";
 import { navigate } from "./navigation.tsx";
 import { call } from "./session/api.ts";
 import { useSend } from "./useSend.ts";
@@ -22,7 +23,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
   });
   return (
     <details ref={panel} className="test-tools">
-      <summary>{t("test.title")}</summary>
+      <summary title={t("test.title")}><FlaskIcon /><span>{t("test.title")}</span></summary>
       <div className="actions">
         {onDone && SHORTCUTS.map((action) => (
           <button key={action} type="button" className="button plain" aria-disabled={sending} onClick={() => void use(action)}>

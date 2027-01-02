@@ -17,6 +17,14 @@ export const StarIcon = () => (
   <Icon><Shape d="M0-29L8.5-10L29-8L13.5 5.5L18 26L0 15.5L-18 26L-13.5 5.5L-29-8L-8.5-10Z" fill="#ff9d1f" light="M-20-10L0-28L4-10L-10 4Z" /></Icon>
 );
 
+/** Something is being tried. */
+export const FlaskIcon = () => (
+  <Icon>
+    <Shape d="M-8-28H8V-22H6V-8L23 20Q26 28 18 28H-18Q-26 28-23 20L-6-8V-22H-8Z" fill="#dfe5ee" shade="M6-30H28V32H10Z" />
+    <path d="M-12 8H12L19 20Q21 24 17 24H-17Q-21 24-19 20Z" fill="#7be04b" />
+  </Icon>
+);
+
 /** To the screen before. */
 export const BackIcon = () => (
   <Icon>
