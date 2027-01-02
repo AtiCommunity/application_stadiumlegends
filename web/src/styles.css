@@ -3115,24 +3115,9 @@ button.quiet {
   height: 1.75rem;
 }
 
-/* On a phone, the drawing alone until it is open. */
-@media (--narrow) {
-  .test-tools:not([open]) summary span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 @media (--wide) {
   .test-tools {
     top: env(safe-area-inset-top);
-  }
-
-  #root:has(.test-tools) .tools > a + button {
-    margin-left: 7.5rem;
   }
 }
 
@@ -7439,15 +7424,6 @@ html:has(.bottom) {
 
   #root:has(.bottom) > .test-tools {
     position: fixed;
-  }
-
-  /* The words of the test mode have no room there. */
-  #root:has(.bottom) .test-tools:not([open]) summary span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 
   #root:has(.bottom):has(.test-tools) .tools > button {
