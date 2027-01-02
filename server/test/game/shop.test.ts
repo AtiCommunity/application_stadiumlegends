@@ -49,12 +49,10 @@ test("a famous player is not offered the beginners' rags", () => {
   for (let day = 1; day <= 30; day++) for (const id of draw(`${day}`, 10)) if (ITEMS[id]!.rarity !== "legendary") expect(ITEMS[id]!.level).toBeGreaterThanOrEqual(6);
 });
 
-test("resale gives 30% of the price, rounded down; a legendary item is not sold back", () => {
-  for (const item of Object.values(ITEMS)) {
-    const price = itemPrice(item);
-    expect(resalePrice(item)).toBe(price === null ? null : Math.floor(price * 0.3));
-  }
+test("resale gives 30% of the price, rounded down; a legendary item brings as much as a plain one of its level", () => {
+  for (const item of Object.values(ITEMS)) expect(resalePrice(item)).toBe(Math.floor(itemPrice({ ...item, rarity: "plain" })! * 0.3));
   expect(resalePrice(ITEMS["bin-bag"]!)).toBe(45);
+  expect(resalePrice(ITEMS["wire-halo"]!)).toBe(75);
 });
 
 test("a dish costs more with every point already bought in its skill, a better one gives two", () => {
