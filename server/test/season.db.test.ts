@@ -197,10 +197,10 @@ test("the ranking of the clubs goes by level, then points, and opens on the read
   expect((await zoe.send("GET", "/api/rankings/clubs?from=abc")).statusCode).toBe(400);
 }));
 
-test("the shortcuts of the test mode play a round in three minutes, and end the season", () => withSchema(async (pool) => {
+test("the shortcuts of the test mode play a round in a minute and a half, and end the season", () => withSchema(async (pool) => {
   const { zoe } = await ready(pool);
   expect((await zoe.send("POST", "/api/test", { action: "round" })).statusCode).toBe(204);
-  expect((await collect(zoe)).match).toMatchObject({ endsAt: "2027-01-04T12:03:00.000Z", settled: false });
+  expect((await collect(zoe)).match).toMatchObject({ endsAt: "2027-01-04T12:01:30.000Z", settled: false });
   expect((await zoe.send("POST", "/api/test", { action: "season" })).statusCode).toBe(204);
   expect(await rounds(pool)).toEqual([{ starts_on: "2027-01-04", rounds: 1, ended: true }, { starts_on: "2027-01-04", rounds: 0, ended: false }]);
   // The match that was going on counted for the former season.

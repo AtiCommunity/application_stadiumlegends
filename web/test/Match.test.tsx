@@ -11,8 +11,8 @@ import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const SECOND = 1000;
 /** In seconds: the longest passage, and from the start of a moment to its result. */
-const PASSAGE = 6;
-const DUEL = 3;
+const PASSAGE = 3;
+const DUEL = 1.5;
 const LATEST = "GET /api/matches/latest";
 
 beforeEach(() => {
@@ -152,13 +152,13 @@ test("a finished match can be watched again, until its result comes back", async
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(1);
   expect(screen.queryByRole("region", { name: "Your match" })).toBeNull();
-  // Four made-up passages of four or five seconds, then the save.
-  await watch(23);
+  // Four made-up passages of two seconds or a little more, then the save.
+  await watch(11.5);
   expect(lines()).toHaveLength(2);
   expect(score()).toBe("0 - 0");
-  await watch(25);
+  await watch(12.5);
   expect(score()).toBe("1 - 0");
-  await watch(25);
+  await watch(12.5);
   expect(screen.getByText("Full time")).toBeTruthy();
   expect(document.querySelector(".match-stage")).toBeNull();
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
@@ -167,13 +167,13 @@ test("a finished match can be watched again, until its result comes back", async
 test("a replay can be stopped, sped up, started again and skipped", async () => {
   await open("/match/7", { "GET /api/matches/7": ok(OVER) });
   press("Watch the match again");
-  await watch(16);
+  await watch(8);
   press("Pause");
   await watch(30);
   expect(lines()).toHaveLength(1);
   press("Resume");
   press("Speed: ×1");
-  press("Speed: ×2");
+  expect(screen.getByRole("button", { name: "Speed: ×2" })).toBeTruthy();
   // A few seconds were left.
   await watch(2);
   expect(lines()).toHaveLength(2);

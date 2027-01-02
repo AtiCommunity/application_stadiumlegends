@@ -55,7 +55,7 @@ export async function askFriendly(pool: pg.Pool, accountId: number, opponent: nu
   });
 }
 
-/** The friendly that a new player watches on arrival, among beginners. It starts at once, and ends after three minutes. */
+/** The friendly that a new player watches on arrival, among beginners. It starts at once, and ends after a minute and a half. */
 export async function startWelcomeMatch(
   client: pg.PoolClient,
   { accountId, nickname, position, club }: { accountId: number; nickname: string; position: Position; club: ClubBadge },

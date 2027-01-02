@@ -2,21 +2,22 @@ import { useEffect, useReducer, useRef } from "react";
 import type { Match } from "../../../server/src/api.ts";
 import { BEAT, BEATS, foulOf, holder, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Attack, type Passage, type Who } from "./passages.ts";
 
-export const SPEEDS = [1, 2, 4] as const;
+/** Any faster, a passage would be over before anybody sees who has the ball. */
+export const SPEEDS = [1, 2] as const;
 /** In beats, in a replay: from one moment to the next, and from the last one to the final whistle. */
 const BETWEEN = 15;
 const AFTER = 6;
 /** The usual length of a made-up passage, and what is too little for one more. */
 const USUAL = 4.6;
 const LITTLE = 3.6;
-/** So long after an attack that the news of it must be lost. */
-const LOST = -3;
 /** From then on, the ball goes to the side that attacks next. */
 const SOON = 10;
 /** How much faster or slower passages go, without anybody noticing, for a live attack to come in time. */
 const FIT = { least: 0.85, most: 1.2 };
 /** In milliseconds, in a live match: what the server needs to answer, and how often a scene that waits for it looks again. */
 const ANSWER = 600;
+/** In beats: so long after an attack that the news of it must be lost. */
+const LOST = -3000 / BEAT;
 const WAIT = 200;
 
 export interface Story {
