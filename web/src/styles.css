@@ -2777,6 +2777,16 @@ html:has(.bottom) {
   align-items: end;
 }
 
+.donate .thanks {
+  margin: 0;
+  color: var(--card);
+  font-weight: 700;
+}
+
+.donate .thanks:empty {
+  display: none;
+}
+
 .donate .balance {
   grid-column: 1 / -1;
   margin: 0;

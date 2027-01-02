@@ -872,6 +872,8 @@ export const en = {
   "money.nobody": "Someone long gone",
   "donate.label": "Your contribution",
   "donate.submit": "Give",
+  "donate.thanks": "Thank you! Coins given: {coins}.",
+  "donate.thanks.stars": "Thank you! Stars given: {stars}.",
   "donate.minimum": "At least {coins}: the piggy bank does not take buttons.",
   "donate.minimum.stars": "At least one star, and a whole one.",
   "upgrade.stars": "And stars: {stars}",

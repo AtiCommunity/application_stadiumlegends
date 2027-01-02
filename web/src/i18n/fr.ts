@@ -874,6 +874,8 @@ export const fr: Record<MessageKey, string> = {
   "money.nobody": "Quelqu'un parti depuis",
   "donate.label": "Ta contribution",
   "donate.submit": "Donner",
+  "donate.thanks": "Merci ! Pièces données : {coins}.",
+  "donate.thanks.stars": "Merci ! Étoiles données : {stars}.",
   "donate.minimum": "Au moins {coins} : la tirelire refuse les boutons de chemise.",
   "donate.minimum.stars": "Au moins une étoile, et entière.",
   "upgrade.stars": "Et en étoiles : {stars}",
