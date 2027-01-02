@@ -182,3 +182,28 @@ for (const [name, viewport] of Object.entries({ ...SCREENS, computer: { width: 1
     }
   });
 }
+
+test("a name opens from its whole row, and the small links of a club, a notebook and a match from around them", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await serveAll(page, true);
+  const targets = [
+    ["/rankings", ".ranking .name > a"], ["/rankings/clubs", ".ranking .name > a"], ["/leagues/2/1", "th .name > a"], ["/club", ".one-club .standing a"],
+    ["/club", ".members .name > a"], ["/players/Ada", ".notebook dd > a"], ["/", ".notebook dd > a"], ["/", ".notebook dd > button"], ["/", ".own-words .words"], ["/match/8", ".match-controls button"],
+  ] as const;
+  for (const [path, name] of targets) {
+    await open(page, path);
+    if (name.startsWith(".members")) await page.getByRole("button", { name: /^Effectif/ }).click();
+    const target = page.locator(name).first();
+    await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
+    // How far up and down a finger still hits it.
+    const height = await target.evaluate((element) => {
+      const { left, width, top, bottom } = element.getBoundingClientRect();
+      const hit = (y: number) => element.contains(document.elementFromPoint(left + width / 2, y));
+      let [from, to] = [(top + bottom) / 2, (top + bottom) / 2];
+      while (hit(from - 1)) from -= 1;
+      while (hit(to + 1)) to += 1;
+      return to - from;
+    });
+    expect.soft(height, `${path}: ${name}`).toBeGreaterThanOrEqual(38);
+  }
+});
