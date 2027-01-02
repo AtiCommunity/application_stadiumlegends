@@ -3323,7 +3323,7 @@ html:has(.bottom) {
   --gap: calc(49cqw - 101cqh);
   --feet: calc(49cqw - 92cqh);
   /* From a distance: in front of the goal. */
-  --post: calc(50cqw - 38cqh);
+  --post: calc(50cqw - 42cqh);
 }
 
 @media (min-width: 768px) {
@@ -3423,14 +3423,14 @@ html:has(.bottom) {
 .runner {
   position: absolute;
   bottom: 5%;
-  left: calc(50% - 19cqh);
-  width: 38cqh;
+  left: calc(50% - 23cqh);
+  width: 46cqh;
 }
 
 .runner svg {
   display: block;
   width: 100%;
-  height: 62cqh;
+  height: 75cqh;
 }
 
 /* They fall around their feet. */
@@ -3474,19 +3474,19 @@ html:has(.bottom) {
 }
 
 .wall .runner:nth-child(1) {
-  margin-left: -36cqh;
+  margin-left: -43cqh;
 }
 
 .wall .runner:nth-child(2) {
-  margin-left: -12cqh;
+  margin-left: -14cqh;
 }
 
 .wall .runner:nth-child(3) {
-  margin-left: 12cqh;
+  margin-left: 14cqh;
 }
 
 .wall .runner:nth-child(4) {
-  margin-left: 36cqh;
+  margin-left: 43cqh;
 }
 
 .freeKick .stage-ball {
@@ -3575,43 +3575,43 @@ html:has(.bottom) {
 
   /* Players come in, then move with the action: forward with the ball, a step back to avoid the other one. */
   .fighter {
-    --in: fighter-in calc(var(--beat) * 0.6) ease-out backwards;
-    animation: var(--in), walk-pass calc(var(--beat) * 4) ease-in-out both;
+    --in: match-fighter-in calc(var(--beat) * 0.6) ease-out backwards;
+    animation: var(--in), match-walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
   /* Opponents jump into sight, and whoever is beaten falls out of it. */
   .fighter.rival {
     --out: translateY(125%);
-    --in: fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
+    --in: match-fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
   }
 
   .kept .fighter.carrier {
-    animation: var(--in), walk-past calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-past calc(var(--beat) * 4) ease-in-out both;
   }
 
   .kept .fighter.rival {
-    animation: var(--in), walk-beaten calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-beaten calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.lost, .block) .fighter.carrier {
-    animation: var(--in), walk-robbed calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-robbed calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.lost, .block) .fighter.rival {
-    animation: var(--in), walk-charge calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-charge calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.goal, .save, .miss, .woodwork) .fighter.carrier {
-    animation: var(--in), walk-shoot calc(var(--beat) * 5) ease-in-out both;
+    animation: var(--in), match-walk-shoot calc(var(--beat) * 5) ease-in-out both;
   }
 
   :is(.goal, .save, .miss, .woodwork) .fighter.rival {
-    animation: var(--in), walk-keep calc(var(--beat) * 5) ease-in-out both;
+    animation: var(--in), match-walk-keep calc(var(--beat) * 5) ease-in-out both;
   }
 
   /* The loser leaves as soon as the duel is over, the others make room for the next ones. */
   .leaving {
-    animation: fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.5) forwards;
+    animation: match-fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.5) forwards;
   }
 
   .lost .rival .leaving {
@@ -3629,7 +3629,7 @@ html:has(.bottom) {
   }
 
   .match-stage:not(.pass) .lunging {
-    animation: lunge calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 2) 2;
+    animation: match-lunge calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 2) 2;
   }
 
   .stage-ball {
@@ -3638,7 +3638,7 @@ html:has(.bottom) {
     --own: calc(var(--way) * -1 * var(--feet));
     --other: calc(var(--way) * var(--feet));
     --step: calc(var(--way) * var(--gap));
-    animation: ball-pass calc(var(--beat) * 4) ease-in-out both, walk-pass calc(var(--beat) * 4) ease-in-out both;
+    animation: match-ball-pass calc(var(--beat) * 4) ease-in-out both, match-walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
   .held .stage-ball {
@@ -3646,11 +3646,11 @@ html:has(.bottom) {
   }
 
   .kept .stage-ball {
-    animation-name: ball-pass, walk-past;
+    animation-name: match-ball-pass, match-walk-past;
   }
 
   :is(.lost, .block) .stage-ball {
-    animation-name: ball-lost, walk-stolen;
+    animation-name: match-ball-lost, match-walk-stolen;
   }
 
   :is(.goal, .save, .miss, .woodwork) .stage-ball {
@@ -3658,19 +3658,19 @@ html:has(.bottom) {
   }
 
   .goal .stage-ball {
-    animation-name: ball-goal, walk-shot;
+    animation-name: match-ball-goal, match-walk-shot;
   }
 
   .save .stage-ball {
-    animation-name: ball-save, walk-shot;
+    animation-name: match-ball-save, match-walk-shot;
   }
 
   .miss .stage-ball {
-    animation-name: ball-miss, walk-shot;
+    animation-name: match-ball-miss, match-walk-shot;
   }
 
   .woodwork .stage-ball {
-    animation-name: ball-woodwork, walk-shot;
+    animation-name: match-ball-woodwork, match-walk-shot;
   }
 
   /* A sliding tackle, in four beats, or five when the commentary tells it. */
@@ -3683,44 +3683,44 @@ html:has(.bottom) {
   }
 
   .tackle .carrier {
-    animation: run-into var(--long) linear both;
+    animation: match-run-into var(--long) linear both;
   }
 
   .tackle .carrier .posing {
-    animation: tumble var(--long) linear both;
+    animation: match-tumble var(--long) linear both;
   }
 
   .tackle .rival {
-    animation: run-slide var(--long) linear both;
+    animation: match-run-slide var(--long) linear both;
   }
 
   .tackle .rival .posing {
-    animation: slide var(--long) linear both;
+    animation: match-slide var(--long) linear both;
   }
 
   .tackle .stage-ball {
-    animation: ball-tackled var(--long) linear both;
+    animation: match-ball-tackled var(--long) linear both;
   }
 
   .stage-turf {
-    animation: turf var(--long) ease-out both;
+    animation: match-turf var(--long) ease-out both;
   }
 
   /* A free kick: the wall lines up, the shooter steps back and runs, the wall jumps, the goalkeeper dives. */
   .freeKick .carrier {
-    animation: run-up calc(var(--beat) * 5) linear both;
+    animation: match-run-up calc(var(--beat) * 5) linear both;
   }
 
   .freeKick .carrier .posing {
-    animation: kick calc(var(--beat) * 5) linear both;
+    animation: match-kick calc(var(--beat) * 5) linear both;
   }
 
   .wall {
-    animation: line-up calc(var(--beat) * 5) ease-out both;
+    animation: match-line-up calc(var(--beat) * 5) ease-out both;
   }
 
   .waller {
-    animation: jump calc(var(--beat) * 0.6) ease-in-out calc(var(--beat) * 2.6) both;
+    animation: match-jump calc(var(--beat) * 0.6) ease-in-out calc(var(--beat) * 2.6) both;
   }
 
   .waller:nth-child(even) {
@@ -3729,7 +3729,7 @@ html:has(.bottom) {
 
   .freeKick .rival .posing {
     --dive: 0deg;
-    animation: sway calc(var(--beat) * 0.6) ease-in-out 4 alternate both, dive calc(var(--beat) * 2.2) ease-out calc(var(--beat) * 2.75) forwards;
+    animation: match-sway calc(var(--beat) * 0.6) ease-in-out 4 alternate both, match-dive calc(var(--beat) * 2.2) ease-out calc(var(--beat) * 2.75) forwards;
   }
 
   /* Not where the ball goes. */
@@ -3742,48 +3742,48 @@ html:has(.bottom) {
   }
 
   .freeKick .stage-ball {
-    animation: kick-goal calc(var(--beat) * 5) linear both;
+    animation: match-kick-goal calc(var(--beat) * 5) linear both;
   }
 
   .freeKick.save .stage-ball {
-    animation-name: kick-save;
+    animation-name: match-kick-save;
   }
 
   .freeKick.miss .stage-ball {
-    animation-name: kick-miss;
+    animation-name: match-kick-miss;
   }
 
   .freeKick.woodwork .stage-ball {
-    animation-name: kick-woodwork;
+    animation-name: match-kick-woodwork;
   }
 
   .stage-ball svg {
-    animation: ball-roll calc(var(--beat) * 1.5) linear infinite;
+    animation: match-ball-roll calc(var(--beat) * 1.5) linear infinite;
   }
 
   .stage-shout {
-    animation: shout calc(var(--beat) * 2) ease-out forwards;
+    animation: match-shout calc(var(--beat) * 2) ease-out forwards;
   }
 
   .stage-foul {
-    animation: shout calc(var(--beat) * 1.6) ease-out both;
+    animation: match-shout calc(var(--beat) * 1.6) ease-out both;
   }
 
   .goal.revealed .fans {
-    animation: cheer calc(var(--beat) * 0.2) ease-in-out 8 alternate;
+    animation: match-cheer calc(var(--beat) * 0.2) ease-in-out 8 alternate;
   }
 
   .goal.revealed .fans + .fans {
     animation-delay: calc(var(--beat) * 0.1);
   }
 
-  @keyframes fighter-in {
+  @keyframes match-fighter-in {
     from {
       transform: var(--out);
     }
   }
 
-  @keyframes fighter-out {
+  @keyframes match-fighter-out {
     25% {
       transform: translateY(-6%);
     }
@@ -3793,7 +3793,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-pass {
+  @keyframes match-walk-pass {
     0%,
     15% {
       translate: 0;
@@ -3816,7 +3816,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-past {
+  @keyframes match-walk-past {
     0%,
     15% {
       translate: 0;
@@ -3843,7 +3843,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-beaten {
+  @keyframes match-walk-beaten {
     0%,
     38% {
       translate: 0;
@@ -3866,7 +3866,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-robbed {
+  @keyframes match-walk-robbed {
     0%,
     15% {
       translate: 0;
@@ -3893,7 +3893,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-charge {
+  @keyframes match-walk-charge {
     0%,
     38% {
       translate: 0;
@@ -3916,7 +3916,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-stolen {
+  @keyframes match-walk-stolen {
     0%,
     15% {
       translate: 0;
@@ -3947,7 +3947,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-shoot {
+  @keyframes match-walk-shoot {
     0%,
     12% {
       translate: 0;
@@ -3974,7 +3974,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-shot {
+  @keyframes match-walk-shot {
     0%,
     12% {
       translate: 0;
@@ -3998,7 +3998,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-keep {
+  @keyframes match-walk-keep {
     0%,
     32% {
       translate: 0;
@@ -4014,7 +4014,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes run-into {
+  @keyframes match-run-into {
     0% {
       transform: translateX(calc(var(--way) * -62cqw));
     }
@@ -4037,7 +4037,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes tumble {
+  @keyframes match-tumble {
     0%,
     10%,
     20%,
@@ -4071,13 +4071,19 @@ html:has(.bottom) {
       transform: translateY(-3cqh) rotate(calc(var(--way) * 84deg));
     }
 
+    /* The beaten one drops out of sight. */
     78%,
-    100% {
+    84% {
       transform: rotate(calc(var(--way) * 84deg));
+    }
+
+    96%,
+    100% {
+      transform: translateY(60cqh) rotate(calc(var(--way) * 84deg));
     }
   }
 
-  @keyframes run-slide {
+  @keyframes match-run-slide {
     0%,
     16% {
       transform: translateX(calc(var(--way) * 62cqw));
@@ -4097,7 +4103,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes slide {
+  @keyframes match-slide {
     16%,
     24%,
     32% {
@@ -4115,17 +4121,17 @@ html:has(.bottom) {
     }
 
     48%,
-    84% {
+    74% {
       transform: rotate(calc(var(--way) * 70deg));
     }
 
-    96%,
+    84%,
     100% {
       transform: none;
     }
   }
 
-  @keyframes ball-tackled {
+  @keyframes match-ball-tackled {
     0% {
       transform: translateX(calc(var(--way) * calc(-62cqw + 20cqh)));
     }
@@ -4163,7 +4169,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes turf {
+  @keyframes match-turf {
     0%,
     48% {
       opacity: 0;
@@ -4182,7 +4188,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes run-up {
+  @keyframes match-run-up {
     0% {
       transform: translateX(calc(var(--way) * -62cqw));
     }
@@ -4207,7 +4213,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick {
+  @keyframes match-kick {
     0%,
     8%,
     24%,
@@ -4236,7 +4242,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes line-up {
+  @keyframes match-line-up {
     0% {
       transform: translateX(calc(var(--way) * 62cqw));
     }
@@ -4259,13 +4265,13 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes jump {
+  @keyframes match-jump {
     50% {
       transform: translateY(-16cqh);
     }
   }
 
-  @keyframes sway {
+  @keyframes match-sway {
     0% {
       transform: translateX(-6cqh);
     }
@@ -4275,7 +4281,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes dive {
+  @keyframes match-dive {
     16% {
       transform: translateY(-14cqh) rotate(calc(var(--way) * var(--dive)));
     }
@@ -4286,7 +4292,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-goal {
+  @keyframes match-kick-goal {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4306,7 +4312,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-save {
+  @keyframes match-kick-save {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4326,7 +4332,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-miss {
+  @keyframes match-kick-miss {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4342,7 +4348,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-woodwork {
+  @keyframes match-kick-woodwork {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4370,19 +4376,19 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes lunge {
+  @keyframes match-lunge {
     50% {
       transform: translateX(var(--lunge)) rotate(4deg);
     }
   }
 
-  @keyframes ball-roll {
+  @keyframes match-ball-roll {
     to {
       transform: rotate(calc(var(--way) * 360deg));
     }
   }
 
-  @keyframes ball-pass {
+  @keyframes match-ball-pass {
     0% {
       transform: translate(var(--start));
     }
@@ -4406,7 +4412,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-lost {
+  @keyframes match-ball-lost {
     0% {
       transform: translate(var(--start));
     }
@@ -4426,7 +4432,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-goal {
+  @keyframes match-ball-goal {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4442,7 +4448,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-save {
+  @keyframes match-ball-save {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4462,7 +4468,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-miss {
+  @keyframes match-ball-miss {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4478,7 +4484,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-woodwork {
+  @keyframes match-ball-woodwork {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4499,7 +4505,7 @@ html:has(.bottom) {
   }
 
   /* From far away to too close. */
-  @keyframes shout {
+  @keyframes match-shout {
     0% {
       opacity: 0;
       transform: scale(0.1) rotate(-10deg);
@@ -4525,7 +4531,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes cheer {
+  @keyframes match-cheer {
     to {
       transform: translateY(-14px);
     }
