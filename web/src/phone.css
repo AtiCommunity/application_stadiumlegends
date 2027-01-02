@@ -143,17 +143,6 @@
     display: none;
   }
 
-  /* One page of the notebook after the other. */
-  .home .open-book {
-    grid-template-columns: minmax(0, 1fr);
-    flex: none;
-    gap: 0.5rem;
-  }
-
-  .home .open-book::after {
-    display: none;
-  }
-
   /* Always at hand, whatever has scrolled. */
   .paged .folders {
     position: sticky;
@@ -335,6 +324,50 @@
 
   .stall .drinks {
     margin: 0;
+  }
+
+  /* One page below the other, without the rings. */
+  .notebook {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+
+  .notebook::after {
+    display: none;
+  }
+
+  .notebook .folio > * {
+    padding-inline: 0.75rem;
+  }
+
+  .folio > .band {
+    min-height: 2.75rem;
+  }
+
+  .folio > dl:not(.career) div:not(.playing-style, .popup div) {
+    min-height: 2.9rem;
+  }
+
+  .notebook :is(dt, dd) {
+    font-size: 0.95rem;
+  }
+
+  /* What does not wait comes first. */
+  .folio > dl > .soonest {
+    order: -1;
+  }
+
+  .folio > .own-words {
+    min-height: 2.75rem;
+  }
+
+  .career div {
+    min-height: 2.1rem;
+  }
+
+  .notebook .career dt {
+    font-size: 0.85rem;
   }
 
   /* A place: its scene, what can be chosen, then the sheet of the choice. */

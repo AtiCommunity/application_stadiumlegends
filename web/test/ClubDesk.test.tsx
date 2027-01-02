@@ -360,7 +360,7 @@ test("the home screen counts down to the next kick-off", async () => {
   serve({ "GET /api/me": ok(ME), "GET /api/progress": ok({ ...PROGRESS, nextMatch: { at: "2027-01-04T15:30:05.000Z", league: true, opponent: null } }) });
   history.replaceState(null, "", "/");
   render(<App />);
-  const line = (await screen.findByText(en["home.kickOff"])).parentElement!;
+  const line = (await screen.findByText(en["notebook.next"])).parentElement!;
   expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
 });
 
