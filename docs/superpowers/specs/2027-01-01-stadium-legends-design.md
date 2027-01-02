@@ -73,7 +73,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 
 - **Seven slots**, all visible on the character: head, shirt, shorts, socks, boots, gloves, accessory.
 - Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
-- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. Resale at 30% of the price.
+- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. What is bought, here or at the snack bar, leaves its place empty until then. Resale at 30% of the price.
 - **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours or for 1 star, separately from the shop.
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4. Every point bought in a skill makes the next one 15% dearer. Dishes can take a skill above 100.
   - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
