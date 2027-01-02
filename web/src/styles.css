@@ -2199,6 +2199,109 @@ button.quiet {
   text-align: center;
 }
 
+/* As high as it can be: the messages scroll in the middle, the field stays below. */
+.popup.small:has(.chat) {
+  width: min(100% - 1rem, 34rem);
+  height: min(100dvh - 1rem, 38rem);
+}
+
+.popup.small .popup-content:has(> .chat) {
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 0;
+}
+
+.chat > :is(.failure, .hint) {
+  margin: 0;
+}
+
+.messages {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-height: 6rem;
+  padding: 0.6rem;
+  overflow-y: auto;
+  border: 3px solid var(--ink);
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.messages > .hint {
+  margin: auto;
+  text-align: center;
+}
+
+.messages article {
+  align-self: start;
+  max-width: 88%;
+  padding: 0.35rem 0.7rem 0.45rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.75rem;
+  background: var(--chalk);
+  color: var(--ink);
+}
+
+.messages .yours {
+  align-self: end;
+  background: var(--card);
+}
+
+.messages article header {
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  justify-content: start;
+  font-size: 0.85rem;
+}
+
+.messages article a {
+  color: inherit;
+}
+
+.messages article :is(a, p) {
+  overflow-wrap: anywhere;
+}
+
+.messages article p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.messages .remove {
+  min-width: 2rem;
+  min-height: 1.75rem;
+  margin: 0 -0.5rem 0 auto;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.messages .actions {
+  margin-top: 0.4rem;
+}
+
+.messages .actions .button {
+  justify-content: center;
+}
+
+.chat form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+
 .popup::backdrop {
   background: rgb(0 0 0 / 65%);
 }

@@ -46,6 +46,15 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
     await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
+    await open(page, "/club");
+    await page.getByRole("button", { name: "Chat du club" }).click();
+    const chat = page.getByRole("dialog", { name: "Chat du club" });
+    // The latest message and the field below it are in sight.
+    await expect(chat.getByText("W".repeat(200))).toBeInViewport();
+    await expect(chat.getByRole("button", { name: "Envoyer" })).toBeInViewport({ ratio: 1 });
+    expect.soft((await chat.getByRole("log").boundingBox())!.height, "most of the window is for the messages").toBeGreaterThan(400);
+    expect.soft(await chat.evaluate((box) => [box, box.querySelector(".messages")!].map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)), "chat").toEqual([0, 0]);
+    expect.soft(await chat.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "chat").toBe(0);
     await open(page, "/snacks");
     await page.getByRole("button", { name: "Soda secoué" }).click();
     await page.getByRole("button", { name: "Boire" }).click();

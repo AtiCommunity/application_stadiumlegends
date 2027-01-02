@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Club as ClubState, Player } from "../../../server/src/api.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
+import { Chat } from "../clubs/Chat.tsx";
 import { Edit } from "../clubs/Edit.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
@@ -84,6 +85,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
   const [spot, setSpot] = useState<Exclude<Spot, "lineup" | "shirt"> | null>(null);
+  const [chatting, setChatting] = useState(false);
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -153,7 +155,16 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
         </Popup>
       )}
+      {known.you && chatting && (
+        <Popup small title={t("chat.title")} onClose={() => setChatting(false)}>
+          <Chat club={known.id} onGone={() => {
+            setChatting(false);
+            void load();
+          }} />
+        </Popup>
+      )}
       <div className="office">
+        {known.you && <button type="button" className="button" onClick={() => setChatting(true)}>{t("chat.open")}</button>}
         {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
         {known.you?.hired && (
           <>
