@@ -7875,9 +7875,10 @@ html:has(.bottom) {
     max-height: none;
   }
 
-  /* The match is what is looked at: the taller the phone, the larger it is. */
+  /* The match is what is looked at: the larger the phone, the larger it is. Any taller for its width, the crowd would
+     outgrow the players, and the scenery would rush past them. */
   .match-scene .stage-view {
-    height: clamp(5rem, 100dvh - 30.5rem, 18rem);
+    height: clamp(5rem, 100dvh - 30.5rem, 45vw);
   }
 
   /* The bar already names the screen. */

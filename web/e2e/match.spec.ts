@@ -63,7 +63,7 @@ test("a replay stops and goes on with every movement, even those still to come",
 });
 
 for (const [width, height] of [[390, 664], [1366, 650]] as const) {
-  test(`whoever has the ball goes towards the goal they attack, with the scenery and the small pitch, in ${width} px`, async ({ page }) => {
+  test(`whoever has the ball goes towards the goal they attack, with the scenery and the small pitch, in ${width} x ${height} px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
     await serveProgress(page);
@@ -121,8 +121,8 @@ const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flat
     .map((moment) => ({ action, actor: 9, rival: action === "block" ? 2 : 0, ...moment })))
   .map((moment, index) => ({ ...moment, minute: 3 + index * 6 }));
 
-for (const [width, height] of [[390, 664], [820, 1180], [1366, 650]] as const) {
-  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} px`, async ({ page }) => {
+for (const [width, height] of [[390, 664], [390, 844], [430, 932], [820, 1180], [1366, 650]] as const) {
+  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} x ${height} px`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
