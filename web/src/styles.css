@@ -5059,7 +5059,7 @@ html:has(.bottom) {
   text-align: center;
 }
 
-/* Not a member: nobody to look at. */
+/* Not a member. */
 .members .substitute {
   background: rgb(0 0 0 / 15%);
 }

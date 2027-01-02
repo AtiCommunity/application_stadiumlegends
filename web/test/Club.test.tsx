@@ -62,6 +62,7 @@ test("a club shows its crest, its members, their roles and who is away", async (
 test("a visitor looks at the line-up, the staff and the last matches, and changes nothing", async () => {
   const substitutes = [{ place: 0, number: 20, name: "Gigi Ketchup", position: "goalkeeper" as const, talent: 16 }];
   await open("/clubs/50", { "GET /api/clubs/50": ok(visited(SQUIRRELS, { substitutes, eleven: [null, 1, 2, ...Array.from({ length: 8 }, () => null)] })) });
+  expect((await screen.findByRole("link", { name: "Gigi Ketchup" })).getAttribute("href")).toBe("/characters/50/0");
   await title("Squirrel Rovers");
   const results = within(screen.getByRole("region", { name: en["club.results"] }));
   expect(results.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/match/71", "/match/70"]);

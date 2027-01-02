@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Club } from "../../../server/src/api.ts";
 import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { PlayerLink } from "../rankings/PlayerLink.tsx";
+import { CharacterLink, PlayerLink } from "../rankings/PlayerLink.tsx";
 import { placesOf } from "./ClubRow.tsx";
 
 type Person = Club["people"][number];
@@ -34,7 +34,7 @@ export function Members({ club, nickname, children }: { club: Club; nickname: st
           <li key={`substitute ${place}`} className="substitute">
             <b className="number" aria-label={t("club.number", { number })}>{number}</b>
             <span className="name">
-              {name}
+              <CharacterLink name={name} club={club.id} place={place} />
               <small>
                 <PositionName position={position} />
                 <em>{t("club.substitute")}</em>

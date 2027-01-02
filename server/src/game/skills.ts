@@ -41,5 +41,18 @@ export const SKILL_OF: Record<Position, Record<Trait, Skill>> = {
 export const talentPoints = (skills: Partial<Skills>, position: Position): number =>
   SKILLS_OF[position].reduce((sum, skill) => sum + (skills[skill] ?? 0) * WEIGHTS[position][skill]!, 0);
 
+/** Whole skills as equal as they can be that show this talent: those of a player of the game, who only has a talent. */
+export function evenSkills(shown: number, position: Position): Skills {
+  const all = Math.floor(shown / SKILLS_OF[position].length);
+  const even = Object.fromEntries(SKILLS.map((skill) => [skill, all])) as Skills;
+  const missing = shown * 20 - talentPoints(even, position);
+  // One point more in some of them: those that come the closest, from above.
+  const better = SKILLS_OF[position].reduce<Skill[][]>((choices, skill) => [...choices, ...choices.map((choice) => [...choice, skill])], [[]])
+    .map((skills) => ({ skills, points: skills.reduce((sum, skill) => sum + WEIGHTS[position][skill]!, 0) }))
+    .filter(({ points }) => points >= missing).toSorted((a, b) => a.points - b.points)[0]!;
+  for (const skill of better.skills) even[skill]++;
+  return even;
+}
+
 /** The talent as players see it: five equal skills give their plain sum. */
 export const talent = (points: number): number => Math.floor(points / 20);

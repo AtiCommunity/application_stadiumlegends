@@ -137,6 +137,17 @@ export interface Profile extends Player {
   trophies: Omit<Trophy, "stars">[];
 }
 
+/** A player of the game, known by their club and their place in it. */
+export interface Character extends Player {
+  talent: number;
+  /** As equal as they can be, as in a match. */
+  skills: Skills;
+  /** Null for the substitutes of a club run by players. */
+  rank: number | null;
+  /** That of their club. Null while it is in no league. */
+  season: { played: number; won: number; drawn: number; lost: number; scored: number; conceded: number } | null;
+}
+
 /** One of the last matches of a player, as they played it. */
 export interface PlayerMatch {
   match: number;
@@ -372,8 +383,8 @@ export interface PlayerRanking {
   /** The rank of the name that was searched. Null: nobody here has one like it. */
   found?: number | null;
   you: PlayerStanding | null;
-  /** `fictional`: a player of the game, who wins nothing. */
-  players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
+  /** `fictional`: a player of the game, who wins nothing. `seat`: where their profile is, null for the others. */
+  players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; seat: { club: number; place: number } | null; you: boolean }[];
   /** Only for the ranking of a nationality: which one, null when the reader has none, and those that have someone in the ranking. */
   nation?: { country: string | null; countries: { code: string; players: number }[] };
 }
