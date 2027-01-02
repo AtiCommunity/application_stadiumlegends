@@ -66,6 +66,19 @@ export function Shop({ player }: { player: Player }) {
                 player={player}
                 progress={progress}
                 seller={<Seller />}
+                counter={(
+                  <button
+                    type="button"
+                    className="renew"
+                    aria-label={t("shop.renew.price")}
+                    aria-disabled={sending || progress.stars < SETTINGS.shop.renewalStars}
+                    onClick={() => {
+                      if (!sending && progress.stars >= SETTINGS.shop.renewalStars) void deal("renew", {});
+                    }}
+                  >
+                    {t("shop.renew")} <b>{SETTINGS.shop.renewalStars} ★</b>
+                  </button>
+                )}
                 special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
                   item: shop.legendary.item,
                   tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,

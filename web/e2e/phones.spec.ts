@@ -87,8 +87,8 @@ test("the field being filled stays in sight above the keyboard", async ({ page }
     await page.setViewportSize(SCREENS.phone);
     await open(page, path);
     await page.setViewportSize(TYPING);
-    if (path === "/club") await page.locator(".folders").getByRole("button", { name: "Tirelire" }).click();
-    const all = page.locator("main :is(input:not([type=checkbox], [type=radio]), select)").filter({ visible: true });
+    if (path === "/club") await page.locator(".ground").getByRole("button", { name: /tirelire/ }).click();
+    const all = page.locator(path === "/club" ? "dialog input" : "main :is(input:not([type=checkbox], [type=radio]), select)").filter({ visible: true });
     expect(await all.count(), path).toBeGreaterThan(0);
     for (const field of await all.all()) {
       await field.focus();

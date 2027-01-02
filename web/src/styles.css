@@ -1198,50 +1198,83 @@ button.quiet {
   text-align: right;
 }
 
-/* Once it has started, the whole scene is about it. */
+/* Once it has started, the whole scene is about it: as in the original game, only the time and a way out below. */
 .stage.under-way {
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr);
   justify-items: center;
 }
 
 .under-way .cast {
-  width: min(60%, 18rem, 26dvh);
+  width: min(70%, 24rem, 45dvh);
   min-height: 12rem;
 }
 
 .under-way .prop {
   position: absolute;
-  right: -28%;
+  right: -18%;
   bottom: 2%;
-  width: 40%;
+  width: 36%;
 }
 
 .progress-sheet {
   position: relative;
   display: grid;
-  gap: 0.4rem;
-  width: min(100%, 26rem);
-  padding: 0.75rem;
-  border: 3px solid var(--ink);
-  border-radius: 0.75rem;
-  background: rgb(15 30 24 / 88%);
-  box-shadow: inset 0 0 0 2px var(--chalk);
-  text-align: center;
-}
-
-.progress-sheet :is(h2, p) {
-  margin: 0;
-  font-size: 1.1rem;
-}
-
-.progress-sheet .track {
-  display: block;
+  gap: 0.35rem;
+  justify-items: center;
   width: 100%;
-  height: 0.9rem;
+}
+
+.progress-sheet > .button {
+  background: #0b2117;
+}
+
+.time-bar {
+  position: relative;
+  display: flex;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.75rem;
+  overflow: hidden;
   border: 3px solid var(--ink);
-  border-radius: 0.4rem;
-  background: #0b1a2c;
+  border-radius: 0.5rem;
+  background: #0b2117;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000;
+}
+
+.time-bar svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.time-bar :is(h2, .countdown) {
+  position: relative;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+.question {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  justify-content: center;
+  width: 100%;
+  padding: 0.5rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.5rem;
+  background: rgb(15 30 24 / 88%);
+}
+
+.question p {
+  flex: 1 0 100%;
+  margin: 0;
+  line-height: 1.25;
+  text-align: center;
 }
 
 @media (min-width: 640px) {
@@ -1324,7 +1357,7 @@ button.quiet {
 .with-seller ul {
   position: relative;
   grid-auto-flow: column;
-  grid-template-rows: repeat(3, auto);
+  grid-template-rows: repeat(4, auto);
   grid-template-columns: none;
   grid-auto-columns: clamp(4.5rem, 24vw, 9rem);
   justify-content: space-between;
@@ -1376,6 +1409,28 @@ button.quiet {
   left: 50%;
   width: clamp(4.5rem, 24vw, 8rem);
   transform: translateX(-50%);
+}
+
+.counter {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.shelves .renew {
+  min-height: 2.75rem;
+  padding: 0.2rem;
+  background: var(--card);
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.renew b {
+  white-space: nowrap;
+}
+
+.shelves .renew[aria-disabled="true"] {
+  background: #b9b3a2;
+  cursor: default;
 }
 
 .legendary-week {
@@ -1440,8 +1495,13 @@ button.quiet {
     margin: 0.35rem;
   }
 
-  .closet.shop h1 {
-    font-size: 1.2rem;
+  /* The bar at the bottom already names the place. */
+  .closet.shop .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .closet.shop {
@@ -1459,7 +1519,7 @@ button.quiet {
 
   .closet.shop .player-sheet {
     grid-template-rows: minmax(0, 1fr);
-    flex-basis: 6.9rem;
+    flex-basis: 6.5rem;
   }
 }
 
@@ -1476,8 +1536,16 @@ button.quiet {
 }
 
 @media (width < 768px) {
+  .closet.shop .panel {
+    gap: 0.25rem;
+  }
+
+  .with-seller ul {
+    row-gap: 0.1rem;
+  }
+
   .with-seller .item-drawing {
-    height: 2.5rem;
+    height: 2.4rem;
   }
 }
 
@@ -1580,6 +1648,35 @@ button.quiet {
   background: var(--board);
   box-shadow: 0 0 0 4px var(--chalk);
   color: inherit;
+}
+
+/* A few lines above the screen. */
+.popup.small {
+  width: min(100% - 2rem, 26rem);
+  height: fit-content;
+  max-height: calc(100dvh - 1rem);
+}
+
+.popup.small .popup-content {
+  display: grid;
+  grid-template-rows: none;
+  gap: 0.5rem;
+  height: auto;
+  min-height: 0;
+}
+
+.upgrade {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.upgrade p {
+  margin: 0;
+}
+
+.upgrade .button {
+  justify-content: center;
+  text-align: center;
 }
 
 .popup::backdrop {
@@ -1978,9 +2075,8 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club:is([data-page="lineup"], [data-page="money"]) > :is(.club-house, .office),
+.one-club[data-page="lineup"] > :is(.club-house, .office),
 .one-club:not([data-page="lineup"]) > .lineup-leaf,
-.one-club:not([data-page="money"]) > .money-leaf,
 .one-club:has(> .office :is(form, .confirmation)) > .club-house {
   display: none;
 }
@@ -2011,15 +2107,33 @@ html:has(.bottom) {
 
 .ground .stand {
   position: absolute;
-  overflow: visible;
   bottom: 22%;
   left: 0;
   width: 100%;
   height: 76%;
 }
 
+.ground .stand svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The stadium and the staff are pressed, and light up under a mouse. */
+.ground :is(button.stand, .staff button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ground :is(button.stand, .staff button):is(:hover, :focus-visible) > svg {
+  filter: drop-shadow(0 0 0.35rem #fff) brightness(1.08);
+}
+
 .ground .staff {
   position: absolute;
+  pointer-events: none;
 
   /* Above the buttons. */
   inset: auto 0 3.2rem;
@@ -2029,7 +2143,8 @@ html:has(.bottom) {
   height: 58%;
 }
 
-.ground .staff > div {
+.ground .staff > button {
+  pointer-events: auto;
   height: 100%;
   min-width: 0;
 }
@@ -2272,6 +2387,11 @@ html:has(.bottom) {
   align-items: end;
 }
 
+.donate .balance {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .donate .button {
   min-height: 3rem;
 }
@@ -2282,7 +2402,7 @@ html:has(.bottom) {
 }
 
 .donate .obstacle {
-  grid-row: 2;
+  grid-row: 3;
 }
 
 .kick-off {

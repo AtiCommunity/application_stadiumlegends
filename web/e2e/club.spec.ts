@@ -60,8 +60,11 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG.name!);
     await fits("the desk");
     const folder = (name: RegExp) => page.locator(".folders").getByRole("button", { name }).click();
-    await folder(/^Tirelire/);
-    await fits("the piggy bank");
+    for (const [spot, name] of [[/^Le stade/, "the stadium"], [/^Le directeur/, "the director"], [/tirelire/, "the piggy bank"]] as const) {
+      await page.locator(".ground").getByRole("button", { name: spot }).click();
+      await fits(name);
+      await page.keyboard.press("Escape");
+    }
     await folder(/^Composition/);
     await page.getByRole("button", { name: "Changer la composition" }).click();
     await fits("the line-up");

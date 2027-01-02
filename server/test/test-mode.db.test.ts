@@ -63,7 +63,7 @@ test("a new day gives back the energy and fills the shop again", () => withSchem
   for (let day = 0; day < 8; day++) {
     await use("day");
     const { items } = await shop();
-    expect(items).toHaveLength(6);
+    expect(items).toHaveLength(8);
     days.add(items.join());
   }
   expect(days.size).toBeGreaterThan(1);

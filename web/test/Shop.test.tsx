@@ -45,7 +45,7 @@ test("an item shows its drawing, its line, its price, its bonus and what the tal
   expect(bag.textContent).toMatch(/150 coins/);
   // Stamina counts for 20% of a forward: 2 points are worth 2 x 20 / 20.
   expect(bag.textContent).toContain("Talent +2");
-  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(6);
+  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(8);
 });
 
 test("the talent is compared with what is worn in the same place", async () => {
@@ -120,6 +120,24 @@ test("a shop out of reach can be asked again", async () => {
   await open("/shop", { "GET /api/shop": ["unreachable", ok(SHOP)] });
   await userEvent.click(await screen.findByRole("button", { name: en["error.retry"] }));
   await card(en["item.bin-bag"]);
+});
+
+test("a star brings other items, without one the button does nothing", async () => {
+  const server = await open("/shop", {
+    "GET /api/progress": ok({ ...PROGRESS, stars: 1 }),
+    "POST /api/shop/renew": answer({ items: ["tutu"] }, { stars: 0 }),
+  });
+  await card(en["item.bin-bag"]);
+  await userEvent.click(screen.getByRole("button", { name: en["shop.renew.price"] }));
+  await card(en["item.tutu"]);
+  expect(screen.queryByRole("button", { name: en["item.bin-bag"] })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: en["shop.renew.price"] }));
+  expect(sentTo(server)).toEqual(["POST /api/shop/renew"]);
+});
+
+test("the new items arrive by themselves on a page left open", async () => {
+  await open("/shop", { "GET /api/shop": [ok({ ...SHOP, renewsAt: PROGRESS.now }), ok({ ...SHOP, items: ["tutu"] })] });
+  await screen.findByRole("button", { name: en["item.tutu"] });
 });
 
 test("nothing left to sell, and an item this page does not know yet", async () => {

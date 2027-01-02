@@ -40,6 +40,11 @@ async function open(club: Club, routes: Parameters<typeof serve>[0] = {}) {
   return server;
 }
 const region = (name: string | RegExp) => within(screen.getByRole("region", { name }));
+/** Opens what is pressed on the ground, in its window. */
+async function spot(name: RegExp) {
+  await click(within(document.querySelector<HTMLElement>(".ground")!).getByRole("button", { name }));
+  return within(screen.getByRole("dialog"));
+}
 const click = (button: HTMLElement) => userEvent.click(button);
 
 test.each([
@@ -50,11 +55,15 @@ test.each([
   await open(desk(role));
   expect(screen.queryByRole("region", { name: en["requests.title"] }) !== null).toBe(requests);
   expect(region(en["lineup.title"]).queryByRole("button", { name: en["lineup.edit"] }) !== null).toBe(lineup);
-  expect(region(en["money.title"]).queryAllByRole("button", { name: en["upgrade.buy"] })).toHaveLength(presides ? 3 : 0);
   expect(region(/Members/).queryAllByRole("button", { name: en["manage.open"] })).toHaveLength(presides ? 2 : 0);
   expect(screen.queryByRole("button", { name: en["edit.open"] }) !== null).toBe(presides);
+  for (const name of [/^The stadium/, /^The coach/, /^The director/]) {
+    const sheet = await spot(name);
+    expect(sheet.queryByRole("button", { name: en["upgrade.buy"] }) !== null).toBe(presides);
+    await click(sheet.getByRole("button", { name: en["popup.close"] }));
+  }
   // Everyone may give.
-  region(en["money.title"]).getByRole("button", { name: en["donate.submit"] });
+  (await spot(/320/)).getByRole("button", { name: en["donate.submit"] });
 });
 
 test("the line-up says who plays, how well, and who is out of position", async () => {
@@ -89,7 +98,7 @@ test("a donation moves coins from the player to the club", async () => {
     "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 60 })],
     "POST /api/club/donate": ok(desk("member", { coins: 360, movements: [{ nickname: "Zoé", amount: 40, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
   });
-  const money = region(en["money.title"]);
+  const money = await spot(/320/);
   await waitFor(() => money.getByText(/You have 100/));
   money.getByText(/320/);
   const field = money.getByRole("spinbutton");
@@ -104,7 +113,7 @@ test("a donation moves coins from the player to the club", async () => {
 
 test.each(["5", "101", ""])("a donation of '%s' is not sent, and the reason is given", async (coins) => {
   const server = await open(desk("member"));
-  const money = region(en["money.title"]);
+  const money = await spot(/320/);
   await waitFor(() => money.getByText(/You have 100/));
   await userEvent.clear(money.getByRole("spinbutton"));
   if (coins) await userEvent.type(money.getByRole("spinbutton"), coins);
@@ -119,24 +128,25 @@ test("an upgrade shows its effect and its price before it is bought", async () =
   const server = await open(desk("president", { coins: 520 }), {
     "POST /api/club/upgrade": ok(desk("president", { coins: 20, levels: { stadium: 1, coach: 1, manager: 0 } })),
   });
-  const coach = within(screen.getByRole("heading", { name: en["upgrade.coach"] }).closest("li")!);
-  coach.getByText("0% → 0.5%");
-  coach.getByText(/500/);
-  const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
+  const stadium = await spot(/^The stadium/);
   stadium.getByText("0.5% → 1%");
   // 560 coins, and the club has 520.
-  expect(stadium.getByRole("button").getAttribute("aria-disabled")).toBe("true");
-  stadium.getByText(/40/);
-  await click(coach.getByRole("button"));
+  expect(stadium.getByRole("button", { name: en["upgrade.buy"] }).getAttribute("aria-disabled")).toBe("true");
+  stadium.getByText(/40 coins short/);
+  await click(stadium.getByRole("button", { name: en["popup.close"] }));
+  const coach = await spot(/^The coach/);
+  coach.getByText("0% → 0.5%");
+  coach.getByText(/500/);
+  await click(coach.getByRole("button", { name: en["upgrade.buy"] }));
   await coach.findByText("0.5% → 1%");
   expect(server.sent("POST /api/club/upgrade")).toEqual([{ upgrade: "coach" }]);
 });
 
 test("the last level has nothing left to buy", async () => {
   await open(desk("president", { levels: { stadium: 100, coach: 0, manager: 0 }, prices: { stadium: null, coach: 500, manager: 500 } }));
-  const stadium = within(screen.getByRole("heading", { name: en["upgrade.stadium"] }).closest("li")!);
+  const stadium = await spot(/^The stadium/);
   stadium.getByText("50%");
-  expect(stadium.queryByRole("button")).toBeNull();
+  expect(stadium.queryByRole("button", { name: en["upgrade.buy"] })).toBeNull();
 });
 
 test("a request is accepted or turned down", async () => {
@@ -193,7 +203,7 @@ test("the president changes the crest and the door", async () => {
 
 test.each(["not_allowed", "no_club_coins", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
   await open(desk("president", { coins: 5000 }), { "POST /api/club/upgrade": { status: 409, body: { error: code } } });
-  await click(within(screen.getByRole("heading", { name: en["upgrade.coach"] }).closest("li")!).getByRole("button"));
+  await click((await spot(/^The coach/)).getByRole("button", { name: en["upgrade.buy"] }));
   expect((await screen.findByRole("alert")).textContent).toBe(en[`error.${code}`]);
 });
 
@@ -202,8 +212,11 @@ test("in a club run by the game, one gives and a fictional president spends", as
   serve({ "GET /api/me": ok({ ...ME, player: { ...ME.player!, club: nap } }), "GET /api/clubs/50": ok({ ...desk("member"), ...nap, you: { role: "member", hired: true } }) });
   history.replaceState(null, "", "/club");
   render(<App />);
-  await screen.findByText(en["money.gameRun"]);
-  screen.getByRole("button", { name: en["donate.submit"] });
+  await screen.findByRole("img", { name: /^The coach/ });
+  const coach = await spot(/^The coach/);
+  coach.getByText(en["money.gameRun"]);
+  await click(coach.getByRole("button", { name: en["popup.close"] }));
+  (await spot(/320/)).getByRole("button", { name: en["donate.submit"] });
 });
 
 test("the home screen counts down to the next kick-off", async () => {
@@ -214,7 +227,7 @@ test("the home screen counts down to the next kick-off", async () => {
   expect(within(line).getByRole("timer").textContent).toMatch(/^3:30:0[345]$/);
 });
 
-test("the parts of the club are folders, and the ground leads to two of them", async () => {
+test("the parts of the club are folders, and the ground leads to the line-up", async () => {
   await open(desk("captain"));
   const folders = within(screen.getByRole("group", { name: "Squirrel Rovers" }));
   const current = () => folders.getAllByRole("button").filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
@@ -225,8 +238,6 @@ test("the parts of the club are folders, and the ground leads to two of them", a
   const spots = within(document.querySelector<HTMLElement>(".spots")!);
   await click(spots.getByRole("button", { name: en["lineup.title"] }));
   expect(current()).toEqual([en["lineup.title"]]);
-  await click(spots.getByRole("button", { name: /320/ }));
-  expect(current()).toEqual([en["club.money"]]);
 });
 
 test("the ground shows the staff at the level of the club, not the player, and the log tells the next match", async () => {

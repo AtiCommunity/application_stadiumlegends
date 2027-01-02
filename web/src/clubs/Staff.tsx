@@ -12,6 +12,7 @@ const MANAGER: Look = { skin: 1, head: 3, eyes: 1, nose: 5, mouth: 5, ears: 1, h
 interface StaffProps {
   level: number;
   label: string;
+  onPress(): void;
 }
 
 /** Of one look: gear from the shop, then clothes and objects of their own. */
@@ -257,20 +258,20 @@ const Newspapers = ({ level }: { level: number }) => (
   </Group>
 );
 
-export function Coach({ level, label }: StaffProps) {
+export function Coach({ level, label, onPress }: StaffProps) {
   const { outfit, costume, holds } = COACHES[stageOf(level)]!;
   return (
-    <div data-upgrade="coach">
+    <button type="button" data-upgrade="coach" onClick={onPress}>
       <Character look={COACH} outfit={outfit} label={label} costume={costume}>{holds}<Cones level={level} /></Character>
-    </div>
+    </button>
   );
 }
 
-export function Manager({ level, label }: StaffProps) {
+export function Manager({ level, label, onPress }: StaffProps) {
   const { outfit, costume, holds } = MANAGERS[stageOf(level)]!;
   return (
-    <div data-upgrade="manager">
+    <button type="button" data-upgrade="manager" onClick={onPress}>
       <Character look={MANAGER} outfit={outfit} label={label} costume={costume}>{holds}<Newspapers level={level} /></Character>
-    </div>
+    </button>
   );
 }

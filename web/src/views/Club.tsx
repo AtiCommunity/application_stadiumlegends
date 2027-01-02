@@ -3,12 +3,12 @@ import type { Club as ClubState, Player } from "../../../server/src/api.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Edit } from "../clubs/Edit.tsx";
-import { Ground } from "../clubs/Ground.tsx";
+import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
 import { Log } from "../clubs/Log.tsx";
 import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
-import { Money } from "../clubs/Money.tsx";
+import { Donate, UpgradeSheet } from "../clubs/Money.tsx";
 import { Requests } from "../clubs/Requests.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
 import { useClub, type Acting } from "../clubs/useClub.tsx";
@@ -17,6 +17,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Report } from "../moderation/Report.tsx";
 import { Folders } from "../Folders.tsx";
+import { Popup } from "../Popup.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -70,7 +71,7 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
-type Page = "ground" | "members" | "lineup" | "money";
+type Page = "ground" | "members" | "lineup";
 
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
@@ -78,6 +79,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { refresh } = usePlayer();
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
+  const [spot, setSpot] = useState<Exclude<Spot, "lineup"> | null>(null);
   const known = typeof club === "object" ? club : null;
   useTitle(known ? clubName(t, known) : t("tab.club"));
 
@@ -100,7 +102,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         <p className="badge">{t(known.game !== null ? "clubs.gameRun" : known.open ? "club.open" : "club.closed")}</p>
         {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
       </div>
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      {failure && !spot && <p className="failure" role="alert">{t(failure)}</p>}
       {inside && (
         <Folders<Page>
           label={clubName(t, known)}
@@ -110,13 +112,12 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             ["ground", t("club.ground")],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
             ["lineup", t("lineup.title")],
-            ["money", t("club.money")],
           ]}
         />
       )}
       <div className="club-house">
         <div className="plot">
-          <Ground club={known} onOpen={setPage} />
+          <Ground club={known} onOpen={(pressed) => (pressed === "lineup" ? setPage(pressed) : setSpot(pressed))} />
           {inside && <Log club={known} movements={inside.movements} />}
         </div>
         <div className="people">
@@ -129,10 +130,15 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         </div>
       </div>
       {inside && (
-        <>
-          <div className="leaf lineup-leaf"><Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} /></div>
-          <div className="leaf money-leaf"><Money club={known} inside={inside} act={act} sending={sending} /></div>
-        </>
+        <div className="leaf lineup-leaf"><Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} /></div>
+      )}
+      {inside && spot && (
+        <Popup small title={t(spot === "donation" ? "money.title" : `upgrade.${spot}`)} onClose={() => setSpot(null)}>
+          {failure && <p className="failure" role="alert">{t(failure)}</p>}
+          {spot === "donation"
+            ? <Donate club={known} inside={inside} act={act} sending={sending} />
+            : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
+        </Popup>
       )}
       <div className="office">
         {!known.you && <Join club={known} act={act} sending={sending} guest={guest} />}
