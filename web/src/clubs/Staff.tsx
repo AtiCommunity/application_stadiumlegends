@@ -319,7 +319,7 @@ const COACHES: readonly Person[] = [
   { look: { skin: 5, head: 0, eyes: 5, nose: 2, mouth: 0, ears: 0, hair: 1, hairColor: 1, facialHair: 3 }, costume: <><Jacket fill="#6f7c92" trousers="#2b2f3b" lapel="#8492aa" shirt="#23202e" /><RollNeck fill="#23202e" /></>, holds: <Tablet /> },
   { look: { skin: 2, head: 1, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 1, hairColor: 1, facialHair: 0 }, costume: <Jacket fill="#22346b" lapel="#2e458c" tie="#b3261e" waistcoat="#2e458c" />, holds: <><Combed /><Notebook fill="#23202e" /></> },
   // They have won everything, and it does not show on their face.
-  { look: { skin: 1, head: 0, eyes: 3, nose: 5, mouth: 0, ears: 0, hair: 1, hairColor: 4, facialHair: 0 }, costume: <Overcoat fill="#2c2f38" lapel="#3b3f4b" suit="#14161c" shirt="#fff" tie="#14161c"><Scarf fill="#b9c0cc" edge="#5b6780" /></Overcoat>, holds: <><Combed back /><Glasses frame="#c4ccd8" /><Notebook fill="#6b3a1e" /></> },
+  { look: { skin: 3, head: 2, eyes: 3, nose: 4, mouth: 0, ears: 0, hair: 1, hairColor: 4, facialHair: 7 }, costume: <Overcoat fill="#2c2f38" lapel="#3b3f4b" suit="#14161c" shirt="#fff" tie="#14161c"><Scarf fill="#b9c0cc" edge="#5b6780" /></Overcoat>, holds: <><Combed back /><Notebook fill="#6b3a1e" /></> },
 ];
 
 const MANAGERS: readonly Person[] = [
