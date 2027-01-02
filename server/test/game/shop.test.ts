@@ -16,12 +16,27 @@ test("eight different items that the player may buy, the same for the same draw"
       expect(new Set(items).size).toBe(8);
       for (const id of items) {
         expect(ITEMS[id]!.level).toBeLessThanOrEqual(level);
-        expect(ITEMS[id]!.rarity).not.toBe("legendary");
       }
       expect(draw(`${day}`, level)).toEqual(items);
     }
   }
   expect(draw("1", 1)).not.toEqual(draw("2", 1));
+});
+
+test("about one selection in seven has a legendary item among the others, of the player's level", () => {
+  const rare = (items: string[]) => items.filter((id) => ITEMS[id]!.rarity === "legendary");
+  const draws = Array.from({ length: 2000 }, (_, index) => draw(`${index}`, 5));
+  const lucky = draws.filter((items) => rare(items).length > 0);
+  expect(lucky.length / draws.length).toBeGreaterThan(0.12);
+  expect(lucky.length / draws.length).toBeLessThan(0.18);
+  for (const items of lucky) expect([items.length, rare(items).length]).toEqual([8, 1]);
+  // Anywhere on the shelves, and every one that the player may buy.
+  expect(new Set(lucky.map((items) => items.indexOf(rare(items)[0]!))).size).toBe(8);
+  const known = Object.keys(ITEMS).filter((id) => ITEMS[id]!.rarity === "legendary" && ITEMS[id]!.level <= 5);
+  expect([...new Set(lucky.flatMap(rare))].toSorted()).toEqual(known.toSorted());
+  const without = (lists: string[][]) => lists.every((items) => rare(items).length === 0);
+  expect(without(draws.map((_, index) => draw(`${index}`, 5, known)))).toBe(true);
+  expect(without(draws.map((_, index) => drawShop(createRandom(`${index}`), { level: 5, owned: [], seen: known })))).toBe(true);
 });
 
 test("what is already owned is not offered, and the shop shrinks when nearly everything is", () => {
@@ -31,7 +46,7 @@ test("what is already owned is not offered, and the shop shrinks when nearly eve
 });
 
 test("a famous player is not offered the beginners' rags", () => {
-  for (let day = 1; day <= 30; day++) for (const id of draw(`${day}`, 10)) expect(ITEMS[id]!.level).toBeGreaterThanOrEqual(6);
+  for (let day = 1; day <= 30; day++) for (const id of draw(`${day}`, 10)) if (ITEMS[id]!.rarity !== "legendary") expect(ITEMS[id]!.level).toBeGreaterThanOrEqual(6);
 });
 
 test("resale gives 30% of the price, rounded down; a legendary item is not sold back", () => {

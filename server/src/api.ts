@@ -65,7 +65,8 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "coins" | "popularity" | "match" | "round" | "season";
+export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "skills" | "popularity" | "fame" | "reset"
+  | "coins" | "stars" | "shops" | "legendary" | "match" | "round" | "season" | "club";
 
 /** Dates are ISO texts. */
 interface Times {
@@ -182,8 +183,6 @@ export interface Shop {
   renewsAt: string;
   /** Other items at once cost nothing, once a day. Then they cost a star. */
   freeRenewal: boolean;
-  /** The one of the week, paid in stars. */
-  legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
   /** What the snack bar offers until its own `renewsAt`, with its own free renewal. */
   snacks: { items: (string | null)[]; renewsAt: string; freeRenewal: boolean };
