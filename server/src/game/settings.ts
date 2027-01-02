@@ -83,6 +83,8 @@ export const SETTINGS = {
     goal: 0.4,
     /** How often a forward ends the attack rather than a midfielder. */
     forwards: 0.75,
+    /** What each player more than usual in a line adds to its strength, and each one less takes away. Every formation is as good as another between equals. */
+    numbers: { defender: 0.05, midfielder: 0.04, forward: 0.05 },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
@@ -143,7 +145,8 @@ export const SETTINGS = {
     nameLength: 24,
     minDonation: 10,
     /** The looks of the club change ten times on the way to the last level. */
-    upgrades: { maxLevel: 100, basePrice: 110, priceGrowth: 1.03, percentPerLevel: { stadium: 0.5, coach: 0.5, manager: 1 } },
+    /** Above `starsFrom`, half-way as in the original, each level also costs a star, and one more every ten levels. */
+    upgrades: { maxLevel: 100, starsFrom: 50, basePrice: 110, priceGrowth: 1.03, percentPerLevel: { stadium: 0.5, coach: 0.5, manager: 1 } },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
   },

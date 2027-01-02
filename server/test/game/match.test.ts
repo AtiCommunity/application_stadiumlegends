@@ -1,13 +1,13 @@
 import { expect, test } from "vitest";
-import { FORMATION } from "../../src/game/formation.ts";
+import { FORMATION, FORMATIONS, type Formation } from "../../src/game/formation.ts";
 import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
 import type { Position } from "../../src/look.ts";
 
 const MATCHES = 4000;
 
 /** Eleven players of the same strength, except those of the positions given. */
-const side = (strength: number, others: Partial<Record<Position, number>> = {}): Lineup =>
-  ({ players: FORMATION.map((position, index) => ({ name: `Player ${index}`, position, strength: others[position] ?? strength })) });
+const side = (strength: number, others: Partial<Record<Position, number>> = {}, formation: Formation = "4-3-3"): Lineup =>
+  ({ players: FORMATIONS[formation].map((position, index) => ({ name: `Player ${index}`, position, strength: others[position] ?? strength })) });
 
 const play = (home: Lineup, away: Lineup, count = MATCHES): PlayedMatch[] =>
   Array.from({ length: count }, (_, index) => playMatch(home, away, `seed ${index}`));
@@ -116,4 +116,32 @@ test("scorers, goalkeepers who save and stronger players are graded above their 
   const star = side(100);
   star.players[6]!.strength = 150;
   expect(mean(play(star, side(100), 1000).map((match) => above(match, 0, 6)))).toBeGreaterThan(0.2);
+});
+
+const NAMES = Object.keys(FORMATIONS) as Formation[];
+
+test.each(NAMES)("%s has the players that it says, and only they attack and block", (formation) => {
+  const positions = FORMATIONS[formation];
+  const count = (position: Position) => positions.filter((other) => other === position).length;
+  expect(positions).toHaveLength(11);
+  expect(positions[0]).toBe("goalkeeper");
+  expect([count("defender"), count("midfielder"), count("forward")].join("-")).toBe(formation);
+  for (const { moments } of play(side(100, {}, formation), side(100), 300)) for (const { side: by, action, actor, rival } of moments) {
+    if (by === "home") expect(["forward", "midfielder"]).toContain(positions[actor]);
+    else expect(positions[rival]).toBe(action === "block" ? "defender" : "goalkeeper");
+  }
+});
+
+test.each(NAMES)("between equals, %s is as good as 4-3-3", (formation) => {
+  const matches = play(side(100, {}, formation), side(100), 8000);
+  const won = share(matches, ({ score }) => score[0] > score[1]);
+  const lost = share(matches, ({ score }) => score[0] < score[1]);
+  expect(Math.abs(won - lost)).toBeLessThan(0.05);
+});
+
+test("more midfielders attack more often, more defenders concede less", () => {
+  const attacks = (formation: Formation) => mean(play(side(100, {}, formation), side(100)).map(({ moments }) => moments.filter(({ side: by }) => by === "home").length));
+  const conceded = (formation: Formation) => mean(play(side(100, {}, formation), side(100)).map(({ score }) => score[1]));
+  expect(attacks("3-5-2")).toBeGreaterThan(attacks("4-3-3") + 0.2);
+  expect(conceded("5-3-2")).toBeLessThan(conceded("4-3-3") - 0.05);
 });

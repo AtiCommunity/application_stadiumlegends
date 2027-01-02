@@ -4,7 +4,7 @@ import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
 
-/** Eleven players, in the order of `FORMATION`. */
+/** Eleven players, in the order of their formation. */
 export interface Lineup {
   players: { name: string; position: Position; strength: number }[];
 }
@@ -43,8 +43,15 @@ function duel(own: number, other: number, even: number): number {
   return odds / (1 + odds);
 }
 
-const placesOf = (position: Position) => FORMATION.flatMap((other, index) => (other === position ? [index] : []));
-const PLACES = { goalkeeper: placesOf("goalkeeper"), defender: placesOf("defender"), midfielder: placesOf("midfielder"), forward: placesOf("forward") };
+/** Where the players of each line are, and what its numbers do to its strength. */
+function linesOf({ players }: Lineup) {
+  const line = (position: keyof typeof SETTINGS.match.numbers) => {
+    const places = players.flatMap((player, index) => (player.position === position ? [index] : []));
+    const usual = FORMATION.filter((other) => other === position).length;
+    return { places, edge: 1 + SETTINGS.match.numbers[position] * (places.length - usual) };
+  };
+  return { goalkeeper: players.findIndex(({ position }) => position === "goalkeeper"), defender: line("defender"), midfielder: line("midfielder"), forward: line("forward") };
+}
 
 /** Plays a whole match. The same line-ups and seed always give the same one. */
 export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch {
@@ -56,25 +63,30 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
   /** Takes a value out of a list, so that it is never drawn again. */
   const take = (values: number[]) => values.splice(below(values.length), 1)[0]!;
 
-  const midfield = ({ players }: Lineup) => PLACES.midfielder.reduce((sum, index) => sum + players[index]!.strength, 0) / PLACES.midfielder.length;
-  const homeAttacks = duel(midfield(home), midfield(away), 0.5);
+  const lines = [linesOf(home), linesOf(away)] as const;
+  const midfield = ({ players }: Lineup, { midfielder: { places, edge } }: ReturnType<typeof linesOf>) =>
+    places.reduce((sum, index) => sum + players[index]!.strength, 0) / places.length * edge;
+  const homeAttacks = duel(midfield(home, lines[0]), midfield(away, lines[1]), 0.5);
   const score: [number, number] = [0, 0];
   const linesLeft = Object.fromEntries(ACTIONS.map((action) => [action, numbers(rules.lines)])) as Record<Action, number[]>;
 
   function attack(): Omit<Moment, "minute" | "line"> {
     const team = random() < homeAttacks ? 0 : 1;
     const [own, other] = team === 0 ? [home, away] : [away, home];
-    const actor = pick(PLACES[random() < rules.forwards ? "forward" : "midfielder"]);
-    const attacker = own.players[actor]!.strength;
-    const defender = pick(PLACES.defender);
-    const goalkeeper = PLACES.goalkeeper[0]!;
+    const [attacking, defending] = team === 0 ? lines : [lines[1], lines[0]];
+    const actor = pick(attacking[random() < rules.forwards ? "forward" : "midfielder"].places);
+    const attacker = own.players[actor]!.strength * attacking.forward.edge;
+    const defender = pick(defending.defender.places);
+    const { goalkeeper } = defending;
+    // The more defenders, the harder to beat each of them and the goalkeeper behind them.
+    const resists = (place: number) => other.players[place]!.strength * defending.defender.edge;
     const told = (action: Action, rival: number) => ({ side: team === 0 ? "home" as const : "away" as const, action, actor, rival });
 
-    if (random() < duel(other.players[defender]!.strength, attacker, rules.block)) return told("block", defender);
+    if (random() < duel(resists(defender), attacker, rules.block)) return told("block", defender);
     const shot = random();
     if (shot < rules.miss) return told("miss", goalkeeper);
     if (shot < rules.miss + rules.woodwork) return told("woodwork", goalkeeper);
-    const scores = random() < duel(attacker, other.players[goalkeeper]!.strength, rules.goal);
+    const scores = random() < duel(attacker, resists(goalkeeper), rules.goal);
     return told(scores && score[team] < rules.maxGoals ? "goal" : "save", goalkeeper);
   }
 

@@ -1,6 +1,9 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Club, Progress } from "../src/api.ts";
+import { FORMATIONS } from "../src/game/formation.ts";
+import type { Lineup } from "../src/game/match.ts";
+import { playNow } from "../src/matches/friendlies.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { appointSuccessors, closeEmptyClubs } from "../src/clubs/succession.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, type Game, give, join, leave, me, member } from "./helpers/clubs.ts";
@@ -21,18 +24,19 @@ async function team(pool: pg.Pool) {
 }
 
 const donate = (browser: Browser, coins: number) => browser.send("POST", "/api/club/donate", { coins });
+const donateStars = (browser: Browser, stars: number) => browser.send("POST", "/api/club/donate", { stars });
 const upgrade = (browser: Browser, what: string) => browser.send("POST", "/api/club/upgrade", { upgrade: what });
 const appoint = (browser: Browser, id: number, role: string) => browser.send("POST", `/api/club/members/${id}/role`, { role });
 const exclude = (browser: Browser, id: number) => browser.send("DELETE", `/api/club/members/${id}`);
 const answer = (browser: Browser, id: number, accept: boolean) => browser.send("POST", `/api/club/requests/${id}`, { accept });
-const lineUp = (browser: Browser, places: (number | null)[]) => browser.send("PUT", "/api/club/lineup", { places });
+const lineUp = (browser: Browser, places: (number | null)[], formation = "4-3-3") => browser.send("PUT", "/api/club/lineup", { formation, places });
 const coinsOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().coins;
 const roles = async (browser: Browser) => (await clubOf(browser)).people.map(({ nickname, role }) => `${nickname}: ${role}`);
 const NOBODY: null[] = Array.from({ length: 11 }, () => null);
 /** The club's balance is always the sum of its movements. */
 async function balanced(pool: pg.Pool) {
-  const { rows } = await pool.query("SELECT coins - coalesce((SELECT sum(amount) FROM club_ledger WHERE club_id = c.id), 0)::int AS gap FROM clubs c");
-  expect(rows.every(({ gap }) => gap === 0)).toBe(true);
+  const { rows } = await pool.query("SELECT coins - coalesce((SELECT sum(amount) FROM club_ledger WHERE club_id = c.id AND currency = 'coins'), 0)::int AS gap, stars - coalesce((SELECT sum(amount) FROM club_ledger WHERE club_id = c.id AND currency = 'stars'), 0)::int AS dark FROM clubs c");
+  expect(rows.every(({ gap, dark }) => gap === 0 && dark === 0)).toBe(true);
 }
 const visit = async (game: Game, ...browsers: Browser[]) => {
   for (const browser of browsers) await browser.send("GET", "/api/me");
@@ -43,7 +47,7 @@ test("a donation leaves the player and reaches the club in one go, and only the 
   const { game, ada, bob, id } = await team(pool);
   expect((await donate(ada, 60)).json<Club>().inside).toMatchObject({
     coins: 60, levels: { stadium: 0, coach: 0, manager: 0 }, prices: { stadium: 110, coach: 110, manager: 110 },
-    movements: [{ nickname: "Ada", amount: 60, reason: "donation" }],
+    movements: [{ nickname: "Ada", currency: "coins", amount: 60, reason: "donation" }],
   });
   expect(await coinsOf(ada)).toBe(40);
   expect((await clubOf(bob)).inside!.movements).toHaveLength(1);
@@ -66,11 +70,29 @@ test("ten presses on upgrade buy what the money allows, never more, even while s
   expect(answers.map(({ statusCode }) => statusCode).filter((status) => status === 200)).toHaveLength(3);
   const { inside } = await clubOf(zoe);
   expect(inside).toMatchObject({ coins: 17, levels: { stadium: 0, coach: 2, manager: 0 }, prices: { coach: 117 } });
-  expect(inside!.movements).toContainEqual({ nickname: "Zoé", amount: -113, reason: "coach", at: expect.any(String) });
+  expect(inside!.movements).toContainEqual({ nickname: "Zoé", currency: "coins", amount: -113, reason: "coach", at: expect.any(String) });
   expect(code(await upgrade(zoe, "coach"))).toEqual([409, "no_club_coins"]);
   await pool.query("UPDATE clubs SET coach = 100 WHERE game IS NULL");
   expect(code(await upgrade(zoe, "coach"))).toEqual([409, "last_level"]);
   expect((await clubOf(zoe)).inside!.prices.coach).toBeNull();
+  await balanced(pool);
+}));
+
+test("above level 50, upgrades also take stars, which the members give", () => withSchema(async (pool) => {
+  const { zoe, ada } = await team(pool);
+  await give(pool, "Ada", 5000);
+  await pool.query("UPDATE players SET stars = 3 WHERE nickname = 'Ada'");
+  await donate(ada, 2000);
+  await pool.query("UPDATE clubs SET coach = 49 WHERE game IS NULL");
+  expect((await upgrade(zoe, "coach")).json<Club>().inside).toMatchObject({ stars: 0, levels: { coach: 50 } });
+  expect(code(await upgrade(zoe, "coach"))).toEqual([409, "no_club_stars"]);
+  expect(code(await donateStars(ada, 4))).toEqual([409, "no_stars"]);
+  for (const wrong of [{}, { stars: 0 }, { stars: 1, coins: 50 }]) expect((await ada.send("POST", "/api/club/donate", wrong)).statusCode).toBe(400);
+  expect((await donateStars(ada, 3)).json<Club>().inside).toMatchObject({ stars: 3, movements: [{ nickname: "Ada", currency: "stars", amount: 3, reason: "donation" }, {}, {}] });
+  expect((await ada.send("GET", "/api/progress")).json<Progress>().stars).toBe(0);
+  const { inside } = (await upgrade(zoe, "coach")).json<Club>();
+  expect(inside).toMatchObject({ stars: 2, levels: { coach: 51 } });
+  expect(inside!.movements).toContainEqual({ nickname: "Zoé", currency: "stars", amount: -1, reason: "coach", at: expect.any(String) });
   await balanced(pool);
 }));
 
@@ -207,6 +229,26 @@ test("the line-up keeps the wishes of the captains, fills the rest, and forgets 
   expect((await lineUp(zoe, [ids.Bob, ids.Ada, ...NOBODY.slice(2)])).json<Club>().inside!.lineup.slice(0, 2).map(({ id }) => id)).toEqual([ids.Bob, ids.Ada]);
   await leave(bob);
   expect((await clubOf(ada)).inside!.lineup[0]).toEqual({ id: null, wished: false, strength: 50 });
+}));
+
+test("the captains choose a formation, which the club plays", () => withSchema(async (pool) => {
+  const { zoe, ids } = await team(pool);
+  expect((await clubOf(zoe)).inside!.formation).toBe("4-3-3");
+  expect((await lineUp(zoe, NOBODY, "2-3-5")).statusCode).toBe(400);
+  const { formation, lineup } = (await lineUp(zoe, NOBODY, "5-4-1")).json<Club>().inside!;
+  expect(formation).toBe("5-4-1");
+  // There are not enough places up front for everyone, but nobody stays out.
+  expect(lineup.filter(({ id }) => id !== null)).toHaveLength(Object.keys(ids).length);
+  const client = await pool.connect();
+  try {
+    const { rows: [club] } = await client.query<{ id: number }>("SELECT id FROM clubs WHERE game IS NULL");
+    await playNow(client, club!.id, new Date("2027-01-04T12:00:00.000Z"));
+    const { rows: [match] } = await client.query<{ home: Lineup; away: Lineup }>("SELECT home, away FROM matches ORDER BY id DESC LIMIT 1");
+    expect(match!.home.players.map(({ position }) => position)).toEqual(FORMATIONS["5-4-1"]);
+    expect(match!.away.players.map(({ position }) => position)).toEqual(FORMATIONS["4-3-3"]);
+  } finally {
+    client.release();
+  }
 }));
 
 test("the coach makes trainings less tiring, without changing what they give", () => withSchema(async (pool) => {

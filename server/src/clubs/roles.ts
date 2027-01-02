@@ -2,6 +2,7 @@
 import type pg from "pg";
 import { transaction } from "../db/pool.ts";
 import type { CrestDesign } from "../content/clubs.ts";
+import type { Formation } from "../game/formation.ts";
 import { may, type ClubAction, type Levels, type Role } from "../game/club.ts";
 import { Refusal } from "../progress/refusal.ts";
 import { dismiss, enter, isFull } from "./members.ts";
@@ -10,6 +11,7 @@ interface OwnClub extends Levels {
   id: number;
   game: string | null;
   coins: number;
+  stars: number;
   role: Role;
 }
 
@@ -18,7 +20,7 @@ export async function lockOwnClub(client: pg.PoolClient, accountId: number, acti
   await client.query("SELECT 1 FROM clubs WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1) FOR UPDATE", [accountId]);
   // Read again under the lock: meanwhile, they may have been excluded or have handed over.
   const { rows: [club] } = await client.query<OwnClub>(
-    "SELECT c.id, game, coins, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
+    "SELECT c.id, game, coins, stars, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
   if (!club || (action && !may(club.role, action))) throw new Refusal("not_allowed");
   return club;
 }
@@ -70,10 +72,11 @@ export async function editClub(pool: pg.Pool, accountId: number, { crest, open }
   });
 }
 
-/** `places` holds 11 members or nulls, in the order of `FORMATION`. */
-export async function setLineup(pool: pg.Pool, accountId: number, places: (number | null)[]): Promise<number> {
+/** `places` holds 11 members or nulls, in the order of the formation. */
+export async function setLineup(pool: pg.Pool, accountId: number, formation: Formation, places: (number | null)[]): Promise<number> {
   return transaction(pool, async (client) => {
     const { id } = await lockOwnClub(client, accountId, "lineUp");
+    await client.query("UPDATE clubs SET formation = $2 WHERE id = $1", [id, formation]);
     await client.query("UPDATE club_members SET place = NULL WHERE club_id = $1 AND place IS NOT NULL", [id]);
     const wished = places.filter((member) => member !== null);
     const { rowCount } = await client.query(

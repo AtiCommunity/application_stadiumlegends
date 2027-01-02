@@ -130,7 +130,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           {inside && (
             <>
               <Log club={known} movements={inside.movements} />
-              <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} onClose={() => setPage("ground")} />
+              <Lineup key={JSON.stringify([inside.formation, inside.lineup])} club={known} inside={inside} act={act} sending={sending} onClose={() => setPage("ground")} />
             </>
           )}
         </div>
@@ -144,10 +144,10 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         </div>
       </div>
       {inside && spot && (
-        <Popup small title={t(spot === "donation" ? "money.title" : `upgrade.${spot}`)} onClose={() => setSpot(null)}>
+        <Popup small title={t(spot === "donation" ? "money.title" : spot === "stars" ? "money.stars" : `upgrade.${spot}`)} onClose={() => setSpot(null)}>
           {failure && <p className="failure" role="alert">{t(failure)}</p>}
-          {spot === "donation"
-            ? <Donate club={known} inside={inside} act={act} sending={sending} />
+          {spot === "donation" || spot === "stars"
+            ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
             : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
         </Popup>
       )}

@@ -13,6 +13,17 @@ test.each(["DATABASE_URL", "BASE_URL"])("%s is required and named in the error",
   expect(() => loadConfig(env)).toThrow(name);
 });
 
+test.each(["http://192.168.1.20:3001", "http://10.0.0.5:3001", "http://172.16.4.2", "http://172.31.4.2", "http://server.local:3001", "http://25.1.2.3:3001", "http://100.101.2.3:3001"])(
+  "the test mode also accepts plain http on a local network or a VPN: %s", (url) => {
+    expect(loadConfig({ ...valid, BASE_URL: url, TEST_MODE: "1" }).baseUrl).toBe(url);
+    expect(() => loadConfig({ ...valid, BASE_URL: url })).toThrow("BASE_URL");
+  });
+
+test.each(["http://game.example", "http://8.8.8.8:3001", "http://172.32.0.1", "http://100.128.0.1", "http://192.168.1.20.game.example", "http://0.0.0.0:3001"])(
+  "even in test mode, plain http is refused anywhere else: %s", (url) => {
+    expect(() => loadConfig({ ...valid, BASE_URL: url, TEST_MODE: "1" })).toThrow("BASE_URL");
+  });
+
 test("the test mode is off unless asked for, and accepts nothing unclear", () => {
   expect(loadConfig(valid).testMode).toBe(false);
   expect(loadConfig({ ...valid, TEST_MODE: "1" }).testMode).toBe(true);

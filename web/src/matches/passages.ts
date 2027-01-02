@@ -1,6 +1,5 @@
 /** What the scene of a match shows: one passage of play after another. */
 import type { Match, Moment } from "../../../server/src/api.ts";
-import { FORMATION } from "../../../server/src/game/formation.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
 
 export type Side = "home" | "away";
@@ -34,21 +33,24 @@ const towards = (side: Side, advance: number) => (side === "home" ? advance : 10
 
 export const otherSide = (side: Side): Side => (side === "home" ? "away" : "home");
 
+const PLAYERS = 11;
+type Sides = Pick<Match, "id" | Side>;
+
 /** Nobody knows who has the ball between two moments, so it is made up, without any effect on the match. The same step always gives the same player. */
-function carrierAt(match: number, step: number): Who {
-  const random = createRandom(`${match} carrier ${step}`);
+function carrierAt(match: Sides, step: number): Who {
+  const random = createRandom(`${match.id} carrier ${step}`);
   // The goalkeepers stay at home.
-  return { side: random() < 0.5 ? "home" : "away", place: 1 + Math.floor(random() * (FORMATION.length - 1)) };
+  return { side: random() < 0.5 ? "home" : "away", place: 1 + Math.floor(random() * (PLAYERS - 1)) };
 }
 
-export function passageAt(match: number, step: number): Passage {
-  const random = createRandom(`${match} passage ${step}`);
+export function passageAt(match: Sides, step: number): Passage {
+  const random = createRandom(`${match.id} passage ${step}`);
   const carrier = carrierAt(match, step);
   const next = carrierAt(match, step + 1);
-  const ball = Math.round(towards(carrier.side, ADVANCE[FORMATION[carrier.place]!] + random() * 14 - 7));
+  const ball = Math.round(towards(carrier.side, ADVANCE[match[carrier.side].players[carrier.place]!.position] + random() * 14 - 7));
   // Whoever wins the ball is the next to have it.
   if (next.side !== carrier.side) return { carrier, rival: next, result: "lost", ball };
-  const rival = { side: otherSide(carrier.side), place: 1 + Math.floor(random() * (FORMATION.length - 1)) };
+  const rival = { side: otherSide(carrier.side), place: 1 + Math.floor(random() * (PLAYERS - 1)) };
   return random() < 0.4 ? { carrier, rival, result: "kept", ball } : { carrier, rival: null, result: "pass", ball };
 }
 
