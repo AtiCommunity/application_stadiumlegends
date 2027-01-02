@@ -40,6 +40,16 @@ export const WrenchIcon = () => (
   </Icon>
 );
 
+/** Left to chance. */
+export const DiceIcon = () => (
+  <Icon>
+    <Group rotate={-12}>
+      <Shape d="M-16-24H16Q24-24 24-16V16Q24 24 16 24H-16Q-24 24-24 16V-16Q-24-24-16-24Z" fill="#fff" shade="M12-26H28V28H-18Q12 20 12-26Z" />
+      <path d="M-12-12h.01M12-12h.01M0 0h.01M-12 12h.01M12 12h.01" fill="none" stroke={INK} strokeWidth="10" strokeLinecap="round" />
+    </Group>
+  </Icon>
+);
+
 /** A shirt on its hanger. */
 export const ShopIcon = () => (
   <Icon>

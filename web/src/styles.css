@@ -1274,38 +1274,52 @@ button.quiet {
   max-width: 100%;
 }
 
+/* Beside the legs, where the widest hair does not reach, above what the position is about. */
 .surprise {
   position: absolute;
-  top: 0;
-  bottom: 2rem;
-  width: 3rem;
-  padding: 0.4rem;
-  border: 0;
-  background: none;
+  right: 0.35rem;
+  bottom: 1.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 2rem;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.surprise.before {
-  left: calc(50% - 2.25rem);
-}
-
-.surprise.after {
-  left: calc(50% + 5.25rem);
+.surprise:hover {
+  background: #fff;
 }
 
 .surprise svg {
-  display: block;
-  width: 100%;
-  max-height: 100%;
-  margin: auto;
-  fill: var(--card);
-  stroke: var(--ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
+  width: 1.75rem;
+  height: 1.75rem;
 }
 
-.surprise:hover svg {
-  fill: #fff;
+/* Narrower, only the die leaves room for the feet. */
+@media (width < 1024px) {
+  .surprise span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* What the position is about takes two lines there. */
+@media (width < 375px) {
+  .surprise {
+    bottom: 2.75rem;
+  }
 }
 
 /* The player stays in sight while the features change below. */
@@ -6361,7 +6375,7 @@ html:has(.bottom) {
 
   .studio .character {
     height: clamp(16rem, 62dvh, 36rem);
-    /* Beside the positions, between two arrows that touch neither. */
+    /* Beside the positions. */
     margin-left: 5rem;
   }
 
@@ -6372,16 +6386,16 @@ html:has(.bottom) {
   }
 
   .surprise {
-    width: 3.5rem;
+    right: 0.6rem;
+    bottom: 2.25rem;
   }
+}
 
-  .surprise.before {
-    left: 5rem;
-  }
-
-  .surprise.after {
-    right: 0.25rem;
-    left: auto;
+@media (width >= 1024px) {
+  .surprise {
+    gap: 0.25rem;
+    padding: 0 0.7rem 0 0.45rem;
+    font-size: 0.9rem;
   }
 }
 
