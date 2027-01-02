@@ -94,7 +94,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
                 <>
                   <p><b>{t(`skill.${skill}`)}</b>{gear > 0 && <>{t("sheet.colon")} {t("help.skill.gear", { own, gear })}</>}</p>
                   <p>{t(`skill.${skill}.use`)}</p>
-                  <p>{t("help.skill.weight", { percent: WEIGHTS[player.position][skill]! })} {t(`help.talent.${player.position}`)}</p>
+                  <p>{t("help.skill.weight", { percent: WEIGHTS[player.position][skill]! })} {t("help.talent")}</p>
                 </>
               )}
             >
