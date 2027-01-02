@@ -147,7 +147,7 @@ body {
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
-  margin-block: -0.25rem;
+  margin-block: -0.75rem;
   padding: 0;
   border: 0;
   background: none;
@@ -3104,12 +3104,12 @@ button.quiet {
 }
 
 /* On a phone, the button to the screen before takes the place of the letters. */
-@media (width < 768px) {
-  .tools.inner .letters {
+@media (width < 768px) or (height < 480px) {
+  .tools .letters:has(+ button) {
     display: none;
   }
 
-  #root:has(.test-tools) .tools.inner > button {
+  #root:has(.test-tools) .tools > .letters + button {
     margin-left: 2.75rem;
   }
 }

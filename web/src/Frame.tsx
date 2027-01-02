@@ -64,7 +64,7 @@ export function Top({ purse = false }: { purse?: boolean }) {
   return (
     <header className="top">
       {purse && (
-        <div className={parent === null ? "tools" : "tools inner"}>
+        <div className="tools">
           <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
             <WrenchIcon />
           </Link>
