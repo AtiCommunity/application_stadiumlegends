@@ -211,6 +211,24 @@ test("a live match waits during a break, then tells what was missed before it go
   expect(screen.getByText("Live", { selector: ".badge *" })).toBeTruthy();
 });
 
+test("a live match has the same four buttons as a replay from the start, without anything to skip to", async () => {
+  await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
+  const buttons = () => within(screen.getByRole("group", { name: "Watch the match" })).getAllByRole("button");
+  expect(buttons()).toHaveLength(4);
+  const skip = buttons()[3]!;
+  expect(skip.getAttribute("aria-disabled")).toBe("true");
+  fireEvent.click(skip);
+  expect(screen.getByText("Live", { selector: ".badge *" })).toBeTruthy();
+  // The speed is kept for what is watched behind the real match.
+  press("Speed of replays: ×1");
+  press("Start again from kick-off");
+  expect(screen.getByRole("button", { name: "Speed: ×2" })).toBeTruthy();
+  expect(buttons()).toHaveLength(4);
+  expect(skip.getAttribute("aria-disabled")).toBeNull();
+  press("Back to live");
+  expect(screen.getByText("Live", { selector: ".badge *" })).toBeTruthy();
+});
+
 test("the final whistle during a break waits too, and whoever is in a hurry goes back to live", async () => {
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok({ ...GOAL, nextAt: new Date(Date.parse(GOAL.now) + 3000).toISOString() }), ok(OVER)] });
   press("Pause");
