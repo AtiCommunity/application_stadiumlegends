@@ -41,7 +41,7 @@ test("whoever has the ball always takes it towards the goal they attack, whateve
     expect((ball - from) * ways[side]).toBeLessThanOrEqual(7);
     for (const place of [ball, end]) expect(Math.abs(place - 50)).toBeLessThanOrEqual(40);
     if (result === "lost" || result === "block") expect((ball - end) * ways[side]).toBeGreaterThan(0);
-    else if (result === "pass") expect((end - ball) * ways[side]).toBeCloseTo({ back: 1, short: 7, high: 12 }[passage.pass!]);
+    else if (result === "pass") expect((end - ball) * ways[side]).toBeCloseTo({ back: 1, short: 7, high: 12, home: 0 }[passage.pass!]);
     else expect(end).toBe(ball);
     before = passage;
   };
@@ -174,4 +174,28 @@ test("the way to the next attack is a duel, a pass, or nothing at all, then the 
   const foul = { by: 3, line: 1 };
   expect(wayTo({ side: "away", actor: 9, foul }, duel)).toBe(lengthOf({ result: "foul" }));
   expect(wayTo({ side: "away", actor: 9, foul }, foulOf({ side: "away", actor: 9, foul }, duel)!)).toBe(0);
+});
+
+test("a shot from far away, a header and a goalkeeper who shoots from home start where they should", () => {
+  const moment = { minute: 9, side: "home", action: "goal", line: 1, actor: 9, rival: 0 } as const;
+  const keeper = { ...moment, actor: 0, kind: "clearance" } as const;
+  for (let step = 1; step < 300; step++) {
+    const before = passageAt(MATCH, step);
+    const long = passageOf({ ...moment, kind: "long" }, before);
+    expect(long).toMatchObject({ far: true, end: 90, rival: { side: "away", place: 0 } });
+    expect(long.ball).toBeGreaterThanOrEqual(68);
+    expect(passageOf({ ...moment, kind: "header" }, before)).toMatchObject({ header: true, ball: 90 });
+    // The ball goes home in one passage, whoever has it.
+    const home = passageAfter(MATCH, step + 1, before, { side: "home", place: 0, kind: "clearance" });
+    expect(home).toMatchObject({ far: true, end: 14 });
+    expect(wayTo(keeper, before)).toBe(lengthOf(home));
+    expect(wayTo(keeper, home)).toBe(0);
+    expect(passageOf(keeper, home)).toMatchObject({ carrier: { side: "home", place: 0 }, far: true, start: 14, ball: 16, end: 90 });
+  }
+});
+
+test("whoever stops a goalkeeper far from home shoots at once, at an empty goal", () => {
+  const stopped = passageOf({ minute: 9, side: "home", action: "block", line: 1, actor: 0, rival: 4, kind: "close", report: "keeper" }, passages[20]!);
+  const empty = passageOf({ minute: 12, side: "away", action: "goal", line: 1, actor: 4, rival: 0, kind: "empty", report: "empty" }, stopped);
+  expect(empty).toMatchObject({ carrier: stopped.rival, rival: null, far: true, start: stopped.end, end: 10 });
 });
