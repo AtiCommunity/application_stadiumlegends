@@ -65,6 +65,9 @@ test("trying on changes the drawing, not the server", async () => {
   const server = await open("/shop");
   const bag = await card(en["item.bin-bag"]);
   const before = layer("shirt");
+  // Looking at it is enough to ring its place.
+  const sheet = within(screen.getByRole("region", { name: "Your player" }));
+  expect(sheet.getByRole("button", { name: /^Shirt/ }).closest("li")!.className).toBe("looked");
   await press(bag, /^Try on/);
   expect(layer("shirt")).not.toBe(before);
   // The bag gives two points of stamina: an arrow says it next to the bar.
@@ -76,8 +79,8 @@ test("trying on changes the drawing, not the server", async () => {
   expect(within(again).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
   await press(again, /^Try on/);
   expect(layer("shirt")).toBe(before);
-  // The flippers are still on, and give two points too.
-  expect(stamina()).toBe("Stamina ▲ +212");
+  // The bag is still looked at, and the flippers are still on.
+  expect(stamina()).toBe("Stamina ▲ +414");
   expect(sentTo(server)).toEqual([]);
 });
 
