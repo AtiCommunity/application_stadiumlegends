@@ -22,11 +22,19 @@ const Ball = () => (
   </svg>
 );
 
-const Field = () => (
-  <svg viewBox="0 0 400 24" preserveAspectRatio="none" aria-hidden="true">
-    <rect width="400" height="24" fill="#3f9a28" />
-    <path d="M200 0V24M0 4H24V20H0M400 4H376V20H400" fill="none" stroke="#fff" strokeWidth="2" opacity=".8" />
+/** Its lines keep their proportions, however long the pitch is. */
+const Area = () => (
+  <svg viewBox="0 0 80 100">
+    <path d="M0 12H52V88H0M0 32H21V68H0M52 36Q66 50 52 64" fill="none" stroke="#fff" strokeWidth="5" />
   </svg>
+);
+
+const Field = () => (
+  <div className="field-lines" aria-hidden="true">
+    <Area />
+    <svg viewBox="0 0 60 100"><path d="M30 0V100M6 50A24 24 0 1 1 54 50A24 24 0 1 1 6 50" fill="none" stroke="#fff" strokeWidth="5" /></svg>
+    <Area />
+  </div>
 );
 
 /** Players made up by the game have a face drawn from their name. */
