@@ -4,6 +4,7 @@ import type { Currency, Levels, Role, Upgrade } from "./game/club.ts";
 import type { Formation } from "./game/formation.ts";
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
+import type { Duels } from "./game/duels.ts";
 import type { Moment } from "./game/match.ts";
 import type { Skill, Skills } from "./game/skills.ts";
 import type { Styles } from "./game/styles.ts";
@@ -237,6 +238,10 @@ export interface MatchEnd {
   line: number;
   /** From 1 to 10 by halves, home side first. */
   grades: [number[], number[]];
+  /** In percent. Null, as the duels, for the matches played before they were counted. */
+  possession: [number, number] | null;
+  /** Won and lost by each player. */
+  duels: [Duels[], Duels[]] | null;
   /** What the match brings to the reader, if they played. */
   reward: { coins: number; popularity: number } | null;
 }

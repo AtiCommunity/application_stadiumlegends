@@ -57,6 +57,8 @@ function show(row: Row, now: Date): Match {
     end: over ? {
       line: result.final,
       grades: result.grades,
+      possession: result.possession ?? null,
+      duels: result.duels ?? null,
       reward: row.coins !== null && row.popularity !== null ? { coins: row.coins, popularity: row.popularity } : null,
     } : null,
   };

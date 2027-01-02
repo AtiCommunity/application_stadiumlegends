@@ -13,9 +13,10 @@ import { shirts } from "./shirts.ts";
 export function Recap({ match, end, onAgain }: { match: Match; end: NonNullable<Match["end"]>; onAgain(): void }) {
   const { t, locale } = useLocale();
   const { you } = match;
-  const { scorers, figures, best } = recapOf(match, end.grades);
+  const { scorers, figures, best, duels } = recapOf(match, end);
   const colours = shirts(match);
   const number = new Intl.NumberFormat(locale);
+  const percent = new Intl.NumberFormat(locale, { style: "percent" });
   const star = match[best.side].players[best.place]!;
   const scored = (side: Side) => (
     <ul aria-label={clubName(t, match[side].club)}>
@@ -26,6 +27,12 @@ export function Recap({ match, end, onAgain }: { match: Match; end: NonNullable<
       ))}
     </ul>
   );
+  const own = you && end.duels?.[you.side === "home" ? 0 : 1][you.place];
+  const fights = duels && [
+    { title: t("match.duels.strongest"), ...duels.strongest },
+    { title: t("match.duels.weakest"), ...duels.weakest },
+    ...(you && own ? [{ title: t("match.duels.yours"), side: you.side, place: you.place, won: own[0], lost: own[1] }] : []),
+  ];
   return (
     <section className="recap" aria-label={t("match.recap")}>
       {you && end.reward && (
@@ -56,22 +63,39 @@ export function Recap({ match, end, onAgain }: { match: Match; end: NonNullable<
         </thead>
         <tbody>
           {FIGURES.map((figure) => {
-            const [home, away] = figures[figure];
+            const values = figures[figure];
+            if (!values) return null;
+            const [home, away] = values;
+            const show = (value: number) => (figure === "possession" || figure === "conversion" ? percent.format(value / 100) : number.format(value));
             return (
               <tr key={figure}>
-                <td>{home}</td>
+                <td>{show(home)}</td>
                 <th scope="row">
                   {t(`match.figure.${figure}`)}
                   <span className="recap-bar" aria-hidden="true">
                     <i style={{ flexGrow: home, background: colours.home.cloth[0] }} /><i style={{ flexGrow: away, background: colours.away.cloth[0] }} />
                   </span>
                 </th>
-                <td>{away}</td>
+                <td>{show(away)}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
+      {fights && (
+        <section className="recap-duels" aria-labelledby="duels">
+          <h2 id="duels">{t("match.duels")}</h2>
+          <dl>
+            {fights.map(({ title, side, place, won, lost }) => (
+              <div key={title} className={you?.side === side && you.place === place ? "me" : undefined}>
+                <dt>{title}</dt>
+                <dd>{match[side].players[place]!.name}</dd>
+                <dd aria-label={t("match.duels.count", { won, lost })}>{won} - {lost}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <div className="recap-next">
         <button type="button" className="button" onClick={onAgain}>{t("match.again")}</button>
         {you && end.reward && <Link className="button" href="/training">{t("home.train")}</Link>}

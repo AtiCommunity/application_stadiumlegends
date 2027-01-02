@@ -4614,7 +4614,7 @@ html:has(.bottom) {
   margin: 0;
 }
 
-.recap > :is(.recap-best, .recap-goals, .recap-figures) {
+.recap > :is(.recap-best, .recap-goals, .recap-figures, .recap-duels) {
   padding: 0.4rem 0.75rem;
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 30%);
@@ -4689,6 +4689,35 @@ html:has(.bottom) {
   line-height: 1.2;
 }
 
+.recap-duels {
+  text-align: center;
+}
+
+.recap-duels dl,
+.recap-duels dd {
+  margin: 0;
+}
+
+.recap-duels dl > div {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.recap-duels dt {
+  color: var(--chalk-soft);
+}
+
+.recap-duels dd {
+  font-weight: 700;
+}
+
+.recap-duels .me dd {
+  color: var(--card);
+}
+
 .recap-bar {
   display: flex;
   gap: 2px;
@@ -4711,6 +4740,11 @@ html:has(.bottom) {
 @media (min-width: 768px) {
   .recap {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The goals and the duels on its left. */
+  .recap-figures {
+    grid-row: span 2;
   }
 
   .recap-next {
