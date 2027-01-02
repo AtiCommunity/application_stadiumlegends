@@ -90,22 +90,30 @@ interface ChoosingProps {
 function Choosing({ heading, remark, action, choices, host, blocked = null }: ChoosingProps) {
   const [wanted, setWanted] = useState<string | null>(null);
   const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
+  // Its sheet says it all.
+  const single = choices.length === 1;
   return (
     <>
       <div className="cast">{host}</div>
-      <section className="offers">
-        <h2>{heading}</h2>
-        <ul>
-          {choices.map(({ id, name, note }) => (
-            <li key={id}>
-              <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
-                <span>{name}</span>{note && <> <span>{note}</span></>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        {remark && <p className="remark">{remark}</p>}
-      </section>
+      {(!single || remark) && (
+        <section className="offers">
+          {!single && (
+            <>
+              <h2>{heading}</h2>
+              <ul>
+                {choices.map(({ id, name, note }) => (
+                  <li key={id}>
+                    <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
+                      <span>{name}</span>{note && <> <span>{note}</span></>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {remark && <p className="remark">{remark}</p>}
+        </section>
+      )}
       {chosen && (
         <section className="sheet" aria-labelledby="chosen">
           <h3 id="chosen">{chosen.name}</h3>
