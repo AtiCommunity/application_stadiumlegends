@@ -3539,3 +3539,10 @@ html:has(.bottom) {
     min-height: 9rem;
   }
 }
+
+/* On a computer, the posts of the goal stand outside of the column: nothing is cut on the sides. */
+@media (min-width: 768px) and (min-height: 480px) {
+  #root:has(.bottom) {
+    overflow: visible clip;
+  }
+}
