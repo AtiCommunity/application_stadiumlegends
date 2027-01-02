@@ -43,6 +43,8 @@ export const SETTINGS = {
     resale: 0.3,
     /** The price of a legendary item. */
     legendaryStars: 8,
+    /** How often a selection of the shop has one among its items. */
+    legendaryChance: 0.15,
   },
   shop: {
     items: 8,
