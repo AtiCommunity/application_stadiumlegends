@@ -114,20 +114,23 @@ test("the formation changes with the arrows, and everyone keeps their position",
 
 test("a donation moves coins from the player to the club", async () => {
   const server = await open(desk("member"), {
-    "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 60 })],
-    "POST /api/club/donate": ok(desk("member", { coins: 360, movements: [{ nickname: "Zoé", currency: "coins", amount: 40, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
+    "GET /api/progress": [ok(PROGRESS), ok({ ...PROGRESS, coins: 30 })],
+    "POST /api/club/donate": ok(desk("member", { coins: 390, movements: [{ nickname: "Zoé", currency: "coins", amount: 70, reason: "donation", at: "2027-01-04T12:00:00.000Z" }] })),
   });
   const money = await spot(/320/);
   await waitFor(() => money.getByText(/You have 100/));
   money.getByText(/320/);
   const field = money.getByRole("spinbutton");
   await userEvent.clear(field);
-  await userEvent.type(field, "40");
+  await userEvent.type(field, "70");
   await click(money.getByRole("button", { name: en["donate.submit"] }));
-  await money.findByText(/360/);
-  await money.findByText(/You have 60/);
-  expect(server.sent("POST /api/club/donate")).toEqual([{ coins: 40 }]);
-  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toContain("40");
+  await money.findByText(/390/);
+  await money.findByText(/You have 30/);
+  // A thank you, and not what giving the same amount again would need.
+  await money.findByText("Thank you! Coins given: 70.");
+  expect(money.queryByText(/short/)).toBeNull();
+  expect(server.sent("POST /api/club/donate")).toEqual([{ coins: 70 }]);
+  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toContain("70");
 });
 
 test.each(["5", "101", ""])("a donation of '%s' is not sent, and the reason is given", async (coins) => {
