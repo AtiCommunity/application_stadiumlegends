@@ -8,7 +8,7 @@ import { popularityLevel, popularityNeeded } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { talent } from "../game/skills.ts";
 import { comboHundredths, nextInCombo } from "../game/training.ts";
-import { collect, offersOf, trainingsOf } from "./activity.ts";
+import { offersOf, settleActivity, trainingsOf } from "./activity.ts";
 import { readRecord } from "../matches/record.ts";
 import { settleMatches } from "../matches/settle.ts";
 import { readNews } from "../clubs/chat.ts";
@@ -37,15 +37,16 @@ export function createActions(deps: Deps) {
     ]);
     const level = popularityLevel(state.popularity);
     const { activity } = state;
-    const times = activity && { startedAt: activity.startedAt.toISOString(), endsAt: activity.endsAt.toISOString() };
+    const times = activity && { startedAt: activity.startedAt.toISOString(), endsAt: activity.endsAt.toISOString(), gains: activity.gains };
     return {
       now: now.toISOString(),
       nextDayAt: nextDayAt(now).toISOString(),
       coins: state.coins,
       stars: state.stars,
       energy: Math.floor(state.energy),
-      nextEnergyAt: activity ? null : nextEnergyAt(state.energy, now)?.toISOString() ?? null,
+      nextEnergyAt: activity && activity.endsAt > now ? null : nextEnergyAt(state.energy, now)?.toISOString() ?? null,
       physioVisits: state.physioVisits,
+      physioWaiting: state.physioWaiting,
       trainingsToday: state.trainingsToday,
       skills: state.skills,
       talent: talent(state.talentPoints),
@@ -72,27 +73,27 @@ export function createActions(deps: Deps) {
 
   type Action<T> = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<T>;
 
-  /** Collects what is finished, then runs `action`. A refusal undoes both. A new popularity level fills both shops at once with what it unlocks. */
+  /** Settles what is finished, then runs `action`. A refusal undoes both. A new popularity level fills both shops at once with what it unlocks. */
   async function run<T>(accountId: number, action: Action<T>) {
     const now = deps.now();
     const done = await changeState(pool, accountId, now, async (state, client) => {
       const before = popularityLevel(state.popularity);
-      const reward = await collect(client, state, now);
+      await settleActivity(client, state, now);
       await settleMatches(client, state, now);
       const result = await action(client, state, now);
       if (popularityLevel(state.popularity) > before) {
         restock(state, now);
         restockSnacks(state, now);
       }
-      return { reward, result };
+      return result;
     });
-    return done && { state: done.state, now, ...done.result };
+    return done && { state: done.state, now, result: done.result };
   }
 
-  /** Answers the new progress, with what has just been collected. */
-  async function act(accountId: number, action: Action<void> = async () => {}) {
+  /** Answers the new progress, with what `action` has collected. */
+  async function act(accountId: number, action: Action<Reward | null | void> = async () => {}) {
     const done = await run(accountId, action);
-    return done && { state: done.state, progress: await show(done.state, done.reward, done.now) };
+    return done && { state: done.state, progress: await show(done.state, done.result ?? null, done.now) };
   }
 
   /** Gives what was waiting for the player, and answers the new progress. */
@@ -101,13 +102,13 @@ export function createActions(deps: Deps) {
       daily: null,
       trophies: await payTrophies(client, state, now),
     }));
-    return done && show(done.state, done.reward, done.now, done.result);
+    return done && show(done.state, null, done.now, done.result);
   }
 
   /** Spins the wheel of the day. */
   async function spinDaily(accountId: number): Promise<Progress | null> {
     const done = await run(accountId, spin);
-    return done && show(done.state, done.reward, done.now, { daily: done.result, trophies: [] });
+    return done && show(done.state, null, done.now, { daily: done.result, trophies: [] });
   }
 
   return { show, act, visit, spinDaily };
