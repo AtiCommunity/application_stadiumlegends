@@ -1497,24 +1497,71 @@ button.quiet {
 
 .sheet .hours {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   align-items: center;
-  min-height: 2.75rem;
 }
 
-.sheet .hours input {
+.hours p {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.hours output {
+  color: var(--card);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.hours .step {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hours .step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hours .scale {
   flex: 1;
   min-width: 0;
-  height: 2.75rem;
+}
+
+/* A mark is as wide as the thumb, whose centre then stands above its number. */
+.hours input {
+  display: block;
+  width: 100%;
+  height: 2rem;
   margin: 0;
   accent-color: var(--card);
   cursor: pointer;
 }
 
-.sheet .hours output {
-  min-width: 2.5rem;
-  font-weight: 700;
-  text-align: right;
+.hours .marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.hours .marks span {
+  width: 1rem;
+  text-align: center;
 }
 
 /* Once it has started, the whole scene is about it: as in the original game, only the time and a way out below. */
