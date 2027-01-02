@@ -130,11 +130,14 @@ test("a match stays as it was played when its player changes look or position", 
   const { game, zoe } = await hired(pool);
   game.wait(60 * SECOND);
   const before = await latest(zoe);
-  await zoe.send("PATCH", "/api/player", { position: "goalkeeper", look: { ...LOOK, nose: 2 } });
+  const look = { ...LOOK, nose: 2 };
+  await zoe.send("PATCH", "/api/player", { position: "goalkeeper", look });
+  // Only their face follows.
+  before.home.players[before.you!.place]!.drawn!.look = look;
   expect(await latest(zoe)).toEqual(before);
 }));
 
-test("real players have their face and gear while the match is live, the others have none", () => withSchema(async (pool) => {
+test("real players have their face and gear, the others have none", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
   await pool.query("INSERT INTO owned_items (account_id, item, worn, bought_at) SELECT account_id, unnest(ARRAY['horned-helmet', 'jet-boots']), unnest(ARRAY[true, false]), now() FROM players");
   const lou = game.browser();
@@ -144,8 +147,9 @@ test("real players have their face and gear while the match is live, the others 
   const { home, away } = (await lou.send("GET", `/api/matches/${id}`)).json<Match>();
   expect(home.players[you!.place]!.drawn).toEqual({ look: LOOK, outfit: { head: "horned-helmet" } });
   expect([...home.players, ...away.players].filter(({ drawn }) => drawn)).toHaveLength(1);
+  // A finished match can be watched again.
   game.wait(60 * SECOND);
-  expect(JSON.stringify(await latest(zoe))).not.toContain("drawn");
+  expect((await latest(zoe)).home.players[you!.place]!.drawn).toBeTruthy();
 }));
 
 test("a deleted player leaves the match, under another name", () => withSchema(async (pool) => {

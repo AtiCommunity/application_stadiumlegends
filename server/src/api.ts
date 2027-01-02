@@ -188,7 +188,7 @@ export interface MatchSide {
 export interface MatchPlayer {
   name: string;
   position: Position;
-  /** What a real player looks like today, as long as the match is live. */
+  /** What a real player looks like today. */
   drawn?: Pick<Player, "look" | "outfit">;
 }
 
