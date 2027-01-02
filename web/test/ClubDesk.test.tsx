@@ -54,7 +54,7 @@ test.each([
 ] as const)("a %s only sees what the role allows", async (role, requests, lineup, presides) => {
   await open(desk(role));
   expect(screen.queryByRole("region", { name: en["requests.title"] }) !== null).toBe(requests);
-  expect(region(en["lineup.title"]).queryByRole("button", { name: en["lineup.edit"] }) !== null).toBe(lineup);
+  expect(region(new RegExp(en["lineup.title"])).queryByRole("button", { name: en["lineup.edit"] }) !== null).toBe(lineup);
   expect(region(/Members/).queryAllByRole("button", { name: en["manage.open"] })).toHaveLength(presides ? 2 : 0);
   expect(screen.queryByRole("button", { name: en["edit.open"] }) !== null).toBe(presides);
   for (const name of [/^The stadium/, /^The coach/, /^The director/]) {
@@ -68,7 +68,7 @@ test.each([
 
 test("the line-up says who plays, how well, and who is out of position", async () => {
   await open(desk("member"));
-  const rows = region(en["lineup.title"]).getAllByRole("listitem").map((row) => row.textContent!);
+  const rows = region(new RegExp(en["lineup.title"])).getAllByRole("listitem").map((row) => row.textContent!);
   expect(rows).toHaveLength(11);
   expect(rows[0]).toContain("Ada");
   expect(rows[0]).toContain("12");
@@ -80,17 +80,36 @@ test("the line-up says who plays, how well, and who is out of position", async (
 
 test("a place is given from a list, and nobody holds two of them", async () => {
   const server = await open(desk("captain"), { "PUT /api/club/lineup": ok(desk("captain")) });
-  expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(0);
-  await click(region(en["lineup.title"]).getByRole("button", { name: en["lineup.edit"] }));
-  const lists = region(en["lineup.title"]).getAllByRole<HTMLSelectElement>("combobox");
+  expect(region(new RegExp(en["lineup.title"])).queryAllByRole("combobox")).toHaveLength(0);
+  await click(region(new RegExp(en["lineup.title"])).getByRole("button", { name: en["lineup.edit"] }));
+  const lists = region(new RegExp(en["lineup.title"])).getAllByRole<HTMLSelectElement>("combobox");
   expect(lists[0]!.value).toBe("");
   expect(lists[9]!.value).toBe("2");
   await userEvent.selectOptions(lists[1]!, "2");
   expect(lists[9]!.value).toBe("");
   await userEvent.selectOptions(lists[10]!, "9");
-  await click(region(en["lineup.title"]).getByRole("button", { name: en["lineup.save"] }));
-  expect(server.sent("PUT /api/club/lineup")).toEqual([{ places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
-  await waitFor(() => expect(region(en["lineup.title"]).queryAllByRole("combobox")).toHaveLength(0));
+  await click(region(new RegExp(en["lineup.title"])).getByRole("button", { name: en["lineup.save"] }));
+  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "4-3-3", places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
+  await waitFor(() => expect(region(new RegExp(en["lineup.title"])).queryAllByRole("combobox")).toHaveLength(0));
+});
+
+test("the formation changes with the arrows, and everyone keeps their position", async () => {
+  const server = await open(desk("captain"), { "PUT /api/club/lineup": ok(desk("captain", { formation: "3-4-3" })) });
+  const board = () => region(new RegExp(en["lineup.title"]));
+  const press = (name: string) => click(board().getByRole("button", { name }));
+  await press(en["lineup.edit"]);
+  await press(en["lineup.previous"]);
+  board().getByText("4-4-2");
+  expect(board().getAllByRole("combobox", { name: /^Midfielder/ })).toHaveLength(4);
+  await press(en["lineup.next"]);
+  for (const _ of [1, 2, 3]) await press(en["lineup.next"]);
+  board().getByText("5-4-1");
+  await press(en["lineup.previous"]);
+  board().getByText("3-4-3");
+  await press(en["lineup.save"]);
+  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "3-4-3", places: [null, null, null, null, null, null, null, null, 2, null, null] }]);
+  await waitFor(() => expect(board().queryAllByRole("combobox")).toHaveLength(0));
+  board().getByText("3-4-3");
 });
 
 test("a donation moves coins from the player to the club", async () => {
@@ -239,7 +258,7 @@ test("the parts of the club are folders, and the board of the ground opens the l
   await click(spots.getByRole("button", { name: en["lineup.title"] }));
   const shown = () => document.querySelector("main")!.dataset.page;
   expect(shown()).toBe("lineup");
-  await click(region(en["lineup.title"]).getByRole("button", { name: en["popup.close"] }));
+  await click(region(new RegExp(en["lineup.title"])).getByRole("button", { name: en["popup.close"] }));
   expect(shown()).toBe("ground");
 });
 

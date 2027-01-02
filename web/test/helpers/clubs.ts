@@ -31,6 +31,7 @@ export const joined = (club: ClubCard, role: Club["people"][number]["role"] = "m
     levels: { stadium: 1, coach: 0, manager: 0 },
     prices: { stadium: 560, coach: 500, manager: 500 },
     movements: [],
+    formation: "4-3-3",
     lineup: Array.from({ length: 11 }, () => ({ id: null, wished: false, strength: 10 })),
     requests: role === "member" ? null : [],
   },

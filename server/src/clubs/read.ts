@@ -5,7 +5,7 @@ import { keyOf } from "../accounts/nickname.ts";
 import { CLUBS } from "../content/clubs.ts";
 import { may, upgradePrice, type Levels, type Role, type Upgrade } from "../game/club.ts";
 import { pickLineup } from "../game/lineup.ts";
-import { FORMATION } from "../game/formation.ts";
+import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS, talent } from "../game/skills.ts";
 import { strength } from "../game/strength.ts";
@@ -93,7 +93,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
 /** What only the members see. */
 async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Promise<Club["inside"]> {
   const [{ rows: [club] }, { rows: movements }, { rows: requests }, squads] = await Promise.all([
-    pool.query<Levels & { coins: number }>("SELECT coins, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
+    pool.query<Levels & { coins: number; formation: Formation }>("SELECT coins, formation, stadium, coach, manager FROM clubs WHERE id = $1", [id]),
     pool.query<{ nickname: string | null; amount: number; reason: "donation" | Upgrade; at: Date }>(
       `SELECT nickname, amount, reason, l.created_at AS at FROM club_ledger l LEFT JOIN players USING (account_id)
        WHERE club_id = $1 ORDER BY id DESC LIMIT $2`, [id, MOVEMENTS]),
@@ -104,17 +104,18 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
   ]);
   // The last member left between two requests.
   if (!club) return null;
-  const { coins, ...levels } = club;
+  const { coins, formation, ...levels } = club;
   const { candidates, wishes } = squads.get(id) ?? { candidates: [], wishes: [] };
   return {
     coins,
     levels,
     prices: { stadium: upgradePrice(levels.stadium), coach: upgradePrice(levels.coach), manager: upgradePrice(levels.manager) },
     movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
-    lineup: pickLineup(candidates, wishes).map((member, place) => {
+    formation,
+    lineup: pickLineup(candidates, wishes, FORMATIONS[formation]).map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
       const { skills, drink } = player ?? { skills: STARTING_SKILLS, drink: null };
-      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATION[place]!, drink)) };
+      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATIONS[formation][place]!, drink)) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,
   };
