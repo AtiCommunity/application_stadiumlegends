@@ -329,11 +329,12 @@ export function supporters(level: number): number {
 
 /** `label` is null when the level is unknown: the drawing is then decoration only. */
 export function Stadium({ level, label }: { level: number; label: string | null }) {
+  // In a wide picture, the small grounds stay on the left: in the middle, the coach would hide them.
   const stage = stageOf(level);
   const { Look } = LOOKS[stage]!;
   return (
     <svg
-      viewBox="-400 -324 800 328" preserveAspectRatio={stage === 0 ? "xMinYMax meet" : "xMidYMax meet"} data-upgrade="stadium"
+      viewBox="-400 -324 800 328" preserveAspectRatio={stage < 2 ? "xMinYMax meet" : "xMidYMax meet"} data-upgrade="stadium"
       {...(label === null ? { "aria-hidden": true } : { role: "img", "aria-label": label })}
     >
       <Look taken={supporters(level)} />
