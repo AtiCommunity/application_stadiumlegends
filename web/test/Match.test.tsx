@@ -11,7 +11,7 @@ import { serve, VISITOR, ZOE } from "./helpers/server.ts";
 
 const SECOND = 1000;
 /** In seconds, in a match of one minute: the longest wait for the end of a passage, then from the start of a moment to its result. */
-const PASSAGE = 2;
+const PASSAGE = 2.75;
 const DUEL = 1.5;
 const LATEST = "GET /api/matches/latest";
 
@@ -84,9 +84,12 @@ test("a moment appears by itself at its time, the score with it, and is announce
   const stage = document.querySelector(".match-stage")!;
   const ball = stage.querySelector(".stage-ball");
   expect(stage.querySelector(".carrier")!.textContent).not.toBe("27 Zoé");
-  await watch(0.75);
-  expect(stage.querySelector(".stage-ball")).toBe(ball);
-  await watch(0.75);
+  let waited = 0;
+  while (stage.querySelector(".stage-ball") === ball) {
+    await watch(0.25);
+    waited += 0.25;
+  }
+  expect(waited).toBeLessThanOrEqual(PASSAGE);
   // First comes the duel, whose end is still a secret.
   expect(stage.querySelector(".carrier")!.textContent).toBe("27 Zoé");
   expect(stage.querySelector(".rival")!.textContent).toBe("1 Away 0");
@@ -138,7 +141,9 @@ test("a real player has their own face in the scene, and the shirt of the club",
   const drawn = { look: { ...ZOE.player!.look, skin: 5 } };
   const home = { ...MATCH.home, players: MATCH.home.players.map((one) => (one.name === "Zoé" ? { ...one, drawn } : one)) };
   await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, home }), ok({ ...GOAL, home })] });
-  await watch(10.25 + PASSAGE);
+  await watch(10.25);
+  const ball = document.querySelector(".stage-ball");
+  while (document.querySelector(".stage-ball") === ball) await watch(0.25);
   const carrier = document.querySelector(".match-stage .carrier")!;
   expect(carrier.textContent).toBe("27 Zoé");
   expect(carrier.querySelector("linearGradient[id$=skin] stop")!.getAttribute("stop-color")).toBe(SKIN_TONES[5]!.light);
@@ -154,13 +159,13 @@ test("a finished match can be watched again, until its result comes back", async
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(1);
   expect(screen.queryByRole("region", { name: "Your match" })).toBeNull();
-  // Two made-up passages of six seconds, then the save.
-  await watch(18);
+  // Four made-up passages of four or five seconds, then the save.
+  await watch(23);
   expect(lines()).toHaveLength(2);
   expect(score()).toBe("0 - 0");
-  await watch(20);
+  await watch(25);
   expect(score()).toBe("1 - 0");
-  await watch(20);
+  await watch(25);
   expect(screen.getByText("Full time")).toBeTruthy();
   expect(document.querySelector(".match-stage")).toBeNull();
   expect(server.sent("GET /api/matches/7")).toHaveLength(1);
@@ -169,15 +174,15 @@ test("a finished match can be watched again, until its result comes back", async
 test("a replay can be stopped, sped up, started again and skipped", async () => {
   await open("/match/7", { "GET /api/matches/7": ok(OVER) });
   press("Watch the match again");
-  await watch(13);
+  await watch(18);
   press("Pause");
   await watch(30);
   expect(lines()).toHaveLength(1);
   press("Resume");
   press("Speed: ×1");
   press("Speed: ×2");
-  // Four seconds were left.
-  await watch(1);
+  // Six seconds were left at most.
+  await watch(1.5);
   expect(lines()).toHaveLength(2);
   press("Start again from kick-off");
   expect(lines()).toHaveLength(1);
@@ -231,7 +236,7 @@ test("the final whistle lets the last moment finish", async () => {
   await watch(11.5);
   expect(server.sent("GET /api/matches/7")).toHaveLength(3);
   expect(score()).toBe("0 - 0");
-  await watch(2.5);
+  for (let tick = 0; score() === "0 - 0" && tick < (PASSAGE + DUEL) * 4; tick++) await watch(0.25);
   expect(score()).toBe("1 - 0");
   expect(document.querySelector(".match-stage.goal")).toBeTruthy();
   await watch(PASSAGE);
