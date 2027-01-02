@@ -2503,7 +2503,23 @@ html:has(.bottom) {
   color: inherit;
   font: inherit;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
+}
+
+/* The board speaks for itself where there is no room for words. */
+@media (width < 768px) {
+  .spots .label {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .spots button:has(.label) {
+    padding: 0 0.4rem;
+  }
 }
 
 .spots svg {

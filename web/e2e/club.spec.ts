@@ -20,10 +20,11 @@ const DESK = {
   inside: {
     ...asPresident.inside!,
     coins: 99_999_999,
+    stars: 9999,
     formation: "4-5-1" as const,
     lineup: asPresident.inside!.lineup.map((_, place) => ({ id: place + 8, wished: place > 5, strength: 999 })),
     requests: [{ id: 90, nickname: WIDE, position: "goalkeeper" as const, talent: 9999 }],
-    movements: [{ nickname: WIDE, amount: 1_000_000, reason: "donation" as const, at: "2027-01-04T12:00:00.000Z" }],
+    movements: [{ nickname: WIDE, currency: "coins" as const, amount: 1_000_000, reason: "donation" as const, at: "2027-01-04T12:00:00.000Z" }],
   },
 };
 
@@ -61,7 +62,7 @@ for (const width of [320, 390, 768, 1280]) {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG.name!);
     await fits("the desk");
     const folder = (name: RegExp) => page.locator(".folders").getByRole("button", { name }).click();
-    for (const [spot, name] of [[/^Le stade/, "the stadium"], [/^Le directeur/, "the director"], [/tirelire/, "the piggy bank"]] as const) {
+    for (const [spot, name] of [[/^Le stade/, "the stadium"], [/^Le directeur/, "the director"], [/tirelire/, "the piggy bank"], [/Bocal/, "the jar of stars"]] as const) {
       await page.locator(".ground").getByRole("button", { name: spot }).click();
       await fits(name);
       await page.keyboard.press("Escape");

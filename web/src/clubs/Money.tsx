@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Club } from "../../../server/src/api.ts";
-import { clubBonus, may, type Upgrade } from "../../../server/src/game/club.ts";
+import { clubBonus, may, upgradeStars, type Currency, type Upgrade } from "../../../server/src/game/club.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -15,29 +15,30 @@ interface MoneyProps extends Acting {
 }
 
 /** Everyone may give. */
-export function Donate({ inside, act, sending }: MoneyProps) {
+export function Donate({ inside, act, sending, currency }: MoneyProps & { currency: Currency }) {
   const { t } = useLocale();
   const { known, refresh } = useProgress();
-  const [typed, setTyped] = useState("50");
+  const [typed, setTyped] = useState(currency === "coins" ? "50" : "1");
   if (typeof known === "string") return null;
-  const { coins } = known.progress;
+  const yours = known.progress[currency];
+  const minimum = currency === "coins" ? minDonation : 1;
   const gift = Number(typed);
-  const obstacle = !Number.isInteger(gift) || gift < minDonation
-    ? t("donate.minimum", { coins: minDonation })
-    : gift > coins ? t("obstacle.coins", { coins: gift - coins }) : null;
+  const obstacle = !Number.isInteger(gift) || gift < minimum
+    ? currency === "coins" ? t("donate.minimum", { coins: minimum }) : t("donate.minimum.stars")
+    : gift > yours ? t(currency === "coins" ? "obstacle.coins" : gift - yours === 1 ? "legendary.short.one" : "legendary.short", { [currency]: gift - yours }) : null;
   const give = async () => {
-    await act("POST", "/api/club/donate", { coins: gift });
+    await act("POST", "/api/club/donate", { [currency]: gift });
     await refresh();
   };
   return (
     <div className="donate">
-      <p className="balance">{t("money.balance", { coins: inside.coins })}</p>
+      <p className="balance">{currency === "coins" ? t("money.balance", { coins: inside.coins }) : t("money.balance.stars", { stars: inside.stars })}</p>
       <div className="field">
         <label htmlFor="donation" id="donate">{t("donate.label")}</label>
-        <input id="donation" type="number" inputMode="numeric" min={minDonation} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <input id="donation" type="number" inputMode="numeric" min={minimum} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} />
       </div>
       <Action about="donate" obstacle={obstacle} busy={sending} onPress={() => void give()}>{t("donate.submit")}</Action>
-      <p className="hint">{t("money.yours", { coins })}</p>
+      <p className="hint">{currency === "coins" ? t("money.yours", { coins: yours }) : t("money.yours.stars", { stars: yours })}</p>
     </div>
   );
 }
@@ -49,6 +50,8 @@ export function UpgradeSheet({ club, inside, act, sending, upgrade }: MoneyProps
   const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(upgrade, level) * 100);
   const level = inside.levels[upgrade];
   const price = inside.prices[upgrade];
+  const stars = upgradeStars(level);
+  const missing = stars - inside.stars;
   return (
     <div className="upgrade">
       <p id="upgrade">{t(`upgrade.${upgrade}.line`)}</p>
@@ -56,12 +59,13 @@ export function UpgradeSheet({ club, inside, act, sending, upgrade }: MoneyProps
         <span>{t("upgrade.level", { level, last: upgrades.maxLevel })}</span>
         <span>{price === null ? t("upgrade.now", { percent: percent(level) }) : t("upgrade.effect", { before: percent(level), after: percent(level + 1) })}</span>
         {price !== null && <span>{t("fact.price", { coins: price })}</span>}
+        {stars > 0 && <span>{t("upgrade.stars", { stars })}</span>}
       </p>
-      <p className="hint">{t(club.game === null ? "money.balance" : "money.gameRun", { coins: inside.coins })}</p>
+      <p className="hint">{t(club.game === null ? "money.balance" : "money.gameRun", { coins: inside.coins })}{stars > 0 && ` ${t("money.balance.stars", { stars: inside.stars })}`}</p>
       {spends && price !== null && (
         <Action
           about="upgrade"
-          obstacle={price > inside.coins ? t("upgrade.missing", { coins: price - inside.coins }) : null}
+          obstacle={price > inside.coins ? t("upgrade.missing", { coins: price - inside.coins }) : missing > 0 ? t("upgrade.missing.stars", { stars: missing }) : null}
           busy={sending}
           onPress={() => void act("POST", "/api/club/upgrade", { upgrade })}
         >

@@ -14,9 +14,10 @@ export function Log({ club, movements }: { club: Club; movements: NonNullable<Cl
         {typeof known === "object" && (
           <li className="soon">{t("home.kickOff")} <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></li>
         )}
-        {movements.map(({ nickname, amount, reason }, index) => {
-          const values = { name: nickname ?? t(club.game === null ? "money.nobody" : "role.president"), coins: Math.abs(amount) };
-          return <li key={index}>{reason === "donation" ? t("money.donation", values) : t("money.spent", { ...values, upgrade: t(`upgrade.${reason}`) })}</li>;
+        {movements.map(({ nickname, currency, amount, reason }, index) => {
+          const inStars = currency === "stars";
+          const values = { name: nickname ?? t(club.game === null ? "money.nobody" : "role.president"), [currency]: Math.abs(amount) };
+          return <li key={index}>{reason === "donation" ? t(inStars ? "money.donation.stars" : "money.donation", values) : t(inStars ? "money.spent.stars" : "money.spent", { ...values, upgrade: t(`upgrade.${reason}`) })}</li>;
         })}
       </ul>
     </section>

@@ -1,6 +1,6 @@
 /** Types shared with the site, which reads this file directly: it only imports other shared files. */
 import type { CrestDesign } from "./content/clubs.ts";
-import type { Levels, Role, Upgrade } from "./game/club.ts";
+import type { Currency, Levels, Role, Upgrade } from "./game/club.ts";
 import type { Formation } from "./game/formation.ts";
 import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
@@ -308,11 +308,12 @@ export interface Club extends ClubCard {
   /** For members only. */
   inside: {
     coins: number;
+    stars: number;
     levels: Levels;
-    /** Of the next level, or null at the last one. */
+    /** Of the next level in coins, or null at the last one. See `upgradeStars` for its stars. */
     prices: Record<Upgrade, number | null>;
     /** The latest first. Without a nickname: the game, or a deleted account. */
-    movements: { nickname: string | null; amount: number; reason: "donation" | Upgrade; at: string }[];
+    movements: { nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: string }[];
     formation: Formation;
     /** Who would play now, in the order of the formation. `id` is null for a substitute; `wished`: a captain chose them. */
     lineup: { id: number | null; wished: boolean; strength: number }[];
