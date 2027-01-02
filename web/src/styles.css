@@ -9712,3 +9712,42 @@ html:has(.bottom) {
     width: calc(42% - 0.75rem);
   }
 }
+
+/* For a finger, a name opens from its whole row, and what is small from around it. Nothing changes to the eye. */
+@media (--narrow) or (pointer: coarse) {
+  :is(.ranking li, .members li, table.league th[scope="row"], .notebook dl > div, .one-club .standing),
+  .own-words .words,
+  .match-controls button {
+    position: relative;
+  }
+
+  :is(.ranking, .members) li .name > a::after,
+  table.league th[scope="row"] a::after,
+  .notebook dl > div > dd > :is(a, button)::after,
+  .one-club .standing a::after,
+  .own-words .words::after,
+  .match-controls button::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  /* Up, over the name of the club, which opens nothing. */
+  .one-club .standing a::after {
+    inset: -1.4rem 0 -0.3rem;
+  }
+
+  .own-words .words::after {
+    inset: -0.75rem 0;
+  }
+
+  .match-controls button::after {
+    inset: -0.25rem -0.1rem;
+  }
+
+  /* What is done to a member stays above their row. */
+  .members li > :not(.number, .name, .talent) {
+    position: relative;
+    z-index: 1;
+  }
+}
