@@ -260,7 +260,7 @@ test("handing over the club is confirmed too", async () => {
 test("every action of the club is in one list, and opens what the ground opens", async () => {
   await open(desk("member"));
   const actions = region(en["club.actions"]);
-  expect(actions.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([en["lineup.title"], en["club.actions.coins"], en["club.actions.stars"], en["clubs.others"], en["club.leave"]]);
+  expect(actions.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([en["chat.open"], en["lineup.title"], en["club.actions.coins"], en["club.actions.stars"], en["clubs.others"], en["club.leave"]]);
   await click(actions.getByRole("button", { name: en["club.actions.coins"] }));
   expect(screen.getByRole("dialog", { name: en["money.title"] })).toBeTruthy();
 });
