@@ -12,6 +12,7 @@ export const PROGRESS: Progress = {
   energy: 100,
   nextEnergyAt: null,
   physioVisits: 0,
+  trainingsToday: 0,
   skills: STARTING_SKILLS,
   talent: 50,
   popularity: { level: 1, points: 0, next: 50 },

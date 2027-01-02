@@ -37,7 +37,7 @@ interface PlaceProps {
   busy: ReactNode;
   choices(progress: Progress): Choice[];
   /** Below the list. */
-  remark?(progress: Progress): string | null;
+  remarks?(progress: Progress): string[];
 }
 
 /** Asks once more: nothing is given back. */
@@ -78,7 +78,7 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
 
 interface ChoosingProps {
   heading: string;
-  remark?: string | null;
+  remarks?: string[];
   action: string;
   choices: Choice[];
   host: ReactNode;
@@ -87,7 +87,7 @@ interface ChoosingProps {
 }
 
 /** The list, and the sheet of the chosen one. */
-function Choosing({ heading, remark, action, choices, host, blocked = null }: ChoosingProps) {
+function Choosing({ heading, remarks = [], action, choices, host, blocked = null }: ChoosingProps) {
   const [wanted, setWanted] = useState<string | null>(null);
   const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
   // Its sheet says it all.
@@ -95,7 +95,7 @@ function Choosing({ heading, remark, action, choices, host, blocked = null }: Ch
   return (
     <>
       <div className="cast">{host}</div>
-      {(!single || remark) && (
+      {(!single || remarks.length > 0) && (
         <section className="offers">
           {!single && (
             <>
@@ -111,7 +111,7 @@ function Choosing({ heading, remark, action, choices, host, blocked = null }: Ch
               </ul>
             </>
           )}
-          {remark && <p className="remark">{remark}</p>}
+          {remarks.map((remark) => <p key={remark} className="remark">{remark}</p>)}
         </section>
       )}
       {chosen && (
@@ -137,7 +137,7 @@ function Tired({ progress }: { progress: Progress }) {
   return <p className="tired">{t("training.tired", { time })}</p>;
 }
 
-export function Place({ title, kind, backdrop, busy, choices, remark, ...choosing }: PlaceProps) {
+export function Place({ title, kind, backdrop, busy, choices, remarks, ...choosing }: PlaceProps) {
   const { t } = useLocale();
   const { known, failure } = useProgress();
   useTitle(title);
@@ -153,7 +153,7 @@ export function Place({ title, kind, backdrop, busy, choices, remark, ...choosin
         {backdrop}
         {typeof known === "object" && (activity
           ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
-          : <Choosing {...choosing} choices={choices(known.progress)} remark={remark?.(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />)}
+          : <Choosing {...choosing} choices={choices(known.progress)} remarks={remarks?.(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />)}
       </div>
     </main>
   );

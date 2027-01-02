@@ -1,5 +1,6 @@
 /** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
 import { expect, test, type Page } from "@playwright/test";
+import { card } from "../test/helpers/clubs.ts";
 import { MATCH, OVER } from "../test/helpers/match.ts";
 import { SHOP } from "../test/helpers/progress.ts";
 import { PLAYERS } from "../test/helpers/rankings.ts";
@@ -22,6 +23,9 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     for (const path of PLAYER) {
       await open(page, path);
       expect.soft(await hidden(page), path).toEqual([0, 0]);
+      for (const window_ of await page.getByRole("dialog").all()) {
+        expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
+      }
     }
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
     await open(page, "/match/7");
@@ -42,26 +46,42 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
     await page.getByRole("button", { name: "Acheter" }).click();
     await expect(page.getByRole("button", { name: "Donner 8 étoiles" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "a legendary item").toBe(0);
+    expect.soft(await hidden(page), "a legendary item").toEqual([0, 0]);
     // The locker opens above it, and gives it back.
-    await page.getByRole("button", { name: "Vestiaire" }).click();
-    const locker = page.getByRole("dialog", { name: "Vestiaire" });
+    await page.getByRole("button", { name: "Casier" }).click();
+    const locker = page.getByRole("dialog", { name: "Casier" });
     await expect(locker.getByRole("button", { name: /^(Porter|Enlever)/ })).toBeVisible();
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
-    await expect(page.getByRole("region", { name: "Auréole sur fil de fer" })).toBeVisible();
     await serveAll(page, true);
+    await open(page, "/club");
+    const actions = page.getByRole("button", { name: "Actions", exact: true });
+    if (await actions.isVisible()) await actions.click();
+    await page.getByRole("button", { name: "Chat", exact: true }).click();
+    const chat = page.getByRole("dialog", { name: "Chat du club" });
+    // The latest message and the field below it are in sight.
+    await expect(chat.getByText("W".repeat(200))).toBeInViewport();
+    await expect(chat.getByRole("button", { name: "Envoyer" })).toBeInViewport({ ratio: 1 });
+    expect.soft((await chat.getByRole("log").boundingBox())!.height, "most of the window is for the messages").toBeGreaterThan(400);
+    expect.soft(await chat.evaluate((box) => [box, box.querySelector(".messages")!].map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)), "chat").toEqual([0, 0]);
+    expect.soft(await chat.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "chat").toBe(0);
     await open(page, "/snacks");
     await page.getByRole("button", { name: "Soda secoué" }).click();
     await page.getByRole("button", { name: "Boire" }).click();
     await expect(page.getByRole("button", { name: "Cul sec" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "the question before another drink").toBe(0);
+    expect.soft(await hidden(page), "the question before another drink").toEqual([0, 0]);
     // The tallest sheet of an ordinary item: a price and not enough coins.
     await serveProgress(page, { coins: 5 });
     await open(page, "/shop");
+    await page.getByRole("button", { name: "Sac poubelle" }).click();
     await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
     expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
+    // The notebook at its fullest: an opponent and a last match.
+    await serveProgress(page, { match: { id: 7, endsAt: "2027-01-04T12:00:00.000Z", settled: true }, nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: card("nap", 7) } });
+    await open(page, "/");
+    await expect(page.getByRole("link", { name: "Lire le dernier match" })).toBeVisible();
+    expect.soft(await hidden(page), "the notebook").toEqual([0, 0]);
     // What goes on fills the scene, and so does the question before it is cancelled.
     await serveProgress(page, { activity: { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z" } });
     await open(page, "/jobs");

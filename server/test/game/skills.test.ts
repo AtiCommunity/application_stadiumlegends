@@ -34,7 +34,7 @@ test("the displayed talent is a whole number, never rounded up", () => {
   expect(talent(1019)).toBe(50);
 });
 
-test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [1099, 9], [1100, 10], [1_000_000, 10]])(
+test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [1099, 9], [1100, 10], [12_400, 30]])(
   "%i popularity points are level %i", (points, level) => {
     expect(popularityLevel(points)).toBe(level);
   });

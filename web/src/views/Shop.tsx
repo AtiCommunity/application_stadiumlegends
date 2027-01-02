@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Player, Progress, Shop as ShopState } from "../../../server/src/api.ts";
+import { useCallback, useState } from "react";
+import type { Player, Progress } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
@@ -7,18 +7,15 @@ import { Confirmation } from "../account/Confirmation.tsx";
 import { Seller } from "../character/Sellers.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { Popup } from "../Popup.tsx";
 import { Action } from "../progress/Action.tsx";
-import { Locker } from "../progress/Locker.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { PlayerSheet, Sheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
-
-const owned = (shop: ShopState, item: string) => shop.owned.find((candidate) => candidate.item === item);
+import { Wardrobe } from "./Wardrobe.tsx";
 
 const { legendaryStars } = SETTINGS.gear;
 
@@ -63,16 +60,14 @@ export function Shop({ player }: { player: Player }) {
     if (agreed && (what[0] === "wear" || what[0] === "buy")) setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
     return agreed;
   };
-  const wear = (item: string) => deal("wear", { item, worn: true });
   const buy = async (item: string) => {
     await deal("buy", { item });
     setAsking(null);
   };
-  const look = (item: string) => {
+  const look = useCallback((item: string | null) => {
     setLooked(item);
     setAsking(null);
-  };
-  const refusal = failure && <p className="failure" role="alert">{t(failure)}</p>;
+  }, []);
 
   return (
     <main className="closet shop">
@@ -82,14 +77,13 @@ export function Shop({ player }: { player: Player }) {
       </div>
       <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
       <div className="panel">
-        {!open && refusal}
+        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {(shop, progress) => (
             <>
               {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
               <Shelves
                 items={shop.items}
-                keeps={(item) => owned(shop, item) !== undefined}
                 label={t("shop.title")}
                 player={player}
                 progress={progress}
@@ -97,45 +91,26 @@ export function Shop({ player }: { player: Player }) {
                 seller={<Seller />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 tag={prices.tag}
-                facts={(item) => (owned(shop, item) ? [] : [prices.price(item)])}
+                facts={(item) => [prices.price(item)]}
               >
-                {(item, about) => {
-                  const own = owned(shop, item);
-                  if (own) return !own.worn && <Action about={about} busy={sending} onPress={() => void wear(item)}>{t("item.wear")}</Action>;
-                  if (asking === item) {
-                    return (
-                      <Confirmation title={t("legendary.confirm")} confirm={t("legendary.confirm.yes", { stars: legendaryStars })} sending={sending} onConfirm={() => void buy(item)} onCancel={() => setAsking(null)}>
-                        <p>{t("legendary.confirm.text", { item: t(`item.${item}` as MessageKey) })}</p>
-                      </Confirmation>
-                    );
-                  }
-                  return (
-                    <div className="actions">
-                      <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
-                      <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(ITEMS[item]!) === null ? setAsking(item) : void buy(item))}>
-                        {t("item.buy")}
-                      </Action>
-                    </div>
-                  );
-                }}
+                {(item, about) => (asking === item ? (
+                  <Confirmation title={t("legendary.confirm")} confirm={t("legendary.confirm.yes", { stars: legendaryStars })} sending={sending} onConfirm={() => void buy(item)} onCancel={() => setAsking(null)}>
+                    <p>{t("legendary.confirm.text", { item: t(`item.${item}` as MessageKey) })}</p>
+                  </Confirmation>
+                ) : (
+                  <div className="actions">
+                    <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
+                    <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(ITEMS[item]!) === null ? setAsking(item) : void buy(item))}>
+                      {t("item.buy")}
+                    </Action>
+                  </div>
+                ))}
               </Shelves>
             </>
           )}
         </ShopGate>
       </div>
-      {open && (
-        <Popup title={t("look.title")} onClose={() => setOpen(false)}>
-          <Sheet player={player} slots={false} />
-          <div className="panel">
-            {refusal}
-            <ShopGate shop={shop} known={known} onRetry={load}>
-              {({ owned }, progress) => (
-                <Locker owned={owned} player={player} progress={progress} deal={deal} sending={sending} empty={<p>{t("wardrobe.empty")}</p>} />
-              )}
-            </ShopGate>
-          </div>
-        </Popup>
-      )}
+      {open && <Wardrobe player={player} store={{ shop, load, deal, sending, failure }} onClose={() => setOpen(false)} />}
     </main>
   );
 }

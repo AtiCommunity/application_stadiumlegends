@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { FOODS, type Food } from "../../../server/src/content/foods.ts";
 import { dishPoints, drinkBonus, foodPrice } from "../../../server/src/game/food.ts";
@@ -16,6 +16,7 @@ import { Stand } from "../progress/Stand.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
+import { Wardrobe } from "./Wardrobe.tsx";
 
 /** What a product does, for how long and for how much. */
 function FoodCard({ id, price, position, children }: { id: string; price: number; position: Position; children(about: string): ReactNode }) {
@@ -45,7 +46,9 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
 export function Snacks({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { known } = useProgress();
-  const { shop, load, deal, sending, failure } = useShop();
+  const store = useShop();
+  const { shop, load, deal, sending, failure } = store;
+  const [open, setOpen] = useState(false);
   const [looked, setLooked] = useState<string | null>(null);
   /** The drink wanted, and the one that it would replace. */
   const [replacing, setReplacing] = useState<{ id: string; before: string } | null>(null);
@@ -55,21 +58,20 @@ export function Snacks({ player }: { player: Player }) {
     await deal("eat", { food });
     setReplacing(null);
   };
-  const look = (id: string) => {
+  const look = useCallback((id: string | null) => {
     setLooked(id);
     setReplacing(null);
-  };
-  // Once sold out or renewed, it is no longer what the player looks at.
-  const dish = looked !== null && typeof shop === "object" && shop.snacks.items.includes(looked) ? FOODS[looked] : undefined;
+  }, []);
+  const dish = looked === null ? undefined : FOODS[looked];
   return (
     <main className="closet shop snack-bar">
       <div className="intro">
         <h1>{t("snacks.title")}</h1>
         <p className="tagline">{t("snacks.text")}</p>
       </div>
-      <PlayerSheet player={player} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
+      <PlayerSheet player={player} onLocker={() => setOpen(true)} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
       <div className="panel">
-        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {({ snacks, drinks, eaten }, progress) => (
             <>
@@ -124,6 +126,7 @@ export function Snacks({ player }: { player: Player }) {
           )}
         </ShopGate>
       </div>
+      {open && <Wardrobe player={player} store={store} onClose={() => setOpen(false)} />}
     </main>
   );
 }

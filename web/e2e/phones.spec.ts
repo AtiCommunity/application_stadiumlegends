@@ -21,13 +21,14 @@ const tooWide = (page: Page) => page.evaluate(() => {
 
 /** What a thumb would miss: smaller than it, and too close to something else. */
 const missed = (page: Page) => page.evaluate((thumb) => {
-  const all = [...document.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, label:has(input)")]
+  // Behind an open window, nothing can be pressed.
+  const all = [...(document.querySelector("dialog[open]") ?? document).querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, label:has(input)")]
     .filter((element) => !element.closest("label") || element.matches("label"))
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0);
   // At the edge of a panel that scrolls, the cut row can be brought fully in sight.
   const cut = (element: Element, box: DOMRect) => {
-    const panel = element.closest("main :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
+    const panel = element.closest(":is(main, dialog) :is(.long, .people, .leaf, .shelves, .lineups)")?.getBoundingClientRect();
     return panel !== undefined && (box.top < panel.top || box.bottom > panel.bottom);
   };
   const fixed = (element: Element) => element.closest(".bottom") !== null;

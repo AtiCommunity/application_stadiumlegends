@@ -19,7 +19,7 @@ What brought Antoine back to the original every day: "the urge to improve the ch
 
 ## Non-goals for this version
 
-Payments, app stores, chat between players, languages other than English and French, notifications, paid transfers between clubs, matches steered live by the player, going live (Antoine handles hosting).
+Payments, app stores, chat between clubs or private messages, languages other than English and French, notifications, paid transfers between clubs, matches steered live by the player, going live (Antoine handles hosting).
 
 ## Anti-goals
 
@@ -63,11 +63,11 @@ The bar of a skill is green up to 99, then starts again above itself: yellow fro
 Game time is Paris time. The day changes at 04:00.
 
 - **Energy**: at most 100. As in the original, 100 a day come back little by little (4.17 an hour), only while the player neither works nor trains. The physio restores 25 for 1 star, at most twice a day.
-- **Odd jobs**: one ridiculous offer at a time, with its pay per hour; the next one comes once it is started. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy, but none comes back meanwhile: it is what to do once tired, or for the night. Each popularity level pays 12% more than the one before, nearly three times as much at level 10, and the club's manager adds to it. Each hour brings 1 popularity.
+- **Odd jobs**: one ridiculous offer at a time, with its pay per hour; the next one comes once it is started. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy, but none comes back meanwhile: it is what to do once tired, or for the night. Each popularity level pays 12% more than the one before, nearly three times as much at level 10; each level above adds as much as the tenth did, so that coins do not run away. The club's manager adds to it. Each hour brings 1 popularity.
 - **Training**: a choice of three skills out of the five of the position, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten energy give 5 points to a beginner, then fewer and fewer as the skill grows, even during one training, down to 2 from 30 on. There it stops falling, unlike the original, which ends at 100: no skill is ever finished. Playing every day takes the main skill to 1,000 in four to six months. The more energy a training takes, the more each energy gives, 2% per energy above ten: 20 minutes give 2.4 times as much as 10, and stamina, twice as tiring, gains more at a time. The club coach makes it less tiring without lowering the gain, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return. As in the original, it can be cancelled: it then gives nothing, a training also loses its energy and the combo.
-- **Popularity**: earned by playing well in club matches and by working, never lost. Its levels unlock better paid jobs, new items and better food: a new level fills both shops at once with what it unlocks. It is separate from talent.
+- **Popularity**: earned by playing well in club matches and by working, never lost. Its levels unlock better paid jobs, new items and better food: a new level fills both shops at once with what it unlocks. It is separate from talent. Asked by Antoine, as in the original: there is always another level, each one longer to reach than the one before (about four months of daily play for level 20, ten for level 30).
 - **Catch-up**: low skills grow much faster than high ones, which is enough for late players to close the gap.
 
 **Active** means: visited in the last 7 days. An inactive player is not selected by their club, earns nothing and is hidden from the rankings until they come back. A club with no active member does not play.
@@ -88,6 +88,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Source of stars | Reward |
 |---|---|
 | 6th, then 7th day in a row | 1, then 2 |
+| 3rd training finished on the same day, as in the original | 1 |
 | Season end, top 10% of the players who arrived that season | 3 |
 | Season end, top three of the overall player ranking | 5 |
 | Season end, active members of a promoted club | 3 |
@@ -120,6 +121,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - Open clubs are joined directly, closed clubs on request. One club per player, and a 24-hour wait after leaving before joining or creating another (except for the first club).
 - **Roles**: one president, captains, members. President and captains accept requests and set the line-up. Only the president appoints, excludes and spends the club's money. A president absent for 14 days is replaced by the longest-standing active captain, otherwise member.
 - **Shirt**: a club run by players designs its own, with a pattern and two colours; until then it wears the colours of its crest. The president changes it, and so do the members the president allows. All its players wear it, on every screen and in matches. Two sides in the same colour: the visitors change.
+- **Chat**: the members of a club write to each other, in a window above the club screen. 200 characters a message, ten a minute, without insults. Each member removes their own messages, the president and captains any. The last 50 are shown, and each is deleted after 30 days. Who leaves the club no longer reads it.
 - **Donations**: coins into the club's account, no refund. Members can see who gave.
 - **Three upgrades**, levels 0 to 100, a new look every 10 levels, with the effects of the original: stadium (the side is stronger at home), coach (trainings take less energy), manager (jobs pay more). The original has 50 levels worth 1%, 1% and 2% each; ours are worth half as much, so that the last one brings the same. As in the original, the upper half also costs stars, which the members give: 1 for each level from 51 to 60, 2 from 61 to 70, up to 5 from 91 to 100.
 - **Line-up**: 1 goalkeeper and ten players in the formation that president and captains choose: 5-4-1, 5-3-2, 4-5-1, 4-4-2, 4-3-3 (the usual one, and that of game-run clubs), 3-5-2 or 3-4-3. Compared with 4-3-3, each defender more or less changes what stops an attack by 5%, each midfielder how often the club attacks by 4%, each forward what beats the goalkeeper by 5%: between equals no formation is better than another, it has to suit the members. Places are filled automatically (best strength in each position), and editable by president and captains. A player out of position plays with their strength for that position.
@@ -159,6 +161,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 **As little scrolling as possible, asked by Antoine**: the top and the buttons stay in place, and a player's screen fits between them, on a phone (390 x 664) as on a laptop (1366 x 650); `web/e2e/fit.spec.ts` checks it. What is long by nature (rankings, members, commentary, a full wardrobe) scrolls in its own panel. A very low window, such as a phone on its side, scrolls as a whole.
 
 **The frame of the original, asked by Antoine**: every screen is played inside a goal, white posts and bar, in front of a sky, tall grass and a huge ball. The tools, the logo and the purse stay above the bar. Our own drawings.
+
+**What an item is, asked by Antoine as in the original**: in the shop and the snack bar, a bubble next to the item tells its name, its effect and its cost. It shows under the mouse, and stays with its buttons once the item is pressed, which is the only way on a phone. The shelves take the room that the sheet below them used to take.
 
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 

@@ -4,7 +4,7 @@ import type { Progress, Reward } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { nextDayAt } from "../game/day.ts";
 import { nextEnergyAt } from "../game/energy.ts";
-import { popularityLevel } from "../game/popularity.ts";
+import { popularityLevel, popularityNeeded } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { talent } from "../game/skills.ts";
 import { comboHundredths, nextInCombo } from "../game/training.ts";
@@ -43,9 +43,10 @@ export function createActions(deps: Deps) {
       energy: Math.floor(state.energy),
       nextEnergyAt: activity ? null : nextEnergyAt(state.energy, now)?.toISOString() ?? null,
       physioVisits: state.physioVisits,
+      trainingsToday: state.trainingsToday,
       skills: state.skills,
       talent: talent(state.talentPoints),
-      popularity: { level, points: state.popularity, next: SETTINGS.popularity[level] ?? null },
+      popularity: { level, points: state.popularity, next: popularityNeeded(level + 1) },
       activity: activity && times && (activity.kind === "job"
         ? { kind: "job", job: activity.subject, coins: activity.coins, ...times }
         : { kind: "training", skill: activity.subject, ...times }),

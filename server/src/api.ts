@@ -77,7 +77,7 @@ interface Times {
 export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
 
 /** What a finished activity gave. The points of a training can have a fraction, which the skill keeps for later. */
-export type Reward = { kind: "job"; job: string; coins: number; popularity: number } | { kind: "training"; skill: Skill; points: number; coins: number };
+export type Reward = { kind: "job"; job: string; coins: number; popularity: number } | { kind: "training"; skill: Skill; points: number; coins: number; stars: number };
 
 /** What a season brought to a player. */
 export interface Trophy {
@@ -139,9 +139,11 @@ export interface Progress {
   nextEnergyAt: string | null;
   /** How many today. */
   physioVisits: number;
+  /** Finished today: a given one brings a star. */
+  trainingsToday: number;
   skills: Skills;
   talent: number;
-  popularity: { level: number; points: number; next: number | null };
+  popularity: { level: number; points: number; next: number };
   /** Stays here once over, until it is collected. */
   activity: Activity | null;
   /** Collected by this very request. */
@@ -352,4 +354,17 @@ export interface Club extends ClubCard {
     /** Who may change the shirt, besides the president. */
     tailors: number[];
   } | null;
+}
+
+/** What the members of a club wrote, the latest last. */
+export interface Chat {
+  messages: {
+    id: number;
+    at: string;
+    nickname: string;
+    text: string;
+    yours: boolean;
+    /** One's own, or anyone's for the president and the captains. */
+    removable: boolean;
+  }[];
 }

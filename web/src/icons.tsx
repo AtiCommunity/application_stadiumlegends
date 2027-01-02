@@ -17,6 +17,14 @@ export const StarIcon = () => (
   <Icon><Shape d="M0-29L8.5-10L29-8L13.5 5.5L18 26L0 15.5L-18 26L-13.5 5.5L-29-8L-8.5-10Z" fill="#ff9d1f" light="M-20-10L0-28L4-10L-10 4Z" /></Icon>
 );
 
+/** Something is being tried. */
+export const FlaskIcon = () => (
+  <Icon>
+    <Shape d="M-8-28H8V-22H6V-8L23 20Q26 28 18 28H-18Q-26 28-23 20L-6-8V-22H-8Z" fill="#dfe5ee" shade="M6-30H28V32H10Z" />
+    <path d="M-12 8H12L19 20Q21 24 17 24H-17Q-21 24-19 20Z" fill="#7be04b" />
+  </Icon>
+);
+
 /** To the screen before. */
 export const BackIcon = () => (
   <Icon>
@@ -55,6 +63,14 @@ export const BoardIcon = () => (
     <path d="M-14 18L-20 30M14 18L20 30" stroke={INK} strokeWidth="5" strokeLinecap="round" />
     <Shape d="M-25-26H25V20H-25Z" fill="#fff" width={5} />
     <path d="M-16-16L-8-8M-8-16L-16-8M6 4L14 12M14 4L6 12M-10 10Q-2-14 10-12" fill="none" stroke="#e8413a" strokeWidth="4" strokeLinecap="round" />
+  </Icon>
+);
+
+/** Something to say to the others. */
+export const ChatIcon = () => (
+  <Icon>
+    <Shape d="M-28-22H28V12H2L-14 28V12H-28Z" fill="#fff" width={5} />
+    <path d="M-16-11H16M-16 1H6" stroke="#2f80d0" strokeWidth="4.5" strokeLinecap="round" />
   </Icon>
 );
 
@@ -110,7 +126,7 @@ export const CupIcon = () => (
   </Icon>
 );
 
-/** The dressing room. */
+/** The locker. */
 export const LockerIcon = () => (
   <Icon>
     <Shape d="M-20-29H20V25H-20Z" fill="#9fb4cc" shade="M8-32H24V30H8Z" />

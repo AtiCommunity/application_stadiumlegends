@@ -37,6 +37,9 @@ const press = async (within_: HTMLElement, name: RegExp | string) => userEvent.c
 const place = (slot: Slot) => document.querySelectorAll(".player-sheet .slots li")[SLOTS.indexOf(slot)]!.firstElementChild!.getAttribute("aria-label");
 const sentTo = (server: Awaited<ReturnType<typeof open>>) => server.calls.filter((call) => call.route.startsWith("POST")).map((call) => call.route);
 
+/** What stands on the shelves. */
+const goods = () => screen.getByRole("list", { name: "Shop" }).querySelectorAll("li > button");
+
 test("an item shows its drawing, its line, its price, its bonus and what the talent gains", async () => {
   await open("/shop");
   const bag = await card(en["item.bin-bag"]);
@@ -46,7 +49,7 @@ test("an item shows its drawing, its line, its price, its bonus and what the tal
   expect(bag.textContent).toMatch(/150 coins/);
   // Stamina counts for 20% of a forward: 2 points are worth 2 x 20 / 20.
   expect(bag.textContent).toContain("Talent +2");
-  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(8);
+  expect(goods()).toHaveLength(8);
 });
 
 test("the talent is compared with what is worn in the same place", async () => {
@@ -96,17 +99,42 @@ test("what is bought is worn at once, instead of what was tried on", async () =>
   await press(await card(en["item.pyjama-top"]), /^Try on/);
   const bag = await card(en["item.bin-bag"]);
   await press(bag, /^Buy/);
-  expect(await within(bag).findByText(en["item.worn"])).toBeTruthy();
-  expect(within(bag).queryByRole("button")).toBeNull();
-  // Its place on the shelf is empty, and its sheet stays.
-  expect(screen.queryByRole("button", { name: en["item.bin-bag"] })).toBeNull();
-  expect(screen.getAllByText(en["shop.sold"])).toHaveLength(1);
+  // Its place on the shelf is empty, and nothing takes the place of its bubble: a second press would buy something else.
+  expect(await screen.findByText(en["shop.sold"])).toBeTruthy();
+  expect(screen.queryByRole("region", { name: en["item.bin-bag"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Buy/ })).toBeNull();
   expect(place("shirt")).toContain(en["item.bin-bag"]);
   expect(screen.getByText("52")).toBeTruthy();
   expect(sentTo(server)).toEqual(["POST /api/shop/buy"]);
   // The player keeps the clothes on the other screens.
   await userEvent.click(screen.getByRole("link", { name: en["tab.home"] }));
   expect(place("shirt")).toContain(en["item.bin-bag"]);
+});
+
+test("what an item is shows under the mouse, and with its buttons once pressed", async () => {
+  await open("/shop");
+  // One mouse, which leaves an item when it goes to another.
+  const user = userEvent.setup();
+  const bag = await screen.findByRole("button", { name: en["item.bin-bag"] });
+  const bubble = () => document.querySelector<HTMLElement>(".bubble");
+  expect(bubble()).toBeNull();
+  await user.hover(bag);
+  expect(bubble()!.textContent).toContain(en["item.bin-bag.line"]);
+  expect(bubble()!.hasAttribute("inert")).toBe(true);
+  expect(screen.getByRole("region", { name: "Your player" }).textContent).toContain("▲ +2");
+  await user.unhover(bag);
+  expect(bubble()).toBeNull();
+  expect(screen.getByRole("region", { name: "Your player" }).textContent).not.toContain("▲");
+  // Pressed, it stays while the mouse goes over the others.
+  await user.click(bag);
+  expect(bubble()!.hasAttribute("inert")).toBe(false);
+  await user.hover(screen.getByRole("button", { name: en["item.flippers"] }));
+  expect(bubble()!.textContent).toContain(en["item.bin-bag.line"]);
+  await user.keyboard("{Escape}");
+  expect(bubble()!.textContent).toContain(en["item.flippers.line"]);
+  await user.click(bag);
+  await user.click(screen.getByRole("heading", { level: 1 }));
+  expect(bubble()).toBeNull();
 });
 
 test("a refusal is explained, and the shop shown again as it is now", async () => {
@@ -251,26 +279,21 @@ test("selling a worn item asks first, a legendary one cannot be sold", async () 
   expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "bin-bag" }]);
 });
 
-test("the dressing room has two sides: gear and looks", async () => {
-  await open("/wardrobe");
-  const tab = screen.getByRole("link", { name: en["tab.home"] });
-  expect(tab.getAttribute("aria-current")).toBe("page");
-  await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
-  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
-  expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
-});
-
-test("in the dressing room, pressing the player opens their looks", async () => {
-  await open("/wardrobe");
-  const sheet = within(screen.getByRole("region", { name: "Your player" }));
-  await userEvent.click(sheet.getByRole("link", { name: en["wardrobe.change"] }));
-  expect(location.pathname).toBe("/look");
-  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
+test("pressing the player in the locker opens their looks, and back returns to the locker", async () => {
+  await open("/snacks");
+  const window_ = within(await locker());
+  await press(window_.getByRole("region", { name: "Your player" }), en["wardrobe.change"]);
+  const looks = screen.getByRole("dialog", { name: en["wardrobe.looks"] });
+  expect(within(looks).getByRole("button", { name: en["look.save"] })).toBeTruthy();
+  await press(looks, `← ${en.back}`);
+  await press(screen.getByRole("dialog", { name: en["look.title"] }), `← ${en.back}`);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(location.pathname).toBe("/snacks");
 });
 
 test("the shop is not left by pressing the player", async () => {
   await open("/shop");
-  expect(screen.queryByRole("link", { name: en["wardrobe.change"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: en["wardrobe.change"] })).toBeNull();
 });
 
 /** Opens the locker above the shop. */
@@ -331,14 +354,14 @@ test("a legendary item stands among the others, and is bought with stars after a
     "POST /api/shop/buy": answer({ items: ["bin-bag", null, "flippers"], owned: [{ item: "wire-halo", worn: true }] }, { stars: 1 }),
   });
   const halo = await card(en["item.wire-halo"]);
-  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(3);
+  expect(goods()).toHaveLength(3);
   expect(halo.textContent).toContain("Costs 8 stars");
   await press(halo, /^Buy/);
   await userEvent.click(within(halo).getByRole("button", { name: en["confirmation.cancel"] }));
   expect(sentTo(server)).toEqual([]);
   await press(halo, /^Buy/);
   await press(halo, "Give 8 stars");
-  expect(await within(halo).findByText(en["item.worn"])).toBeTruthy();
+  expect(await screen.findByText(en["shop.sold"])).toBeTruthy();
   expect(server.sent("POST /api/shop/buy")).toEqual([{ item: "wire-halo" }]);
 });
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Club as ClubState, Player } from "../../../server/src/api.ts";
 import { Actions, type ClubAction } from "../clubs/Actions.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
+import { Chat } from "../clubs/Chat.tsx";
 import { Edit } from "../clubs/Edit.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
@@ -77,7 +78,7 @@ function Leave({ club, act, sending }: PartProps) {
 type Page = "ground" | "members" | "actions" | "lineup" | "shirt";
 /** What opens above the screen. */
 type Above = Exclude<Spot | ClubAction, "lineup" | "shirt">;
-const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
+const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", chat: "chat.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
 
 /** A club: one's own without `id`. */
 export function Club({ player, guest, id }: { player: Player; guest: boolean; id?: number }) {
@@ -155,6 +156,10 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
           {failure && <p className="failure" role="alert">{t(failure)}</p>}
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
+            : spot === "chat" ? <Chat club={known.id} onGone={() => {
+              setSpot(null);
+              void load();
+            }} />
             : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
             : !inside ? null
             : spot === "donation" || spot === "stars" ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />

@@ -47,7 +47,7 @@ export function Jobs({ player }: { player: Player }) {
       backdrop={shift ? <shift.Place /> : <Office />}
       host={<Clerk />}
       busy={shift && <shift.Scene player={player} />}
-      remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
+      remarks={({ combo }) => (combo.count > 1 ? [t("combo.end", { count: combo.count })] : [])}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);
         const line = `${title}.line`;

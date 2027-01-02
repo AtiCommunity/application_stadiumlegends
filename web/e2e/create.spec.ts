@@ -60,9 +60,8 @@ for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [1280, 800]]
     await page.getByRole("link", { name: "Joueur", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("WWWWWWWWWWWWWWWWWWWW");
     expect(await overflow(page), "home").toBeLessThanOrEqual(0);
-    await page.getByRole("link", { name: "Vestiaire" }).click();
-    await page.getByRole("link", { name: "Apparence", exact: true }).click();
+    await page.getByRole("button", { name: "Changer ton apparence" }).click();
     await expect(page.getByRole("button", { name: "Enregistrer" })).toBeVisible();
-    expect(await overflow(page), "dressing room").toBeLessThanOrEqual(0);
+    expect(await overflow(page), "looks").toBeLessThanOrEqual(0);
   });
 }

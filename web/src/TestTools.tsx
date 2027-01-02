@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { TestShortcut } from "../../server/src/api.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
+import { FlaskIcon } from "./icons.tsx";
 import { navigate } from "./navigation.tsx";
 import { call } from "./session/api.ts";
 import { useSend } from "./useSend.ts";
@@ -30,7 +31,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
   });
   return (
     <details ref={panel} className="test-tools">
-      <summary>{t("test.title")}</summary>
+      <summary title={t("test.title")}><FlaskIcon /><span>{t("test.title")}</span></summary>
       {onDone && (Object.keys(GROUPS) as (keyof typeof GROUPS)[]).map((group) => (
         <fieldset key={group}>
           <legend>{t(`test.group.${group}`)}</legend>

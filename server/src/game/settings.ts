@@ -13,8 +13,9 @@ export const SETTINGS = {
     popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
-    /** Each popularity level pays this many times the one before. */
+    /** Each popularity level pays this many times the one before, up to `steady`. Each one above adds as much as that last one did: coins do not run away. */
     payGrowth: 1.12,
+    steady: 10,
   },
   training: {
     /** How many skills are offered at a time. */
@@ -30,6 +31,8 @@ export const SETTINGS = {
     gains: [{ below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 }, { below: Infinity, points: 2 }],
     /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
+    /** Once a day, the training that makes this many brings this. */
+    star: { trainings: 3, stars: 1 },
   },
   /** What a visit gives and costs. */
   physio: { energy: 25, stars: 1, perDay: 2 },
@@ -170,6 +173,8 @@ export const SETTINGS = {
     upgrades: { maxLevel: 100, starsFrom: 50, basePrice: 110, priceGrowth: 1.03, percentPerLevel: { stadium: 0.5, coach: 0.5, manager: 1 } },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
+    /** `shown`: how many of the latest messages the members see. */
+    chat: { length: 200, shown: 50, perMinute: 10, daysKept: 30 },
   },
   league: {
     clubs: 16,
@@ -194,6 +199,6 @@ export const SETTINGS = {
     /** What fictional players are worth, from the last league to the first, as a share of the median of the active players. */
     fiction: { lowest: 0.4, highest: 1.2 },
   },
-  /** Popularity points needed for each level, from level 1. */
-  popularity: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100],
+  /** Popularity points needed for each of the first levels. From there without end, each level takes `step` more points than the one before. */
+  popularity: { first: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100], step: 30 },
 } as const;
