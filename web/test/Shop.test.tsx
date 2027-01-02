@@ -264,19 +264,35 @@ test("the wardrobe puts items on and takes them off", async () => {
   expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "flippers", worn: true }, { item: "flippers", worn: false }]);
 });
 
-test("selling a worn item asks first, a legendary one cannot be sold", async () => {
+test("selling a worn item asks first", async () => {
   const server = await open("/wardrobe", {
-    "GET /api/me": ok(dressed({ shirt: "bin-bag", head: "wire-halo" })),
-    "GET /api/shop": ok({ ...SHOP, owned: [{ item: "bin-bag", worn: true }, { item: "wire-halo", worn: true }, { item: "flippers", worn: false }] }),
+    "GET /api/me": ok(dressed({ shirt: "bin-bag" })),
+    "GET /api/shop": ok({ ...SHOP, owned: [{ item: "bin-bag", worn: true }, { item: "flippers", worn: false }] }),
     "POST /api/shop/sell": answer({ owned: [] }, { coins: 145 }),
   });
-  expect(within(await card(en["item.wire-halo"])).queryByRole("button", { name: /^Sell/ })).toBeNull();
   const bag = await card(en["item.bin-bag"]);
   await press(bag, /^Sell.*45/);
   expect(sentTo(server)).toEqual([]);
   await userEvent.click(screen.getByRole("button", { name: en["wardrobe.undress"] }));
   await screen.findByText(en["wardrobe.empty"]);
   expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "bin-bag" }]);
+});
+
+test.each([true, false])("selling a legendary item asks first, and says what it takes to get it back (worn: %s)", async (worn) => {
+  const server = await open("/wardrobe", {
+    "GET /api/me": ok(dressed(worn ? { head: "wire-halo" } : {})),
+    "GET /api/shop": ok({ ...SHOP, owned: [{ item: "wire-halo", worn }] }),
+    "POST /api/shop/sell": answer({ owned: [] }, { coins: 175 }),
+  });
+  const halo = await card(en["item.wire-halo"]);
+  await press(halo, "Sell for 75");
+  expect(screen.getByText(/8 stars/)).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: en["confirmation.cancel"] }));
+  expect(sentTo(server)).toEqual([]);
+  await press(halo, "Sell for 75");
+  await userEvent.click(screen.getByRole("button", { name: en["legendary.sell.yes"] }));
+  await screen.findByText(en["wardrobe.empty"]);
+  expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "wire-halo" }]);
 });
 
 test("pressing the player in the locker opens their looks, and back returns to the locker", async () => {

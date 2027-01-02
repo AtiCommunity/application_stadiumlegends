@@ -6,6 +6,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { Log } from "./Log.tsx";
+import { Coach, Manager } from "./Staff.tsx";
 import type { Acting } from "./useClub.tsx";
 
 const { minDonation, upgrades } = SETTINGS.club;
@@ -53,6 +54,12 @@ export function Donate({ club, inside, act, sending, currency }: MoneyProps & { 
 }
 
 /** What one part of the club brings, and the next level for those who may spend. */
+/** Who the window is about, where it hides the ground: the stylesheet only shows this on a phone or an upright tablet. */
+export function UpgradeScene({ level, upgrade }: { level: number; upgrade: Exclude<Upgrade, "stadium"> }) {
+  const Person = upgrade === "coach" ? Coach : Manager;
+  return <div className="upgrade-scene" aria-hidden="true"><Person level={level} label="" /></div>;
+}
+
 export function UpgradeSheet({ club, inside, act, sending, upgrade }: Omit<MoneyProps, "inside"> & { inside: Club["inside"]; upgrade: Upgrade }) {
   const { t, locale } = useLocale();
   const spends = club.game === null && club.you !== null && may(club.you.role, "spend");

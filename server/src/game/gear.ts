@@ -52,20 +52,19 @@ export function itemBonus({ level, rarity, traits: [first, second] }: Item, posi
   return second ? { [skill[first]]: Math.ceil(total / 2), [skill[second]]: Math.floor(total / 2) } : { [skill[first]]: total };
 }
 
-/** In coins. Null for a legendary item, which is never sold for coins. Once the pay grows steadily, the price follows it: as many hours of work. */
-export function itemPrice({ level, rarity }: Item): number | null {
-  if (rarity === "legendary") return null;
+/** What an item of this level is worth, in coins. Once the pay grows steadily, the price follows it: as many hours of work. */
+function worth(level: number): number {
   const { basePrice, priceGrowth } = SETTINGS.gear;
   const { steady } = SETTINGS.jobs;
   const grown = basePrice * priceGrowth ** (Math.min(level, steady) - 1);
   return Math.round(grown * (level > steady ? payAt(level) / payAt(steady) : 1) / 10) * 10;
 }
 
-/** What the shop gives back, in coins. Null for a legendary item. */
-export function resalePrice(item: Item): number | null {
-  const price = itemPrice(item);
-  return price === null ? null : Math.floor(price * SETTINGS.gear.resale);
-}
+/** In coins. Null for a legendary item, which is paid in stars. */
+export const itemPrice = ({ level, rarity }: Item): number | null => (rarity === "legendary" ? null : worth(level));
+
+/** What the shop gives back, always in coins: a legendary item brings as much as another of its level. */
+export const resalePrice = ({ level }: Item): number => Math.floor(worth(level) * SETTINGS.gear.resale);
 
 /** What is worn among these items. Those that left the game are skipped. */
 export const outfitOf = (worn: readonly string[]): Outfit =>

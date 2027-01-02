@@ -6,6 +6,7 @@ const SCREENS = {
   "small phone": { width: 320, height: 568 },
   "phone": { width: 390, height: 664 },
   "phone on its side": { width: 664, height: 320 },
+  "larger phone on its side": { width: 844, height: 340 },
   "tablet": { width: 768, height: 1024 },
 };
 const THUMB = 44;
@@ -154,3 +155,27 @@ test("the game can be put on the home screen", async ({ page }) => {
     expect(size, src).toBe(sizes);
   }
 });
+
+for (const [name, viewport] of Object.entries({ ...SCREENS, computer: { width: 1366, height: 650 } })) {
+  test(`${name}: the window of the test mode leaves the purse and the round buttons in sight`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await serveAll(page, true, true);
+    await open(page, "/training");
+    await page.locator(".test-tools summary").click();
+    const hidden = () => page.evaluate(() => {
+      const shown = document.querySelector(".test-window")!.getBoundingClientRect();
+      return [...document.querySelectorAll(".purse, .tabs a")].map((element) => element.getBoundingClientRect())
+        .filter((box) => box.right > shown.left + 1 && box.left < shown.right - 1 && box.bottom > shown.top + 1 && box.top < shown.bottom - 1).length;
+    });
+    for (const tab of ["Gains", "Joueur", "Club", "Autre"]) {
+      await page.locator(".test-window").getByRole("button", { name: tab, exact: true }).click();
+      expect.soft(await hidden(), tab).toBe(0);
+      const small = await page.locator(".test-window button").evaluateAll((all) => all.map((button) => button.getBoundingClientRect())
+        .filter(({ width, height }) => width < 43.5 || height < 43.5).length);
+      expect.soft(small, tab).toBe(0);
+      const cut = await page.locator(".test-window .shortcuts, .test-window .shortcuts *").evaluateAll((all) =>
+        all.filter((element) => element instanceof HTMLElement && element.scrollWidth > element.clientWidth + 1 && element.clientWidth > 0).map((element) => element.textContent));
+      expect.soft(cut, tab).toEqual([]);
+    }
+  });
+}
