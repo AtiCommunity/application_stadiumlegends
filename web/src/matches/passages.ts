@@ -44,7 +44,7 @@ export interface Passage {
 /** In beats: how long passages last, and when the result of a moment is known. */
 export const BEATS = { passage: 4, moment: 5, result: 3 } as const;
 
-/** In milliseconds: lively players, who have the ball for about two seconds each. What is slow is the way to the goal, see `RUN`. */
+/** In milliseconds: lively players, who have the ball for about two seconds each. */
 export const BEAT = 500;
 
 /** Duels take their time: one has to see who charges, who wins, and where the ball goes. */
@@ -57,11 +57,11 @@ export const stretchOf = ({ result }: Pick<Passage, "result">): number =>
 /** In beats. */
 export const lengthOf = (passage: Pick<Passage, "result">): number => BEATS.passage * stretchOf(passage);
 
-/** How far players take the ball, as a share of the pitch: a carrier in one passage, and whoever wins it in what is left of that passage. Little: it takes many of them to cross the pitch. */
-const RUN = { min: 4, max: 6 };
-const BACK = 6;
+/** How far players take the ball, as a share of the pitch: a carrier in one passage, and whoever wins it in what is left of that passage. */
+const RUN = { min: 7, max: 13 };
+const BACK = 15;
 /** Whoever passes the ball only runs a little, the pass does the rest. */
-const CARRY = 3;
+const CARRY = 5;
 const FLIGHT = { back: 1, short: 7, high: 12 };
 /** Nobody gets further without a moment of the commentary, and even then, not past the last one. */
 const FURTHEST = 78;
@@ -193,7 +193,7 @@ function startOf(side: Side, before: Passage, ball: number): number {
 }
 
 /** Where an attack ends near the goal, never behind where it was. */
-const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min));
+const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.min(SHOT, Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min)));
 
 /** Where a shot is taken: from wherever they are at an empty goal, which does not wait. */
 function shotFrom(side: Side, before: Passage, kind: Moment["kind"]): number {
