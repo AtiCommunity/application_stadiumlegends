@@ -27,10 +27,11 @@ test("the pay stays within 15% of 27 coins an hour", () => {
   }
 });
 
-test("a better popularity level or manager never pays less", () => {
+test("every popularity level pays more, nearly three times as much at the last one, and so does a manager", () => {
   for (const seed of seeds) {
     const pay = (level: number, bonus = 0) => draw(seed, level, bonus)[0]!.coinsPerHour;
-    for (let level = 2; level <= 10; level++) expect(pay(level)).toBeGreaterThanOrEqual(pay(level - 1));
+    for (let level = 2; level <= 10; level++) expect(pay(level)).toBeGreaterThan(pay(level - 1));
+    expect(pay(10) / pay(1)).toBeCloseTo(2.77, 0);
     expect(pay(1, 0.4)).toBeGreaterThan(pay(1));
   }
 });
