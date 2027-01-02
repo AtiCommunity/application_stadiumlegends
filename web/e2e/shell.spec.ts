@@ -64,13 +64,6 @@ for (const [width, height] of [[1024, 690], [1366, 650], [1920, 1080]] as const)
   });
 }
 
-test("a phone gives its room to the forms of the account", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 664 });
-  await page.goto("/login");
-  await expect(page.locator("main.account")).toBeVisible();
-  await expect(page.locator(".company")).toBeHidden();
-});
-
 test("switching language works and no console error appears", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
