@@ -6,7 +6,7 @@ import { serveProgress } from "./progress.ts";
 test.use({ locale: "fr-FR" });
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
-const player = { nickname: "Zoé", position: "goalkeeper", look, outfit: {}, club: card("nap") };
+const player = { nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", outfit: {}, club: card("nap") };
 
 for (const width of [320, 390, 768, 1280]) {
   test(`the training ground fits in ${width} px`, async ({ page }) => {

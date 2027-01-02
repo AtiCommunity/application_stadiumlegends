@@ -41,6 +41,7 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 
 - Unique **nickname**, 3 to 20 characters.
 - **Looks**: skin, head, eyes, nose, mouth, ears, hair, facial hair. Free to change at any time.
+- **Nationality**: one of 197 countries, shown with its flag. Chosen at creation, where the country of the browser's language is already selected. Free to change at any time. Players from before it was asked have none until they choose.
 - **Position**: goalkeeper, defender, midfielder, forward. Can change at any time, except for a match that has already started.
 - **Five skills**, all useful in every position, with different weights **(Claude's call)**:
 
@@ -51,6 +52,8 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 | Midfielder | 15 | 40 | 15 | 5 | 25 |
 | Forward | 50 | 15 | 5 | 10 | 20 |
 
+The bar of a skill is green up to 99, then starts again above itself: yellow from 100, orange from 1,000, red from 10,000 (asked by Antoine). The lighter end is what the gear adds.
+
 **Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Dishes count too, for good. Drinks help in matches but do not count in the rankings. "Strength" below means talent plus the bonus of a drink.
 
 ## A player's day
@@ -59,7 +62,7 @@ Game time is Paris time. The day changes at 04:00.
 
 - **Energy**: at most 100. As in the original, 100 a day come back little by little (4.17 an hour), only while the player neither works nor trains. The physio restores 25 for 1 star, at most twice a day.
 - **Odd jobs**: one ridiculous offer at a time, with its pay per hour; the next one comes once it is started. As in the original, the player chooses how long to work, from 1 to 10 hours, and working costs no energy, but none comes back meanwhile: it is what to do once tired, or for the night. Each popularity level pays 12% more than the one before, nearly three times as much at level 10, and the club's manager adds to it; and each hour brings 1 popularity.
-- **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten minutes give 5 points to a beginner, then fewer and fewer as the skill grows, down to 0.15 near 100, where training stops: only gear goes further. The club coach makes it less tiring, and parts of a point are kept.
+- **Training**: a choice of three skills out of five, drawn again each time a training starts. As in the original, each offer has its own length (5, 10, 15 or 20 minutes), takes one energy a minute (two for stamina) and pays a few coins. It always succeeds. Ten energy give 5 points to a beginner, then fewer and fewer as the skill grows, even during one training, down to 0.15 near 100, where training stops: only gear goes further. The more energy a training takes, the more each energy gives, 2% per energy above ten: 20 minutes give 2.4 times as much as 10, and stamina, twice as tiring, gains more at a time. The club coach makes it less tiring without lowering the gain, and parts of a point are kept.
 - **Combo**: each position has its own order of four skills, a loop that players find by trying and share with each other. Training the skill that follows the last one gives 10% more points than the one before, up to 50%. One of the three offers always continues the combo. Another choice or a job ends it.
 - One activity at a time. It finishes even if the page is closed; the reward is credited on return. As in the original, it can be cancelled: it then gives nothing, a training also loses its energy and the combo.
 - **Popularity**: earned by playing well in club matches and by working, never lost. Its levels unlock better paid jobs, new items and better food: a new level fills both shops at once with what it unlocks. It is separate from talent.
@@ -89,6 +92,10 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Season end, active members of the top league's champion | 5 |
 
 **Daily login**: days 1 to 4 give coins, day 5 a dish, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
+
+## The record
+
+Every finished match, friendlies included, stays in the record of its players once the match itself is deleted: won, drawn, lost, and figures told by position. Goalkeeper: saves and clean sheets. Defender: attacks stopped and clean sheets. Midfielder and forward: goals and shots. The public profile shows it all; the player's own notebook sums up the matches and leads there.
 
 ## The player ranking
 

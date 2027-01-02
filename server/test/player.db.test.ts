@@ -19,7 +19,7 @@ test("creating a player opens a guest account on this browser", () => withSchema
   const guest = game.browser();
   const created = await guest.send("POST", "/api/player", player("  Zoé "));
   expect(created.statusCode).toBe(201);
-  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK, outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK, nationality: "FR", outfit: {}, club: expect.objectContaining({ members: 1 }) });
   expect(created.cookies).toMatchObject([{ name: "__Host-stadium", httpOnly: true, secure: true, sameSite: "Lax", path: "/" }]);
   expect((await guest.send("GET", "/api/me")).json()).toEqual({ player: created.json(), account: "guest" });
   expect((await game.browser().send("GET", "/api/me")).json()).toEqual({ player: null, account: "none" });
@@ -65,6 +65,7 @@ test.each([
   ["nickname_refused", { ...player("Hitler") }],
   ["invalid_request", { ...player("Zoé"), position: "referee" }],
   ["invalid_request", { ...player("Zoé"), look: { ...LOOK, nose: 99 } }],
+  ["invalid_request", { ...player("Zoé"), nationality: "ZZ" }],
   ["invalid_request", { nickname: "Zoé" }],
   ["invalid_request", { ...player("Zoé"), nickname: 13 }],
 ])("a wrong creation is refused: %s", (error, body) => withSchema(async (pool) => {
@@ -79,14 +80,23 @@ test("look and position can change, the nickname cannot", () => withSchema(async
   const guest = (await startGame(pool)).browser();
   await guest.send("POST", "/api/player", player("Zoé"));
   const look = { ...LOOK, hair: 3 };
-  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look, outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look, nationality: "FR", outfit: {}, club: expect.objectContaining({ members: 1 }) });
   expect((await guest.send("PATCH", "/api/player", { position: "goalkeeper" })).json())
-    .toEqual({ nickname: "Zoé", position: "goalkeeper", look, outfit: {}, club: expect.objectContaining({ members: 1 }) });
-  for (const body of [{ nickname: "Léa" }, { look: { ...LOOK, nose: -1 } }, { position: "coach" }, {}]) {
+    .toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  for (const body of [{ nickname: "Léa" }, { look: { ...LOOK, nose: -1 } }, { position: "coach" }, { nationality: "fr" }, { nationality: null }, {}]) {
     const answer = await guest.send("PATCH", "/api/player", body);
     expect([answer.statusCode, answer.json()]).toEqual([400, { error: "invalid_request" }]);
   }
-  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look, outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+}));
+
+test("the nationality can change, and is empty for players from before it was asked", () => withSchema(async (pool) => {
+  const guest = (await startGame(pool)).browser();
+  await guest.send("POST", "/api/player", player("Zoé"));
+  await pool.query("UPDATE players SET nationality = NULL");
+  expect((await guest.send("GET", "/api/me")).json().player.nationality).toBeNull();
+  expect((await guest.send("PATCH", "/api/player", { nationality: "SN" })).json()).toMatchObject({ nationality: "SN", look: LOOK, position: "forward" });
+  expect((await guest.send("GET", "/api/me")).json().player.nationality).toBe("SN");
 }));
 
 test("changing a player needs a session", () => withSchema(async (pool) => {

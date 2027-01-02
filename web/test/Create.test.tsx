@@ -25,7 +25,19 @@ test("a visitor draws a player, names it and signs with a club", async () => {
   await userEvent.click(screen.getByRole("radio", { name: /Goalkeeper/ }));
   await userEvent.click(button("Walk onto the pitch"));
   expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
-  expect(server.sent(CREATE)).toEqual([{ nickname: "Zoé", position: "goalkeeper", look: { ...ZOE.player!.look, nose: 1 } }]);
+  expect(server.sent(CREATE)).toEqual([{ nickname: "Zoé", position: "goalkeeper", look: { ...ZOE.player!.look, nose: 1 }, nationality: "US" }]);
+});
+
+test("the country of the browser's language is a first guess, to change", async () => {
+  const server = serve({ "GET /api/me": { status: 200, body: VISITOR }, [CREATE]: { status: 201, body: ZOE.player } });
+  render(<App />);
+  await userEvent.type(await nickname(), "Zoé");
+  const choice = screen.getByRole<HTMLSelectElement>("combobox", { name: "Nationality" });
+  expect(choice.selectedOptions[0]!.textContent).toBe("United States");
+  await userEvent.selectOptions(choice, "Senegal");
+  await userEvent.click(button("Walk onto the pitch"));
+  await screen.findByRole("heading", { name: /^Zoé/ });
+  expect(server.sent(CREATE)).toMatchObject([{ nationality: "SN" }]);
 });
 
 test("the logo is the title of the first screen", async () => {
