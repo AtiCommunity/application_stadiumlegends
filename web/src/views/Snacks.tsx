@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useCallback, useId, useState, type ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { FOODS, type Food } from "../../../server/src/content/foods.ts";
 import { dishPoints, drinkBonus, foodPrice } from "../../../server/src/game/food.ts";
@@ -58,12 +58,11 @@ export function Snacks({ player }: { player: Player }) {
     await deal("eat", { food });
     setReplacing(null);
   };
-  const look = (id: string) => {
+  const look = useCallback((id: string | null) => {
     setLooked(id);
     setReplacing(null);
-  };
-  // Once sold out or renewed, it is no longer what the player looks at.
-  const dish = looked !== null && typeof shop === "object" && shop.snacks.items.includes(looked) ? FOODS[looked] : undefined;
+  }, []);
+  const dish = looked === null ? undefined : FOODS[looked];
   return (
     <main className="closet shop snack-bar">
       <div className="intro">

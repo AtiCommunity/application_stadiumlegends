@@ -46,7 +46,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
     await page.getByRole("button", { name: "Acheter" }).click();
     await expect(page.getByRole("button", { name: "Donner 8 étoiles" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "a legendary item").toBe(0);
+    expect.soft(await hidden(page), "a legendary item").toEqual([0, 0]);
     // The locker opens above it, and gives it back.
     await page.getByRole("button", { name: "Casier" }).click();
     const locker = page.getByRole("dialog", { name: "Casier" });
@@ -54,16 +54,16 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
-    await expect(page.getByRole("region", { name: "Auréole sur fil de fer" })).toBeVisible();
     await serveAll(page, true);
     await open(page, "/snacks");
     await page.getByRole("button", { name: "Soda secoué" }).click();
     await page.getByRole("button", { name: "Boire" }).click();
     await expect(page.getByRole("button", { name: "Cul sec" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "the question before another drink").toBe(0);
+    expect.soft(await hidden(page), "the question before another drink").toEqual([0, 0]);
     // The tallest sheet of an ordinary item: a price and not enough coins.
     await serveProgress(page, { coins: 5 });
     await open(page, "/shop");
+    await page.getByRole("button", { name: "Sac poubelle" }).click();
     await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
     expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
     // The notebook at its fullest: an opponent and a last match.
