@@ -1,5 +1,5 @@
-/** The live scene: who has the ball, who wants it, and where it is. Decorative: the commentary tells what counts. */
-import type { CSSProperties } from "react";
+/** The scene: who has the ball, who wants it, and where it is. Decorative: the commentary tells what counts. */
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Match } from "../../../server/src/api.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
 import { randomLook } from "../../../server/src/look.ts";
@@ -10,7 +10,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
 import { beatOf, type Who } from "./passages.ts";
 import { shirts, type Colours } from "./shirts.ts";
-import type { Story } from "./useStory.ts";
+import { rateOf, type Story } from "./useStory.ts";
 
 const Ball = () => (
   <svg viewBox="-32 -32 64 64" aria-hidden="true">
@@ -44,13 +44,20 @@ function Fighter({ match, who, role, shirt }: { match: Match; who: Who; role: "c
   );
 }
 
-export function Stage({ match, story: { passage, count, held, revealed } }: { match: Match; story: Story }) {
+export function Stage({ match, story }: { match: Match; story: Story }) {
   const { t } = useLocale();
+  const { passage, count, held, revealed } = story;
+  const rate = rateOf(story);
+  const stage = useRef<HTMLDivElement>(null);
+  // Movements under way follow breaks and changes of speed too, which a style could not do.
+  useLayoutEffect(() => {
+    for (const animation of stage.current?.getAnimations?.({ subtree: true }) ?? []) animation.playbackRate = rate;
+  }, [count, revealed, rate]);
   const { carrier, rival, result, ball } = passage;
   const colours = shirts(match);
   const style = { "--beat": `${beatOf(match)}ms`, "--ball": ball, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
   return (
-    <div className={`match-stage ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
+    <div ref={stage} className={`match-stage ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
         <div className="stage-crowd"><Crowd home={colours.home[0]} away={colours.away[0]} /></div>
         {/* Whoever won the ball stays where they are for the next passage. */}

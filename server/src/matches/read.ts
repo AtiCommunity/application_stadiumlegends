@@ -86,6 +86,5 @@ export async function readMatch(pool: pg.Pool, accountId: number, id: number | "
      ORDER BY kick_off DESC, m.id DESC LIMIT 1`,
     [accountId, now, oldestKept(now), ...(id === "latest" ? [] : [id])]);
   if (!row) return null;
-  const match = show(row, now);
-  return match.end ? match : draw(pool, match);
+  return draw(pool, show(row, now));
 }

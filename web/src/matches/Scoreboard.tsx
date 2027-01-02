@@ -21,7 +21,7 @@ function Jersey({ crest, colours: [cloth, trim] }: { crest: Club["crest"]; colou
   );
 }
 
-export function Scoreboard({ match }: { match: Match }) {
+export function Scoreboard({ match, replay }: { match: Match; replay: boolean }) {
   const { t } = useLocale();
   const { home, away, score, end, league } = match;
   const colours = shirts(match);
@@ -35,8 +35,8 @@ export function Scoreboard({ match }: { match: Match }) {
         <p className="stake">
           {league ? <Link href={leaguePath(league)}>{t("match.league", { name: leagueName(t, league), round: league.round })}</Link> : t("match.friendly")}
         </p>
-        <p className={end ? "badge" : "badge live"}>
-          <span>{t(end ? "match.over" : "match.live")}</span>{!end && <> <b>{match.moments.at(-1)?.minute ?? 0}'</b></>}
+        <p className={end || replay ? "badge" : "badge live"}>
+          <span>{t(end ? "match.over" : replay ? "match.replay" : "match.live")}</span>{!end && <> <b>{match.moments.at(-1)?.minute ?? 0}'</b></>}
         </p>
         <p className="score" role="group" aria-label={t("match.score")}>{score.join(" - ")}</p>
       </div>
