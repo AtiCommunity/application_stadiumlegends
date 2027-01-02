@@ -11,6 +11,9 @@ HTMLDialogElement.prototype.close = function () {
   this.dispatchEvent(new Event("close"));
 };
 
+// Nor lines over the page: once shown, one is like any other.
+HTMLElement.prototype.showPopover = function () { this.removeAttribute("popover"); };
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

@@ -15,6 +15,7 @@ import { ShopGate } from "../progress/ShopGate.tsx";
 import { Stand } from "../progress/Stand.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
+import { Refusal } from "../Refusal.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
 
@@ -71,7 +72,7 @@ export function Snacks({ player }: { player: Player }) {
       </div>
       <PlayerSheet player={player} onLocker={() => setOpen(true)} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
       <div className="panel">
-        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {!open && <Refusal failure={failure} />}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {({ snacks, drinks, eaten }, progress) => {
             const costOf = (id: string) => foodPrice(foodOf(id)!, player.position, eaten);

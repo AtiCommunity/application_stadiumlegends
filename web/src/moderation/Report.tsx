@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { NewReport, ReportReason } from "../../../server/src/api.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Refusal } from "../Refusal.tsx";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
 
@@ -32,7 +33,7 @@ export function Report({ target }: { target: Target }) {
         <button key={reason} type="button" className="button plain" aria-disabled={sending} onClick={() => void report(reason)}>{t(`report.${reason}`)}</button>
       ))}
       <button type="button" className="quiet" onClick={() => setStep("closed")}>{t("confirmation.cancel")}</button>
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <Refusal failure={failure} />
     </div>
   );
 }

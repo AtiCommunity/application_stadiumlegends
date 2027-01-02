@@ -1403,6 +1403,36 @@ button.quiet {
   font-weight: 700;
 }
 
+/* At the very top, over everything. */
+.refusal {
+  position: fixed;
+  inset: 0 0 auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: calc(0.6rem + env(safe-area-inset-top)) 1rem 0.6rem;
+  border: 0;
+  border-bottom: 3px solid var(--ink);
+  background: #c81e1e;
+  color: #fff;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .refusal {
+    animation: refuse 0.25s ease-out;
+  }
+}
+
+@keyframes refuse {
+  from {
+    translate: 0 -100%;
+  }
+}
+
 .field .check,
 .choices .check {
   display: flex;
@@ -1492,10 +1522,6 @@ button.quiet {
 .place h1 {
   font-size: clamp(1.35rem, 6vw, 2rem);
   text-align: center;
-}
-
-.place > .failure {
-  margin: 0;
 }
 
 .stage {

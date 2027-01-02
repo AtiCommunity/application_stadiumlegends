@@ -7,6 +7,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { News, OutOfReach } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { Refusal } from "../Refusal.tsx";
 import { useTitle } from "../useTitle.ts";
 
 /** Energy for a star. It takes no time, so it is possible whatever the player is doing. */
@@ -26,7 +27,7 @@ export function Physio({ player }: { player: Player }) {
       <h1>{t("physio.title")}</h1>
       {known === "unreachable" && <OutOfReach />}
       <News />
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <Refusal failure={failure} />
       <div className="stage" aria-busy={known === "loading"}>
         <Infirmary />
         <div className="cast"><Massage player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></div>
