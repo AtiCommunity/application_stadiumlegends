@@ -3988,6 +3988,19 @@ html:has(.bottom) {
     animation: var(--in), match-walk-shoved calc(var(--beat) * 4) linear both;
   }
 
+  /* A foul: the ball stays there, and the offender goes away. */
+  .foul .stage-ball {
+    animation-name: match-ball-fouled, match-walk-dropped;
+  }
+
+  .lost.foul .rival .leaving {
+    animation: match-fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.2) forwards;
+  }
+
+  .foul .stage-foul {
+    animation-delay: calc(var(--beat) * 2.4);
+  }
+
   .stage-turf {
     animation: match-turf calc(var(--beat) * 4) ease-out both;
   }
@@ -4309,6 +4322,50 @@ html:has(.bottom) {
     69%,
     100% {
       transform: translateX(var(--other));
+    }
+  }
+
+  @keyframes match-ball-fouled {
+    0% {
+      transform: translate(var(--start));
+    }
+
+    14%,
+    60% {
+      transform: translateX(var(--own));
+    }
+
+    66% {
+      transform: translateY(-30cqh);
+    }
+
+    72%,
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes match-walk-dropped {
+    0%,
+    12% {
+      translate: 0;
+    }
+
+    38% {
+      translate: calc(var(--step) * 0.8);
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.6);
+    }
+
+    60% {
+      translate: var(--step);
+    }
+
+    66%,
+    100% {
+      translate: 0;
     }
   }
 

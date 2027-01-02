@@ -19,7 +19,7 @@ const numbered = (texts: Record<string, string>, prefix: string) =>
 const keys = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => `${prefix}.${index}`);
 
 test.each(languages)("%s has every line of commentary, and no other", (_, texts) => {
-  for (const action of ACTIONS) expect(numbered(texts, `match.${action}`).sort()).toEqual(keys(`match.${action}`, lines).sort());
+  for (const action of [...ACTIONS, "foul"]) expect(numbered(texts, `match.${action}`).sort()).toEqual(keys(`match.${action}`, lines).sort());
   for (const kind of ["opening", "halfTime", "final.win", "final.draw", "final.loss"]) {
     expect(numbered(texts, `match.${kind}`).sort()).toEqual(keys(`match.${kind}`, breakLines).sort());
   }
@@ -30,7 +30,7 @@ test.each(languages)("%s: a moment always names someone, and no line is written 
   expect(new Set(told.map(([, text]) => text)).size).toBe(told.length);
   for (const [key, text] of told) {
     const names = [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]);
-    const moment = ACTIONS.some((action) => key.startsWith(`match.${action}.`));
+    const moment = [...ACTIONS, "foul"].some((action) => key.startsWith(`match.${action}.`));
     for (const name of names) expect(moment ? ["actor", "rival"] : key.startsWith("match.final.") ? ["club"] : [], key).toContain(name);
     if (moment) expect(names.length, key).toBeGreaterThan(0);
   }
@@ -51,6 +51,16 @@ test("a moment is told with the names of both players", () => {
   );
   expect(text("home")).toBe("Home9 shoots straight at Away0, who says thank you.");
   expect(text("away")).toBe("Away9 shoots straight at Home0, who says thank you.");
+});
+
+test("a free kick is told after the foul, with the name of the offender", () => {
+  const side = (name: string): Lineup => ({ players: FORMATION.map((position, index) => ({ name: `${name}${index}`, position, strength: 50 })) });
+  const text = (team: "home" | "away") => momentText(
+    (key, params) => translate("en", key, params),
+    { minute: 12, side: team, action: "save", line: 1, actor: 9, rival: 0, foul: { by: 3, line: 0 } },
+    { home: side("Home"), away: side("Away") },
+  );
+  expect(text("home")).toBe("Away3 confuses Home9 with the ball. Free kick! Home9 shoots straight at Away0, who says thank you.");
 });
 
 test("every club has a name, a line and a symbol with a name", () => {
