@@ -180,7 +180,7 @@ Do this on a machine at home only, never on a rented server: port 3001 would be 
 - **Gains**: coins, stars, skills, skills with the popularity that usually comes with them, or popularity levels, each in three amounts.
 - **Player**: finish the activity under way, start a new day, fill or empty the energy, get the spin of the seventh day, get other items in the shops, or receive a legendary item.
 - **Club**: play a match, play a round of every league, end the season, or raise each upgrade of the club by ten levels.
-- **Other**: open the latest e-mail, or start again as a new player, after a confirmation. The club then loses its money, upgrades and tactic too, for all its members.
+- **Other**: open the latest e-mail, or start again as a new player, after a confirmation. The club then loses its money, upgrades and tactic too, for all its members. A second button, apart, brings the whole server back to its first day for everyone: progress, clubs, leagues, matches, rankings and the characters of the game. Accounts, looks, clubs and their members, letters and chats stay.
 
 The window stays open until its cross, its flask or Escape is pressed, and its header moves it. All the other rules are those of the real game.
 

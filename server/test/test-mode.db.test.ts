@@ -6,8 +6,12 @@ import { ITEMS } from "../src/content/items.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { SETTINGS } from "../src/game/settings.ts";
 import { SKILLS } from "../src/game/skills.ts";
+import { renewRanking } from "../src/rankings/daily.ts";
+import { endSeason } from "../src/leagues/seasons.ts";
+import { transaction } from "../src/db/pool.ts";
 import { checkTestMode } from "../src/test-mode.ts";
 import { withSchema } from "./helpers/db.ts";
+import { found } from "./helpers/clubs.ts";
 import { player, startGame, train } from "./helpers/game.ts";
 
 const latestMail = async (browser: ReturnType<Awaited<ReturnType<typeof startGame>>["browser"]>) => {
@@ -29,6 +33,7 @@ async function guest(pool: pg.Pool, testMode = true) {
 test("outside the test mode, there is no shortcut and nothing mentions it", () => withSchema(async (pool) => {
   const { zoe, use, gain } = await guest(pool, false);
   expect((await use("finish")).statusCode).toBe(404);
+  expect((await use("world")).statusCode).toBe(404);
   expect((await gain("coins", 1000)).statusCode).toBe(404);
   expect((await zoe.send("GET", "/api/me")).json()).not.toHaveProperty("testMode");
 }));
@@ -263,7 +268,7 @@ const FILL: Record<string, string | null> = {
     INSERT INTO trophies (account_id, season_id, kind, rank, club, stars) SELECT ${ME}, id, 'podium', 1, '{}', 7 FROM season`,
 };
 
-test("starting again undoes everything that the player and their club have made", () => withSchema(async (pool) => {
+test.for(["reset", "world"])("%s undoes everything that the player and their club have made", (action) => withSchema(async (pool) => {
   const { zoe, use } = await guest(pool);
   const tables = Object.keys(KEPT) as (keyof typeof KEPT)[];
   const row = async (table: string) => (await pool.query<Record<string, unknown>>(
@@ -289,7 +294,7 @@ test("starting again undoes everything that the player and their club have made"
       Object.values(MADE[table]));
   }
 
-  expect((await use("reset")).statusCode).toBe(204);
+  expect((await use(action)).statusCode).toBe(204);
 
   for (const table of Object.keys(FILL)) expect(await count(table), table).toBe(table === "ledger" ? 1 : 0);
   for (const table of tables) {
@@ -320,11 +325,70 @@ test("starting again leaves the other members of the club alone", () => withSche
   expect(await his()).toEqual(before);
 }));
 
+/** What the first day of the whole server leaves alone. A new table fails the test below until it is here or in REMADE. */
+const WORLD_KEPT = [
+  "accounts", "admin_log", "blocked_senders", "club_members", "club_messages", "game_days", "kick_offs", "letters", "reports", "schema_migrations", "sessions", "settings", "tokens",
+];
+const WORLD_REMADE = ["clubs", "fictional_players", "league_places", "matches", "players", "season_results", "seasons", ...Object.keys(FILL)];
+
+test("the whole server goes back to its first day, for everybody", () => withSchema(async (pool) => {
+  const game = await startGame(pool, { testMode: true });
+  const now = game.clock.now;
+  const { rows: tables } = await pool.query<{ name: string }>("SELECT table_name AS name FROM information_schema.tables WHERE table_schema = current_schema()");
+  expect(tables.map(({ name }) => name).toSorted()).toEqual([...WORLD_KEPT, ...WORLD_REMADE].toSorted());
+
+  const players = [game.browser(), game.browser(), game.browser()];
+  for (const [index, name] of ["Zoé", "Max", "Léo"].entries()) await players[index]!.send("POST", "/api/player", player(name));
+  const [zoe, max, leo] = players as [typeof players[0], typeof players[0], typeof players[0]];
+  const world = async () => ({
+    leagues: (await pool.query("SELECT level, division, count(club_id)::int AS clubs, sum(played)::int AS played FROM league_places GROUP BY 1, 2 ORDER BY 1, 2")).rows,
+    best: (await pool.query("SELECT max(talent_points)::int AS best FROM fictional_players JOIN league_places USING (club_id)")).rows[0].best as number,
+    names: (await pool.query("SELECT account_id, nickname, club_id, role FROM players JOIN club_members USING (account_id) ORDER BY 1")).rows,
+  });
+  // Seen before the game starts to move, the leagues are those of a new server.
+  await transaction(pool, (client) => endSeason(client, now));
+  await transaction(pool, (client) => renewRanking(client, now));
+  await pool.query("UPDATE accounts SET email = 'player' || id || '@mail.example', password_hash = 'none'");
+  await max.send("POST", "/api/test/gain", { gain: "coins", amount: 1_000_000 });
+  expect((await found(max, "Les Vrais")).statusCode).toBe(201);
+  const first = await world();
+
+  for (const browser of players) await browser.send("POST", "/api/test/gain", { gain: "form", amount: 500_000 });
+  for (const action of ["day", "club", "round", "season", "round", "match"]) expect((await zoe.send("POST", "/api/test", { action })).statusCode, action).toBe(204);
+  // A league that only opened since, with a reserve side.
+  await pool.query("INSERT INTO clubs (game, side) VALUES ('goat', 2)");
+  await pool.query("INSERT INTO league_places (level, division, slot, club_id) SELECT 3, 1, 0, id FROM clubs WHERE side = 2");
+  expect((await world()).best).toBeGreaterThan(100_000);
+
+  expect((await leo.send("POST", "/api/test", { action: "world" })).statusCode).toBe(204);
+
+  const again = await world();
+  expect(again).toEqual({ ...first, best: again.best });
+  expect(again.best).toBeLessThan(5_000);
+  for (const table of ["matches", "match_players", "trophies", "season_results", "club_ledger", "owned_items"]) {
+    expect((await pool.query(`SELECT 1 FROM ${table}`)).rows, table).toEqual([]);
+  }
+  expect((await pool.query("SELECT rounds, ended_at FROM seasons")).rows).toEqual([{ rounds: 0, ended_at: null }]);
+  expect((await pool.query("SELECT 1 FROM clubs WHERE side > 1 OR stadium + coach + manager + coins + stars > 0")).rows).toEqual([]);
+  for (const browser of players) {
+    expect((await browser.send("GET", "/api/progress")).json()).toMatchObject({ coins: 100, stars: 0, match: null, skills: { shooting: 10 }, popularity: { level: 1 } });
+  }
+
+  expect((await zoe.send("GET", "/api/matches/latest")).json()).toBeNull();
+  expect((await zoe.send("GET", "/api/rankings/players")).statusCode).toBe(200);
+
+  // The next day does not bring the old level back, and the game goes on.
+  await transaction(pool, (client) => renewRanking(client, now));
+  expect((await world()).best).toBe(again.best);
+  for (const action of ["round", "match", "season"]) expect((await zoe.send("POST", "/api/test", { action })).statusCode, action).toBe(204);
+}));
+
 test("an unknown shortcut and a visitor without a player are refused", () => withSchema(async (pool) => {
   const game = await startGame(pool, { testMode: true });
   const visitor = game.browser();
   expect((await visitor.send("POST", "/api/test", { action: "win" })).statusCode).toBe(400);
   expect((await visitor.send("POST", "/api/test", { action: "finish" })).statusCode).toBe(401);
+  expect((await visitor.send("POST", "/api/test", { action: "world" })).statusCode).toBe(401);
 }));
 
 test("a database never goes from the real game to the test mode, nor back", () => withSchema(async (pool) => {
