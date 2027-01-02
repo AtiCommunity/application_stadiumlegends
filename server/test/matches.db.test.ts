@@ -186,15 +186,14 @@ test("a match stays as it was played when its player changes look or position", 
   expect(await latest(zoe)).toEqual(before);
 }));
 
-test("real players have their face and gear, the others have none", () => withSchema(async (pool) => {
+test("real players have their face, the others have none", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  await pool.query("INSERT INTO owned_items (account_id, item, worn, bought_at) SELECT account_id, unnest(ARRAY['horned-helmet', 'jet-boots']), unnest(ARRAY[true, false]), now() FROM players");
   const lou = game.browser();
   await lou.send("POST", "/api/player", player("Lou"));
   const { id, you } = await latest(zoe);
   // Everybody who watches sees the same faces.
   const { home, away } = (await lou.send("GET", `/api/matches/${id}`)).json<Match>();
-  expect(home.players[you!.place]!.drawn).toEqual({ look: LOOK, outfit: { head: "horned-helmet" } });
+  expect(home.players[you!.place]!.drawn).toEqual({ look: LOOK });
   expect([...home.players, ...away.players].filter(({ drawn }) => drawn)).toHaveLength(1);
   // A finished match can be watched again.
   game.wait(60 * SECOND);

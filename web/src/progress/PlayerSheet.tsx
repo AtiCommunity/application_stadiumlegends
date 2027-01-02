@@ -9,6 +9,7 @@ import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LockerIcon, SLOT_ICONS } from "../icons.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Link, usePath } from "../navigation.tsx";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
@@ -61,7 +62,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
       <div className="scene likeness">
-        <Likeness look={player.look} outfit={outfit} label={player.nickname} />
+        <Likeness look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
       </div>
       <ul className="bars" aria-busy={known === "loading"}>

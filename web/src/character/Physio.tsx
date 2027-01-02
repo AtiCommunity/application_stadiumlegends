@@ -1,6 +1,7 @@
 /** The physio's room, and who works there. Like the clerk, always the same face. */
 import type { Player } from "../../../server/src/api.ts";
 import type { Look } from "../../../server/src/look.ts";
+import { shirtOf } from "../matches/shirts.ts";
 import { Drawing } from "./Character.tsx";
 import { Group, Ink, INK, Shape } from "./ink.tsx";
 
@@ -9,7 +10,7 @@ const MASSEUR: Look = { skin: 1, head: 2, eyes: 4, nose: 0, mouth: 2, ears: 2, h
 const Bolt = () => <Shape d="M6-26L-16 4H-2L-8 26L16-6H2Z" fill="#ffcf33" width={4} />;
 
 /** The player lies down, the rolling pin is at hand. `treatments`: how many since the screen opened, each one in its own way. */
-export function Massage({ player, treatments }: { player: Pick<Player, "nickname" | "look" | "outfit">; treatments: number }) {
+export function Massage({ player, treatments }: { player: Pick<Player, "nickname" | "look" | "club">; treatments: number }) {
   const treatment = treatments === 0 ? "" : treatments % 2 === 1 ? " rolled" : " jumped-on";
   return (
     // A new key: the same animation starts again.
@@ -21,7 +22,7 @@ export function Massage({ player, treatments }: { player: Pick<Player, "nickname
       <Shape d="M-4 344H324V410H-4Z" fill="#3fb6a8" shade="M-4 384H324V414H-4Z" width={5} />
       <g transform="translate(0 346)">
         <g className="patient">
-          <g transform="translate(304 -46) rotate(-90) scale(.55) translate(-160 -505)"><Drawing look={player.look} outfit={player.outfit} /></g>
+          <g transform="translate(304 -46) rotate(-90) scale(.55) translate(-160 -505)"><Drawing look={player.look} shirt={shirtOf(player.club)} /></g>
         </g>
       </g>
       <g transform="translate(254 332)">

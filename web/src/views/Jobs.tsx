@@ -8,6 +8,7 @@ import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { JobsIcon } from "../icons.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
@@ -47,7 +48,7 @@ export function Jobs({ player }: { player: Player }) {
       kind="job"
       backdrop={working ? <Pitch /> : <Office />}
       host={<Clerk />}
-      busy={<><Character look={player.look} outfit={player.outfit} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
+      busy={<><Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
       remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);
