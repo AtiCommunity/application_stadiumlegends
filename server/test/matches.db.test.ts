@@ -1,9 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Match, Me, Profile, Progress } from "../src/api.ts";
+import type { Match, Me, PlayerMatch, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
+import { WAYS } from "../src/game/actions.ts";
 import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
 import { schedule } from "../src/game/schedule.ts";
 import { migrate } from "../src/db/migrate.ts";
@@ -39,7 +40,7 @@ test("creating a player hires them and starts their welcome match", () => withSc
   expect(shirt).toBeNull();
   const match = await latest(zoe);
   expect(match).toMatchObject({
-    now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:03:00.000Z",
+    now: "2027-01-04T12:00:00.000Z", kickOff: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T12:01:30.000Z",
     score: [0, 0], moments: [], halfTime: null, end: null, home: { club: badge }, you: { side: "home" },
   });
   expect(CLUBS[match.away.club.game!]).toEqual(match.away.club.crest);
@@ -72,12 +73,12 @@ test("the player is in the line-up, in their position, under their nickname, amo
 test("before its time, no answer gives away a moment, the score, a grade, a reward or how much is left", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
   const { result } = await stored(pool);
-  const { halfTime } = schedule(result.moments.map(({ minute }) => minute), 180);
+  const { halfTime } = schedule(result.moments.map(({ minute }) => minute), 90);
   const { next: _next, ...match } = await latest(zoe);
   const early = JSON.stringify([match, await progressOf(zoe)]);
   expect(early).not.toMatch(/"(grades|strength|result|final|reward":\{|actor)/);
   let seen = 0;
-  for (let second = 0; second < 180; second += 2) {
+  for (let second = 0; second < 90; second += 2) {
     const match = await latest(zoe);
     expect(match.end).toBeNull();
     expect(match.moments).toEqual(result.moments.slice(0, match.moments.length));
@@ -119,7 +120,7 @@ test("nextAt says when something new can be seen, until the final whistle", () =
 
 test("coins and popularity are credited once after the final whistle, whatever the number of tabs", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  game.wait(179 * SECOND);
+  game.wait(89 * SECOND);
   expect(await collect(zoe)).toMatchObject({ coins: 100, popularity: { points: 0 }, match: { settled: false } });
   game.wait(SECOND);
   const { end } = await latest(zoe);
@@ -132,13 +133,13 @@ test("coins and popularity are credited once after the final whistle, whatever t
 
 test("a finished match counts once in the record, before and after it is settled, and when it is deleted", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0 };
+  const none = { won: 0, drawn: 0, lost: 0, goals: 0, shots: 0, saves: 0, blocks: 0, cleanSheets: 0, duelsWon: 0, passes: 0, dribbles: 0 };
   const shown = async () => [(await progressOf(zoe)).record, (await zoe.send("GET", "/api/players/Zo%C3%A9")).json<Profile>().record];
-  game.wait(179 * SECOND);
+  game.wait(89 * SECOND);
   // Nothing gives the score away.
   expect(await shown()).toEqual([none, none]);
   game.wait(SECOND);
-  const { score, you, moments } = await latest(zoe);
+  const { score, you, moments, end } = await latest(zoe);
   const [own, other] = you!.side === "home" ? score : [score[1], score[0]];
   const attacks = moments.filter((moment) => moment.side === you!.side && moment.actor === you!.place && moment.action !== "block");
   const record = {
@@ -146,6 +147,8 @@ test("a finished match counts once in the record, before and after it is settled
     goals: attacks.filter(({ action }) => action === "goal").length, shots: attacks.length,
     // Any player can block, a forward too.
     blocks: moments.filter((moment) => moment.side !== you!.side && moment.rival === you!.place && moment.action === "block").length,
+    duelsWon: end!.duels![you!.side === "home" ? 0 : 1][you!.place]![0],
+    passes: attacks.filter(({ way }) => way === "pass").length, dribbles: attacks.filter(({ way }) => way === "dribble").length,
   };
   expect(await shown()).toEqual([record, record]);
   await Promise.all(Array.from({ length: 3 }, () => collect(zoe)));
@@ -154,6 +157,23 @@ test("a finished match counts once in the record, before and after it is settled
   await deleteOldMatches(pool, game.clock.now);
   expect(await count(pool, "matches")).toBe(0);
   expect(await shown()).toEqual([record, record]);
+}));
+
+test("the last matches of a player are told to everybody, once over and as long as they can be opened", () => withSchema(async (pool) => {
+  const { game, zoe } = await hired(pool);
+  const other = game.browser();
+  await other.send("POST", "/api/player", player("Rival"));
+  const seen = async (nickname = "zo%C3%A9") => (await other.send("GET", `/api/players/${nickname}/matches`)).json<{ matches: PlayerMatch[] }>().matches;
+  game.wait(179 * SECOND);
+  expect(await seen()).toEqual([]);
+  game.wait(SECOND);
+  const { id, kickOff, score, away, end, you } = await latest(zoe);
+  expect(await seen()).toEqual([{ match: id, at: kickOff, league: false, home: true, opponent: away.club, score, grade: end!.grades[0][you!.place] }]);
+  await pool.query("UPDATE match_players SET side = 'away' WHERE match_id = $1", [id]);
+  expect((await seen())[0]).toMatchObject({ home: false, score: score.toReversed(), grade: end!.grades[1][you!.place] });
+  expect(await seen("nobody")).toEqual([]);
+  game.wait(15);
+  expect(await seen()).toEqual([]);
 }));
 
 test("matches from before the record count in it as they do now", () => withSchema(async (pool) => {
@@ -168,15 +188,15 @@ test("matches from before the record count in it as they do now", () => withSche
   }
   // Everybody does a bit of everything, and not as often as their neighbour.
   const moments = (["home", "away"] as const).flatMap((side) => ACTIONS.flatMap((action, often) =>
-    Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor }))).flat()));
+    Array.from({ length: 11 }, (_, actor) => Array.from({ length: 1 + (actor + often) % 3 }, () => ({ minute: 1, side, action, line: 0, actor, rival: 10 - actor, way: WAYS[actor % 3] }))).flat()));
   await pool.query("UPDATE matches SET result = jsonb_set(result, '{moments}', $1)", [JSON.stringify(moments)]);
-  game.wait(180 * SECOND);
+  game.wait(90 * SECOND);
   for (const browser of players) await collect(browser);
-  const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets FROM players ORDER BY account_id")).rows;
+  const kept = async () => (await pool.query("SELECT account_id, won, drawn, lost, goals, shots, saves, blocks, clean_sheets, duels_won, passes, dribbles FROM players ORDER BY account_id")).rows;
   const before = await kept();
-  for (const figure of ["goals", "shots", "saves", "blocks"]) expect(before.some((row) => row[figure] > 0), figure).toBe(true);
-  await pool.query("ALTER TABLE players DROP won, DROP drawn, DROP lost, DROP goals, DROP shots, DROP saves, DROP blocks, DROP clean_sheets");
-  await pool.query("DELETE FROM schema_migrations WHERE name = '031_match_record.sql'");
+  for (const figure of ["goals", "shots", "saves", "blocks", "duels_won", "passes", "dribbles"]) expect(before.some((row) => row[figure] > 0), figure).toBe(true);
+  await pool.query("ALTER TABLE players DROP won, DROP drawn, DROP lost, DROP goals, DROP shots, DROP saves, DROP blocks, DROP clean_sheets, DROP duels_won, DROP passes, DROP dribbles");
+  await pool.query("DELETE FROM schema_migrations WHERE name IN ('031_match_record.sql', '046_career_figures.sql')");
   await migrate(pool);
   expect(await kept()).toEqual(before);
 }));
@@ -190,7 +210,7 @@ test("whoever leaves before the end is paid on their next visit", () => withSche
 
 test("a match stays as it was played when its player changes look or position", () => withSchema(async (pool) => {
   const { game, zoe } = await hired(pool);
-  game.wait(180 * SECOND);
+  game.wait(90 * SECOND);
   const before = await latest(zoe);
   const look = { ...LOOK, nose: 2 };
   await zoe.send("PATCH", "/api/player", { position: "goalkeeper", look });
@@ -209,7 +229,7 @@ test("real players have their face, the others have none", () => withSchema(asyn
   expect(home.players[you!.place]!.drawn).toEqual({ look: LOOK });
   expect([...home.players, ...away.players].filter(({ drawn }) => drawn)).toHaveLength(1);
   // A finished match can be watched again.
-  game.wait(180 * SECOND);
+  game.wait(90 * SECOND);
   expect((await latest(zoe)).home.players[you!.place]!.drawn).toBeTruthy();
 }));
 

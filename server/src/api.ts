@@ -73,7 +73,7 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "reset" | "shops" | "legendary" | "match" | "round" | "season" | "club";
+export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "reset" | "shops" | "legendary" | "match" | "round" | "season" | "club" | "world";
 /** What a private test instance gives in the amount asked. `form`: skills, with the popularity that usually comes with them. */
 export type TestGain = "coins" | "stars" | "skills" | "form" | "popularity";
 
@@ -113,6 +113,10 @@ export interface CareerRecord {
   blocks: number;
   /** Matches without a goal against, played as a goalkeeper or a defender. */
   cleanSheets: number;
+  duelsWon: number;
+  /** Shots that began with a pass, or with a dribble, that left an opponent behind. */
+  passes: number;
+  dribbles: number;
 }
 
 /** A player as everybody sees them. */
@@ -127,6 +131,19 @@ export interface Profile extends Player {
   record: CareerRecord;
   /** The latest first. */
   trophies: Omit<Trophy, "stars">[];
+}
+
+/** One of the last matches of a player, as they played it. */
+export interface PlayerMatch {
+  match: number;
+  at: string;
+  league: boolean;
+  home: boolean;
+  opponent: ClubBadge;
+  /** Theirs first. */
+  score: [number, number];
+  /** From 1 to 10 by halves. */
+  grade: number;
 }
 
 /** What the wheel of the day gave: one of the prizes. */

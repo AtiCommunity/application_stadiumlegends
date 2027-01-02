@@ -91,6 +91,17 @@ test("starting again asks first", async () => {
   expect(await panel.findByRole("button", { name: en["test.reset"] })).toBeTruthy();
 });
 
+test("the reset of the whole server has its own question", async () => {
+  const { server, panel, press } = await openWindow();
+  await press(en["test.group.more"]);
+  await press(en["test.reset"]);
+  await press(en["test.world"]);
+  expect(panel.queryByRole("button", { name: en["test.reset.sure"] })).toBeNull();
+  expect(server.sent("POST /api/test")).toEqual([]);
+  await press(en["test.world.sure"]);
+  expect(server.sent("POST /api/test")).toEqual([{ action: "world" }]);
+});
+
 test("the cross and Escape close the window", async () => {
   const { button, press } = await openWindow();
   const details = button.closest("details")!;
