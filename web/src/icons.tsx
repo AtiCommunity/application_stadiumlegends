@@ -34,7 +34,7 @@ export const BackIcon = () => (
 
 export const WrenchIcon = () => (
   <Icon>
-    <Group rotate={45}>
+    <Group rotate={45} scale={1.15}>
       <Shape d="M-6-4L-6 24Q0 31 6 24L6-4Q16-10 13-22Q11-27 7-28L7-16L-7-16L-7-28Q-11-27-13-22Q-16-10-6-4Z" fill="#dfe5ee" shade="M1-30L20-30L20 32L1 32Z" />
     </Group>
   </Icon>
