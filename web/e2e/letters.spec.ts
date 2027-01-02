@@ -44,3 +44,21 @@ test("the longest name of a sender does not run under the date", async ({ page }
     expect(range, `${width} px`).toBeLessThanOrEqual((await page.locator(".letter-box li time").first().boundingBox())!.x);
   }
 });
+
+for (const [width, height] of [[320, 568], [390, 664], [844, 390], [820, 1106], [1366, 650]] as const) {
+  test(`${width}x${height}: the post office is in sight with the letters, and nothing covers it`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/mail");
+    const office = page.locator(".post-office:visible");
+    await expect(office).toHaveCount(1);
+    await expect(office).toBeInViewport({ ratio: 0.99 });
+    expect((await office.boundingBox())!.height).toBeGreaterThan(140);
+    await expect(page.getByRole("button", { name: "Écrire" })).toBeInViewport({ ratio: 1 });
+    expect(await office.evaluate((scene) => {
+      const { left, width: wide, top, height: high } = scene.getBoundingClientRect();
+      return scene.contains(document.elementFromPoint(left + wide / 2, top + high / 2));
+    })).toBe(true);
+    await expect(page.locator(".letter-box li").first()).toBeInViewport();
+  });
+}
