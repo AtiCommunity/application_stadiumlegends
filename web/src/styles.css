@@ -1255,6 +1255,91 @@ button.quiet {
   width: calc(100% + 1rem);
 }
 
+/* The physio at work. Each part moves around the top of the table. */
+.massage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.massage .bolt {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .massage .patient {
+    animation: snooze 1.8s ease-in-out infinite alternate;
+  }
+
+  .rolled .patient {
+    animation: flattened 2.8s ease-in-out, snooze 1.8s ease-in-out 2.8s infinite alternate;
+  }
+
+  .rolled .pin {
+    animation: roll-over 2.8s ease-in-out;
+  }
+
+  .rolled .masseur {
+    animation: press 0.7s ease-in-out 4;
+  }
+
+  .jumped-on .patient {
+    animation: crushed 2.8s linear, snooze 1.8s ease-in-out 2.8s infinite alternate;
+  }
+
+  .jumped-on .masseur {
+    animation: jump 2.8s linear;
+  }
+
+  :is(.rolled, .jumped-on) .bolt {
+    animation: charge 1.2s ease-out 2.4s;
+  }
+
+  @keyframes snooze {
+    to { transform: scaleY(1.05); }
+  }
+
+  @keyframes flattened {
+    0%, 12%, 100% { transform: none; }
+    24%, 84% { transform: scale(1.02, 0.55); }
+    36%, 60% { transform: scale(1.05, 0.45); }
+    92% { transform: scaleY(1.15); }
+  }
+
+  @keyframes roll-over {
+    0%, 100% { transform: none; }
+    12% { transform: translate(0, -110px); }
+    24%, 72% { transform: translate(0, -60px) rotate(-360deg); }
+    48%, 84% { transform: translate(-190px, -66px) rotate(360deg); }
+    92% { transform: translate(-60px, -130px); }
+  }
+
+  @keyframes press {
+    50% { transform: translate(-14px, 16px); }
+  }
+
+  @keyframes crushed {
+    0%, 23%, 100% { transform: none; }
+    26%, 34%, 56%, 64%, 86% { transform: scale(1.08, 0.38); }
+    44%, 74% { transform: scaleY(1.12); }
+    94% { transform: scaleY(1.15); }
+  }
+
+  @keyframes jump {
+    0%, 100% { transform: none; animation-timing-function: ease-out; }
+    14%, 46%, 76% { transform: translateY(-190px); animation-timing-function: ease-in; }
+    26%, 34%, 56%, 64%, 86% { transform: translateY(-70px); animation-timing-function: ease-out; }
+  }
+
+  @keyframes charge {
+    0% { transform: translateY(40px) scale(0.3); opacity: 0; }
+    30%, 60% { transform: none; opacity: 1; }
+    100% { transform: translateY(-60px); opacity: 0; }
+  }
+}
+
 .offers,
 .sheet {
   position: relative;

@@ -24,10 +24,18 @@ async function open(progress: object, after: object = {}) {
 test("a star gives energy back, even during a training", async () => {
   const { server, lie } = await open({ ...TRAINING, energy: 40, stars: 2 }, { energy: 65, stars: 1, physioVisits: 1 });
   expect(screen.getByText("2 of 2 today")).toBeTruthy();
+  const scene = () => document.querySelector(".massage")!.classList;
+  expect([...scene()]).toEqual(["massage"]);
   await userEvent.click(lie);
   expect(await screen.findByText("Energy: 65 / 100")).toBeTruthy();
   expect(screen.getByText("1 of 2 today")).toBeTruthy();
   expect(server.sent("POST /api/physio")).toHaveLength(1);
+  expect([...scene()]).toEqual(["massage", "rolled"]);
+});
+
+test("a visit made before the screen opened is not played again", async () => {
+  await open({ energy: 40, stars: 2, physioVisits: 1 }, { energy: 65, stars: 1, physioVisits: 2 });
+  expect(document.querySelector(".rolled, .jumped-on")).toBeNull();
 });
 
 test.each([
