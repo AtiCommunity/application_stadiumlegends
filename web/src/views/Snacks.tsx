@@ -10,7 +10,7 @@ import { Canteen } from "../character/Canteen.tsx";
 import { Cook } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
-import { PlayerSheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet, Sheet, Told } from "../progress/PlayerSheet.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
 import { Stand } from "../progress/Stand.tsx";
@@ -18,25 +18,27 @@ import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { Refusal } from "../Refusal.tsx";
 import { tierOf } from "../tiers.ts";
+import { usePhone } from "../usePhone.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
+
+function effectOf(t: ReturnType<typeof useLocale>["t"], food: Food, position: Position): string {
+  if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${SKILL_OF[position][food.trait]}`) });
+  const percent = Math.round(drinkBonus(food) * 100);
+  return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${SKILL_OF[position][food.trait]}`) }) : t(`snacks.${food.kind}`, { percent });
+}
 
 /** What a product does, for how long and for how much. */
 function FoodCard({ id, price, position, children }: { id: string; price: number; position: Position; children(about: string): ReactNode }) {
   const { t } = useLocale();
   const about = useId();
   const food = foodOf(id)!;
-  const effect = (food: Food): string => {
-    if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${SKILL_OF[position][food.trait]}`) });
-    const percent = Math.round(drinkBonus(food) * 100);
-    return food.kind === "match" ? t("snacks.match", { percent, skill: t(`skill.${SKILL_OF[position][food.trait]}`) }) : t(`snacks.${food.kind}`, { percent });
-  };
   return (
     <section className="choice item" aria-labelledby={about}>
       <h3 id={about}>{foodName(t, id)}</h3>
       <p className="hint">{foodLine(t, id)}</p>
       <p className="facts">
-        <span>{effect(food)}</span>
+        <span>{effectOf(t, food, position)}</span>
         <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.week")}</span>
         <span>{t("fact.price", { coins: price })}</span>
       </p>
@@ -50,6 +52,7 @@ export function Snacks({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { known } = useProgress();
   const store = useShop();
+  const phone = usePhone();
   const { shop, load, deal, sending, failure } = store;
   const [open, setOpen] = useState(false);
   const [looked, setLooked] = useState<string | null>(null);
@@ -66,13 +69,18 @@ export function Snacks({ player }: { player: Player }) {
     setReplacing(null);
   }, []);
   const dish = looked === null ? null : foodOf(looked);
+  const sheet = {
+    player,
+    onLocker: () => setOpen(true),
+    gain: dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined,
+  };
   return (
-    <main className="closet shop snack-bar">
+    <main className={phone ? "shop snack-bar paged" : "closet shop snack-bar"}>
       <div className="intro">
         <h1>{t("snacks.title")}</h1>
         <p className="tagline">{t("snacks.text")}</p>
       </div>
-      <PlayerSheet player={player} onLocker={() => setOpen(true)} gain={dish?.kind === "dish" ? { [SKILL_OF[player.position][dish.trait]]: dishPoints(dish) } : undefined} />
+      {phone ? <Told /> : <PlayerSheet {...sheet} />}
       <div className="panel">
         {!open && <Refusal failure={failure} />}
         <ShopGate shop={shop} known={known} onRetry={load}>
@@ -87,19 +95,22 @@ export function Snacks({ player }: { player: Player }) {
               else void eat(id);
               return before === undefined;
             };
+            const helped = drinks.length > 0 && (
+              <p className="drinks">
+                {drinks.map(({ id, until }) => t("food.current", {
+                  food: name(id),
+                  time: new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
+                })).join(" · ")}
+              </p>
+            );
             return (
               <>
-                {drinks.length > 0 && (
-                  <p className="drinks">
-                    {drinks.map(({ id, until }) => t("food.current", {
-                      food: name(id),
-                      time: new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(until)),
-                    })).join(" · ")}
-                  </p>
-                )}
+                {!phone && helped}
                 <Stand
                   items={snacks.items}
                   label={t("snacks.menu")}
+                  customer={<>{helped}<Sheet {...sheet} /></>}
+                  effect={(id) => effectOf(t, foodOf(id)!, player.position)}
                   name={name}
                   drawing={(id) => <FoodDrawing food={id} />}
                   kind={(id) => (foodOf(id)!.kind === "dish" ? "dish" : "drink")}
@@ -123,6 +134,7 @@ export function Snacks({ player }: { player: Player }) {
                           </div>
                         ) : (
                           <div className="actions">
+                            {phone && food.kind === "dish" && <Sheet {...sheet} slots={false} />}
                             <Action
                               about={about}
                               busy={sending}

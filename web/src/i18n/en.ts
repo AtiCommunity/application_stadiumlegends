@@ -284,6 +284,8 @@ export const en = {
   "shop.renew.free": "New selection, free once a day",
   "shop.free": "free",
   "shop.renew.price": "New selection, 1 star",
+  "shop.goods": "For sale",
+  "shop.customer": "My player",
   "shop.sold": "Sold",
   "shop.empty": "You have bought everything. The shopkeeper is on holiday, thanks to you.",
   "physio.title": "Physio",

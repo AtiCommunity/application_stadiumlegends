@@ -30,7 +30,7 @@ async function pull(page: Page, name: string, to: string) {
   await expect(page.locator(".dragged")).toHaveCount(0);
 }
 
-for (const [width, height] of [[390, 664], [1366, 650]] as const) {
+for (const [width, height] of [[820, 1106], [1366, 650]] as const) {
   test(`in ${width} px, an item dropped on the player is bought`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     const sent = await serve(page, 500);
@@ -136,8 +136,8 @@ test.describe("with a finger", () => {
   test.use({ hasTouch: true });
   // The only engine whose fingers can be driven.
   test.skip(({ browserName }) => browserName !== "chromium");
-  for (const [width, height] of [[360, 560], [390, 664]] as const) {
-    test(`on a phone of ${width} px, an item is held above the finger and dropped on the player`, async ({ page }) => {
+  for (const [width, height] of [[600, 800], [820, 1106]] as const) {
+    test(`on a tablet of ${width} px, an item is held above the finger and dropped on the player`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       const sent = await serve(page, 500);
       const session = await page.context().newCDPSession(page);
