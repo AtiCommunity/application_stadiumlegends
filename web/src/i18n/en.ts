@@ -832,6 +832,7 @@ export const en = {
   "match.league": "{name}, round {round}",
   "match.friendly": "Friendly match",
   "test.title": "Test mode",
+  "test.done": "Done: {action}",
   "test.match": "Play a match",
   "test.round": "Play a league round",
   "test.season": "End the season",
