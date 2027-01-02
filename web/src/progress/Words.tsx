@@ -9,7 +9,7 @@ import { Popup } from "../Popup.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 
-/** As the others read them. Cut when there is no room: pressing them shows them whole. */
+/** As the others read them, and those of a club too. Cut when there is no room: pressing them shows them whole. */
 export function Words({ words }: { words: string }) {
   return <Help name={words} className="words" text={<p>{words}</p>}><q>{words}</q></Help>;
 }

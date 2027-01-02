@@ -62,6 +62,7 @@ docker compose exec server node src/admin.ts reports
 | `rename-player "Old name" "New name"` | Also in past matches. |
 | `clear-words "Name"` | Removes what a player says about themselves, shown in their notebook. |
 | `rename-club "Old name" "New name"` | Clubs run by players only. Also in past matches, seasons and trophies. |
+| `clear-club-words "Name"` | Removes what a club says about itself, shown above its ground. |
 | `suspend "Name" 7` | For 7 days, the player with an account can only log out or delete it, and leaves the rankings. |
 | `restore "Name"` | Ends a suspension early. |
 | `delete-guest "Name"` | Deletes a player without an account, **for good**: suspending a guest would be useless. |

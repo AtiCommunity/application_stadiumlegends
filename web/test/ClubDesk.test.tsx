@@ -270,10 +270,11 @@ test("the president changes the crest and the door", async () => {
   await click(screen.getByRole("button", { name: en["edit.open"] }));
   await click(screen.getByRole("button", { name: "Next: Symbol" }));
   await click(screen.getByRole("radio", { name: new RegExp(en["club.closed"]) }));
+  await userEvent.type(screen.getByRole("textbox", { name: en["edit.words"] }), "We bite");
   await click(screen.getByRole("button", { name: en["edit.save"] }));
   await waitFor(() => expect(screen.queryByRole("button", { name: en["edit.save"] })).toBeNull());
-  const [sent] = server.sent("PATCH /api/club") as { crest: { symbol: string }; open: boolean }[];
-  expect(sent!.open).toBe(false);
+  const [sent] = server.sent("PATCH /api/club") as { crest: { symbol: string }; open: boolean; words: string }[];
+  expect(sent).toMatchObject({ open: false, words: "We bite" });
   expect(sent!.crest.symbol).not.toBe(SQUIRRELS.crest!.symbol);
 });
 
