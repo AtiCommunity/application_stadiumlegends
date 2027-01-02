@@ -1,27 +1,27 @@
 import type { Player } from "../../../server/src/api.ts";
 import { WEIGHTS } from "../../../server/src/game/skills.ts";
+import { drillOf } from "../activities/drills.tsx";
 import { Character } from "../character/Character.tsx";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { BallIcon } from "../icons.tsx";
-import { shirtOf } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
 export function Training({ player }: { player: Player }) {
   const { t, locale } = useLocale();
-  const { startTraining } = useProgress();
+  const { known, startTraining } = useProgress();
+  const activity = typeof known === "object" ? known.progress.activity : null;
+  const drill = activity?.kind === "training" ? drillOf(activity.skill) : null;
   const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
-  const drawn = <Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />;
   return (
     <Place
       title={t("training.title")}
       heading={t("training.sessions")}
       action={t("training.train")}
       kind="training"
-      backdrop={<Pitch />}
-      host={drawn}
-      busy={<>{drawn}<div className="prop"><BallIcon /></div></>}
+      backdrop={drill ? <drill.Place /> : <Pitch />}
+      host={<Character look={player.look} outfit={player.outfit} label={player.nickname} />}
+      busy={drill && <drill.Scene player={player} />}
       remark={({ combo }) => (combo.nextPercent > 0
         ? t("combo.next", { count: combo.count, percent: combo.nextPercent })
         : t("combo.start"))}
