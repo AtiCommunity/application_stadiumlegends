@@ -1,5 +1,4 @@
 /** The player at a glance: portrait, skills, and what is worn. At the top of every screen about the player. */
-import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
@@ -10,16 +9,9 @@ import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LockerIcon, PencilIcon, SLOT_ICONS } from "../icons.tsx";
 import { shirtOf } from "../matches/shirts.ts";
-import { Link, usePath } from "../navigation.tsx";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
 import { useProgress } from "./useProgress.tsx";
-
-/** To the dressing room, or to the locker above the screen. */
-function Way({ label, className, current = false, onPress, children }: { label: string; className?: string; current?: boolean; onPress?(): void; children: ReactNode }) {
-  const same = { "aria-label": label, title: label, className, children };
-  return onPress ? <button type="button" onClick={onPress} {...same} /> : <Link href="/wardrobe" aria-current={current ? "page" : undefined} {...same} />;
-}
 
 /** What the item tried on would change. */
 function Arrow({ change }: { change: number }) {
@@ -34,10 +26,10 @@ interface SheetProps {
   looked?: string | null;
   /** Points that the dish being looked at would add. */
   gain?: Partial<Skills>;
-  /** Opens the locker above the screen, instead of leaving for the dressing room. */
+  /** Opens the locker above the screen. */
   onLocker?(): void;
   /** Pressing the portrait opens the looks. */
-  editable?: boolean;
+  onLooks?(): void;
 }
 
 /** With what there is to say about the last activity. */
@@ -52,9 +44,8 @@ export function PlayerSheet(props: SheetProps) {
   );
 }
 
-export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}, onLocker, editable = false, slots = true }: SheetProps & { slots?: boolean }) {
+export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}, onLocker, onLooks, slots = true }: SheetProps & { slots?: boolean }) {
   const { t } = useLocale();
-  const path = usePath();
   const { known } = useProgress();
   const progress = typeof known === "object" ? known.progress : null;
   const place = looked === null ? null : ITEMS[looked]?.slot ?? null;
@@ -67,7 +58,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
       <div className="scene likeness">
         <Likeness look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
-        {editable && <Link className="change-looks" href="/look" aria-label={t("wardrobe.change")} title={t("wardrobe.change")}><PencilIcon /></Link>}
+        {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
       </div>
       <ul className="bars" aria-busy={known === "loading"}>
         {progress && total && worn && skills.map((skill) => (
@@ -84,16 +75,16 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
             const name = `${t(`slot.${slot}`)}${t("sheet.colon")} ${item ? t(`item.${item}` as MessageKey) : t("sheet.empty")}`;
             return (
               <li key={slot} className={slot === place ? "looked" : undefined}>
-                <Way onPress={onLocker} label={name} className={item ? "worn-slot" : undefined}>
+                <button type="button" aria-label={name} title={name} className={item ? "worn-slot" : undefined} onClick={onLocker}>
                   {item ? <ItemDrawing item={item} /> : SLOT_ICONS[slot]}
-                </Way>
+                </button>
               </li>
             );
           })}
           <li>
-            <Way onPress={onLocker} label={t("look.title")} className="locker" current={path === "/wardrobe"}>
+            <button type="button" aria-label={t("look.title")} title={t("look.title")} className="locker" onClick={onLocker}>
               <LockerIcon />
-            </Way>
+            </button>
           </li>
         </ul>
       )}

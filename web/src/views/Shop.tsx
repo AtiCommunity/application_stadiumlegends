@@ -5,17 +5,16 @@ import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { Seller } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { Popup } from "../Popup.tsx";
 import { Action } from "../progress/Action.tsx";
 import { Legendary } from "../progress/Legendary.tsx";
-import { Locker } from "../progress/Locker.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { PlayerSheet, Sheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
+import { Wardrobe } from "./Wardrobe.tsx";
 
 const owned = (shop: ShopState, item: string) => shop.owned.find((candidate) => candidate.item === item);
 
@@ -46,80 +45,69 @@ export function Shop({ player }: { player: Player }) {
     return agreed;
   };
   const wear = (item: string) => deal("wear", { item, worn: true });
-  const refusal = failure && <p className="failure" role="alert">{t(failure)}</p>;
 
   return (
-    <main className="closet shop">
-      <div className="intro">
-        <h1>{t("shop.title")}</h1>
-        <p className="tagline">{t("shop.text")}</p>
-      </div>
-      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
-      <div className="panel">
-        {!open && refusal}
-        <ShopGate shop={shop} known={known} onRetry={load}>
-          {(shop, progress) => (
-            <>
-              {/* This page may be older than the server, and not know the item of the week. */}
-              {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
-              <Shelves
-                items={shop.items}
-                keeps={(item) => owned(shop, item) !== undefined}
-                label={t("shop.title")}
-                player={player}
-                progress={progress}
-                onLook={setLooked}
-                seller={<Seller />}
-                counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
-                special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
-                  item: shop.legendary.item,
-                  tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,
-                  sheet: (
-                    <Legendary
-                      shop={shop}
-                      player={player}
-                      progress={progress}
-                      sending={sending}
-                      tried={Object.values(tried).includes(shop.legendary.item)}
-                      onTry={tryOn}
-                      onWear={(item) => void wear(item)}
-                      onBuy={(item) => deal("buy", { item })}
-                    />
-                  ),
-                } : null}
-                tag={(item) => String(itemPrice(ITEMS[item]!) ?? 0)}
-                facts={(item) => (owned(shop, item) ? [] : [t("fact.price", { coins: itemPrice(ITEMS[item]!) ?? 0 })])}
-              >
-                {(item, about) => {
-                  const own = owned(shop, item);
-                  if (own) return !own.worn && <Action about={about} busy={sending} onPress={() => void wear(item)}>{t("item.wear")}</Action>;
-                  return (
-                    <div className="actions">
-                      <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
-                      <Action about={about} busy={sending} obstacle={short(itemPrice(ITEMS[item]!) ?? 0, progress)} onPress={() => void deal("buy", { item })}>
-                        {t("item.buy")}
-                      </Action>
-                    </div>
-                  );
-                }}
-              </Shelves>
-            </>
-          )}
-        </ShopGate>
-      </div>
-      {open && (
-        <Popup title={t("look.title")} onClose={() => setOpen(false)}>
-          <Sheet player={player} slots={false} />
-          <div className="panel">
-            {refusal}
-            <ShopGate shop={shop} known={known} onRetry={load}>
-              {({ owned }, progress) => (
-                <Locker owned={owned} player={player} progress={progress} deal={deal} sending={sending} empty={<p>{t("wardrobe.empty")}</p>} />
-              )}
-            </ShopGate>
-          </div>
-        </Popup>
-      )}
-    </main>
+    <>
+      <main className="closet shop">
+        <div className="intro">
+          <h1>{t("shop.title")}</h1>
+          <p className="tagline">{t("shop.text")}</p>
+        </div>
+        <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
+        <div className="panel">
+          {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
+          <ShopGate shop={shop} known={known} onRetry={load}>
+            {(shop, progress) => (
+              <>
+                {/* This page may be older than the server, and not know the item of the week. */}
+                {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
+                <Shelves
+                  items={shop.items}
+                  keeps={(item) => owned(shop, item) !== undefined}
+                  label={t("shop.title")}
+                  player={player}
+                  progress={progress}
+                  onLook={setLooked}
+                  seller={<Seller />}
+                  counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
+                  special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
+                    item: shop.legendary.item,
+                    tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,
+                    sheet: (
+                      <Legendary
+                        shop={shop}
+                        player={player}
+                        progress={progress}
+                        sending={sending}
+                        tried={Object.values(tried).includes(shop.legendary.item)}
+                        onTry={tryOn}
+                        onWear={(item) => void wear(item)}
+                        onBuy={(item) => deal("buy", { item })}
+                      />
+                    ),
+                  } : null}
+                  tag={(item) => String(itemPrice(ITEMS[item]!) ?? 0)}
+                  facts={(item) => (owned(shop, item) ? [] : [t("fact.price", { coins: itemPrice(ITEMS[item]!) ?? 0 })])}
+                >
+                  {(item, about) => {
+                    const own = owned(shop, item);
+                    if (own) return !own.worn && <Action about={about} busy={sending} onPress={() => void wear(item)}>{t("item.wear")}</Action>;
+                    return (
+                      <div className="actions">
+                        <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
+                        <Action about={about} busy={sending} obstacle={short(itemPrice(ITEMS[item]!) ?? 0, progress)} onPress={() => void deal("buy", { item })}>
+                          {t("item.buy")}
+                        </Action>
+                      </div>
+                    );
+                  }}
+                </Shelves>
+              </>
+            )}
+          </ShopGate>
+        </div>
+      </main>
+      {open && <Wardrobe player={player} store={{ shop, load, deal, sending, failure }} onClose={() => setOpen(false)} />}
+    </>
   );
 }

@@ -256,26 +256,21 @@ test("selling a worn item asks first, a legendary one cannot be sold", async () 
   expect(server.sent("POST /api/shop/sell")).toEqual([{ item: "bin-bag" }]);
 });
 
-test("the dressing room has two sides: gear and looks", async () => {
-  await open("/wardrobe");
-  const tab = screen.getByRole("link", { name: en["tab.home"] });
-  expect(tab.getAttribute("aria-current")).toBe("page");
-  await userEvent.click(screen.getByRole("link", { name: en["wardrobe.looks"] }));
-  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
-  expect(screen.getByRole("link", { name: en["tab.home"] }).getAttribute("aria-current")).toBe("page");
-});
-
-test("in the dressing room, pressing the player opens their looks", async () => {
-  await open("/wardrobe");
-  const sheet = within(screen.getByRole("region", { name: "Your player" }));
-  await userEvent.click(sheet.getByRole("link", { name: en["wardrobe.change"] }));
-  expect(location.pathname).toBe("/look");
-  expect(await screen.findByRole("button", { name: en["look.save"] })).toBeTruthy();
+test("pressing the player in the locker opens their looks, and back returns to the locker", async () => {
+  await open("/snacks");
+  const window_ = within(await locker());
+  await press(window_.getByRole("region", { name: "Your player" }), en["wardrobe.change"]);
+  const looks = screen.getByRole("dialog", { name: en["wardrobe.looks"] });
+  expect(within(looks).getByRole("button", { name: en["look.save"] })).toBeTruthy();
+  await press(looks, `← ${en.back}`);
+  await press(screen.getByRole("dialog", { name: en["look.title"] }), `← ${en.back}`);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(location.pathname).toBe("/snacks");
 });
 
 test("the shop is not left by pressing the player", async () => {
   await open("/shop");
-  expect(screen.queryByRole("link", { name: en["wardrobe.change"] })).toBeNull();
+  expect(screen.queryByRole("button", { name: en["wardrobe.change"] })).toBeNull();
 });
 
 /** Opens the locker above the shop. */

@@ -6,7 +6,6 @@ import { usePath } from "./navigation.tsx";
 import { ProgressProvider } from "./progress/useProgress.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
 import { TestTools } from "./TestTools.tsx";
-import { Appearance } from "./views/Appearance.tsx";
 import { Club } from "./views/Club.tsx";
 import { Clubs } from "./views/Clubs.tsx";
 import { Confirm } from "./views/Confirm.tsx";
@@ -33,7 +32,6 @@ import { Snacks } from "./views/Snacks.tsx";
 import { Suspended } from "./views/Suspended.tsx";
 import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
-import { Wardrobe } from "./views/Wardrobe.tsx";
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm, "/legal": Legal, "/privacy": Privacy };
@@ -88,8 +86,8 @@ function Screen() {
       case "/shop": return <Shop player={player} />;
       case "/snacks": return <Snacks player={player} />;
       case "/physio": return <Physio player={player} />;
-      case "/wardrobe": return <Wardrobe player={player} />;
-      case "/look": return <Appearance player={player} />;
+      case "/wardrobe": return <Home player={player} guest={guest} side="gear" />;
+      case "/look": return <Home player={player} guest={guest} side="looks" />;
       case "/sign-up": return <SignUp />;
       case "/hired": return <Hired player={player} />;
       case "/club": return <Club key={player.club.id} player={player} guest={guest} />;

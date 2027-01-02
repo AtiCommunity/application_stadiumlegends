@@ -28,21 +28,19 @@ test("an unreachable server is explained, and trying again works", async () => {
   expect(await screen.findByRole("heading", { name: "Zoé" })).toBeTruthy();
 });
 
-test("the dressing room changes look and position, then goes back home", async () => {
+test("pressing the player changes look and position, then gives the screen back", async () => {
   const look = { ...LOOK, hair: 1 };
   const server = serve({
     "GET /api/me": { status: 200, body: ZOE },
     [CHANGE]: { status: 200, body: { ...ZOE.player, look, position: "defender" } },
   });
   render(<App />);
-  await userEvent.click(await screen.findByRole("link", { name: "Dressing room" }));
-  await userEvent.click(await screen.findByRole("link", { name: "Looks" }));
-  expect(location.pathname).toBe("/look");
+  await userEvent.click(await screen.findByRole("button", { name: en["wardrobe.change"] }));
   await userEvent.click(screen.getByRole("button", { name: "Next: Hair" }));
   await userEvent.click(screen.getByRole("radio", { name: /Defender/ }));
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Defender")).toBeTruthy();
-  expect(location.pathname).toBe("/");
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(server.sent(CHANGE)).toEqual([{ look, position: "defender", nationality: "FR" }]);
 });
 
@@ -72,15 +70,16 @@ test("a failed change keeps the new look on screen", async () => {
   expect(screen.getByText("2 / 10")).toBeTruthy();
 });
 
-test("the back button of the browser leaves the dressing room", async () => {
+test("the address of the looks opens them above the player, and back leaves it", async () => {
   serve({ "GET /api/me": { status: 200, body: ZOE } });
+  history.replaceState(null, "", "/look");
   render(<App />);
-  await userEvent.click(await screen.findByRole("link", { name: "Dressing room" }));
-  history.back();
-  expect(await screen.findByRole("link", { name: "Dressing room" })).toBeTruthy();
+  await userEvent.click(await screen.findByRole("button", { name: `← ${en.back}` }));
+  expect(location.pathname).toBe("/");
+  expect(screen.queryByRole("dialog")).toBeNull();
 });
 
-test("without a player, the dressing room is the creation screen", async () => {
+test("without a player, the address of the looks is the creation screen", async () => {
   serve({ "GET /api/me": { status: 200, body: VISITOR } });
   history.replaceState(null, "", "/look");
   render(<App />);

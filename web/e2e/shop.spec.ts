@@ -29,7 +29,7 @@ for (const width of [320, 390, 768, 1280]) {
     await fits("snack bar");
     await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
     await page.getByRole("navigation").getByRole("link", { name: "Joueur" }).click();
-    await page.getByRole("link", { name: "Vestiaire" }).click();
+    await page.getByRole("button", { name: "Casier" }).click();
     await page.getByRole("button", { name: "Arbitre de poche" }).click();
     await expect(page.getByRole("heading", { name: "Arbitre de poche" })).toBeVisible();
     await fits("wardrobe");

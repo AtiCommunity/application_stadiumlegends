@@ -7,32 +7,25 @@ import { NationalityChoice } from "../character/Nationality.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { shirtOf } from "../matches/shirts.ts";
-import { Link, navigate } from "../navigation.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
-import { useTitle } from "../useTitle.ts";
-import { Sides } from "./Sides.tsx";
 
-export function Appearance({ player }: { player: Player }) {
+/** Changes the face, the position and the country of the player. `onDone` once it is kept, or given up. */
+export function Looks({ player, onDone }: { player: Player; onDone(): void }) {
   const { t } = useLocale();
   const { update } = usePlayer();
   const [look, setLook] = useState(() => repairLook(player.look));
   const [position, setPosition] = useState(player.position);
   const [nationality, setNationality] = useState(player.nationality);
   const { send, sending, failure } = useSend();
-  useTitle(t("look.title"));
 
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
-    if (await send(() => update({ look, position, ...(nationality ? { nationality } : {}) }))) navigate("/");
+    if (await send(() => update({ look, position, ...(nationality ? { nationality } : {}) }))) onDone();
   };
 
   return (
-    <main className="studio">
-      <div className="intro">
-        <h1>{t("look.title")}</h1>
-        <Sides />
-      </div>
+    <>
       <Studio position={position} onPosition={setPosition} onLook={setLook}>
         <Character look={look} shirt={shirtOf(player.club)} label={player.nickname} />
       </Studio>
@@ -42,9 +35,9 @@ export function Appearance({ player }: { player: Player }) {
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <div className="last">
           <button type="submit" className="button" aria-disabled={sending}>{t("look.save")}</button>
-          <Link className="quiet" href="/">{t("look.cancel")}</Link>
+          <button type="button" className="quiet" onClick={onDone}>{t("look.cancel")}</button>
         </div>
       </form>
-    </main>
+    </>
   );
 }

@@ -356,7 +356,10 @@ button.quiet {
 .change-looks {
   position: absolute;
   inset: 0;
+  border: 0;
   border-radius: inherit;
+  background: none;
+  cursor: pointer;
   outline-offset: -3px;
 }
 
@@ -424,7 +427,7 @@ button.quiet {
   gap: 0.25rem;
 }
 
-.slots :is(a, button) {
+.slots button {
   display: grid;
   place-items: center;
   width: 100%;
@@ -2014,7 +2017,7 @@ button.quiet {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .closet .slots :is(a, button) {
+  .closet .slots button {
     height: 2.75rem;
   }
 }
@@ -2223,6 +2226,7 @@ button.quiet {
 }
 
 .popup header {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2268,29 +2272,6 @@ button.quiet {
 
 .button[aria-pressed="true"] {
   outline: 3px solid var(--card);
-}
-
-.sides {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: center;
-}
-
-.sides a {
-  display: grid;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 30%);
-  color: inherit;
-  text-decoration: none;
-}
-
-.sides a[aria-current] {
-  background: var(--chalk);
-  color: var(--ink);
-  font-weight: 700;
 }
 
 .panel h2 {
@@ -3190,17 +3171,6 @@ html:has(.bottom) {
 
   .account .field input:not([type="checkbox"]) {
     min-height: 2.5rem;
-  }
-}
-
-/* On a phone, the two sides of the changing room are its title. */
-@media (width < 768px) {
-  .intro:has(.sides) h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
 }
 

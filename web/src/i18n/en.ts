@@ -8,7 +8,7 @@ export const en = {
   "create.nickname": "Nickname",
   "create.nickname.hint": "3 to 20 characters. Choose well: the shirt printer does not do refunds.",
   "create.submit": "Walk onto the pitch",
-  "look.title": "Dressing room",
+  "look.title": "Locker",
   "look.save": "Save",
   "look.cancel": "Change nothing",
   "look.previous": "Previous: {feature}",

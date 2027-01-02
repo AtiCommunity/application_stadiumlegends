@@ -110,7 +110,7 @@ export const CupIcon = () => (
   </Icon>
 );
 
-/** The dressing room. */
+/** The locker. */
 export const LockerIcon = () => (
   <Icon>
     <Shape d="M-20-29H20V25H-20Z" fill="#9fb4cc" shade="M8-32H24V30H8Z" />
