@@ -83,6 +83,22 @@ test("training takes energy, then gives its points and a few coins, once", () =>
   await checkLedger(pool);
 }));
 
+test("the third training of a day brings a star, and only that one", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  const finish = async () => {
+    await pool.query("UPDATE players SET energy = 100");
+    await train(pool, zoe, "shooting");
+    game.wait(10 * MINUTE);
+    const { reward, stars, trainingsToday } = await collect(zoe);
+    return [reward?.kind === "training" && reward.stars, stars, trainingsToday];
+  };
+  expect([await finish(), await finish(), await finish(), await finish()]).toEqual([[0, 0, 1], [0, 0, 2], [1, 1, 3], [0, 1, 4]]);
+  await checkLedger(pool);
+  game.wait(1);
+  expect((await read(zoe)).trainingsToday).toBe(0);
+  expect([await finish(), await finish(), await finish()]).toEqual([[0, 1, 1], [0, 1, 2], [1, 2, 3]]);
+}));
+
 test("trainings in the right order make a combo, which a wrong one or a job ends", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
   expect((await read(zoe)).combo).toEqual({ count: 0, nextPercent: 0 });

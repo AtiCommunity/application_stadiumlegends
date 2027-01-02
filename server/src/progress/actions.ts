@@ -43,6 +43,7 @@ export function createActions(deps: Deps) {
       energy: Math.floor(state.energy),
       nextEnergyAt: activity ? null : nextEnergyAt(state.energy, now)?.toISOString() ?? null,
       physioVisits: state.physioVisits,
+      trainingsToday: state.trainingsToday,
       skills: state.skills,
       talent: talent(state.talentPoints),
       popularity: { level, points: state.popularity, next: popularityNeeded(level + 1) },

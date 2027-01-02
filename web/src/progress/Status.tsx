@@ -34,7 +34,7 @@ export function News() {
             : t("reward.training", {
               subject: subject(reward), coins: reward.coins,
               points: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(reward.points),
-            })}</p>
+            }) + (reward.stars ? ` ${t("reward.star")}` : "")}</p>
           <button type="button" className="close" aria-label={t("popup.close")} title={t("popup.close")} onClick={closeReward}>✕</button>
         </div>
       )}

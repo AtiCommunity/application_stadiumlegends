@@ -47,7 +47,11 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
     state.skills[skill] += Math.floor(thousandths / 1000);
     state.skillParts[skill] = thousandths % 1000;
     if (coins > 0) await move(client, state, { currency: "coins", amount: coins, reason: "training" }, now);
-    return { kind: "training", skill, points: points / 1000, coins };
+    const { trainings, stars } = SETTINGS.training.star;
+    state.trainingsToday++;
+    const earned = state.trainingsToday === trainings ? stars : 0;
+    if (earned > 0) await move(client, state, { currency: "stars", amount: earned, reason: "training" }, now);
+    return { kind: "training", skill, points: points / 1000, coins, stars: earned };
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
   state.popularity += activity.popularity;
