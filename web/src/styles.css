@@ -620,25 +620,36 @@ button.quiet {
 
 .home > .invitation {
   display: flex;
-  flex: none;
-  gap: 0.25rem 0.75rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   align-items: center;
   align-self: center;
   justify-content: center;
+}
+
+.home > .invitation p {
+  flex: 1 0 100%;
+  margin: 0 0 0.25rem;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+.home > aside.invitation {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: 0.25rem 0.75rem;
   width: auto;
   max-width: 100%;
 }
 
 /* Beside its buttons: below them, it would push them out of the window. */
-.home > .invitation p {
+.home > aside.invitation p {
   flex: 0 1 auto;
   margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.25;
   text-align: start;
 }
 
-.home > .invitation :is(.button, .quiet) {
+.home > aside.invitation :is(.button, .quiet) {
   flex: none;
 }
 
@@ -9525,11 +9536,11 @@ html:has(.bottom) {
 
 /* A guest is asked to sign: the title and the slots leave the room, for the button to stay above the bar. */
 @media (--wide) and (height < 760px) {
-  .home:has(> .invitation) > .intro {
+  .home:has(> aside.invitation) > .intro {
     display: none;
   }
 
-  .home:has(> .invitation) .slots :is(button, .worn-slot, .empty-slot) {
+  .home:has(> aside.invitation) .slots :is(button, .worn-slot, .empty-slot) {
     height: 2.75rem;
   }
 }

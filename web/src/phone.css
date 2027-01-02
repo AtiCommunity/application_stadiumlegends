@@ -133,7 +133,7 @@
   }
 
   /* In sight from the first look, until it is answered. */
-  .home > .invitation {
+  .home > aside.invitation {
     position: sticky;
     bottom: 0;
     z-index: 1;
@@ -145,7 +145,7 @@
     background: #0b2c52;
   }
 
-  .home > .invitation p {
+  .home > aside.invitation p {
     flex: 1 0 100%;
     text-align: center;
   }
