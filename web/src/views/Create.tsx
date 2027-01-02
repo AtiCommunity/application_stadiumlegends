@@ -41,7 +41,7 @@ export function Create() {
       <div className="intro">
         <h1>
           <picture>
-            <source media="(width >= 768px)" srcSet="/logo.svg" width="876" height="751" />
+            <source media="(width >= 768px) and (orientation: landscape)" srcSet="/logo.svg" width="876" height="751" />
             <img className="logo" src="/logo-small.svg" width="876" height="354" alt={t("app.name")} />
           </picture>
         </h1>
