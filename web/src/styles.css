@@ -580,6 +580,11 @@ button.quiet {
   .home .slots {
     grid-column: 2;
   }
+
+  /* Nearly square, as in the original game: what is worn must be seen. */
+  .slots :is(button, .worn-slot, .empty-slot) {
+    height: clamp(2.75rem, 11dvh, 5.6rem);
+  }
 }
 
 .slots svg {
@@ -2307,26 +2312,22 @@ button.quiet {
   font-size: 0.9rem;
 }
 
-/* On a phone, the shop keeps its room for the shelves. */
 @media (width < 768px) {
-  .closet.shop :is(.tagline, .slots li:not(:last-child)) {
+  .closet.shop .tagline {
     display: none;
   }
 
-  /* Only the way to the locker is left, in a corner of the picture. */
-  .closet.shop :is(.scene, .slots) {
-    grid-area: 1 / 1;
-  }
-
-  .closet.shop .bars {
-    grid-area: 1 / 2;
-  }
-
   .closet.shop .slots {
-    position: relative;
-    grid-template-columns: 2.75rem;
-    place-self: start;
-    margin: 0.35rem;
+    gap: 0.15rem;
+  }
+
+  .closet.shop .slots button {
+    height: 2.75rem;
+    border-width: 2px;
+  }
+
+  .closet.shop .slots svg {
+    padding: 0.05rem;
   }
 
   /* The bar at the bottom already names the place. */
@@ -2354,8 +2355,8 @@ button.quiet {
   }
 
   .closet.shop .player-sheet {
-    grid-template-rows: minmax(0, 1fr);
-    flex: 0 0 7.5rem;
+    gap: 0.25rem;
+    flex: 0 0 10.5rem;
   }
 }
 
@@ -2443,10 +2444,10 @@ button.quiet {
   .closet.shop .player-sheet {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    flex: 0 0 clamp(10.5rem, 24dvh, 16rem);
+    flex: 0 0 clamp(11.5rem, 36dvh, 20rem);
     align-self: stretch;
     height: auto;
-    min-height: 10.5rem;
+    min-height: 11.5rem;
     max-height: 20rem;
   }
 
@@ -2459,11 +2460,20 @@ button.quiet {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 
+  .closet.shop .slots button {
+    height: clamp(2.75rem, 11dvh, 5.6rem);
+  }
+
+  /* Nearly square places, which an item fills. */
+  .closet.shop .with-seller {
+    --shelf: clamp(6rem, 18dvh, 10rem);
+  }
+
   .closet.shop .with-seller ul {
     grid-auto-flow: row;
     grid-template-rows: none;
     grid-auto-rows: minmax(3.75rem, 1fr);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--shelf) var(--shelf) minmax(0, 1fr) var(--shelf) var(--shelf);
   }
 
   .closet.shop .with-seller li:nth-child(4n + 3) {

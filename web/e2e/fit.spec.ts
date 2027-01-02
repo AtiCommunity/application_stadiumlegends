@@ -55,6 +55,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     const locker = page.getByRole("dialog", { name: "Casier" });
     await expect(locker.getByRole("button", { name: /^(Porter|Enlever)/ })).toBeVisible();
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
+    // Away from the skills, which would explain themselves and take the key.
+    await page.mouse.move(0, 0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
     await serveAll(page, true);
@@ -104,6 +106,29 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await page.locator(".shirt-maker").evaluate((panel) => panel.scrollHeight - panel.clientHeight), "the choices of the shirt").toBe(0);
     await page.getByRole("button", { name: "Fermer" }).click();
     await expect(page.locator(".ground")).toBeVisible();
+  });
+}
+
+for (const [width, height, least] of [[360, 560, 43], [390, 664, 43], [800, 600, 60], [1366, 650, 70]] as const) {
+  test(`${width} px: what is worn has a nearly square place in both shops`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const path of ["/shop", "/snacks"]) {
+      await open(page, path);
+      const places = await page.locator(".player-sheet .slots button").all();
+      expect.soft(places, path).toHaveLength(8);
+      for (const place of places) {
+        const box = (await place.boundingBox())!;
+        expect.soft(box.height, path).toBeGreaterThanOrEqual(least);
+        expect.soft(box.width / box.height, path).toBeGreaterThan(0.75);
+        expect.soft(box.width / box.height, path).toBeLessThan(1.35);
+      }
+      for (const item of await page.locator(".shelves li > button").all()) {
+        await item.click();
+        expect.soft(await hidden(page), `${path}: the bubble of an item`).toEqual([0, 0]);
+        await page.keyboard.press("Escape");
+      }
+    }
   });
 }
 
