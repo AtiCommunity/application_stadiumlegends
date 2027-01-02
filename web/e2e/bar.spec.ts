@@ -53,6 +53,20 @@ for (const [width, height] of [[320, 568], [390, 664], [430, 800], [568, 280], [
   });
 }
 
+for (const [width, height] of [[360, 560], [390, 664], [664, 320]] as const) {
+  test(`${width}x${height}: gains that wait out of sight shine at the edge, which leads to them`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    const gains = { kind: "job", job: JOB.job, coins: 69, popularity: 3, item: null };
+    await serveProgress(page, { activity: { ...JOB, endsAt: "2027-01-04T12:00:00.000Z", gains } });
+    await open(page, "/");
+    await expect(page.locator(".edge .ready")).toBeInViewport({ ratio: 1 });
+    await page.locator(".edge:has(.ready)").click();
+    await expect(page.getByRole("button", { name: "Récolter" })).toBeVisible();
+    await expect(page.locator(".tabs a.ready")).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test("a computer shows them all, without edges", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
   await serveAll(page, true);

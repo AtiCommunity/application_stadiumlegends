@@ -153,6 +153,42 @@
   z-index: 1;
 }
 
+/* Behind an edge of the sliding bar. */
+.edge .ready {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 2px solid #fff3b0;
+  border-radius: 50%;
+}
+
+.edge.after .ready {
+  margin-left: -0.9rem;
+}
+
+.edge.before .ready {
+  margin-right: -0.9rem;
+}
+
+@media (height < 480px) and (width >= 560px) {
+  .edge.after .ready {
+    margin: -1.1rem 0 0;
+  }
+
+  .edge.before .ready {
+    margin: 0 0 -1.1rem;
+  }
+}
+
+.edge .ready .tick {
+  top: -0.35rem;
+  right: -0.35rem;
+  width: 1rem;
+  height: 1rem;
+}
+
 .tabs .tick {
   position: absolute;
   top: -0.45rem;
