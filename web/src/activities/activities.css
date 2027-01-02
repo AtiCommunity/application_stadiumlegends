@@ -1,0 +1,257 @@
+/* The scene of a training that goes on. Without motion, each one is a still picture that makes sense. */
+.under-way .act {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.under-way .cast:has(.act) {
+  width: 100%;
+}
+
+:is(.crash, .splat, .mud) {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Shooting: 2.6 s, the foot meets the ball at 25%, the ball meets the car at 50%. */
+  .kicking {
+    animation: kicking 2.6s ease-in-out infinite;
+  }
+
+  .shot {
+    animation: shot 2.6s linear infinite;
+  }
+
+  .startled {
+    animation: startled 2.6s linear infinite;
+  }
+
+  .crash {
+    animation: crash 2.6s linear infinite;
+  }
+
+  @keyframes kicking {
+    0%, 50%, 100% { transform: none; }
+    17% { transform: translateX(-26px) rotate(10deg); }
+    26% { transform: translateX(8px) rotate(-14deg); }
+    36% { transform: translateX(4px) rotate(-9deg); }
+  }
+
+  @keyframes shot {
+    0%, 24% { transform: none; opacity: 1; }
+    37% { transform: translate(84px, -210px) rotate(300deg) scale(0.8); }
+    50% { transform: translate(122px, -252px) rotate(600deg) scale(0.6); opacity: 1; }
+    62% { transform: translate(210px, -340px) rotate(800deg) scale(0.4); opacity: 0; }
+    63%, 88% { transform: none; opacity: 0; }
+    89% { transform: translateY(-60px); opacity: 1; }
+    100% { transform: none; opacity: 1; }
+  }
+
+  @keyframes startled {
+    0%, 50%, 90%, 100% { transform: none; }
+    54%, 66%, 78% { transform: translateY(-14px) rotate(-5deg); }
+    60%, 72%, 84% { transform: rotate(4deg); }
+  }
+
+  @keyframes crash {
+    0%, 49% { transform: scale(0.2); opacity: 0; }
+    53%, 62% { transform: none; opacity: 1; }
+    72%, 100% { transform: scale(1.3); opacity: 0; }
+  }
+
+  /* Passing: 1.8 s there and back. */
+  .back-and-forth {
+    animation: there 0.9s ease-in-out infinite alternate;
+  }
+
+  .rolling {
+    animation: rolling 0.9s ease-in-out infinite alternate;
+  }
+
+  .passer {
+    animation: passer 1.8s ease-in-out infinite;
+  }
+
+  .mate {
+    animation: mate 1.8s ease-out infinite;
+  }
+
+  @keyframes there {
+    to { transform: translateX(84px); }
+  }
+
+  @keyframes rolling {
+    to { transform: rotate(230deg); }
+  }
+
+  @keyframes passer {
+    0%, 100% { transform: rotate(-5deg); }
+    35%, 70% { transform: rotate(3deg); }
+  }
+
+  @keyframes mate {
+    0%, 48%, 100% { transform: none; }
+    56% { transform: rotate(11deg); }
+    68% { transform: rotate(-7deg); }
+    80% { transform: rotate(4deg); }
+    90% { transform: rotate(-2deg); }
+  }
+
+  /* Tackling: 3 s, the contact is at 35%. */
+  .sliding {
+    animation: sliding 3s ease-in-out infinite;
+  }
+
+  .dummy {
+    animation: dummy 3s ease-out infinite;
+  }
+
+  .tackled-ball {
+    animation: tackled-ball 3s ease-out infinite;
+  }
+
+  .mud {
+    animation: mud 3s ease-out infinite;
+  }
+
+  .rain {
+    animation: rain 0.9s linear infinite;
+  }
+
+  @keyframes sliding {
+    0%, 85%, 100% { transform: translateX(-30px); }
+    12% { transform: translateX(-60px) rotate(8deg); }
+    35%, 58% { transform: translateX(96px) rotate(-52deg); }
+    72% { transform: translateX(20px) rotate(6deg); }
+  }
+
+  @keyframes dummy {
+    0%, 34%, 100% { transform: none; }
+    42% { transform: rotate(62deg); }
+    54% { transform: rotate(-30deg); }
+    66% { transform: rotate(18deg); }
+    78% { transform: rotate(-9deg); }
+    90% { transform: rotate(4deg); }
+  }
+
+  @keyframes tackled-ball {
+    0%, 32% { transform: none; opacity: 1; }
+    60% { transform: translate(320px, -60px) rotate(700deg); opacity: 0; }
+    61%, 88% { transform: none; opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+
+  @keyframes mud {
+    0%, 26% { transform: scale(0.3); opacity: 0; }
+    36% { transform: none; opacity: 1; }
+    56%, 100% { transform: scale(1.3, 0.3); opacity: 0; }
+  }
+
+  @keyframes rain {
+    to { transform: translate(-122px, 520px); }
+  }
+
+  /* Reflexes: 4.5 s, one thing thrown in each third. */
+  .dodging {
+    animation: dodging 4.5s ease-in-out infinite;
+  }
+
+  .thrown {
+    animation: thrown 4.5s linear infinite backwards;
+  }
+
+  .thrown.second {
+    animation-delay: 1.5s;
+  }
+
+  .thrown.third {
+    animation-name: on-target;
+  }
+
+  .splat {
+    animation: splat 4.5s ease-out infinite;
+  }
+
+  @keyframes dodging {
+    0%, 4%, 28%, 36%, 62%, 74%, 100% { transform: none; }
+    10%, 17% { transform: translateY(-96px) rotate(-5deg); }
+    46%, 54% { transform: scale(1.14, 0.62); }
+    78%, 84% { transform: rotate(-9deg); }
+  }
+
+  @keyframes thrown {
+    0% { transform: translateX(700px); opacity: 1; }
+    26% { transform: translateX(-1100px) rotate(-900deg); opacity: 1; }
+    27%, 100% { transform: translateX(700px); opacity: 0; }
+  }
+
+  @keyframes on-target {
+    0%, 63% { transform: translate(700px, -95px); opacity: 0; }
+    64% { transform: translate(700px, -95px); opacity: 1; }
+    76% { transform: translate(-190px, -95px); opacity: 1; }
+    77%, 100% { transform: translate(-190px, -95px); opacity: 0; }
+  }
+
+  @keyframes splat {
+    0%, 75% { transform: scale(0.2); opacity: 0; }
+    78%, 90% { transform: none; opacity: 1; }
+    100% { transform: translateY(60px) scale(1, 1.3); opacity: 0; }
+  }
+
+  /* Stamina: two steps every 0.7 s. */
+  .running {
+    animation: running 0.7s ease-in-out infinite;
+  }
+
+  .passing-by {
+    animation: passing-by 9s linear infinite;
+  }
+
+  .sweat {
+    animation: sweat 1.4s ease-in infinite;
+  }
+
+  .sweat.two {
+    animation-delay: 0.5s;
+  }
+
+  .sweat.three {
+    animation-delay: 0.9s;
+  }
+
+  .overtaking {
+    animation: overtaking 10s linear infinite;
+  }
+
+  .crawling {
+    animation: crawling 0.5s ease-in-out infinite alternate;
+  }
+
+  @keyframes running {
+    0%, 50%, 100% { transform: none; }
+    25% { transform: translateY(-26px) rotate(-6deg); }
+    75% { transform: translateY(-26px) rotate(6deg); }
+  }
+
+  @keyframes passing-by {
+    to { transform: translateX(-800px); }
+  }
+
+  @keyframes sweat {
+    0% { transform: scale(0.3); opacity: 0; }
+    20% { transform: none; opacity: 1; }
+    100% { transform: translateY(170px); opacity: 0; }
+  }
+
+  @keyframes overtaking {
+    from { transform: translateX(-1060px); }
+    to { transform: translateX(680px); }
+  }
+
+  @keyframes crawling {
+    to { transform: scaleX(0.86); }
+  }
+}
