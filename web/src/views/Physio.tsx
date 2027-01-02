@@ -19,7 +19,7 @@ export function Physio() {
     <main className="place">
       <h1>{t("physio.title")}</h1>
       {known === "unreachable" && <OutOfReach />}
-      {progress && <News reward={progress.reward} />}
+      <News />
       {failure && <p className="failure" role="alert">{t(failure)}</p>}
       <div className="stage" aria-busy={known === "loading"}>
         <Infirmary />
