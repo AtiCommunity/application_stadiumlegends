@@ -657,6 +657,7 @@ button.quiet {
 .bars {
   display: grid;
   gap: 0.25rem;
+  min-width: 0;
   min-height: 0;
 }
 
@@ -724,10 +725,9 @@ button.quiet {
   cursor: help;
 }
 
-.help.skills {
-  display: grid;
-  min-width: 0;
-  min-height: 0;
+/* The bar cuts what leaves it. */
+.bars .help > button {
+  outline-offset: -3px;
 }
 
 .tip {

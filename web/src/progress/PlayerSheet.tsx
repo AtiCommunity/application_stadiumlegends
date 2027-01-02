@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { itemBonus, itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
-import { SKILLS_OF, type Skills } from "../../../server/src/game/skills.ts";
+import { SKILLS_OF, type Skills, WEIGHTS } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { Likeness } from "../character/Character.tsx";
 import { Help } from "../Help.tsx";
@@ -81,32 +81,29 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
         {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
       </div>
-      <Help
-        name={t("help.skills.name")}
-        className="skills"
-        text={(
-          <>
-            <p>{t("help.skills")}</p>
-            {progress && worn && (
-              <dl>
-                {skills.map((skill) => {
-                  const gear = worn[skill] - progress.skills[skill];
-                  return <div key={skill}><dt>{t(`skill.${skill}`)}</dt><dd>{gear > 0 ? t("help.skills.gear", { own: progress.skills[skill], gear }) : progress.skills[skill]}</dd></div>;
-                })}
-              </dl>
-            )}
-          </>
-        )}
-      >
-        <ul className="bars" aria-busy={!seen && known === "loading"}>
-          {progress && total && worn && skills.map((skill) => (
-            <li key={skill}>
-              <SkillBar own={progress.skills[skill]} total={total[skill]} />
+      <ul className="bars" aria-busy={!seen && known === "loading"}>
+        {progress && total && worn && skills.map((skill) => {
+          const own = progress.skills[skill];
+          const gear = worn[skill] - own;
+          return (
+            <Help
+              key={skill}
+              as="li"
+              name={t("help.skill.name", { skill: t(`skill.${skill}`) })}
+              text={(
+                <>
+                  <p><b>{t(`skill.${skill}`)}</b>{gear > 0 && <>{t("sheet.colon")} {t("help.skill.gear", { own, gear })}</>}</p>
+                  <p>{t(`skill.${skill}.use`)}</p>
+                  <p>{t("help.skill.weight", { percent: WEIGHTS[player.position][skill]! })} {t(`help.talent.${player.position}`)}</p>
+                </>
+              )}
+            >
+              <SkillBar own={own} total={total[skill]} />
               <span>{t(`skill.${skill}`)}</span> {total[skill] !== worn[skill] && <Arrow change={total[skill] - worn[skill]} />}<b>{total[skill]}</b>
-            </li>
-          ))}
-        </ul>
-      </Help>
+            </Help>
+          );
+        })}
+      </ul>
       {slots && (
         <ul className="slots">
           {SLOTS.map((slot) => {

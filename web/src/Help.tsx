@@ -14,13 +14,15 @@ function beside(spot: DOMRect): CSSProperties {
   return { width, left, ...below ? { top: spot.bottom + MARGIN } : { bottom: innerHeight - spot.top + MARGIN } };
 }
 
-/** `children`: what is explained, in a box that can be laid out. `name`: what the button is called. */
-export function Help({ name, text, className = "", children }: { name: string; text: ReactNode; className?: string; children: ReactNode }) {
+/** `children`: what is explained, in a box that can be laid out. `name`: what the button is called. `as`: the element of the box. */
+export function Help({ name, text, className = "", as = "div", children }: { name: string; text: ReactNode; className?: string; as?: "div" | "li"; children: ReactNode }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState(false);
   const [under, setUnder] = useState(false);
   const shown = pressed || under;
+  // Both take the same properties.
+  const Box = as as "div";
 
   useEffect(() => {
     if (!shown) return;
@@ -48,7 +50,7 @@ export function Help({ name, text, className = "", children }: { name: string; t
   }, [shown]);
 
   return (
-    <div
+    <Box
       ref={box}
       className={`help ${className}`}
       onPointerEnter={({ pointerType }) => pointerType === "mouse" && setUnder(true)}
@@ -61,6 +63,6 @@ export function Help({ name, text, className = "", children }: { name: string; t
         // Above a window, when it is in one.
         box.current!.closest("dialog") ?? document.body,
       )}
-    </div>
+    </Box>
   );
 }
