@@ -218,8 +218,8 @@ test("the captains choose a formation, which the club plays", () => withSchema(a
   expect((await lineUp(zoe, NOBODY, "2-3-5")).statusCode).toBe(400);
   const { formation, lineup } = (await lineUp(zoe, NOBODY, "5-4-1")).json<Club>().inside!;
   expect(formation).toBe("5-4-1");
-  // Zoé and Bob are forwards: there is only one place left for them, the last.
-  expect(lineup.slice(1).filter(({ id }) => id !== null)).toHaveLength(Object.keys(ids).length);
+  // There are not enough places up front for everyone, but nobody stays out.
+  expect(lineup.filter(({ id }) => id !== null)).toHaveLength(Object.keys(ids).length);
   const client = await pool.connect();
   try {
     const { rows: [club] } = await client.query<{ id: number }>("SELECT id FROM clubs WHERE game IS NULL");
