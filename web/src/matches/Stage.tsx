@@ -2,9 +2,9 @@
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import type { Match, MatchPlayer } from "../../../server/src/api.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
-import { randomLook } from "../../../server/src/look.ts";
+import { randomLook, type Look } from "../../../server/src/look.ts";
 import { Bust, Figure } from "../character/Character.tsx";
-import { INK } from "../character/ink.tsx";
+import { INK, Shape } from "../character/ink.tsx";
 import type { Kit } from "../character/kit.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -35,7 +35,7 @@ const lookOf = ({ name, drawn }: MatchPlayer) => drawn?.look ?? randomLook(creat
 interface OnStage {
   match: Match;
   who: Who;
-  role: "carrier" | "rival";
+  role: "carrier" | "rival" | "beaten";
   shirt: Kit;
 }
 
@@ -57,7 +57,7 @@ function Fighter({ match, who, role, shirt }: OnStage) {
 }
 
 /** From a distance, from head to toe. */
-function Runner({ match, who, role, shirt }: Omit<OnStage, "role"> & { role: OnStage["role"] | "waller" }) {
+function Runner({ match, who, role, shirt }: Omit<OnStage, "role"> & { role: "carrier" | "rival" | "waller" }) {
   return (
     <div className={`runner ${role}`}>
       <div className="posing"><Figure look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
@@ -72,12 +72,27 @@ const Burst = () => (
   </svg>
 );
 
-/** What a sliding tackle tears from the pitch. */
+/** What two players who collide tear from the pitch. */
 const Turf = () => (
   <svg className="stage-turf" viewBox="-60 -50 120 60" aria-hidden="true">
     <g fill="#e9dfc4" stroke={INK} strokeWidth="3"><circle cx="-30" cy="-6" r="13" /><circle cx="26" cy="-8" r="15" /><circle cx="-4" cy="-14" r="17" /></g>
     <path d="M-44 -26l8 -9l3 11ZM-14 -38l4 -11l8 8ZM18 -36l11 -6l-2 12ZM42 -24l10 -4l-5 10Z" fill="#378a22" stroke={INK} strokeWidth="2.5" strokeLinejoin="round" />
   </svg>
+);
+
+const REFEREE: Look = { skin: 0, head: 3, eyes: 2, nose: 4, mouth: 2, ears: 2, hair: 0, hairColor: 0, facialHair: 2 };
+
+/** Comes up in the middle, blows, and goes back down. */
+const Referee = () => (
+  <div className="referee">
+    <Bust look={REFEREE} shirt={{ cloth: ["#f5d90a", "#d8a800"], trim: ["#26262e", "#101014"] }} />
+    <svg className="whistle" viewBox="-40 -30 80 60" aria-hidden="true">
+      <Shape d="M-34 -10H4V-16H14V-8A18 18 0 1 1 -8 8H-34Z" fill="#c3cad8" shade="M-8 8A18 18 0 0 0 30 8V30H-20Z" width={4}>
+        <circle cx="10" cy="8" r="6" fill={INK} />
+      </Shape>
+      <path className="blowing" d="M22 -18L32 -28M28 -8L40 -12M12 -22L14 -34" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  </div>
 );
 
 export function Stage({ match, story }: { match: Match; story: Story }) {
@@ -97,18 +112,23 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
       }
     }
   }, [count, revealed, rate]);
-  const { carrier, rival, result, shot, wall, ball } = passage;
+  const { carrier, rival, beaten, result, shot, wall, ball } = passage;
+  // A shot is taken in front of the goal, and so is a free kick.
+  const atGoal = shot === "freeKick" || ["goal", "save", "miss", "woodwork"].includes(result);
   const colours = shirts(match);
-  const style = { "--beat": `${beatOf(match)}ms`, "--ball": ball, "--view": shot === "freeKick" ? (carrier.side === "home" ? 100 : 0) : ball, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
+  const style = { "--beat": `${beatOf(match)}ms`, "--ball": ball, "--view": atGoal ? (carrier.side === "home" ? 100 : 0) : ball, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
   return (
     <div ref={stage} className={`match-stage ${shot} ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
         <div className="stage-crowd"><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
-        {shot === "close" ? (
+        {shot !== "freeKick" ? (
           <>
+            {beaten && <Fighter key={`${beaten.side} ${beaten.place} ${count}`} match={match} who={beaten} role="beaten" shirt={colours[beaten.side]} />}
             {/* Whoever won the ball stays where they are for the next passage. */}
             {rival && <Fighter key={`${rival.side} ${rival.place} ${count}`} match={match} who={rival} role="rival" shirt={colours[rival.side]} />}
             <Fighter key={`${carrier.side} ${carrier.place} ${held ? count - 1 : count}`} match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
+            {shot === "tackle" && <Turf key={`turf ${count}`} />}
+            {shot === "kickOff" && <Referee key={`referee ${count}`} />}
           </>
         ) : (
           <div className="stage-wide" key={`wide ${count}`}>
@@ -119,7 +139,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
               </div>
             )}
             <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-            {shot === "tackle" ? <Turf /> : <p className="stage-foul"><Burst /><span>{t("match.shout.foul")}</span></p>}
+            <p className="stage-foul"><Burst /><span>{t("match.shout.foul")}</span></p>
             <Name match={match} who={carrier} />
             {rival && <Name match={match} who={rival} />}
           </div>
