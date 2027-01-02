@@ -8,3 +8,6 @@ export interface Styles {
   passingStyle: PassingStyle;
   tacklingStyle: TacklingStyle;
 }
+
+/** That of whoever chose nothing, players of the game among them. */
+export const USUAL_STYLES: Styles = { passingStyle: "mixed", tacklingStyle: "normal" };

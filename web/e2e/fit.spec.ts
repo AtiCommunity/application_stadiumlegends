@@ -23,7 +23,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     for (const path of PLAYER) {
       await open(page, path);
       // On a phone these scroll, and so does the screen behind a window.
-      const scrolls = viewport.width < 560 && ([...PAGED, "/wardrobe", "/look", "/match/7", "/mail", "/gifts"].includes(path) || /^\/(rankings|leagues)/.test(path));
+      const scrolls = viewport.width < 560 && ([...PAGED, "/wardrobe", "/look", "/match/7", "/mail", "/gifts", "/sign-up"].includes(path) || /^\/(rankings|leagues)/.test(path));
       if (!scrolls) expect.soft(await hidden(page), path).toEqual([0, 0]);
       for (const window_ of await page.getByRole("dialog").all()) {
         if (path !== "/wardrobe" || !scrolls) expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);

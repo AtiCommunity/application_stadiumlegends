@@ -51,3 +51,19 @@ for (const [width, height] of [[1366, 650], [1366, 768], [1024, 690], [1920, 108
     await expect(sign).toBeHidden();
   });
 }
+
+for (const [width, height] of [[320, 568], [390, 664], [664, 320], [844, 390]] as const) {
+  test(`${width}x${height}: someone stands beside the forms of the account, under the name of the game`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player: null, account: "none" } }));
+    for (const path of ["/login", "/forgot", "/reset", "/confirm"]) {
+      await page.goto(path);
+      await expect.soft(page.locator(".company .character"), path).toBeInViewport({ ratio: 0.99 });
+      await expect.soft(page.getByRole("img", { name: "Stadium Legends" }), path).toBeInViewport({ ratio: 0.99 });
+      await expect.soft(page.locator("main h1"), path).toBeInViewport({ ratio: 0.99 });
+      const scene = (await page.locator(".company .scene").boundingBox())!;
+      const form = (await page.locator("main h1").boundingBox())!;
+      expect.soft(scene.y + scene.height <= form.y + 1 || scene.x + scene.width <= form.x + 1, `${path}: nothing over the scene`).toBe(true);
+    }
+  });
+}

@@ -33,10 +33,10 @@ function Ball() {
   );
 }
 
-/** A mole with a scarf, out of its hole for the match. */
-function Mole() {
+/** A mole with a scarf, out of its hole for the match. Around 0,0, 190 wide. */
+export function Mole() {
   return (
-    <g transform="translate(1490 800)" stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
+    <g stroke={INK} strokeWidth="5" strokeLinejoin="round" strokeLinecap="round">
       <ellipse cy="52" rx="96" ry="26" fill="#6e4520" />
       <path d="M-56 52V-30C-56 -112 56 -112 56 -30V52Z" fill="#5b5566" />
       <path d="M-58 2C-20 22 20 22 58 2V30C20 48 -20 48 -58 30Z" fill="#ff5a4d" />
@@ -65,7 +65,7 @@ export function Backdrop() {
       ))}
       <path d="M-10 800Q800 750 1610 800V910H-10Z" fill="#35972a" stroke={INK} strokeWidth="4" />
       <Ball />
-      <Mole />
+      <g transform="translate(1490 800)"><Mole /></g>
       {BLADES.map(({ d, light }) => <path key={d} d={d} fill={light ? "#3fae22" : "#237016"} stroke={INK} strokeWidth="2.5" />)}
     </svg>
   );

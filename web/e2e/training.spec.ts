@@ -42,3 +42,14 @@ test("the navigation leads to every screen of the player", async ({ page }) => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(title);
   }
 });
+
+test("the training that is being chosen is a picture: nothing moves", async ({ page }) => {
+  await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+  await serveProgress(page, {});
+  await page.goto("/training");
+  for (const name of [/^Frappe/, /^Endurance/]) {
+    await page.getByRole("button", { name }).click();
+    await expect(page.locator(".stage .still")).toBeVisible();
+    expect(await page.evaluate(() => [".still", ".training-ground"].map((part) => document.querySelector(part)!.getAnimations({ subtree: true }).length))).toEqual([0, 0]);
+  }
+});
