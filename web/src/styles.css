@@ -4043,6 +4043,13 @@ html:has(.bottom) {
   }
 }
 
+/* Where the page scrolls, a long list of members does not stretch the ground. */
+@media (min-width: 768px) and (max-height: 479.98px) {
+  .plot {
+    align-self: start;
+  }
+}
+
 @media (min-width: 768px) {
   .club-house {
     display: grid;
@@ -4151,6 +4158,15 @@ html:has(.bottom) {
   font-size: 1.3rem;
   font-variant-numeric: tabular-nums;
   text-align: center;
+}
+
+/* Not a member: nobody to look at. */
+.members .substitute {
+  background: rgb(0 0 0 / 15%);
+}
+
+.members .substitute .number {
+  color: var(--chalk-soft);
 }
 
 /* The places that wait for someone. */

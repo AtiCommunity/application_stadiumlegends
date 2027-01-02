@@ -7,7 +7,7 @@ import { placesOf } from "./ClubRow.tsx";
 
 type Person = Club["people"][number];
 
-/** Who belongs to a club. `children`: what the reader may do about each of them. */
+/** Who belongs to a club, then who fills the empty places of its side. `children`: what the reader may do about each of them. */
 export function Members({ club, nickname, children }: { club: Club; nickname: string; children?(person: Person): ReactNode }) {
   const { t } = useLocale();
   const free = placesOf(club) - club.members;
@@ -30,9 +30,22 @@ export function Members({ club, nickname, children }: { club: Club; nickname: st
             {children?.(person)}
           </li>
         ))}
+        {club.substitutes.map(({ place, number, name, position, talent }) => (
+          <li key={`substitute ${place}`} className="substitute">
+            <b className="number" aria-label={t("club.number", { number })}>{number}</b>
+            <span className="name">
+              {name}
+              <small>
+                <PositionName position={position} />
+                <em>{t("club.substitute")}</em>
+              </small>
+            </span>
+            <span className="talent">{t("club.talent", { talent })}</span>
+          </li>
+        ))}
         {free > 0 && <li className="free">{t(free === 1 ? "club.free.one" : "club.free", { free })}</li>}
       </ul>
-      {club.game !== null && <p className="hint">{t("club.extras")}</p>}
+      {club.substitutes.length > 0 && <p className="hint">{t("club.extras")}</p>}
     </section>
   );
 }

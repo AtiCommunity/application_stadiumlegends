@@ -361,6 +361,8 @@ export interface Club extends ClubCard {
   waitUntil: string | null;
   /** The president, then the captains, then the oldest members. */
   people: { id: number; number: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
+  /** Who fills the places of the side that no active member holds. `place`: in the order of the formation. */
+  substitutes: { place: number; number: number; name: string; position: Position; talent: number }[];
   /** For members only. */
   inside: {
     coins: number;
