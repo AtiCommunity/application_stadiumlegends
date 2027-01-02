@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
-import { itemBonus, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
+import { itemBonus, itemOf, modelOf, type Outfit, totalSkills } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, talent, talentPoints } from "../../../server/src/game/skills.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { itemName } from "./names.ts";
 
 const signed = (value: number) => (value < 0 ? `−${-value}` : `+${value}`);
 
@@ -21,8 +21,9 @@ interface ItemCardProps {
 /** An item, with what it would change compared with what is worn in the same place. */
 export function ItemCard({ item, player, progress, facts = [], children }: ItemCardProps) {
   const { t } = useLocale();
-  const { slot, rarity } = ITEMS[item]!;
-  const bonus = itemBonus(ITEMS[item]!, player.position);
+  const known = itemOf(item)!;
+  const { slot, rarity } = known;
+  const bonus = itemBonus(known, player.position);
   const worn = player.outfit[slot] === item;
   const talentIn = (outfit: Outfit) => talent(talentPoints(totalSkills(progress.skills, outfit, player.position), player.position));
   const gain = talentIn({ ...player.outfit, [slot]: item }) - talentIn(player.outfit);
@@ -30,9 +31,9 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
   const about = useId();
   return (
     <section className={`choice item ${rarity}`} aria-labelledby={about}>
-      <h3 id={about}>{t(`item.${item}` as MessageKey)}</h3>
+      <h3 id={about}>{itemName(t, item)}</h3>
       {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}</p>}
-      <p className="hint">{t(`item.${item}.line` as MessageKey)}</p>
+      <p className="hint">{t(`item.${modelOf(item).model}.line` as MessageKey)}</p>
       <p className="facts">
         {SKILLS_OF[player.position].map((skill) => bonus[skill] && <span key={skill}>{`+${bonus[skill]} ${t(`skill.${skill}`)}`}</span>)}
         {!worn && <span className={gain < 0 ? "loss" : "gain"}>{t("fact.talent", { change: signed(gain) })}</span>}

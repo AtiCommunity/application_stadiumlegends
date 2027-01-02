@@ -1,8 +1,7 @@
 /** What the player owns: to wear, to take off, to sell. In the window of the locker. */
 import { useState, type ReactNode } from "react";
 import type { Player, Progress, Shop } from "../../../server/src/api.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
-import { resalePrice, SLOTS } from "../../../server/src/game/gear.ts";
+import { itemOf, resalePrice, SLOTS } from "../../../server/src/game/gear.ts";
 import { Confirmation } from "../account/Confirmation.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "./Action.tsx";
@@ -34,14 +33,14 @@ export function Locker({ owned, player, progress, deal, sending, empty }: Locker
     <>
       {owned.length === 0 && empty}
       <Shelves
-        items={SLOTS.flatMap((slot) => owned.map(({ item }) => item).filter((item) => ITEMS[item]!.slot === slot))}
+        items={SLOTS.flatMap((slot) => owned.map(({ item }) => item).filter((item) => itemOf(item)!.slot === slot))}
         label={t("wardrobe.gear")}
         player={player}
         progress={progress}
         tag={(item) => (isWorn(owned, item) ? "✓" : null)}
       >
         {(item, about) => {
-          const price = resalePrice(ITEMS[item]!);
+          const price = resalePrice(itemOf(item)!);
           const worn = isWorn(owned, item);
           return selling === item ? (
             <Confirmation

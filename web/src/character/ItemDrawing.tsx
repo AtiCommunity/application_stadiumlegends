@@ -1,4 +1,4 @@
-import { ITEMS } from "../../../server/src/content/items.ts";
+import { itemOf } from "../../../server/src/game/gear.ts";
 import type { Slot } from "../../../server/src/game/gear.ts";
 import { Gear } from "./gear/Gear.tsx";
 import { Palette } from "./ink.tsx";
@@ -16,7 +16,7 @@ const FRAMES: Record<Slot, string> = {
 
 /** An item on its own, for the shop. Decorative: its name is written next to it. */
 export function ItemDrawing({ item }: { item: string }) {
-  const known = ITEMS[item];
+  const known = itemOf(item);
   if (!known) return null;
   return (
     <svg className="item-drawing" viewBox={FRAMES[known.slot]} aria-hidden="true">

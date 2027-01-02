@@ -71,3 +71,7 @@ test("every item and food has a name and a line", () => {
   for (const id of Object.keys(ITEMS)) for (const key of [`item.${id}`, `item.${id}.line`]) expect(Object.hasOwn(en, key), key).toBe(true);
   for (const id of Object.keys(FOODS)) for (const key of [`food.${id}`, `food.${id}.line`]) expect(Object.hasOwn(en, key), key).toBe(true);
 });
+
+test("an item that came back better keeps its drawing", () => {
+  expect(draw({ shirt: "bin-bag+2" })).toEqual(draw({ shirt: "bin-bag" }));
+});

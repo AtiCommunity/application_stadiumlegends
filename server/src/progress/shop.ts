@@ -3,11 +3,10 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { Shop } from "../api.ts";
 import { FOODS, type Dish } from "../content/foods.ts";
-import { ITEMS } from "../content/items.ts";
 import { gameDay } from "../game/day.ts";
 import { dishPoints, drawSnacks, foodPrice } from "../game/food.ts";
 import { SKILL_OF } from "../game/skills.ts";
-import { itemPrice, resalePrice } from "../game/gear.ts";
+import { itemOf, itemPrice, resalePrice } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -53,7 +52,7 @@ function ownedItem(state: PlayerState, item: string) {
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
   if (!state.shop.items.includes(item)) throw new Refusal("not_for_sale");
-  const coins = itemPrice(ITEMS[item]!);
+  const coins = itemPrice(itemOf(item)!);
   if (coins === null) {
     const { legendaryStars } = SETTINGS.gear;
     if (state.stars < legendaryStars) throw new Refusal("no_stars");
@@ -95,7 +94,7 @@ export function restockSnacks(state: PlayerState, now: Date): void {
 
 export async function sell(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   const own = ownedItem(state, item);
-  const price = resalePrice(ITEMS[item]!);
+  const price = resalePrice(itemOf(item)!);
   if (price === null) throw new Refusal("not_for_sale");
   state.owned = state.owned.filter((other) => other !== own);
   await client.query("DELETE FROM owned_items WHERE account_id = $1 AND item = $2", [state.accountId, item]);
@@ -105,8 +104,8 @@ export async function sell(client: pg.PoolClient, state: PlayerState, item: stri
 /** Puts an item on, instead of the one worn in the same slot, or takes it off. */
 export async function wear(client: pg.PoolClient, state: PlayerState, item: string, worn: boolean): Promise<void> {
   const own = ownedItem(state, item);
-  const { slot } = ITEMS[item]!;
-  for (const other of state.owned) if (ITEMS[other.item]!.slot === slot) other.worn = false;
+  const { slot } = itemOf(item)!;
+  for (const other of state.owned) if (itemOf(other.item)!.slot === slot) other.worn = false;
   own.worn = worn;
   await client.query("UPDATE owned_items SET worn = (item = ANY($2)) WHERE account_id = $1 AND worn <> (item = ANY($2))",
     [state.accountId, state.owned.filter((other) => other.worn).map((other) => other.item)]);

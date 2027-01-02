@@ -12,7 +12,7 @@ RUN npm ci
 COPY web web
 # What the site shares with the server.
 COPY server/src/api.ts server/src/look.ts server/src/
-COPY server/src/game/club.ts server/src/game/daily.ts server/src/game/day.ts server/src/game/energy.ts server/src/game/food.ts server/src/game/formation.ts server/src/game/gear.ts server/src/game/physio.ts server/src/game/random.ts server/src/game/settings.ts server/src/game/shop.ts server/src/game/skills.ts server/src/game/styles.ts server/src/game/tactics.ts server/src/game/
+COPY server/src/game/club.ts server/src/game/daily.ts server/src/game/day.ts server/src/game/energy.ts server/src/game/food.ts server/src/game/formation.ts server/src/game/gear.ts server/src/game/jobs.ts server/src/game/physio.ts server/src/game/random.ts server/src/game/settings.ts server/src/game/shop.ts server/src/game/skills.ts server/src/game/styles.ts server/src/game/tactics.ts server/src/game/
 COPY server/src/content/clubs.ts server/src/content/countries.ts server/src/content/foods.ts server/src/content/items.ts server/src/content/jobs.ts server/src/content/
 RUN npm run build -w @stadium/web
 

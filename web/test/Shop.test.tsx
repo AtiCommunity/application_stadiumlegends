@@ -373,3 +373,10 @@ test("a legendary item can be tried on without the stars, and says what is missi
   await press(halo, /^Try/);
   expect(place("head")).not.toBe(before);
 });
+
+test("an item that came back better says so, with its new bonus", async () => {
+  await open("/shop", { "GET /api/shop": ok({ ...SHOP, items: SHOP.items.with(0, "bin-bag+1") }) });
+  const bag = await card(`${en["item.bin-bag"]} +1`);
+  expect(bag.textContent).toContain(en["item.bin-bag.line"]);
+  expect(bag.textContent).toContain("+25 Stamina");
+});

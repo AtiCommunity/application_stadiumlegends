@@ -1,12 +1,11 @@
 /** Plays 28 days, with and without gear: work and training alone have to keep everyone moving. */
 import { expect, test } from "vitest";
 import { FOODS } from "../../src/content/foods.ts";
-import { ITEMS } from "../../src/content/items.ts";
 import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { dailyGift, nextStreak } from "../../src/game/daily.ts";
 import { dishPoints, drawSnacks, foodPrice } from "../../src/game/food.ts";
-import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
+import { itemOf, itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
 import { FORMATION } from "../../src/game/formation.ts";
@@ -87,11 +86,11 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         return WEIGHTS[position][skill]! * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, trainingEnergy(skill, minutes), bonus) / cost;
       };
       const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
-      const bargains = shop.filter((id) => itemPrice(ITEMS[id]!) !== null).map((id) => {
-        const replaced = worn.find((other) => ITEMS[other]!.slot === ITEMS[id]!.slot);
+      const bargains = shop.filter((id) => itemPrice(itemOf(id)!) !== null).map((id) => {
+        const replaced = worn.find((other) => itemOf(other)!.slot === itemOf(id)!.slot);
         const outfit = [...worn.filter((other) => other !== replaced), id];
-        const cost = itemPrice(ITEMS[id]!)!;
-        const back = replaced ? resalePrice(ITEMS[replaced]!) ?? 0 : 0;
+        const cost = itemPrice(itemOf(id)!)!;
+        const back = replaced ? resalePrice(itemOf(replaced)!) ?? 0 : 0;
         const better = points(outfit) - points(worn);
         return { outfit, cost, back, better, value: better / Math.max(1, cost - back) };
       }).filter(({ better }) => better > 0).toSorted((a, b) => b.value - a.value);

@@ -1,13 +1,12 @@
 /** The player's progress in the database. */
 import type pg from "pg";
 import { FOODS, type Drink } from "../content/foods.ts";
-import { ITEMS } from "../content/items.ts";
 import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
 import { energyNow } from "../game/energy.ts";
 import { drawSnacks, drinkBonus } from "../game/food.ts";
-import { outfitOf, totalSkills } from "../game/gear.ts";
+import { itemOf, outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { drawShop, renewalAfter } from "../game/shop.ts";
@@ -83,7 +82,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
   const { rows: [match] } = await db.query<NonNullable<PlayerState["match"]>>(
     `SELECT m.id, ends_at AS "endsAt", settled_at IS NOT NULL AS settled FROM match_players p JOIN matches m ON m.id = p.match_id
      WHERE p.account_id = $1 AND kick_off <= $2 AND kick_off >= $3 ORDER BY kick_off DESC, m.id DESC LIMIT 1`, [accountId, now, oldestKept(now)]);
-  const owned = wardrobe.filter(({ item }) => Object.hasOwn(ITEMS, item));
+  const owned = wardrobe.filter(({ item }) => itemOf(item) !== null);
   const today = gameDay(now);
   const level = popularityLevel(row.popularity);
   const newShop = () => {
@@ -114,7 +113,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     activity: activity ?? null,
     owned,
     // Drawn once the time of the former ones is over, then kept: see changeState.
-    shop: row.shop_until > now ? { items: row.shop_items.filter((item) => item === null || Object.hasOwn(ITEMS, item)).map((item) => (owned.some((own) => own.item === item) ? null : item)), until: row.shop_until } : newShop(),
+    shop: row.shop_until > now ? { items: row.shop_items.filter((item) => item === null || itemOf(item) !== null).map((item) => (owned.some((own) => own.item === item) ? null : item)), until: row.shop_until } : newShop(),
     snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => id === null || Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
     freeRenewals: row.free_renewals,
     drinks: Object.fromEntries(Object.entries(row.drinks)
