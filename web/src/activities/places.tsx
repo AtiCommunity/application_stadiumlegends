@@ -250,3 +250,27 @@ export const Study = () => (
     <Floor color="#8a5a30" edge="#6e4520" />
   </Scenery>
 );
+
+const HOUSES = [["#ff8a3d", 150], ["#8fd14f", 190], ["#ffe2a0", 130], ["#b06be0", 180], ["#6fb7d9", 160]] as const;
+
+const Houses = () => HOUSES.map(([color, top], house) => (
+  <g key={color} transform={`translate(${house * 160} 0)`}>
+    <Shape d={`M0 ${top}L80 ${top - 60}L160 ${top}Z`} fill="#8a3c27" width={4} />
+    <Shape d={`M8 ${top}H152V332H8Z`} fill={color} shade={`M118 ${top}H152V332H118Z`} width={4} />
+    <Shape d="M62 262H98V332H62Z" fill="#7a4a26" width={4} />
+    <path d={`M24 ${top + 20}h34v34h-34ZM102 ${top + 20}h34v34h-34Z`} fill="#cfeaff" stroke={INK} strokeWidth="4" />
+  </g>
+));
+
+/** The avenue of the last bus. */
+export const Avenue = () => (
+  <Scenery>
+    <rect width="800" height="520" fill="#8fd0ff" />
+    <g className="passing-by fast">
+      <Houses />
+      <g transform="translate(800 0)"><Houses /></g>
+    </g>
+    <Floor color="#6b7080" edge="#b4b8c4" />
+    <g className="passing-by fast"><path d="M0 420H1600" stroke="#fff" strokeWidth="9" strokeDasharray="60 40" /></g>
+  </Scenery>
+);
