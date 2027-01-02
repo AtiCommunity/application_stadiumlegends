@@ -86,3 +86,18 @@ for (const [width, height] of [[664, 320], [844, 390]] as const) {
     expect((await page.getByPlaceholder("Ta lettre").boundingBox())!.height).toBeGreaterThan(60);
   });
 }
+
+for (const [width, height] of [[568, 320], [667, 331], [844, 390]] as const) {
+  test(`${width}x${height}: the face of a seller stands whole between the shelves`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const path of ["/shop", "/snacks"]) {
+      await open(page, path);
+      const goods = await page.locator(".with-seller li > button").evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ left, right }) => ({ left, right })));
+      const middle = (await page.locator(".with-seller").boundingBox())!;
+      const center = middle.x + middle.width / 2;
+      const gap = Math.min(...goods.map(({ left }) => left).filter((x) => x > center)) - Math.max(...goods.map(({ right }) => right).filter((x) => x < center));
+      expect.soft(gap, path).toBeGreaterThan(middle.height * 0.36);
+    }
+  });
+}
