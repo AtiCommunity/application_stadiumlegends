@@ -38,9 +38,10 @@ interface PlaceProps {
   action: string;
   /** What is done here: the scene then only shows that. */
   kind: Activity["kind"];
-  backdrop: ReactNode;
-  /** Who is there to welcome the player. */
-  host: ReactNode;
+  /** `chosen`: the choice whose sheet is open. None while something goes on. */
+  backdrop(chosen?: string): ReactNode;
+  /** Who is there, before anything starts. */
+  host(chosen?: string): ReactNode;
   /** The player at it. */
   busy: ReactNode;
   choices(progress: Progress): Choice[];
@@ -90,6 +91,9 @@ interface ChoosingProps {
   action: string;
   choices: Choice[];
   host: ReactNode;
+  /** The one whose sheet is open. */
+  chosen: Choice | undefined;
+  onChoose(id: string): void;
   /** What keeps every choice from starting. */
   blocked?: string | null;
   /** The screen where gains must be collected first. */
@@ -97,9 +101,7 @@ interface ChoosingProps {
 }
 
 /** The list, and the sheet of the chosen one. */
-function Choosing({ heading, remarks = [], action, choices, host, blocked = null, uncollected }: ChoosingProps) {
-  const [wanted, setWanted] = useState<string | null>(null);
-  const chosen = choices.find(({ id }) => id === wanted) ?? choices[0];
+function Choosing({ heading, remarks = [], action, choices, chosen, onChoose, host, blocked = null, uncollected }: ChoosingProps) {
   // Its sheet says it all.
   const single = choices.length === 1;
   return (
@@ -113,7 +115,7 @@ function Choosing({ heading, remarks = [], action, choices, host, blocked = null
               <ul>
                 {choices.map(({ id, name, note, star }) => (
                   <li key={id}>
-                    <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
+                    <button type="button" aria-pressed={id === chosen?.id} onClick={() => onChoose(id)}>
                       <span>{name}{star && <StarIcon />}</span>{note && <> <span>{note}</span></>}
                     </button>
                   </li>
@@ -147,11 +149,14 @@ function Tired({ progress }: { progress: Progress }) {
   return <p className="tired">{t("training.tired", { time })}</p>;
 }
 
-export function Place({ title, kind, backdrop, busy, choices, remarks, ...choosing }: PlaceProps) {
+export function Place({ title, kind, backdrop, host, busy, choices, remarks, ...choosing }: PlaceProps) {
   const { t } = useLocale();
   const { known, failure } = useProgress();
   useTitle(title);
   const activity = typeof known === "object" && known.progress.activity?.kind === kind ? known.progress.activity : null;
+  const [wanted, setWanted] = useState<string | null>(null);
+  const offered = typeof known === "object" && !activity ? choices(known.progress) : [];
+  const chosen = offered.find(({ id }) => id === wanted) ?? offered[0];
   return (
     <main className="place">
       <h1>{title}</h1>
@@ -160,14 +165,14 @@ export function Place({ title, kind, backdrop, busy, choices, remarks, ...choosi
       <Refusal failure={failure} />
       {kind === "training" && typeof known === "object" && <Tired progress={known.progress} />}
       <div className={activity?.gains ? "stage under-way over" : activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
-        {backdrop}
+        {backdrop(chosen?.id)}
         {typeof known === "object" && (
           <WashedContext value={tierOf(known.progress.popularity.level) >= WASHED_FROM}>
             {activity?.gains
               ? <><div className="cast">{busy}</div><Gains gains={activity.gains} combo={known.progress.combo.count} /></>
               : activity
               ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
-              : <Choosing {...choosing} choices={choices(known.progress)} remarks={remarks?.(known.progress)} 
+              : <Choosing {...choosing} host={host(chosen?.id)} choices={offered} chosen={chosen} onChoose={setWanted} remarks={remarks?.(known.progress)}
                   blocked={known.progress.activity && !known.progress.activity.gains ? t("error.busy") : null} uncollected={gainsAt(known.progress)[0]} />}
           </WashedContext>
         )}

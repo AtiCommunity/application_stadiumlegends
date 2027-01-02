@@ -244,9 +244,17 @@ const LANES = [
   { sky: SKY.night, floor: "#5a3fb8", edge: "#35d0ff", lines: "#fff", Passing: () => <><Gallery top="#eef2f8" seats="#31406b" people /><Boards /></> },
 ] as const;
 
+/** Against the clock, elsewhere than where one runs for long. */
+const SPRINTS = [
+  LANES[0],
+  { sky: SKY.dusk, floor: "#57b53a", edge: "#3f9a28", lines: "#fff", Passing: Stand },
+  { sky: SKY.dusk, floor: "#c8553a", edge: "#3f9a28", lines: "#fff", Passing: () => <Gallery top="#a8323a" seats="#e8503a" /> },
+  { sky: SKY.day, floor: "#2f8f4a", edge: "#35d0ff", lines: "#fff", Passing: () => <><Gallery top="#a8323a" seats="#ffcf33" people /><Boards /></> },
+] as const;
+
 /** Somewhere to run: what stands beside goes by without an end. */
-export function Lane({ tier }: { tier: Tier }) {
-  const { sky, floor, edge, lines, Passing } = LANES[tier];
+export function Lane({ tier, sprint = false }: { tier: Tier; sprint?: boolean }) {
+  const { sky, floor, edge, lines, Passing } = (sprint ? SPRINTS : LANES)[tier];
   return (
     <Scenery>
       <rect width="800" height="520" fill={sky} />
