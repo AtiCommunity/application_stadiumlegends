@@ -21,6 +21,7 @@ for (const width of [320, 390, 768, 1280]) {
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
     await page.goto("/shop");
+    await page.getByRole("button", { name: "Sac poubelle" }).click();
     await expect(page.getByRole("heading", { name: "Sac poubelle" })).toBeVisible();
     await fits("shop");
     await page.getByRole("navigation").getByRole("link", { name: "Buvette" }).click();

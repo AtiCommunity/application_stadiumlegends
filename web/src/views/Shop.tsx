@@ -1,5 +1,5 @@
-import { useState } from "react";
-import type { Player, Progress, Shop as ShopState } from "../../../server/src/api.ts";
+import { useCallback, useState } from "react";
+import type { Player, Progress } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { itemPrice, type Outfit } from "../../../server/src/game/gear.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
@@ -16,8 +16,6 @@ import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
-
-const owned = (shop: ShopState, item: string) => shop.owned.find((candidate) => candidate.item === item);
 
 const { legendaryStars } = SETTINGS.gear;
 
@@ -62,15 +60,14 @@ export function Shop({ player }: { player: Player }) {
     if (agreed && (what[0] === "wear" || what[0] === "buy")) setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
     return agreed;
   };
-  const wear = (item: string) => deal("wear", { item, worn: true });
   const buy = async (item: string) => {
     await deal("buy", { item });
     setAsking(null);
   };
-  const look = (item: string) => {
+  const look = useCallback((item: string | null) => {
     setLooked(item);
     setAsking(null);
-  };
+  }, []);
 
   return (
     <main className="closet shop">
@@ -87,7 +84,6 @@ export function Shop({ player }: { player: Player }) {
               {shop.items.length === 0 && <p>{t("shop.empty")}</p>}
               <Shelves
                 items={shop.items}
-                keeps={(item) => owned(shop, item) !== undefined}
                 label={t("shop.title")}
                 player={player}
                 progress={progress}
@@ -95,27 +91,20 @@ export function Shop({ player }: { player: Player }) {
                 seller={<Seller />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 tag={prices.tag}
-                facts={(item) => (owned(shop, item) ? [] : [prices.price(item)])}
+                facts={(item) => [prices.price(item)]}
               >
-                {(item, about) => {
-                  const own = owned(shop, item);
-                  if (own) return !own.worn && <Action about={about} busy={sending} onPress={() => void wear(item)}>{t("item.wear")}</Action>;
-                  if (asking === item) {
-                    return (
-                      <Confirmation title={t("legendary.confirm")} confirm={t("legendary.confirm.yes", { stars: legendaryStars })} sending={sending} onConfirm={() => void buy(item)} onCancel={() => setAsking(null)}>
-                        <p>{t("legendary.confirm.text", { item: t(`item.${item}` as MessageKey) })}</p>
-                      </Confirmation>
-                    );
-                  }
-                  return (
-                    <div className="actions">
-                      <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
-                      <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(ITEMS[item]!) === null ? setAsking(item) : void buy(item))}>
-                        {t("item.buy")}
-                      </Action>
-                    </div>
-                  );
-                }}
+                {(item, about) => (asking === item ? (
+                  <Confirmation title={t("legendary.confirm")} confirm={t("legendary.confirm.yes", { stars: legendaryStars })} sending={sending} onConfirm={() => void buy(item)} onCancel={() => setAsking(null)}>
+                    <p>{t("legendary.confirm.text", { item: t(`item.${item}` as MessageKey) })}</p>
+                  </Confirmation>
+                ) : (
+                  <div className="actions">
+                    <Action about={about} plain pressed={tried[ITEMS[item]!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
+                    <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(ITEMS[item]!) === null ? setAsking(item) : void buy(item))}>
+                      {t("item.buy")}
+                    </Action>
+                  </div>
+                ))}
               </Shelves>
             </>
           )}

@@ -162,6 +162,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 
 **The frame of the original, asked by Antoine**: every screen is played inside a goal, white posts and bar, in front of a sky, tall grass and a huge ball. The tools, the logo and the purse stay above the bar. Our own drawings.
 
+**What an item is, asked by Antoine as in the original**: in the shop and the snack bar, a bubble next to the item tells its name, its effect and its cost. It shows under the mouse, and stays with its buttons once the item is pressed, which is the only way on a phone. The shelves take the room that the sheet below them used to take.
+
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 
 **Visual style, chosen by Antoine**: "comic, big head". Thick ink of varying width, comic shading, bright colours, deadpan grotesque faces, a huge head on a small body. It keeps the feel of the original game; every drawing is original, layered SVG made for this game.
