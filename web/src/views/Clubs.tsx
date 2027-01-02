@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
 import type { ClubList } from "../../../server/src/api.ts";
+import { SideScene } from "../character/SideScene.tsx";
 import { ClubRow } from "../clubs/ClubRow.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
@@ -42,6 +43,7 @@ export function Clubs() {
 
   return (
     <main className="clubs">
+      <SideScene crests={known ? [...known.clubs, ...known.gameRun].slice(0, 2).map(({ crest }) => crest) : []} />
       <div className="intro">
         <h1>{t("clubs.title")}</h1>
         <p className="tagline">{t("clubs.text")}</p>
