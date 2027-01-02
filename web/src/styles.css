@@ -5955,6 +5955,59 @@ html:has(.bottom) {
   text-align: right;
 }
 
+/* The pages, or the field that takes their place. */
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.find > p {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: center;
+}
+
+/* One row with the magnifier, which phones may need to cut in two. */
+.find .pages {
+  display: contents;
+}
+
+.find input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+}
+
+.find .button {
+  padding: 0 0.9rem;
+}
+
+.find .lens {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--card);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+:is(.ranking, .league tbody) .found {
+  background: #6b6413;
+}
+
 .pages {
   display: flex;
   flex-wrap: wrap;

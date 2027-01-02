@@ -32,21 +32,22 @@ export async function readLeague(pool: pg.Pool, level: number, division: number,
 }
 
 /**
- * Every club, by level, then as in the tables. Without `from`, the page where the reader's club is.
+ * Every club, by level, then as in the tables. Without `from`, the page of the club asked for, or of the reader's.
  * Without `fictional`, only those that have a real member, the reader's among them.
  */
-export async function rankClubs(pool: pg.Pool, accountId: number, from: number | null, fictional: boolean): Promise<ClubRanking> {
+export async function rankClubs(pool: pg.Pool, accountId: number, { from, club }: { from: number | null; club: number | null }, fictional: boolean): Promise<ClubRanking> {
   const ranked = `SELECT club_id, points, row_number() OVER (ORDER BY level, points DESC, scored - conceded DESC, scored DESC, division, slot)::int AS rank
     FROM league_places p WHERE club_id IS NOT NULL${fictional ? "" : " AND EXISTS (SELECT 1 FROM club_members m WHERE m.club_id = p.club_id)"}`;
-  const { rows: [about] } = await pool.query<{ total: number; yours: number | null }>(
+  const { rows: [about] } = await pool.query<{ total: number; yours: number | null; found: number | null }>(
     `WITH ranked AS (${ranked}) SELECT count(*)::int AS total,
-       (SELECT rank FROM ranked JOIN club_members USING (club_id) WHERE account_id = $1) AS yours FROM ranked`, [accountId]);
-  const { total, yours } = about!;
-  const start = from ?? Math.floor(((yours ?? 1) - 1) / PAGE) * PAGE + 1;
+       (SELECT rank FROM ranked JOIN club_members USING (club_id) WHERE account_id = $1) AS yours,
+       (SELECT rank FROM ranked WHERE club_id = $2) AS found FROM ranked`, [accountId, club]);
+  const { total, yours, found } = about!;
+  const start = from ?? Math.floor(((found ?? yours ?? 1) - 1) / PAGE) * PAGE + 1;
   const { rows } = await pool.query<ClubCard & { rank: number; points: number }>(
     `WITH ranked AS (${ranked}) SELECT ${CARD}, r.rank, r.points FROM ranked r JOIN clubs c ON c.id = r.club_id
      WHERE r.rank >= $1 AND r.rank < $1 + $2 ORDER BY r.rank`, [start, PAGE]);
-  return { from: start, total, yours, clubs: rows.map(withCrest) };
+  return { from: start, total, yours, ...club !== null && { found }, clubs: rows.map(withCrest) };
 }
 
 /** What the club of this player plays next. */

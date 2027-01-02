@@ -1,10 +1,12 @@
 /** The table of a league. */
+import { useEffect, useRef, useState } from "react";
 import type { League as LeagueData, Player } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
-import { Link } from "../navigation.tsx";
+import { Link, navigate } from "../navigation.tsx";
+import { Find, findClub } from "../rankings/Find.tsx";
 import { groupsOf, leagueName, leaguePath } from "../rankings/league.ts";
 import { Room } from "../rankings/Room.tsx";
 import { useLoad } from "../useLoad.ts";
@@ -17,7 +19,11 @@ const COLUMNS: [name: "played" | "won" | "drawn" | "lost" | "difference" | "poin
   ["played", false], ["won", true], ["drawn", true], ["lost", true], ["difference", false], ["points", false],
 ];
 
-function Table({ league: { places }, clubId }: { league: LeagueData; clubId: number }) {
+function Table({ league: { places }, clubId, found }: { league: LeagueData; clubId: number; found: number | null }) {
+  const row = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    row.current?.scrollIntoView?.({ block: "center" });
+  }, [found]);
   const { t, locale } = useLocale();
   const signed = new Intl.NumberFormat(locale, { signDisplay: "exceptZero" });
   return (
@@ -39,7 +45,7 @@ function Table({ league: { places }, clubId }: { league: LeagueData; clubId: num
           const yours = club?.id === clubId;
           const values = { ...place, difference: signed.format(place.scored - place.conceded) };
           return (
-            <tr key={rank} className={[zone, yours && "you"].filter(Boolean).join(" ")}>
+            <tr key={rank} ref={found !== null && club?.id === found ? row : undefined} className={[zone, yours && "you", found !== null && club?.id === found && "found"].filter(Boolean).join(" ")}>
               <td className="rank">{rank}</td>
               <th scope="row">
                 <span className="club-cell">
@@ -79,6 +85,17 @@ export function League({ level, division, player }: { level: number; division: n
   const { data, load } = useLoad<LeagueData>(`/api/leagues/${level}/${division}`);
   const name = leagueName(t, { level, division });
   useTitle(name);
+  /** The club that was searched: its table opens, whichever league it plays in. */
+  const [found, setFound] = useState<number | null>(() => Number(new URLSearchParams(location.search).get("club")) || null);
+  const [missing, setMissing] = useState(false);
+  const find = async (text: string) => {
+    const club = await findClub(t, text);
+    setFound(club?.id ?? null);
+    setMissing(!club?.league);
+    if (!club?.league) return false;
+    navigate(`${leaguePath(club.league)}?club=${club.id}`);
+    return true;
+  };
   if (data === "missing") return <NotFound />;
   if (data === "unreachable") return <Unreachable onRetry={load} />;
   if (data === "loading") return <main aria-busy="true" />;
@@ -101,7 +118,8 @@ export function League({ level, division, player }: { level: number; division: n
           />
         )}
       </nav>
-      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} /></div>
+      <div className="long" tabIndex={0} role="region" aria-label={name}><Table league={data} clubId={player.club.id} found={found} /></div>
+      <Find label={t("rankings.find.club")} missing={missing} onFind={find} />
     </Room>
   );
 }
