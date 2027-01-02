@@ -5,6 +5,7 @@ import type { Profile } from "../../server/src/api.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
 import { card } from "./helpers/clubs.ts";
+import { RECORD } from "./helpers/progress.ts";
 import { PLAYERS } from "./helpers/rankings.ts";
 import { LOOK, serve, ZOE } from "./helpers/server.ts";
 
@@ -16,7 +17,7 @@ beforeEach(() => {
 const ok = (body: unknown) => ({ status: 200, body });
 const ALL = "GET /api/rankings/players?scope=all";
 const ADA: Profile = {
-  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4,
+  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const ADDRESS = `/players/${encodeURIComponent(ADA.nickname)}`;
@@ -35,6 +36,23 @@ test("a profile shows the player, their club and their trophies", async () => {
   for (const text of ["Level 4", "#57", "1,234", "Defender", "France"]) expect(screen.getByText(text)).toBeTruthy();
   const lines = within(screen.getByRole("region", { name: en["profile.trophies"] })).getAllByRole("listitem").map((line) => line.textContent);
   expect(lines).toEqual([expect.stringMatching(/No\. 2 .*Season 3/), expect.stringMatching(/up one league.*Season 1/)]);
+});
+
+test.each([
+  ["goalkeeper", ["Saves31", "Clean sheets6"]],
+  ["defender", ["Attacks stopped17", "Clean sheets6"]],
+  ["midfielder", ["Goals2", "Shots9"]],
+  ["forward", ["Goals2", "Shots9"]],
+] as const)("the record of a %s has the figures of their position", async (position, figures) => {
+  open(ADDRESS, { [`GET /api${ADDRESS}`]: ok({ ...ADA, position }) });
+  const career = await screen.findByRole("region", { name: en["career.title"] });
+  expect([...career.querySelectorAll("dl > div")].map((figure) => figure.textContent)).toEqual(["Played12", "Won5", "Drawn3", "Lost4", ...figures]);
+});
+
+test("the notebook of the player sums up their matches, and leads to their profile", async () => {
+  open("/", { "GET /api/players/Zo%C3%A9": ok({ ...ADA, nickname: "Zoé" }) });
+  await userEvent.click(await screen.findByRole("link", { name: "5 won, 3 drawn, 4 lost" }));
+  expect(await screen.findByRole("region", { name: en["career.title"] })).toBeTruthy();
 });
 
 test("without trophies nor rank, it says so", async () => {

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { card } from "../test/helpers/clubs.ts";
 import { PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
-import { PROGRESS } from "../test/helpers/progress.ts";
+import { PROGRESS, RECORD } from "../test/helpers/progress.ts";
 
 const WIDE = "É".repeat(20);
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
@@ -20,7 +20,7 @@ for (const locale of ["fr-FR", "en-GB"]) {
       });
       await page.route(`**/api/players/${encodeURIComponent(WIDE)}`, (route) => route.fulfill({
         json: {
-          nickname: WIDE, position: "goalkeeper", look, nationality: "FR", outfit: {}, club: long, talent: 123_456, rank: 123_456, level: 10,
+          nickname: WIDE, position: "goalkeeper", look, nationality: "FR", outfit: {}, club: long, talent: 123_456, rank: 123_456, level: 10, record: { ...RECORD, won: 12_345 },
           trophies: [{ season: 1234, kind: "podium", rank: 3, club: null }, { season: 12, kind: "champion", rank: null, club: long }],
         },
       }));

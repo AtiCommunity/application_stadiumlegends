@@ -8,6 +8,7 @@ import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
+import { Career } from "../progress/Career.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { Trophies } from "../rankings/Trophies.tsx";
 import { useLoad } from "../useLoad.ts";
@@ -30,7 +31,7 @@ export function Profile({ nickname, me }: { nickname: string; me: string }) {
   return <Sheet profile={data} own={data.nickname === me} />;
 }
 
-function Sheet({ profile: { nickname, look, outfit, position, nationality, talent, rank, level, club, trophies }, own }: { profile: ProfileData; own: boolean }) {
+function Sheet({ profile: { nickname, look, outfit, position, nationality, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   useTitle(nickname);
@@ -47,12 +48,13 @@ function Sheet({ profile: { nickname, look, outfit, position, nationality, talen
             <div><dt>{t("position.label")}</dt><dd>{t(`position.${position}`)}</dd></div>
             {nationality && <div><dt>{t("nationality.label")}</dt><dd><Nationality country={nationality} /></dd></div>}
             <div><dt>{t("profile.popularity")}</dt><dd>{t("profile.level", { level })}</dd></div>
-            <div><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>
-            {club.league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(club.league)}>{t("home.place", { rank: club.league.rank, name: leagueName(t, club.league) })}</Link></dd></div>}
             <div><dt>{t("home.rank")}</dt><dd>{rank === null ? t("profile.unranked") : t("rankings.rank", { rank: number.format(rank) })}</dd></div>
+            <div className="wide"><dt>{t("tab.club")}</dt><dd><Link className="club" href={`/clubs/${club.id}`}><Crest design={club.crest} /> {clubName(t, club)}</Link></dd></div>
+            {club.league && <div className="wide"><dt>{t("home.league")}</dt><dd><Link href={leaguePath(club.league)}>{t("home.place", { rank: club.league.rank, name: leagueName(t, club.league) })}</Link></dd></div>}
           </dl>
         </section>
       </div>
+      <Career record={record} position={position} />
       <section className="cabinet" aria-labelledby="trophies">
         <h2 id="trophies">{t("profile.trophies")}</h2>
         {trophies.length === 0

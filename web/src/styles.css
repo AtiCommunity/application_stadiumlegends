@@ -577,7 +577,16 @@ button.quiet {
     grid-column: 1 / -1;
   }
 
-  :is(.profile .notebook, .leaflet) dl,
+  /* What is short goes by two, so that the record below stays in sight. */
+  .profile .notebook dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile .notebook .wide {
+    grid-column: 1 / -1;
+  }
+
+  .leaflet dl,
   .leaflet .next {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -638,6 +647,40 @@ button.quiet {
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   gap: 0.5rem;
   min-width: 0;
+}
+
+.career {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  text-align: center;
+}
+
+.career div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 0.2rem 0.25rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 30%);
+  line-height: 1.2;
+}
+
+.career dt {
+  font-size: 0.75rem;
+}
+
+.career dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+@media (width >= 768px) {
+  .career {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 }
 
 .season-end {
@@ -807,6 +850,11 @@ button.quiet {
   position: sticky;
   top: 0.5rem;
   z-index: 1;
+}
+
+/* Their record and their trophies are below. */
+.profile .character {
+  height: clamp(12rem, 34dvh, 32rem);
 }
 
 .studio .character {
@@ -1255,6 +1303,91 @@ button.quiet {
   width: calc(100% + 1rem);
 }
 
+/* The physio at work. Each part moves around the top of the table. */
+.massage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.massage .bolt {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .massage .patient {
+    animation: snooze 1.8s ease-in-out infinite alternate;
+  }
+
+  .rolled .patient {
+    animation: flattened 2.8s ease-in-out, snooze 1.8s ease-in-out 2.8s infinite alternate;
+  }
+
+  .rolled .pin {
+    animation: roll-over 2.8s ease-in-out;
+  }
+
+  .rolled .masseur {
+    animation: press 0.7s ease-in-out 4;
+  }
+
+  .jumped-on .patient {
+    animation: crushed 2.8s linear, snooze 1.8s ease-in-out 2.8s infinite alternate;
+  }
+
+  .jumped-on .masseur {
+    animation: jump 2.8s linear;
+  }
+
+  :is(.rolled, .jumped-on) .bolt {
+    animation: charge 1.2s ease-out 2.4s;
+  }
+
+  @keyframes snooze {
+    to { transform: scaleY(1.05); }
+  }
+
+  @keyframes flattened {
+    0%, 12%, 100% { transform: none; }
+    24%, 84% { transform: scale(1.02, 0.55); }
+    36%, 60% { transform: scale(1.05, 0.45); }
+    92% { transform: scaleY(1.15); }
+  }
+
+  @keyframes roll-over {
+    0%, 100% { transform: none; }
+    12% { transform: translate(0, -110px); }
+    24%, 72% { transform: translate(0, -60px) rotate(-360deg); }
+    48%, 84% { transform: translate(-190px, -66px) rotate(360deg); }
+    92% { transform: translate(-60px, -130px); }
+  }
+
+  @keyframes press {
+    50% { transform: translate(-14px, 16px); }
+  }
+
+  @keyframes crushed {
+    0%, 23%, 100% { transform: none; }
+    26%, 34%, 56%, 64%, 86% { transform: scale(1.08, 0.38); }
+    44%, 74% { transform: scaleY(1.12); }
+    94% { transform: scaleY(1.15); }
+  }
+
+  @keyframes jump {
+    0%, 100% { transform: none; animation-timing-function: ease-out; }
+    14%, 46%, 76% { transform: translateY(-190px); animation-timing-function: ease-in; }
+    26%, 34%, 56%, 64%, 86% { transform: translateY(-70px); animation-timing-function: ease-out; }
+  }
+
+  @keyframes charge {
+    0% { transform: translateY(40px) scale(0.3); opacity: 0; }
+    30%, 60% { transform: none; opacity: 1; }
+    100% { transform: translateY(-60px); opacity: 0; }
+  }
+}
+
 .offers,
 .sheet {
   position: relative;
@@ -1364,24 +1497,71 @@ button.quiet {
 
 .sheet .hours {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
   align-items: center;
-  min-height: 2.75rem;
 }
 
-.sheet .hours input {
+.hours p {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 700;
+}
+
+.hours output {
+  color: var(--card);
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.hours .step {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hours .step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.hours .scale {
   flex: 1;
   min-width: 0;
-  height: 2.75rem;
+}
+
+/* A mark is as wide as the thumb, whose centre then stands above its number. */
+.hours input {
+  display: block;
+  width: 100%;
+  height: 2rem;
   margin: 0;
   accent-color: var(--card);
   cursor: pointer;
 }
 
-.sheet .hours output {
-  min-width: 2.5rem;
-  font-weight: 700;
-  text-align: right;
+.hours .marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.hours .marks span {
+  width: 1rem;
+  text-align: center;
 }
 
 /* Once it has started, the whole scene is about it: as in the original game, only the time and a way out below. */
