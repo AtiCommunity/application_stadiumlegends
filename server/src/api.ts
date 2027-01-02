@@ -385,13 +385,8 @@ export interface PlayerRanking {
   /** The rank of the name that was searched. Null: nobody here has one like it. */
   found?: number | null;
   you: PlayerStanding | null;
-<<<<<<< HEAD
-  /** `fictional`: a player of the game, who wins nothing. */
-  players: { rank: number; nickname: string; position: Position; talent: number; /** Null for those who play without one. */ club: ClubBadge | null; fictional: boolean; you: boolean }[];
-=======
   /** `fictional`: a player of the game, who wins nothing. `seat`: where their profile is, null for the others. */
-  players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; seat: { club: number; place: number } | null; you: boolean }[];
->>>>>>> origin/main
+  players: { rank: number; nickname: string; position: Position; talent: number; /** Null for those who play without one. */ club: ClubBadge | null; fictional: boolean; seat: { club: number; place: number } | null; you: boolean }[];
   /** Only for the ranking of a nationality: which one, null when the reader has none, and those that have someone in the ranking. */
   nation?: { country: string | null; countries: { code: string; players: number }[] };
 }

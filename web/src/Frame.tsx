@@ -144,25 +144,14 @@ export function Tabs({ player }: { player: Player }) {
   const ready = new Set(progress && gainsAt(progress));
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
     ["/", "tab.home", <Portrait look={player.look} shirt={shirtOn(player)} />],
-<<<<<<< HEAD
-    ["/snacks", "snacks.title", <SnacksIcon />],
-    ["/shop", "shop.title", <ShopIcon />],
     ["/club", "tab.club", player.club ? <Crest design={player.club.crest} /> : <StadiumIcon />],
-    ["/mail", "letters.title", <LetterIcon />],
-    ["/training", "tab.training", <TrainingIcon />],
-    ["/jobs", "tab.jobs", <JobsIcon />],
-    ["/physio", "physio.title", <PhysioIcon />],
-    [player.club?.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
-=======
-    ["/club", "tab.club", <Crest design={player.club.crest} />],
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
     ["/physio", "physio.title", <PhysioIcon />],
     ["/shop", "shop.title", <ShopIcon />],
     ["/snacks", "snacks.title", <SnacksIcon />],
-    [player.club.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
+    [player.club?.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
     ["/mail", "letters.title", <LetterIcon />],
->>>>>>> origin/main
   ];
   const small = useSmall();
   const { row, sight, slide } = useSwipe<HTMLDivElement>(tabOf(path));

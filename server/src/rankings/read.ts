@@ -120,13 +120,8 @@ export async function rankPlayers(pool: pg.Pool, accountId: number, field: Field
     pool.query<{ total: number }>(`WITH ${FIELD} SELECT count(*)::int AS total FROM field`, values),
     pool.query<Omit<PlayerRanking["players"][number], "club" | "rank"> & { [key in keyof ClubBadge]: ClubBadge[key] | null }>(
       `WITH ${FIELD}, page AS (SELECT * FROM field ORDER BY ${ORDER} LIMIT ${PAGE} OFFSET $9)
-<<<<<<< HEAD
-       SELECT nickname, position, talent, fictional, NOT fictional AND page.id = $8 AS you, game, side, name, crest
-       FROM page LEFT JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
-=======
        SELECT nickname, position, talent, fictional, CASE WHEN fictional THEN jsonb_build_object('club', club_id, 'place', page.id - club_id * 11) END AS seat, NOT fictional AND page.id = $8 AS you, game, side, name, crest
-       FROM page JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
->>>>>>> origin/main
+       FROM page LEFT JOIN clubs c ON c.id = club_id ORDER BY talent DESC, popularity DESC, page.id`, [...values, accountId, start - 1]),
   ]);
   return {
     from: start,
