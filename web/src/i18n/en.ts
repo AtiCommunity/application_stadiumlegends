@@ -864,7 +864,7 @@ export const en = {
   "test.gift": "Gift of day 7",
   "test.energy": "Full energy",
   "test.tired": "No energy",
-  "test.skills": "Skills +50",
+  "test.skills": "Skills +50, with their popularity",
   "test.fame": "Popularity +10",
   "test.stars": "10 stars",
   "test.shops": "Other items",

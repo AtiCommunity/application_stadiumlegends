@@ -866,7 +866,7 @@ export const fr: Record<MessageKey, string> = {
   "test.gift": "Cadeau du 7e jour",
   "test.energy": "Énergie pleine",
   "test.tired": "Énergie à 0",
-  "test.skills": "Compétences +50",
+  "test.skills": "Compétences +50, popularité assortie",
   "test.fame": "Popularité +10",
   "test.stars": "10 étoiles",
   "test.shops": "Autres articles",
