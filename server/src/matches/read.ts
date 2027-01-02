@@ -27,8 +27,9 @@ interface Row {
   popularity: number | null;
 }
 
+/** Matches played before players had a number: that of their place. */
 const sideOf = (club: ClubBadge, { players }: Lineup): MatchSide =>
-  ({ club: withCrest(club), players: players.map(({ name, position }) => ({ name, position })) });
+  ({ club: withCrest(club), players: players.map(({ name, number, position }, place) => ({ name, number: number ?? place + 1, position })) });
 
 function show(row: Row, now: Date): Match {
   const { result } = row;

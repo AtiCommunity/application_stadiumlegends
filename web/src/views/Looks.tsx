@@ -6,7 +6,7 @@ import { Editor } from "../character/Editor.tsx";
 import { NationalityChoice } from "../character/Nationality.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOn } from "../matches/shirts.ts";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 
@@ -27,7 +27,7 @@ export function Looks({ player, onDone }: { player: Player; onDone(): void }) {
   return (
     <>
       <Studio position={position} onPosition={setPosition} onLook={setLook}>
-        <Character look={look} shirt={shirtOf(player.club)} label={player.nickname} />
+        <Character look={look} shirt={shirtOn(player)} label={player.nickname} />
       </Studio>
       <form className="panel" onSubmit={submit}>
         <Editor look={look} onChange={setLook} />

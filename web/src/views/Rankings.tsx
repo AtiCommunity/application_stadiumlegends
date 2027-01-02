@@ -10,6 +10,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
+import { Find, findClub } from "../rankings/Find.tsx";
 import { leagueName } from "../rankings/league.ts";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { Room } from "../rankings/Room.tsx";
@@ -49,7 +50,7 @@ function address(path: string, asked: Record<string, string | number | null>): s
   return query.size > 0 ? `${path}?${query}` : path;
 }
 
-/** The reader's row is in sight when the page opens. */
+/** The reader's row is in sight when the page opens, or the one they searched. */
 function useOwnRow() {
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
@@ -59,14 +60,16 @@ function useOwnRow() {
   return row;
 }
 
-function PlayerRows({ players }: Pick<PlayerRanking, "players">) {
+const marks = (you: boolean, found: boolean) => [you && "you", found && "found"].filter(Boolean).join(" ") || undefined;
+
+function PlayerRows({ players, found }: Pick<PlayerRanking, "players" | "found">) {
   const { t, locale } = useLocale();
   const own = useOwnRow();
   const number = new Intl.NumberFormat(locale);
   return (
     <ol className="ranking long">
       {players.map(({ rank, nickname, position, talent, club, fictional, you }) => (
-        <li key={rank} ref={you ? own : undefined} className={you ? "you" : undefined}>
+        <li key={rank} ref={(found ? rank === found : you) ? own : undefined} className={marks(you, rank === found)}>
           <span className="rank">{number.format(rank)}</span>
           <Crest design={club.crest} />
           <span className="name">
@@ -84,14 +87,14 @@ function PlayerRows({ players }: Pick<PlayerRanking, "players">) {
   );
 }
 
-function ClubRows({ clubs, yours }: Pick<ClubRanking, "clubs" | "yours">) {
+function ClubRows({ clubs, yours, found }: Pick<ClubRanking, "clubs" | "yours" | "found">) {
   const { t, locale } = useLocale();
   const own = useOwnRow();
   const number = new Intl.NumberFormat(locale);
   return (
     <ol className="ranking long">
       {clubs.map((club) => (
-        <li key={club.id} ref={club.rank === yours ? own : undefined} className={club.rank === yours ? "you" : undefined}>
+        <li key={club.id} ref={club.rank === (found ?? yours) ? own : undefined} className={marks(club.rank === yours, club.rank === found)}>
           <span className="rank">{number.format(club.rank)}</span>
           <Crest design={club.crest} />
           <span className="name">
@@ -126,15 +129,36 @@ function Pages({ from, total, size, yours, turn }: { from: number; total: number
   );
 }
 
-function Ranking<T extends ClubRanking | PlayerRanking>({ path, asked, children }: { path: string; asked: Record<string, string | null>; children(page: T, turn: (from: number | null) => void): ReactNode }) {
+interface RankingProps<T> {
+  path: string;
+  asked: Record<string, string | null>;
+  /** What to ask the server to find this name. Null: there is none like it. */
+  find(text: string): Promise<Record<string, string> | null>;
+  label: string;
+  children(page: T, footer: (size: number, yours: number | null) => ReactNode): ReactNode;
+}
+
+function Ranking<T extends ClubRanking | PlayerRanking>({ path, asked, find, label, children }: RankingProps<T>) {
   const { t } = useLocale();
   // Kept in the history of the browser: coming back from a profile shows the same page.
   const [from, setFrom] = useState<number | null>(() => (history.state as { from?: number } | null)?.from ?? null);
   const turn = (page: number | null) => {
     history.replaceState({ ...history.state, from: page }, "");
     setFrom(page);
+    setWanted({});
+    setNobody(false);
   };
-  const { data, load } = useLoad<T>(address(path, { ...asked, from }));
+  const [wanted, setWanted] = useState<Record<string, string>>({});
+  const [nobody, setNobody] = useState(false);
+  const search = async (text: string) => {
+    const next = await find(text);
+    setNobody(next === null);
+    if (next === null) return false;
+    setFrom(null);
+    setWanted(next);
+    return true;
+  };
+  const { data, load } = useLoad<T>(address(path, { ...asked, ...wanted, from }));
   if (data === "loading") return <p role="status">{t("rankings.loading")}</p>;
   if (typeof data !== "object") {
     return (
@@ -144,7 +168,11 @@ function Ranking<T extends ClubRanking | PlayerRanking>({ path, asked, children 
       </>
     );
   }
-  return children(data, turn);
+  return children(data, (size, yours) => (
+    <Find label={label} missing={nobody || data.found === null} onFind={search}>
+      {size > 0 && <Pages from={data.from} total={data.total} size={size} yours={yours} turn={turn} />}
+    </Find>
+  ));
 }
 
 /** The countries that have someone in the ranking, and the one being read. */
@@ -196,24 +224,21 @@ function Nation({ asked }: { asked: Record<string, string | null> }) {
 function Players({ path, asked, onCountry }: { path: string; asked: Record<string, string | null>; onCountry?(country: string): void }) {
   const { t, locale } = useLocale();
   return (
-    <Ranking<PlayerRanking> path={path} asked={asked}>
-      {({ from, total, you, players, nation }, turn) => {
-        const pages = <Pages from={from} total={total} size={players.length} yours={you && !you.guest ? you.rank : null} turn={turn} />;
-        return (
-          <>
-            {nation && onCountry && <CountryChoice {...nation} onChange={onCountry} />}
-            {you && (
-              <p className="standing">
-                <span>{t(you.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(you.rank) })} <Change change={you.change} /></span>
-                <span><Rival rival={you.rival} /></span>
-              </p>
-            )}
-            {you?.guest && <Invitation />}
-            {players.length === 0 ? nation?.country !== null && <p>{t("rankings.empty")}</p> : <PlayerRows key={from} players={players} />}
-            {players.length > 0 && pages}
-          </>
-        );
-      }}
+    <Ranking<PlayerRanking> path={path} asked={asked} label={t("rankings.find.player")} find={async (name) => ({ name })}>
+      {({ from, found, you, players, nation }, footer) => (
+        <>
+          {nation && onCountry && <CountryChoice {...nation} onChange={onCountry} />}
+          {you && (
+            <p className="standing">
+              <span>{t(you.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(you.rank) })} <Change change={you.change} /></span>
+              <span><Rival rival={you.rival} /></span>
+            </p>
+          )}
+          {you?.guest && <Invitation />}
+          {players.length === 0 ? nation?.country !== null && <p>{t("rankings.empty")}</p> : <PlayerRows key={`${from}.${found}`} players={players} found={found} />}
+          {footer(players.length, you && !you.guest ? you.rank : null)}
+        </>
+      )}
     </Ranking>
   );
 }
@@ -240,11 +265,20 @@ export function Rankings({ kind, player }: { kind: RankingKind; player: Player }
         </label>
       </div>
       {kind === "clubs" ? (
-        <Ranking<ClubRanking> key={key} path="/api/rankings/clubs" asked={{ fictional }}>
-          {({ from, total, yours, clubs }, turn) => (
+        <Ranking<ClubRanking>
+          key={key}
+          path="/api/rankings/clubs"
+          asked={{ fictional }}
+          label={t("rankings.find.club")}
+          find={async (text) => {
+            const club = await findClub(t, text);
+            return club && { club: String(club.id) };
+          }}
+        >
+          {({ from, found, yours, clubs }, footer) => (
             <>
-              <ClubRows key={from} clubs={clubs} yours={yours} />
-              <Pages from={from} total={total} size={clubs.length} yours={yours} turn={turn} />
+              <ClubRows key={`${from}.${found}`} clubs={clubs} yours={yours} found={found} />
+              {footer(clubs.length, yours)}
             </>
           )}
         </Ranking>

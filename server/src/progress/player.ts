@@ -1,11 +1,11 @@
 /** The player's progress in the database. */
 import type pg from "pg";
-import { FOODS, type Drink } from "../content/foods.ts";
+import type { Drink } from "../content/foods.ts";
 import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
 import { energyNow } from "../game/energy.ts";
-import { drawSnacks, drinkBonus } from "../game/food.ts";
+import { drawSnacks, drinkBonus, foodOf } from "../game/food.ts";
 import { itemOf, outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
@@ -114,11 +114,11 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     owned,
     // Drawn once the time of the former ones is over, then kept: see changeState.
     shop: row.shop_until > now ? { items: row.shop_items.filter((item) => item === null || itemOf(item) !== null).map((item) => (owned.some((own) => own.item === item) ? null : item)), until: row.shop_until } : newShop(),
-    snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => id === null || Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
+    snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => id === null || foodOf(id) !== null), until: row.snacks_until } : newSnacks(),
     freeRenewals: row.free_renewals,
     drinks: Object.fromEntries(Object.entries(row.drinks)
       .map(([kind, drink]) => [kind, { id: drink!.id, until: new Date(drink!.until) }] as const)
-      .filter(([kind, { id, until }]) => Object.hasOwn(FOODS, id) && FOODS[id]!.kind === kind && until > now)),
+      .filter(([kind, { id, until }]) => foodOf(id)?.kind === kind && until > now)),
     eaten: row.eaten,
     visit: { day: row.visit_day, streak: row.visit_streak },
     match: match ?? null,
@@ -127,7 +127,7 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
 
 /** What the drink of this kind adds, 0 without one. */
 export function bonusOf({ drinks }: PlayerState, kind: Drink["kind"]): number {
-  const food = drinks[kind] && FOODS[drinks[kind].id]!;
+  const food = drinks[kind] && foodOf(drinks[kind].id);
   return food && food.kind !== "dish" ? drinkBonus(food) : 0;
 }
 

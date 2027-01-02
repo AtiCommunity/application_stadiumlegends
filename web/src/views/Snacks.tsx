@@ -1,10 +1,12 @@
 import { useCallback, useId, useState, type ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
-import { FOODS, type Food } from "../../../server/src/content/foods.ts";
-import { dishPoints, drinkBonus, foodPrice } from "../../../server/src/game/food.ts";
+import type { Food } from "../../../server/src/content/foods.ts";
+import { dishPoints, drinkBonus, foodOf, foodPrice } from "../../../server/src/game/food.ts";
+import { modelOf } from "../../../server/src/game/gear.ts";
 import { SKILL_OF } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { FoodDrawing } from "../character/Food.tsx";
+import { foodName } from "../progress/names.ts";
 import { Cook } from "../character/Sellers.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -22,7 +24,7 @@ import { Wardrobe } from "./Wardrobe.tsx";
 function FoodCard({ id, price, position, children }: { id: string; price: number; position: Position; children(about: string): ReactNode }) {
   const { t } = useLocale();
   const about = useId();
-  const food = FOODS[id]!;
+  const food = foodOf(id)!;
   const effect = (food: Food): string => {
     if (food.kind === "dish") return t("snacks.dish", { points: dishPoints(food), skill: t(`skill.${SKILL_OF[position][food.trait]}`) });
     const percent = Math.round(drinkBonus(food) * 100);
@@ -30,8 +32,8 @@ function FoodCard({ id, price, position, children }: { id: string; price: number
   };
   return (
     <section className="choice item" aria-labelledby={about}>
-      <h3 id={about}>{t(`food.${id}` as MessageKey)}</h3>
-      <p className="hint">{t(`food.${id}.line` as MessageKey)}</p>
+      <h3 id={about}>{foodName(t, id)}</h3>
+      <p className="hint">{t(`food.${modelOf(id).model}.line` as MessageKey)}</p>
       <p className="facts">
         <span>{effect(food)}</span>
         <span>{t(food.kind === "dish" ? "snacks.ever" : "snacks.week")}</span>
@@ -53,7 +55,7 @@ export function Snacks({ player }: { player: Player }) {
   /** The drink wanted, and the one that it would replace. */
   const [replacing, setReplacing] = useState<{ id: string; before: string } | null>(null);
   useTitle(t("snacks.title"));
-  const name = (id: string) => t(`food.${id}` as MessageKey);
+  const name = (id: string) => foodName(t, id);
   const eat = async (food: string) => {
     await deal("eat", { food });
     setReplacing(null);
@@ -62,7 +64,7 @@ export function Snacks({ player }: { player: Player }) {
     setLooked(id);
     setReplacing(null);
   }, []);
-  const dish = looked === null ? undefined : FOODS[looked];
+  const dish = looked === null ? null : foodOf(looked);
   return (
     <main className="closet shop snack-bar">
       <div className="intro">
@@ -74,12 +76,12 @@ export function Snacks({ player }: { player: Player }) {
         {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {({ snacks, drinks, eaten }, progress) => {
-            const costOf = (id: string) => foodPrice(FOODS[id]!, player.position, eaten);
+            const costOf = (id: string) => foodPrice(foodOf(id)!, player.position, eaten);
             const missing = (id: string) => (costOf(id) > progress.coins ? t("obstacle.coins", { coins: costOf(id) - progress.coins }) : null);
             /** Eats it at once, or asks first when a drink would replace another. */
             const take = (id: string): boolean => {
-              const { kind } = FOODS[id]!;
-              const before = kind === "dish" ? undefined : drinks.find((drink) => FOODS[drink.id]!.kind === kind);
+              const { kind } = foodOf(id)!;
+              const before = kind === "dish" ? undefined : drinks.find((drink) => foodOf(drink.id)!.kind === kind);
               if (before) setReplacing({ id, before: before.id });
               else void eat(id);
               return before === undefined;
@@ -99,7 +101,7 @@ export function Snacks({ player }: { player: Player }) {
                   label={t("snacks.menu")}
                   name={name}
                   drawing={(id) => <FoodDrawing food={id} />}
-                  kind={(id) => (FOODS[id]!.kind === "dish" ? "dish" : "drink")}
+                  kind={(id) => (foodOf(id)!.kind === "dish" ? "dish" : "drink")}
                   tag={(id) => String(costOf(id))}
                   seller={<Cook />}
                   counter={<Renew free={snacks.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
@@ -107,7 +109,7 @@ export function Snacks({ player }: { player: Player }) {
                   onDrop={(id) => sending || (missing(id) === null && take(id))}
                 >
                   {(id) => {
-                    const food = FOODS[id]!;
+                    const food = foodOf(id)!;
                     return (
                       <FoodCard key={id} id={id} price={costOf(id)} position={player.position}>
                         {(about) => (replacing?.id === id ? (

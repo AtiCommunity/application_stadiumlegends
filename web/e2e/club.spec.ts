@@ -10,7 +10,7 @@ const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, h
 const LONG: ClubCard = { ...SQUIRRELS, name: "W".repeat(24), members: 18, open: false };
 const WIDE = "W".repeat(20);
 const crowd = Array.from({ length: 18 }, (_, n) => ({
-  id: n + 1, nickname: n === 9 ? WIDE : `${WIDE.slice(2)}${n + 10}`, position: "goalkeeper" as const, talent: 9999,
+  id: n + 1, number: n + 1, nickname: n === 9 ? WIDE : `${WIDE.slice(2)}${n + 10}`, position: "goalkeeper" as const, talent: 9999,
   role: n === 0 ? "president" as const : n < 3 ? "captain" as const : "member" as const, active: n % 4 > 0,
 }));
 
@@ -37,7 +37,7 @@ for (const width of [320, 390, 768, 1280]) {
       if (message.type() === "error") errors.push(message.text());
     });
     await page.setViewportSize({ width, height: 700 });
-    const player = { nickname: WIDE, position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("odd-socks") };
+    const player = { nickname: WIDE, position: "forward", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("odd-socks") };
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "permanent", email: "zoe@example.org" } }));
     await serveProgress(page, PROGRESS);
     const gameRun = ["odd-socks", "cheese", "submarine", "parachute", "nap", "mud", "snail", "kite", "iron"].map((game, n) => card(game, n + 1));

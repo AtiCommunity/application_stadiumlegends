@@ -4,6 +4,7 @@ import type { Club, ClubList, Progress } from "../src/api.ts";
 import { deleteStaleGuests } from "../src/accounts/accounts.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { CLUBS } from "../src/content/clubs.ts";
+import { SKILLS } from "../src/game/skills.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, give, guest, join, leave, me, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
@@ -212,4 +213,25 @@ test("guests who never come back leave room, and a player who changes look keeps
   game.wait(31);
   await deleteStaleGuests(pool, game.clock.now);
   expect([await count(pool, "club_members"), await count(pool, "clubs")]).toEqual([0, 48]);
+}));
+
+test("each member has a number of their own, that of their position when it is free", () => withSchema(async (pool) => {
+  await startGame(pool);
+  const { rows: [nap] } = await pool.query<{ id: number }>("SELECT id FROM clubs WHERE game = 'nap'");
+  const { rows: [mud] } = await pool.query<{ id: number }>("SELECT id FROM clubs WHERE game = 'mud'");
+  const positions = ["forward", "goalkeeper", "forward", "goalkeeper", "midfielder", "forward", "forward", "defender"];
+  for (const [index, position] of positions.entries()) {
+    const { rows: [account] } = await pool.query<{ id: number }>("INSERT INTO accounts (created_at, last_seen_at) VALUES (now(), now()) RETURNING id");
+    await pool.query(
+      `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, energy_at, ${SKILLS.join(", ")})
+       VALUES ($1, $2, $2, $3, '{}', now(), 0, 0, 100, '2027-01-01', now(), ${SKILLS.map(() => 10).join(", ")})`, [account!.id, `p${index}`, position]);
+    await pool.query("INSERT INTO club_members (account_id, club_id, hired, joined_at) VALUES ($1, $2, true, now())", [account!.id, nap!.id]);
+  }
+  const numbers = async (club: number) =>
+    (await pool.query<{ number: number }>("SELECT number FROM club_members WHERE club_id = $1 ORDER BY account_id", [club])).rows.map(({ number }) => number);
+  expect(await numbers(nap!.id)).toEqual([9, 1, 10, 12, 6, 11, 13, 2]);
+  // The number stays in the club that one leaves, for the next who comes.
+  await pool.query("UPDATE club_members SET club_id = $1 WHERE number = 13", [mud!.id]);
+  await pool.query("UPDATE club_members SET role = 'captain' WHERE number = 12");
+  expect([await numbers(mud!.id), await numbers(nap!.id)]).toEqual([[9], [9, 1, 10, 12, 6, 11, 2]]);
 }));

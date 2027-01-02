@@ -4,14 +4,12 @@ import { ClubRow } from "../clubs/ClubRow.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Link } from "../navigation.tsx";
+import { plain } from "../rankings/Find.tsx";
 import { call } from "../session/api.ts";
 import { useTitle } from "../useTitle.ts";
 
 /** Before the rest is asked for. */
 const SHOWN = 8;
-
-/** What is compared in a name: its letters and digits, without accents. */
-const plain = (text: string) => text.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Finds a club. Those run by the game have a name per language: the site looks for them itself. */
 export function Clubs() {

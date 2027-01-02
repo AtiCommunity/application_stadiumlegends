@@ -20,7 +20,7 @@ test("creating a player opens a guest account on this browser", () => withSchema
   const guest = game.browser();
   const created = await guest.send("POST", "/api/player", player("  Zoé "));
   expect(created.statusCode).toBe(201);
-  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect(created.json()).toEqual({ nickname: "Zoé", position: "forward", look: LOOK, nationality: "FR", number: expect.any(Number), passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
   expect(created.cookies).toMatchObject([{ name: "__Host-stadium", httpOnly: true, secure: true, sameSite: "Lax", path: "/" }]);
   expect((await guest.send("GET", "/api/me")).json()).toEqual({ player: created.json(), account: "guest" });
   expect((await game.browser().send("GET", "/api/me")).json()).toEqual({ player: null, account: "none" });
@@ -81,14 +81,14 @@ test("look and position can change, the nickname cannot", () => withSchema(async
   const guest = (await startGame(pool)).browser();
   await guest.send("POST", "/api/player", player("Zoé"));
   const look = { ...LOOK, hair: 3 };
-  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect((await guest.send("PATCH", "/api/player", { look })).json()).toEqual({ nickname: "Zoé", position: "forward", look, nationality: "FR", number: expect.any(Number), passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
   expect((await guest.send("PATCH", "/api/player", { position: "goalkeeper" })).json())
-    .toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+    .toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", number: expect.any(Number), passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
   for (const body of [{ nickname: "Léa" }, { look: { ...LOOK, nose: -1 } }, { position: "coach" }, { nationality: "fr" }, { nationality: null }, {}]) {
     const answer = await guest.send("PATCH", "/api/player", body);
     expect([answer.statusCode, answer.json()]).toEqual([400, { error: "invalid_request" }]);
   }
-  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
+  expect((await guest.send("GET", "/api/me")).json().player).toEqual({ nickname: "Zoé", position: "goalkeeper", look, nationality: "FR", number: expect.any(Number), passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: expect.objectContaining({ members: 1 }) });
 }));
 
 test("the nationality can change, and is empty for players from before it was asked", () => withSchema(async (pool) => {

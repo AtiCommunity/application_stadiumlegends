@@ -164,6 +164,29 @@ test("each position has its own ranking, where only those who play there have a 
   expect((await zoe.send("GET", "/api/rankings/players?position=striker")).statusCode).toBe(400);
 }));
 
+test("a name is found wherever it is ranked, and a club too", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await worth(pool, "Ada", 1);
+  const far = await ranking(zoe, "name=ada");
+  expect(far).toMatchObject({ from: 501, found: 3 + 48 * 11 });
+  expect(far.players[far.found! - far.from]!.nickname).toBe("Ada");
+  // Without the accent, and by its beginning.
+  const close = await ranking(zoe, "name=ZO&fictional=hidden");
+  expect(close.players[close.found! - 1]!.nickname).toBe("Zoé");
+  const { rows: [someone] } = await pool.query<{ name: string }>("SELECT name FROM fictional_players ORDER BY length(name) DESC LIMIT 1");
+  const fictional = await ranking(zoe, `name=${encodeURIComponent(someone!.name.toUpperCase())}`);
+  expect(fictional.players[fictional.found! - fictional.from]!.nickname).toBe(someone!.name);
+  for (const name of ["Nobody at all", "%", "_", "%25"]) expect((await ranking(zoe, `name=${encodeURIComponent(name)}`)).found, name).toBeNull();
+  expect((await ranking(zoe)).found).toBeUndefined();
+
+  const clubs = async (query: string) => (await zoe.send("GET", `/api/rankings/clubs?${query}`)).json<ClubRanking>();
+  const { clubs: [, second] } = await clubs("from=1");
+  expect((await clubs(`club=${second!.id}`)).found).toBe(2);
+  expect((await clubs("club=999999")).found).toBeNull();
+}));
+
 test("a guest gets the rank they would have, and nobody sees them", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   const gus = await guest(game, "Gus");
@@ -181,7 +204,10 @@ test("5,000 players: a page, and the rank on the home screen, in less than 100 m
   await pool.query(
     `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
      SELECT id, 'Fan ' || id, 'fan' || id, 'defender', '{}', created_at, 1000 + id * 7 % 3000, 0, 100, '2027-01-04', 10, 10, 10, 10, 10 FROM accounts WHERE email LIKE 'x%'`);
-  await pool.query(`INSERT INTO club_members (account_id, club_id, hired, joined_at) SELECT account_id, 1 + account_id % 48, true, created_at FROM players WHERE nickname LIKE 'Fan %'`);
+  await pool.query("INSERT INTO clubs (game, side) SELECT 'nap', 100 + n FROM generate_series(1, 452) n");
+  await pool.query(
+    `INSERT INTO club_members (account_id, club_id, hired, joined_at)
+     SELECT account_id, (ARRAY(SELECT id FROM clubs ORDER BY id))[1 + account_id % 500], true, created_at FROM players WHERE nickname LIKE 'Fan %'`);
   await pool.query("ANALYZE");
   await startDay(pool, game.clock.now);
   const spent = async (action: () => Promise<unknown>) => {

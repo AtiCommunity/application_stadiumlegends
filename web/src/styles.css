@@ -420,6 +420,7 @@ button.quiet {
   background: #0b2117;
   font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -434,6 +435,13 @@ button.quiet {
 .bars :is(span, b) {
   position: relative;
   text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+/* Next to a large gain, the name of the skill gives way. */
+.bars li > span {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bars i {
@@ -2229,6 +2237,8 @@ button.quiet {
   }
 
   .closet.shop .bars li {
+    gap: 0.25rem;
+    padding: 0 0.4rem;
     min-height: 1.15rem;
     border-width: 2px;
   }
@@ -3936,6 +3946,14 @@ html:has(.bottom) {
 
 .stage-name.right {
   right: 0;
+}
+
+.stage-name b {
+  color: var(--card);
+}
+
+.stage-name.me b {
+  color: inherit;
 }
 
 .stage-name.me {
@@ -5959,6 +5977,59 @@ html:has(.bottom) {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* The pages, or the field that takes their place. */
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.find > p {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: center;
+}
+
+/* One row with the magnifier, which phones may need to cut in two. */
+.find .pages {
+  display: contents;
+}
+
+.find input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+}
+
+.find .button {
+  padding: 0 0.9rem;
+}
+
+.find .lens {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--card);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+:is(.ranking, .league tbody) .found {
+  background: #6b6413;
 }
 
 .pages {

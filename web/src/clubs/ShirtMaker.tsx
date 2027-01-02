@@ -47,7 +47,7 @@ export function ShirtMaker({ club, player, act, sending, onClose }: Acting & { c
       </header>
       <Scene>
         <Hanger kit={kit} />
-        <Character look={player.look} shirt={kit} label={player.nickname} />
+        <Character look={player.look} shirt={{ ...kit, number: player.number }} label={player.nickname} />
       </Scene>
       <ul className="features">
         {row("pattern", SHIRT_PATTERNS.indexOf(shirt.pattern), SHIRT_PATTERNS.length, (to) => ({ pattern: SHIRT_PATTERNS[to]! }), t(`shirt.pattern.${shirt.pattern}`))}
