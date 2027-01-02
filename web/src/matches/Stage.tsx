@@ -39,15 +39,18 @@ interface OnStage {
   shirt: Kit;
 }
 
+/** Not the name of the side: `home` is also a page. */
+const edgeOf = ({ side }: Who) => (side === "home" ? "left" : "right");
+
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
   const yours = match.you?.side === who.side && match.you.place === who.place;
-  return <span className={`stage-name ${who.side === "home" ? "left" : "right"}${yours ? " me" : ""}`}>{match[who.side].players[who.place]!.name}</span>;
+  return <span className={`stage-name ${edgeOf(who)}${yours ? " me" : ""}`}>{match[who.side].players[who.place]!.name}</span>;
 }
 
 /** Up close. */
 function Fighter({ match, who, role, shirt }: OnStage) {
   return (
-    <div className={`fighter ${who.side} ${role}`}>
+    <div className={`fighter ${edgeOf(who)} ${role}`}>
       <div className="leaving">
         <div className="lunging"><Bust look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
         <Name match={match} who={who} />
