@@ -61,7 +61,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   const skills = SKILLS_OF[player.position];
   if (total) for (const skill of skills) total[skill] += gain[skill] ?? 0;
   const worn = progress && totalSkills(progress.skills, player.outfit, player.position);
-  const scale = total && scaleOf(Object.values(total));
+  const scale = total && scaleOf(skills.map((skill) => total[skill]));
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
       <div className="scene likeness">
