@@ -125,7 +125,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
 /** Says when there will be enough energy to train again. */
 function Tired({ progress }: { progress: Progress }) {
   const { t, locale } = useLocale();
-  const missing = Math.min(...progress.trainings.map(({ energy }) => energy)) - progress.energy;
+  const missing = Math.ceil(Math.min(...progress.trainings.map(({ energy }) => energy))) - progress.energy;
   if (missing <= 0 || progress.nextEnergyAt === null) return null;
   const back = Date.parse(progress.nextEnergyAt) + (missing - 1) * MS_PER_ENERGY;
   const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" }).format(back);

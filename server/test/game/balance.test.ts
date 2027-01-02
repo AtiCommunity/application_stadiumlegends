@@ -55,7 +55,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let lastVisit = "";
   const offers = (wanted: Skill | null) => drawTrainings(random, wanted).map((skill) => {
     const session = drawSession(random);
-    return { skill, ...session, energy: trainingEnergy(skill, session.minutes) };
+    return { skill, ...session, energy: trainingEnergy(skill, session.minutes, clubBonus("coach", levels.coach)) };
   });
   type Offer = ReturnType<typeof offers>[number];
   let trainings = offers(null);
@@ -79,7 +79,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     let hoursLeft = comes(day) ? hours : 0;
     for (;;) {
       const gain = ({ skill, minutes, energy: cost }: Offer) => {
-        const bonus = clubBonus(levels.coach) + comboHundredths(comboAfter(position, combo, skill)) / 100;
+        const bonus = comboHundredths(comboAfter(position, combo, skill)) / 100;
         return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
       };
       const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
@@ -100,7 +100,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         const { skill, minutes } = best;
         combo = { last: skill, count: comboAfter(position, combo, skill) };
         const level = skills[skill] * 1000 + (parts[skill] ?? 0);
-        const after = level + trainingThousandths(level / 1000, minutes, clubBonus(levels.coach) + comboHundredths(combo.count) / 100);
+        const after = level + trainingThousandths(level / 1000, minutes, comboHundredths(combo.count) / 100);
         skills[skill] = Math.floor(after / 1000);
         parts[skill] = after % 1000;
         coins += best.coins;
@@ -110,7 +110,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         trainings = offers(nextInCombo(position, skill));
       } else {
         if (hoursLeft === 0) break;
-        const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus(levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
+        const pay = Math.max(...drawJobs(random, { level, managerBonus: clubBonus("manager", levels.manager) }).map(({ coinsPerHour }) => coinsPerHour)) * hoursLeft;
         busy += hoursLeft;
         popularity += SETTINGS.jobs.popularityPerHour * hoursLeft;
         hoursLeft = 0;
@@ -127,7 +127,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       const place = FORMATION.indexOf(position);
       home.players[place]!.strength = own;
       const { score: [scored, conceded], grades } = playMatch(home, away, `${position}${career} ${day} ${match}`);
-      const reward = matchReward(grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw", levels);
+      const reward = matchReward(grades[0][place]!, scored > conceded ? "win" : scored < conceded ? "loss" : "draw");
       const given = members && Math.round(reward.coins * DONATED);
       coins += reward.coins - given;
       donated += given;

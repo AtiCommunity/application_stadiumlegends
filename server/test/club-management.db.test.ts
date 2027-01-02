@@ -209,20 +209,15 @@ test("the line-up keeps the wishes of the captains, fills the rest, and forgets 
   expect((await clubOf(ada)).inside!.lineup[0]).toEqual({ id: null, wished: false, strength: 50 });
 }));
 
-test("the coach adds points to trainings, and the fractions survive a change of club", () => withSchema(async (pool) => {
-  const { game, zoe } = await team(pool);
-  await pool.query("UPDATE clubs SET coach = 5 WHERE game IS NULL");
-  const session = async () => {
-    await train(pool, zoe, "shooting");
-    game.wait(10 / 1440);
-    const { reward, skills } = (await zoe.send("POST", "/api/progress/collect")).json<Progress>();
-    return [reward?.kind === "training" && reward.points, skills.shooting];
-  };
-  // 2.5% more: 15.125, then 19.225.
-  expect([await session(), await session()]).toEqual([[5.125, 15], [4.1, 19]]);
-  await leave(zoe);
-  await pool.query("UPDATE clubs SET coach = 60");
-  expect(await session()).toEqual([3.9, 23]);
+test("the coach makes trainings less tiring, without changing what they give", () => withSchema(async (pool) => {
+  const { zoe } = await team(pool);
+  const trainings = async () => (await zoe.send("GET", "/api/progress")).json<Progress>().trainings;
+  const before = await trainings();
+  await pool.query("UPDATE clubs SET coach = 50 WHERE game IS NULL");
+  const after = await trainings();
+  expect(after).toEqual(before.map((offer) => ({ ...offer, energy: offer.energy * 0.75 })));
+  await zoe.send("POST", "/api/training", { skill: after[0]!.skill });
+  expect((await pool.query("SELECT energy FROM players WHERE nickname = 'Zoé'")).rows).toEqual([{ energy: 100 - after[0]!.energy }]);
 }));
 
 test("the manager raises the pay of jobs", () => withSchema(async (pool) => {
@@ -230,7 +225,7 @@ test("the manager raises the pay of jobs", () => withSchema(async (pool) => {
   const jobs = async () => (await zoe.send("GET", "/api/progress")).json<Progress>().jobs.map(({ coinsPerHour }) => coinsPerHour);
   const before = await jobs();
   await pool.query("UPDATE clubs SET manager = 80 WHERE game IS NULL");
-  (await jobs()).forEach((coins, index) => expect(coins / before[index]!).toBeCloseTo(1.4, 0.5));
+  (await jobs()).forEach((coins, index) => expect(coins / before[index]!).toBeCloseTo(1.8, 0.5));
 }));
 
 test("a club run by the game spends its donations on the cheapest upgrade by itself", () => withSchema(async (pool) => {

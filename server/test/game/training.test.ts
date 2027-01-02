@@ -83,3 +83,8 @@ test("trainings last from 5 to 20 minutes, and ten minutes pay the most for thei
   expect(best.minutes).toBe(10);
   for (const { coins } of sessions) expect(coins).toBeGreaterThan(0);
 });
+
+test("a good coach makes trainings less tiring", () => {
+  expect(trainingEnergy("shooting", 15, 0.005)).toBe(14.93);
+  expect(trainingEnergy("stamina", 10, 0.5)).toBe(10);
+});

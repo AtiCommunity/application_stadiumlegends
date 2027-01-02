@@ -130,16 +130,19 @@ test("whoever leaves during the match is still paid, once; whoever deletes their
   expect(JSON.stringify(await friendlies(pool))).not.toContain("Bob");
 }));
 
-test("the stadium raises the coins of the match, for the club that owns it", () => withSchema(async (pool) => {
+test("the stadium makes its side stronger at home, and only there", () => withSchema(async (pool) => {
   const { game } = await ready(pool);
   await member(game, pool, "Ada");
-  await pool.query("UPDATE clubs SET stadium = 80 WHERE game IS NULL");
+  await pool.query("UPDATE clubs SET stadium = 80");
   await playKickOff(pool, at(game, TWO));
-  const { rows } = await pool.query<{ nickname: string; coins: number }>(
-    "SELECT nickname, p.coins FROM match_players p JOIN matches m ON m.id = match_id JOIN players USING (account_id) WHERE kind = 'friendly'");
-  const coins = Object.fromEntries(rows.map((row) => [row.nickname, row.coins]));
-  expect([28, 35, 42]).toContain(coins["Zoé"]);
-  expect([20, 25, 30]).toContain(coins["Ada"]);
+  const strengths = (side: Stored["home"], name: string) => side.players.filter((player) => player.name === name).map(({ strength }) => strength);
+  let seen = 0;
+  for (const { home, away } of await friendlies(pool)) for (const name of ["Zoé", "Ada"]) {
+    for (const strength of strengths(home, name)) expect(strength).toBeCloseTo(70);
+    for (const strength of strengths(away, name)) expect(strength).toBe(50);
+    seen += strengths(home, name).length + strengths(away, name).length;
+  }
+  expect(seen).toBe(2);
 }));
 
 test("without a season, the progress announces a friendly at the next kick-off", () => withSchema(async (pool) => {
