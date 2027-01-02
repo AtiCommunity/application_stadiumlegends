@@ -7457,4 +7457,103 @@ html:has(.bottom) {
   .sheet > .button {
     bottom: 0.35rem;
   }
+  /* The player stands beside the seller or the notebook, and not above: each has the whole height. */
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room) {
+    --sheet: clamp(12rem, 28vw, 15rem);
+
+    position: relative;
+    gap: 0.35rem;
+    padding-left: calc(var(--sheet) + 1rem);
+  }
+
+  /* The round buttons already name the place. */
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room) > .intro {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  #root:has(.bottom) > main:is(.closet.shop, .changing-room) > .player-sheet {
+    position: absolute;
+    top: 0.6rem;
+    bottom: 0.5rem;
+    left: 0.6rem;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    width: var(--sheet);
+    height: auto;
+    min-height: 0;
+    max-height: calc(100dvh - 1.1rem);
+  }
+
+  #root main:is(.closet.shop, .changing-room) > .player-sheet > * {
+    grid-row: auto;
+    grid-column: 1;
+  }
+
+  #root main:is(.closet.shop, .changing-room) .bars {
+    gap: 0.15rem;
+  }
+
+  #root main:is(.closet.shop, .changing-room) .bars li {
+    min-height: 1.15rem;
+    padding-block: 0;
+    border-width: 2px;
+  }
+
+  #root main:is(.closet.shop, .changing-room) .slots {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  #root main:is(.closet.shop, .changing-room) .slots button {
+    height: 2.75rem;
+  }
+
+  /* Two shelves of four, the seller in the middle, as on a phone upright. */
+  #root main.closet.shop .with-seller {
+    --shelf: clamp(4.5rem, 12vw, 7rem);
+  }
+
+  #root main.closet.shop .with-seller ul {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(4, minmax(2.75rem, 1fr));
+    grid-template-columns: none;
+    grid-auto-columns: var(--shelf);
+    row-gap: 0.15rem;
+  }
+
+  #root main.closet.shop .with-seller li:nth-child(n) {
+    grid-column: auto;
+  }
+
+  #root main.closet.shop .with-seller .bubble {
+    width: min(19rem, 100vw - var(--rail) - var(--sheet) - var(--shelf) - 3rem);
+  }
+
+  #root main.closet.shop .with-seller li:nth-child(n) .bubble {
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: calc(100% - 0.35rem);
+  }
+
+  #root main.closet.shop .with-seller li:nth-child(n + 5) .bubble {
+    right: calc(100% - 0.35rem);
+    left: auto;
+  }
+
+  #root main.closet.shop .with-seller li:is(:nth-child(4n + 3), :nth-child(4n)) .bubble {
+    top: auto;
+    bottom: 0;
+  }
+  /* A narrow notebook: what each line says goes below its name. */
+  #root .open-book .leaflet dl div {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-height: 2.2rem;
+  }
 }
