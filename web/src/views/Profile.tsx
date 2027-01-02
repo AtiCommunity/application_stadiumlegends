@@ -5,6 +5,7 @@ import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
+import { WriteTo } from "../letters/Letters.tsx";
 import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
 import { Career } from "../progress/Career.tsx";
@@ -56,7 +57,10 @@ function Seen({ profile, own }: { profile: ProfileData; own: boolean }) {
           </dl>
         </div>
         <div className="leaflet">
-          <p>{t("home.rank")} <b>{rank === null ? t("profile.unranked") : t("rankings.rank", { rank: new Intl.NumberFormat(locale).format(rank) })}</b></p>
+          <div className="place-of">
+            <p>{t("home.rank")} <b>{rank === null ? t("profile.unranked") : t("rankings.rank", { rank: new Intl.NumberFormat(locale).format(rank) })}</b></p>
+            {!own && <WriteTo nickname={nickname} />}
+          </div>
           <Career record={record} position={position} />
           <section className="won" aria-labelledby="trophies">
             <h2 id="trophies">{t("profile.trophies")}</h2>

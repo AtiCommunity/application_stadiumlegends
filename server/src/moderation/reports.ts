@@ -13,7 +13,7 @@ interface Target {
   name: string;
   /** Oneself, one's own club or message, or a club run by the game. */
   excluded: boolean;
-  /** Only for a message. */
+  /** Only for a message or a letter. */
   author?: number;
   text?: string;
   /** Not for a message: what the player or the club says about itself. */
@@ -28,6 +28,12 @@ async function findTarget(client: pg.PoolClient, accountId: number, report: NewR
        FROM club_messages m JOIN players p ON p.account_id = m.account_id JOIN club_members r ON r.club_id = m.club_id AND r.account_id = $1
        WHERE m.id = $2`, [accountId, report.id]);
     return message;
+  }
+  if (report.kind === "letter") {
+    const { rows: [letter] } = await client.query<Target>(
+      `SELECT l.id, nickname AS name, sender_id AS author, subject || ': ' || text AS text, false AS excluded
+       FROM letters l JOIN players ON account_id = sender_id WHERE l.id = $2 AND recipient_id = $1`, [accountId, report.id]);
+    return letter;
   }
   const { rows: [target] } = report.kind === "player"
     ? await client.query<Target>(

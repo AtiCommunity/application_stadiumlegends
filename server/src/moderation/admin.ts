@@ -24,7 +24,7 @@ interface Command {
 const note = (client: pg.PoolClient, now: Date, command: string, target: string, detail: string | null = null) =>
   client.query("INSERT INTO admin_log (at, command, target, detail) VALUES ($1, $2, $3, $4)", [now, command, target, detail]);
 
-type Kind = "player" | "club" | "message";
+type Kind = "player" | "club" | "message" | "letter";
 
 const closeReports = async (client: pg.PoolClient, kind: Kind, target: number, now: Date) =>
   (await client.query("UPDATE reports SET closed_at = $3 WHERE kind = $1 AND target_id = $2 AND closed_at IS NULL", [kind, target, now])).rowCount ?? 0;
@@ -72,7 +72,7 @@ async function listReports(pool: pg.Pool): Promise<string> {
   const { rows } = await pool.query<{ id: number; kind: string; name: string; current: string | null; since: Date; reasons: Record<string, number>; message: string | null; words: string | null }>(
     `SELECT min(id) AS id, kind, (array_agg(name ORDER BY id DESC))[1] AS name, min(since) AS since, jsonb_object_agg(reason, times) AS reasons, min(message) AS message, (array_agg(words ORDER BY id DESC))[1] AS words,
        CASE kind WHEN 'player' THEN (SELECT nickname FROM players WHERE account_id = target_id)
-         WHEN 'message' THEN (SELECT nickname FROM players WHERE account_id = min(author_id)) ELSE (SELECT c.name FROM clubs c WHERE c.id = target_id) END AS current
+         WHEN 'club' THEN (SELECT c.name FROM clubs c WHERE c.id = target_id) ELSE (SELECT nickname FROM players WHERE account_id = min(author_id)) END AS current
      FROM (SELECT min(id) AS id, kind, target_id, (array_agg(name ORDER BY id DESC))[1] AS name, reason, count(*)::int AS times, min(created_at) AS since, min(author_id) AS author_id, min(message) AS message, (array_agg(words ORDER BY id DESC))[1] AS words
            FROM reports WHERE closed_at IS NULL GROUP BY kind, target_id, reason) by_reason
      GROUP BY kind, target_id ORDER BY sum(times) DESC, min(id)`);
@@ -105,11 +105,11 @@ const dismissReports = (pool: pg.Pool, number: string, now: Date) => transaction
 
 const deleteMessage = (pool: pg.Pool, number: string, now: Date) => transaction(pool, async (client) => {
   const report = await findReport(client, number);
-  if (report.kind !== "message") throw new Mistake(`Report ${number} is not about a message.`);
-  await client.query("DELETE FROM club_messages WHERE id = $1", [report.target_id]);
-  await closeReports(client, "message", report.target_id, now);
+  if (report.kind !== "message" && report.kind !== "letter") throw new Mistake(`Report ${number} is not about a message.`);
+  await client.query(`DELETE FROM ${report.kind === "letter" ? "letters" : "club_messages"} WHERE id = $1`, [report.target_id]);
+  await closeReports(client, report.kind, report.target_id, now);
   await note(client, now, "delete-message", report.name);
-  return `The message by "${report.name}" is no longer in the chat of the club.`;
+  return `The message by "${report.name}" is gone.`;
 });
 
 const renamePlayer = (pool: pg.Pool, from: string, to: string, now: Date) => unlessTaken("one_owner_per_nickname", transaction(pool, async (client) => {
@@ -193,7 +193,7 @@ async function deleteGuest(pool: pg.Pool, nickname: string, now: Date): Promise<
 const COMMANDS: Record<string, Command> = {
   reports: { args: "", about: "open reports, the most frequent first", run: (pool) => listReports(pool) },
   dismiss: { args: "<number>", about: "closes the reports about the same name or message, which stays", run: (pool, [number], now) => dismissReports(pool, number!, now) },
-  "delete-message": { args: "<number>", about: "removes the reported message from the chat of its club", run: (pool, [number], now) => deleteMessage(pool, number!, now) },
+  "delete-message": { args: "<number>", about: "removes the reported message, from the chat of its club or from a letter box", run: (pool, [number], now) => deleteMessage(pool, number!, now) },
   "rename-player": { args: "<nickname> <new nickname>", about: "also in past matches", run: (pool, [from, to], now) => renamePlayer(pool, from!, to!, now) },
   "clear-words": { args: "<nickname>", about: "removes what a player says about themselves", run: (pool, [nickname], now) => clearWords(pool, nickname!, now) },
   "rename-club": { args: "<name> <new name>", about: "a club run by players, also in past matches", run: (pool, [from, to], now) => renameClub(pool, from!, to!, now) },

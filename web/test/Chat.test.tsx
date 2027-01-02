@@ -109,7 +109,7 @@ test("visitors have no chat", async () => {
 test("the mark of a new message goes once it is read", async () => {
   const server = serve({
     "GET /api/me": ok(ME), "GET /api/clubs/50": ok(joined(SQUIRRELS)), [`GET ${PATH}`]: chat(message(1, "Ada", "Boo")),
-    "GET /api/progress": [ok({ ...PROGRESS, news: { chat: true, requests: false } }), ok(PROGRESS)],
+    "GET /api/progress": [ok({ ...PROGRESS, news: { chat: true, requests: false, letters: 0 } }), ok(PROGRESS)],
   });
   history.replaceState(null, "", "/club");
   render(<App />);

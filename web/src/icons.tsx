@@ -66,6 +66,14 @@ export const BoardIcon = () => (
   </Icon>
 );
 
+/** What players write to each other. */
+export const LetterIcon = () => (
+  <Icon>
+    <Shape d="M-29-19H29V21H-29Z" fill="#fff6dc" width={5} />
+    <path d="M-28-18L0 5L28-18" fill="none" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+  </Icon>
+);
+
 /** Looks for a name. */
 export const LensIcon = () => (
   <Icon>

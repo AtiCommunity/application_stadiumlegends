@@ -48,7 +48,7 @@ Written in French law and never read by a lawyer, the privacy page describes thi
 
 ## Moderation
 
-Players can report an offensive nickname or club name, or one that is a real person, club or brand, and a message in the chat of their club. Decisions are taken on the server, in the folder of the game:
+Players can report an offensive nickname or club name, or one that is a real person, club or brand, a message in the chat of their club, and a letter they received. Decisions are taken on the server, in the folder of the game:
 
 ```sh
 docker compose exec server node src/admin.ts reports
@@ -58,7 +58,7 @@ docker compose exec server node src/admin.ts reports
 | --- | --- |
 | `reports` | Open reports, the most frequent first, each with a number. |
 | `dismiss 12` | Closes the reports about the same name or message as report 12. It stays. |
-| `delete-message 12` | Removes the message of report 12 from the chat of its club. |
+| `delete-message 12` | Removes the message of report 12 from the chat of its club, or the letter from the box of its reader. |
 | `rename-player "Old name" "New name"` | Also in past matches. |
 | `clear-words "Name"` | Removes what a player says about themselves, shown in their notebook. |
 | `rename-club "Old name" "New name"` | Clubs run by players only. Also in past matches, seasons and trophies. |

@@ -27,7 +27,7 @@ export async function readChat(pool: pg.Pool, accountId: number, clubId: number)
 }
 
 /** What a member has not seen yet. */
-export async function readNews(pool: pg.Pool, accountId: number): Promise<Progress["news"]> {
+export async function readNews(pool: pg.Pool, accountId: number): Promise<Omit<Progress["news"], "letters">> {
   const { rows: [news] } = await pool.query<{ role: Role; chat: boolean; requests: boolean }>(
     `SELECT role, EXISTS (SELECT 1 FROM club_messages c WHERE c.club_id = m.club_id AND c.id > read_message AND c.account_id <> m.account_id) AS chat,
        EXISTS (SELECT 1 FROM club_requests r WHERE r.club_id = m.club_id) AS requests

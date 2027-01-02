@@ -1,6 +1,6 @@
 /** Every screen with its answers, for the tests that go through all of them. */
 import { expect, type Page } from "@playwright/test";
-import type { Chat, Profile } from "../../server/src/api.ts";
+import type { Chat, Letters, Profile } from "../../server/src/api.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
 import { OVER } from "../test/helpers/match.ts";
@@ -29,6 +29,12 @@ const CHAT: Chat["messages"] = Array.from({ length: 12 }, (_, n) => ({
   text: n === 11 ? "W".repeat(200) : n % 2 ? "C'est la chèvre." : "Qui a encore pris mes crampons ? Ils étaient sous le banc, à côté du fromage.",
 }));
 
+/** A full box, whose names and subjects are as long as they can be. */
+export const LETTERS: Letters = {
+  letters: Array.from({ length: 100 }, (_, index) => ({ id: index + 1, at: "2027-01-03T12:00:00.000Z", from: "W".repeat(20), subject: "W".repeat(40), text: "W".repeat(500), read: index > 2 })),
+  blocked: ["W".repeat(20)],
+};
+
 export async function serveAll(page: Page, known: boolean, testMode = false) {
   await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org", testMode } : { player: null, account: "none" } }));
   await serveProgress(page, { coins: 5000, combo: { count: 5, nextPercent: 50 } });
@@ -38,6 +44,7 @@ export async function serveAll(page: Page, known: boolean, testMode = false) {
     [/\/api\/clubs\/1$/, { ...president, inside: { ...president.inside!, requests: [{ id: 90, nickname: "Bo", position: "goalkeeper", talent: 99 }] } }],
     [/\/api\/clubs\/1\/messages$/, { messages: CHAT }],
     [/\/api\/clubs\/50$/, visited(SQUIRRELS, { words: "We seldom run, we sometimes win, but the snack bar is always full. Looking for a goalkeeper with their own gloves." })],
+    [/\/api\/letters(\/\d+\/read)?$/, LETTERS],
     [/\/api\/matches\/7$/, OVER],
     [/\/api\/rankings\/players\?/, PLAYERS],
     [/\/api\/rankings\/nation/, { ...PLAYERS, nation: { country: "FR", countries: [{ code: "FR", players: 120 }] } }],

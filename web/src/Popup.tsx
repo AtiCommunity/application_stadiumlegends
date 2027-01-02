@@ -8,7 +8,7 @@ interface PopupProps {
   /** Only as high as what it says. */
   small?: boolean;
   /** How a large one is laid out. */
-  layout?: "closet" | "studio";
+  layout?: "closet" | "studio" | "post";
   /** Back to another page of the window, instead of to the screen. */
   onBack?(): void;
   onClose(): void;

@@ -147,6 +147,8 @@ export const SETTINGS = {
     coins: { win: 30, draw: 25, loss: 20 },
     winPopularity: 3,
   },
+  /** What players write to each other. `inbox`: how many letters a box holds. `perDay`: how many a player sends. */
+  letters: { subjectLength: 40, length: 500, inbox: 100, perDay: 30, daysKept: 30 },
   moderation: {
     reportsPerDay: 10,
     /** Once closed. */

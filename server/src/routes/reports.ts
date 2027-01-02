@@ -17,6 +17,7 @@ const body = {
     about("player", { name: { type: "string", maxLength: 200 } }),
     about("club", { id }),
     about("message", { id }),
+    about("letter", { id }),
   ],
 };
 
