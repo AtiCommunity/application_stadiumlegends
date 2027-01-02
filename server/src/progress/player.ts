@@ -142,29 +142,28 @@ export const readState = (pool: pg.Pool, accountId: number, now: Date) => read(p
  * Lets `change` modify the state, then saves it. The player's row stays locked meanwhile:
  * simultaneous requests of the same player run one after the other. Null when the account has just been deleted.
  */
-export async function changeState<T>(
-  pool: pg.Pool,
-  accountId: number,
-  now: Date,
-  change: (state: PlayerState, client: pg.PoolClient) => Promise<T>,
-): Promise<{ state: PlayerState; result: T } | null> {
-  return transaction(pool, async (client) => {
-    const state = await read(client, accountId, now, "FOR UPDATE");
-    if (!state) return null;
-    const result = await change(state, client);
-    state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state), state.position), state.position);
-    await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 25}`).join(", ")},
-         position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
-         shop_until = $21, snacks = $22, snacks_until = $23, shop_items = $10, drinks = $11, eaten = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19, trainings_today = $24
-       WHERE account_id = $1`,
-      [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
-        state.shop.items, state.drinks, state.eaten, state.skillParts, state.visit.day, state.visit.streak,
-        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until, state.snacks.items, state.snacks.until, state.trainingsToday,
-        ...SKILLS.map((skill) => state.skills[skill])],
-    );
-    return { state, result };
-  });
+export const changeState = <T>(pool: pg.Pool, accountId: number, now: Date, change: Change<T>) =>
+  transaction(pool, (client) => changeStateIn(client, accountId, now, change));
+
+type Change<T> = (state: PlayerState, client: pg.PoolClient) => Promise<T>;
+
+/** The same inside a larger transaction. */
+export async function changeStateIn<T>(client: pg.PoolClient, accountId: number, now: Date, change: Change<T>): Promise<{ state: PlayerState; result: T } | null> {
+  const state = await read(client, accountId, now, "FOR UPDATE");
+  if (!state) return null;
+  const result = await change(state, client);
+  state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state), state.position), state.position);
+  await client.query(
+    `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 25}`).join(", ")},
+       position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
+       shop_until = $21, snacks = $22, snacks_until = $23, shop_items = $10, drinks = $11, eaten = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19, trainings_today = $24
+     WHERE account_id = $1`,
+    [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
+      state.shop.items, state.drinks, state.eaten, state.skillParts, state.visit.day, state.visit.streak,
+      state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until, state.snacks.items, state.snacks.until, state.trainingsToday,
+      ...SKILLS.map((skill) => state.skills[skill])],
+  );
+  return { state, result };
 }
 
 /** The only way to change coins and stars: the ledger always adds up to the balance. */

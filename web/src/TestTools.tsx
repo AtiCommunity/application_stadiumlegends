@@ -25,6 +25,8 @@ const ACTIONS: Record<"player" | "club", [TestShortcut, ReactNode][]> = {
   ],
   club: [["match", <PitchIcon />], ["round", <RoundIcon />], ["season", <CupIcon />], ["club", <StadiumIcon />]],
 };
+/** They ask first. */
+const WIPES = ["reset", "world"] as const;
 const PAGES = ["gains", "player", "club", "more"] as const;
 
 /** How far the window was moved, never out of sight. */
@@ -63,7 +65,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
   const { send, sending, failure } = useSend();
   const [page, setPage] = useState<(typeof PAGES)[number]>("gains");
   const [done, setDone] = useState<string | null>(null);
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useState<(typeof WIPES)[number] | null>(null);
   const { style, onPointerDown } = useMoved();
   const panel = useRef<HTMLDetailsElement>(null);
   const close = () => {
@@ -72,7 +74,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
   };
   const use = async (label: string, path: string, body: object) => {
     setDone(null);
-    setSure(false);
+    setSure(null);
     if (!await send(() => call("POST", path, body))) return;
     setDone(label);
     onDone?.();
@@ -109,7 +111,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
           <>
             <Folders label={t("test.title")} current={page} folders={PAGES.map((name) => [name, t(`test.group.${name}`)] as const)} onOpen={(name) => {
               setPage(name);
-              setSure(false);
+              setSure(null);
             }} />
             <div className={`shortcuts ${page}`}>
               {page === "gains" && GAINS.map(([gain, icon, amounts]) => (
@@ -135,13 +137,16 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
               {page === "more" && (
                 <>
                   {mail}
-                  <div className="wipe">
-                    <p>{t("test.reset.what")}</p>
-                    {sure && <button type="button" className="button plain" onClick={() => setSure(false)}>{t("confirmation.cancel")}</button>}
-                    <button type="button" className={`${look(t("test.reset"))} danger`} aria-disabled={sending} onClick={() => (sure ? void act("reset") : setSure(true))}>
-                      <AgainIcon />{t(sure ? "test.reset.sure" : "test.reset")}
-                    </button>
-                  </div>
+                  {WIPES.map((action) => (
+                    <div key={action} className="wipe">
+                      <p>{t(`test.${action}.what`)}</p>
+                      {sure === action && <button type="button" className="button plain" onClick={() => setSure(null)}>{t("confirmation.cancel")}</button>}
+                      <button type="button" className={`${look(t(`test.${action}`))} danger`} aria-disabled={sending}
+                        onClick={() => (sure === action ? void act(action) : setSure(action))}>
+                        <AgainIcon />{t(sure === action ? `test.${action}.sure` : `test.${action}`)}
+                      </button>
+                    </div>
+                  ))}
                 </>
               )}
             </div>
