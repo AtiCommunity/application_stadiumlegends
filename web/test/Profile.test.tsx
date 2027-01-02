@@ -33,7 +33,7 @@ test("a profile shows the player, their club and their trophies", async () => {
   open(ADDRESS, { [`GET /api${ADDRESS}`]: ok(ADA) });
   expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
   expect(screen.getByRole("img", { name: ADA.nickname })).toBeTruthy();
-  for (const text of ["Level 4", "#57", "1,234", "Defender", "France", "Mixed passes, normal tackles"]) expect(screen.getByText(text)).toBeTruthy();
+  for (const text of ["Level 4", "#57", "1,234", "Defender", "France", "mixed, normal"]) expect(screen.getByText(text)).toBeTruthy();
   const lines = within(screen.getByRole("region", { name: en["profile.trophies"] })).getAllByRole("listitem").map((line) => line.textContent);
   expect(lines).toEqual([expect.stringMatching(/No\. 2 .*Season 3/), expect.stringMatching(/up one league.*Season 1/)]);
 });
@@ -86,11 +86,13 @@ test("the ranking links real players only, and coming back shows the same page",
 
 test("the way to pass and to tackle is chosen in the notebook", async () => {
   const server = open("/", { "GET /api/progress": ok(PROGRESS), "PATCH /api/player": ok({ ...ZOE.player!, passingStyle: "long" }) });
+  await userEvent.click(await screen.findByRole("button", { name: "Playing style: mixed passes, normal tackles" }));
   const passing = await screen.findByRole<HTMLSelectElement>("combobox", { name: en["style.passing"] });
   expect(passing.value).toBe("mixed");
   await userEvent.selectOptions(passing, "long");
   expect(server.sent("PATCH /api/player")).toEqual([{ passingStyle: "long" }]);
   expect(passing.value).toBe("long");
+  expect(screen.getByText("long, normal")).toBeTruthy();
 });
 
 test("the profile of a goalkeeper says nothing of passes and tackles", async () => {
