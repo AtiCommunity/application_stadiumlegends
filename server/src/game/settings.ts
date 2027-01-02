@@ -168,6 +168,8 @@ export const SETTINGS = {
     upgrades: { maxLevel: 100, starsFrom: 50, basePrice: 110, priceGrowth: 1.03, percentPerLevel: { stadium: 0.5, coach: 0.5, manager: 1 } },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
+    /** `shown`: how many of the latest messages the members see. */
+    chat: { length: 200, shown: 50, perMinute: 10, daysKept: 30 },
   },
   league: {
     clubs: 16,

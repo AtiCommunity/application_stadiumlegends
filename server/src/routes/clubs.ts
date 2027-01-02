@@ -1,6 +1,9 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { checkMessage } from "../accounts/message.ts";
 import { checkNickname } from "../accounts/nickname.ts";
+import type { Chat } from "../api.ts";
 import type { Deps } from "../app.ts";
+import { readChat, removeMessage, writeMessage } from "../clubs/chat.ts";
 import { foundClub, joinClub, leaveClub, withdrawRequest } from "../clubs/members.ts";
 import { buyUpgrade, donate } from "../clubs/money.ts";
 import { listClubs, readCard, readClub } from "../clubs/read.ts";
@@ -60,6 +63,22 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     if (id !== null) await withdrawRequest(pool, request.accountId!, id);
     return show(reply, request.accountId!, id, deps.now());
   });
+
+  const tell = (reply: FastifyReply, chat: Chat | null) => chat ?? reply.code(404).send({ error: "not_found" });
+
+  app.get<{ Params: { id: string } }>("/api/clubs/:id/messages", options, async (request, reply) =>
+    tell(reply, await readChat(pool, request.accountId!, numberIn(request.params.id) ?? 0)));
+
+  app.post<{ Params: { id: string }; Body: { text: string } }>(
+    "/api/clubs/:id/messages", { ...options, schema: body({ text: { type: "string", maxLength: 1000 } }) }, async (request, reply) => {
+      const checked = checkMessage(request.body.text);
+      if (typeof checked === "string") return reply.code(400).send({ error: `message_${checked}` });
+      return tell(reply, await writeMessage(pool, request.accountId!, numberIn(request.params.id) ?? 0, checked.text, deps.now()));
+    },
+  );
+
+  app.delete<{ Params: { id: string; message: string } }>("/api/clubs/:id/messages/:message", options, async (request, reply) =>
+    tell(reply, await removeMessage(pool, request.accountId!, numberIn(request.params.id) ?? 0, numberIn(request.params.message) ?? 0)));
 
   app.post("/api/club/leave", options, async (request, reply) => {
     const now = deps.now();

@@ -15,10 +15,10 @@ test("a level brings 0.5%, 1% for the manager", () => {
   expect([0, 1, 100].map((level) => clubBonus("manager", level))).toEqual([0, 0.01, 1]);
 });
 
-test("only the president appoints, excludes, changes the club and spends; captains accept and set the line-up", () => {
+test("only the president appoints, excludes, changes the club and spends; captains accept, set the line-up and keep the chat clean", () => {
   const allowed = (role: Role) =>
-    (["accept", "lineUp", "appoint", "exclude", "edit", "spend"] as ClubAction[]).filter((action) => may(role, action));
-  expect(allowed("president")).toEqual(["accept", "lineUp", "appoint", "exclude", "edit", "spend"]);
-  expect(allowed("captain")).toEqual(["accept", "lineUp"]);
+    (["accept", "lineUp", "appoint", "exclude", "edit", "spend", "moderate"] as ClubAction[]).filter((action) => may(role, action));
+  expect(allowed("president")).toEqual(["accept", "lineUp", "appoint", "exclude", "edit", "spend", "moderate"]);
+  expect(allowed("captain")).toEqual(["accept", "lineUp", "moderate"]);
   expect(allowed("member")).toEqual([]);
 });

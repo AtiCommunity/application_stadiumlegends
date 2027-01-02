@@ -354,3 +354,16 @@ export interface Club extends ClubCard {
     tailors: number[];
   } | null;
 }
+
+/** What the members of a club wrote, the latest last. */
+export interface Chat {
+  messages: {
+    id: number;
+    at: string;
+    nickname: string;
+    text: string;
+    yours: boolean;
+    /** One's own, or anyone's for the president and the captains. */
+    removable: boolean;
+  }[];
+}

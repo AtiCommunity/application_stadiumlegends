@@ -2,6 +2,7 @@
 import { deleteStaleGuests } from "./accounts/accounts.ts";
 import { deleteOldSessions } from "./accounts/sessions.ts";
 import { deleteOldTokens } from "./accounts/tokens.ts";
+import { deleteOldMessages } from "./clubs/chat.ts";
 import { appointSuccessors, closeEmptyClubs } from "./clubs/succession.ts";
 import { buildApp } from "./app.ts";
 import { ConfigError, loadConfig } from "./config.ts";
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
       await deleteOldSessions(pool, new Date());
       await deleteOldTokens(pool, new Date());
       await deleteOldMatches(pool, new Date());
+      await deleteOldMessages(pool, new Date());
       await deleteOldReports(pool, new Date());
       await deleteOldDecisions(pool, new Date());
       await closeEmptyClubs(pool, new Date());

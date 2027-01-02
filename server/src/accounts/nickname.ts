@@ -1,4 +1,4 @@
-import { REFUSED_ANYWHERE, REFUSED_WORDS } from "./refused-words.ts";
+import { REFUSED_ANYWHERE, REFUSED_NAMES, REFUSED_NAMES_ANYWHERE, REFUSED_WORDS } from "./refused-words.ts";
 
 const MIN = 3;
 const MAX = 20;
@@ -21,12 +21,20 @@ function readings(text: string): string[] {
   return [text, unmask(text)].flatMap((word) => ["$1$1", "$1"].map((kept) => word.replace(/(.)\1{2,}/g, kept)));
 }
 
+const uses = (words: string[], refused: string[]) =>
+  words.flatMap(readings).flatMap((word) => [word, word.replace(/s$/, "")]).some((word) => refused.includes(word));
+const contains = (word: string, refused: string[]) => readings(word).some((text) => refused.some((part) => text.includes(part)));
+
 function isRefused(simple: string): boolean {
   const words = simple.split(SEPARATORS).filter((word) => word !== "");
   const whole = words.join("");
-  const singular = [...words, whole].flatMap(readings).flatMap((word) => [word, word.replace(/s$/, "")]);
-  return singular.some((word) => REFUSED_WORDS.includes(word))
-    || readings(whole).some((text) => REFUSED_ANYWHERE.some((word) => text.includes(word)));
+  return uses([...words, whole], [...REFUSED_WORDS, ...REFUSED_NAMES]) || contains(whole, [...REFUSED_ANYWHERE, ...REFUSED_NAMES_ANYWHERE]);
+}
+
+/** Whether a sentence holds an insult. Words are never read together: two innocent ones could make up a bad one. */
+export function isRude(sentence: string): boolean {
+  const words = simplify(sentence.replace(/\p{Cf}/gu, "")).split(/[^\p{L}\p{N}]+/u).filter((word) => word !== "");
+  return uses(words, REFUSED_WORDS) || words.some((word) => contains(word, REFUSED_ANYWHERE));
 }
 
 /** What two names that look the same have in common. */
