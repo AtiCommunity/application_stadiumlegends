@@ -38,13 +38,18 @@ export interface Player {
   nickname: string;
   position: Position;
   look: Look;
+  /** The code of a country. Null for those who arrived before it was asked, and have not said. */
+  nationality: string | null;
   /** The gear worn. */
   outfit: Outfit;
   club: ClubCard;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club">;
+export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality"> & { nationality: string };
+
+/** What can change later. */
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality">>;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {
@@ -84,6 +89,21 @@ export interface Trophy {
   stars: number;
 }
 
+/** What a player did in all their finished matches, friendlies included. */
+export interface CareerRecord {
+  won: number;
+  drawn: number;
+  lost: number;
+  goals: number;
+  /** Goals included, without the attacks that a defender stopped. */
+  shots: number;
+  saves: number;
+  /** The attacks they stopped as a defender. */
+  blocks: number;
+  /** Matches without a goal against, played as a goalkeeper or a defender. */
+  cleanSheets: number;
+}
+
 /** A player as everybody sees them. */
 export interface Profile extends Player {
   talent: number;
@@ -91,6 +111,7 @@ export interface Profile extends Player {
   rank: number | null;
   /** Of popularity. */
   level: number;
+  record: CareerRecord;
   /** The latest first. */
   trophies: Omit<Trophy, "stars">[];
 }
@@ -134,6 +155,7 @@ export interface Progress {
   league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */
   standing: PlayerStanding | null;
+  record: CareerRecord;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
@@ -183,7 +205,7 @@ export interface MatchSide {
 export interface MatchPlayer {
   name: string;
   position: Position;
-  /** What a real player looks like today, as long as the match is live. */
+  /** What a real player looks like today. */
   drawn?: Pick<Player, "look" | "outfit">;
 }
 

@@ -41,6 +41,7 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 
 - Unique **nickname**, 3 to 20 characters.
 - **Looks**: skin, head, eyes, nose, mouth, ears, hair, facial hair. Free to change at any time.
+- **Nationality**: one of 197 countries, shown with its flag. Chosen at creation, where the country of the browser's language is already selected. Free to change at any time. Players from before it was asked have none until they choose.
 - **Position**: goalkeeper, defender, midfielder, forward. Can change at any time, except for a match that has already started.
 - **Five skills per position (chosen by Antoine)**, each with its weight **(Claude's call)**:
 
@@ -52,6 +53,8 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 | Forward | Shooting 50 | Dribbling 5 | Heading 15 | Sprint 10 | Stamina 20 |
 
 A player keeps the points of every skill. Those shared by two positions, such as dribbling, follow from one to the other; the others start at 10 and are found again on the way back. Gear and food improve a skill of the position played: what helps the shooting of a forward helps the dribbling of a defender.
+
+The bar of a skill is green up to 99, then starts again above itself: yellow from 100, orange from 1,000, red from 10,000 (asked by Antoine). The lighter end is what the gear adds.
 
 **Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Dishes count too, for good. Drinks help in matches but do not count in the rankings. "Strength" below means talent plus the bonus of a drink.
 
@@ -91,6 +94,10 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Season end, active members of the top league's champion | 5 |
 
 **Daily login**: days 1 to 4 give coins, day 5 a dish, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
+
+## The record
+
+Every finished match, friendlies included, stays in the record of its players once the match itself is deleted: won, drawn, lost, and figures told by position. Goalkeeper: saves and clean sheets. Defender: attacks stopped and clean sheets. Midfielder and forward: goals and shots. The public profile shows it all; the player's own notebook sums up the matches and leads there.
 
 ## The player ranking
 
