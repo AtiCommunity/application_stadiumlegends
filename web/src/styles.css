@@ -64,6 +64,19 @@ body {
   outline-offset: 2px;
 }
 
+/* Without a player, nothing stands on the sky: the bar goes above the languages, which would cover it. */
+#root:has(> .top > .languages)::after {
+  top: env(safe-area-inset-top);
+}
+
+#root:has(> .top > .languages) > .top {
+  padding-block: 0.5rem 0;
+}
+
+#root:has(> .top > .languages) > .test-tools {
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+}
+
 /* Around every screen: the tools, the name of the game and the purse above, the round buttons below. */
 .top {
   display: grid;
@@ -1334,7 +1347,7 @@ button.quiet {
 @media (width >= 768px) {
   #root:not(:has(.bottom)) .studio > .intro {
     width: calc(100% - 24rem);
-    margin: -3rem auto 0;
+    margin: -5.1rem auto 0;
   }
 }
 
@@ -6344,6 +6357,18 @@ html:has(.bottom) {
     border-width: 4px 4px 0;
     border-radius: 1.4rem 1.4rem 0 0;
     box-shadow: inset 0 0 0 0.6rem #fff, inset 0 0 0 calc(0.6rem + 3px) var(--ink);
+  }
+
+  #root:has(> .top > .languages)::after {
+    top: 0.75rem;
+  }
+
+  #root:has(> .top > .languages) > .top {
+    padding-block: 2.1rem 0.25rem;
+  }
+
+  #root:has(> .top > .languages) > .test-tools {
+    top: 2.1rem;
   }
 
   .studio {

@@ -16,6 +16,23 @@ for (const width of [320, 390, 768, 1280]) {
   });
 }
 
+for (const [width, height] of [[320, 568], [390, 664], [768, 1024], [1366, 650]] as const) {
+  test(`${width} px: the languages are inside the goal, away from its bar and from the logo`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    const languages = (await page.locator(".top .languages").boundingBox())!;
+    const bar = await page.evaluate(() => {
+      const { top, borderTopWidth } = getComputedStyle(document.querySelector("#root")!, "::after");
+      return parseFloat(top) + parseFloat(borderTopWidth) + 5;
+    });
+    expect(languages.y).toBeGreaterThan(bar);
+    const logo = (await page.getByRole("img", { name: "Stadium Legends" }).boundingBox())!;
+    expect(logo.x + logo.width).toBeLessThanOrEqual(languages.x);
+    const scene = (await page.locator(".scene").boundingBox())!;
+    expect(languages.y + languages.height).toBeLessThanOrEqual(scene.y);
+  });
+}
+
 test("switching language works and no console error appears", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
