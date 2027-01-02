@@ -7,6 +7,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
+import { PlayingStyle } from "../progress/PlayingStyle.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { Daily } from "../progress/Daily.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
@@ -61,6 +62,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
             <dl>
               {standing && <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>}
               <div><dt>{t("home.record")}</dt><dd><Link href={`/players/${encodeURIComponent(player.nickname)}`}>{t("home.record.line", { won: progress.record.won, drawn: progress.record.drawn, lost: progress.record.lost })}</Link></dd></div>
+              <PlayingStyle player={player} />
             </dl>
           )}
           <div className="next">

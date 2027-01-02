@@ -579,6 +579,34 @@ button.quiet {
   line-height: 1.15;
 }
 
+/* Pressed like the links around it. */
+.written {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.playing-style {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.playing-style select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 2px solid var(--chalk-soft);
+  border-radius: 0.5rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+}
+
 .notebook .countdown {
   font-size: 1.1rem;
 }
@@ -596,6 +624,10 @@ button.quiet {
   /* What is short goes by two, so that the record below stays in sight. */
   .profile .notebook dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .profile .notebook dl div {
+    min-height: 2.4rem;
   }
 
   .profile .notebook .wide {
@@ -2135,7 +2167,7 @@ button.quiet {
   border-radius: 1rem;
   background: var(--board);
   box-shadow: 0 0 0 4px var(--chalk);
-  color: inherit;
+  color: var(--chalk);
 }
 
 /* A few lines above the screen. */

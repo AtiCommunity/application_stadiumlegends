@@ -12,7 +12,7 @@ async function serve(page: Page) {
   let player: object | null = null;
   await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: player ? "guest" : "none" } }));
   await page.route("**/api/player", (route) => {
-    player = { look, outfit: {}, club: card("nap"), ...player, ...route.request().postDataJSON() };
+    player = { look, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), ...player, ...route.request().postDataJSON() };
     return route.fulfill({ status: route.request().method() === "POST" ? 201 : 200, json: player });
   });
 }

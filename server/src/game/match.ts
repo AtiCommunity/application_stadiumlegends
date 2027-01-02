@@ -3,11 +3,12 @@ import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
+import type { Styles } from "./styles.ts";
 import type { Tactic } from "./tactics.ts";
 
 /** Eleven players, in the order of their formation. */
 export interface Lineup {
-  players: { name: string; position: Position; strength: number }[];
+  players: ({ name: string; position: Position; strength: number } & Partial<Styles>)[];
   /** Balanced without it. */
   tactic?: Tactic;
 }
@@ -85,11 +86,15 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     const resists = (place: number) => other.players[place]!.strength * defending.defender.edge;
     const told = (action: Action, rival: number) => ({ side: team === 0 ? "home" as const : "away" as const, action, actor, rival });
 
-    if (random() < duel(resists(defender), attacker, rules.block)) return told("block", defender);
+    const passing = rules.passing[own.players[actor]!.passingStyle ?? "mixed"];
+    const tackling = rules.tackling[other.players[defender]!.tacklingStyle ?? "normal"];
+
+    if (random() < duel(resists(defender), attacker, rules.block + passing.block + tackling.block)) return told("block", defender);
     const shot = random();
-    if (shot < rules.miss) return told("miss", goalkeeper);
-    if (shot < rules.miss + rules.woodwork) return told("woodwork", goalkeeper);
-    const scores = random() < duel(attacker, resists(goalkeeper), rules.goal);
+    const miss = rules.miss + passing.miss;
+    if (shot < miss) return told("miss", goalkeeper);
+    if (shot < miss + rules.woodwork) return told("woodwork", goalkeeper);
+    const scores = random() < duel(attacker, resists(goalkeeper), rules.goal + tackling.goal);
     return told(scores && score[team] < rules.maxGoals ? "goal" : "save", goalkeeper);
   }
 
