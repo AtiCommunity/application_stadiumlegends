@@ -958,7 +958,7 @@ export const en = {
   "test.shops": "Other items",
   "test.legendary": "Legendary item",
   "test.club": "Club +10 levels",
-  "test.reset": "Start again",
+  "test.reset": "Reset player and club",
   "test.match": "Play a match",
   "test.round": "Play a league round",
   "test.season": "End the season",
