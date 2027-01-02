@@ -57,15 +57,6 @@ export const Ball = () => (
   </Shape>
 );
 
-/** The board where the line-up is drawn. */
-export const BoardIcon = () => (
-  <Icon>
-    <path d="M-14 18L-20 30M14 18L20 30" stroke={INK} strokeWidth="5" strokeLinecap="round" />
-    <Shape d="M-25-26H25V20H-25Z" fill="#fff" width={5} />
-    <path d="M-16-16L-8-8M-8-16L-16-8M6 4L14 12M14 4L6 12M-10 10Q-2-14 10-12" fill="none" stroke="#e8413a" strokeWidth="4" strokeLinecap="round" />
-  </Icon>
-);
-
 /** What players write to each other. */
 export const LetterIcon = () => (
   <Icon>

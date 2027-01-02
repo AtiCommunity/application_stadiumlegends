@@ -37,7 +37,7 @@ test("an upgrade changes its look ten times, at regular levels, the last one for
 test("the ground shows the coach, the manager and the stadium, and no player", () => {
   show(at({ coach: 3, manager: 12, stadium: 20 }));
   expect(screen.getAllByRole("img").map((image) => image.getAttribute("aria-label"))).toEqual([
-    "The stadium, level 20", "The coach, level 3", "The director, level 12",
+    "The stadium, level 20", "The director, level 12", "The coach, level 3",
   ]);
 });
 
@@ -72,4 +72,15 @@ test("the pitch is mud at first, and only the pitch of the last level has golden
 test("a visitor, who does not know the levels, sees no staff", () => {
   show(visited(SQUIRRELS));
   expect(screen.queryAllByRole("img")).toHaveLength(0);
+});
+
+test("the shirt, the line-up and the crest stand in the picture: everybody sees them, only those who may press them do", () => {
+  const names = () => screen.queryAllByRole("button").map((button) => button.textContent);
+  const { unmount } = show(joined(SQUIRRELS, "president"));
+  expect(names()).toEqual(expect.arrayContaining(["Crest, words and door", "Line-up"]));
+  unmount();
+  show(visited(SQUIRRELS));
+  expect(names()).toEqual([]);
+  expect(document.querySelector(".fence svg")).toBeTruthy();
+  expect(document.querySelector(".crest-board .crest")).toBeTruthy();
 });
