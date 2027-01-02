@@ -11,6 +11,8 @@ export const SETTINGS = {
     maxHours: 10,
     coinsPerHour: 27,
     popularityPerHour: 1,
+    /** The chance, for each hour worked, to come home with something to wear. */
+    clothesPerHour: 0.02,
     /** The pay varies by this much either way. */
     spread: 0.15,
     /** Each popularity level pays this many times the one before, up to `steady`. Each one above adds as much as that last one did: coins do not run away. */
