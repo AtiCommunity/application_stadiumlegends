@@ -286,10 +286,12 @@ test("the parts of the club are folders, and the board of the ground opens the l
   expect(shown()).toBe("ground");
 });
 
-test("the ground shows the staff at the level of the club, not the player, and the log tells the next match", async () => {
+test("the ground shows the staff at the level of the club, not the player, and the header tells the next match", async () => {
   await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
   screen.getByRole("img", { name: "The coach, level 2" });
   screen.getByRole("img", { name: "The director, level 0" });
   expect(screen.queryByRole("img", { name: "Zoé" })).toBeNull();
-  await region(en["club.log"]).findByText(new RegExp(en["home.kickOff"]));
+  // The header tells the next match. Nothing was paid yet: there is no log.
+  await screen.findByText(new RegExp(en["home.kickOff"]));
+  expect(screen.queryByRole("region", { name: en["club.log"] })).toBeNull();
 });
