@@ -74,8 +74,19 @@ export const SETTINGS = {
       byLevel: { 1: { price: 100, match: 0.1, pay: 0.3, speed: 0.15 }, 4: { price: 200, match: 0.15, pay: 0.5, speed: 0.3 } },
     },
   },
-  /** For coming back every day: coins first, a food on the fifth day, then stars. */
-  daily: { coins: [25, 50, 75, 100], stars: [1, 2] },
+  /** For coming back every day: a spin of the wheel, and stars on the last days of the week. */
+  daily: {
+    stars: [1, 2],
+    /** The parts of the wheel, clockwise, with their chances out of 100. */
+    wheel: [
+      { prize: "coins", chance: 14 }, { prize: "dish", chance: 8 }, { prize: "star", chance: 9 }, { prize: "purse", chance: 8 },
+      { prize: "drink", chance: 12 }, { prize: "item", chance: 5 }, { prize: "coins", chance: 14 }, { prize: "dish", chance: 8 },
+      { prize: "popularity", chance: 12 }, { prize: "purse", chance: 8 }, { prize: "legendary", chance: 2 },
+    ],
+    /** What coins are worth: as many hours of an ordinary job. */
+    hours: { coins: 2, purse: 5 },
+    popularity: 10,
+  },
   match: {
     moments: { min: 10, max: 14 },
     /** Different lines of commentary, for each action and for the opening, half-time and final ones. */
