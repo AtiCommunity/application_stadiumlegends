@@ -1217,6 +1217,7 @@ export const en = {
   "tactic.nothing": "no surprise",
   "tactic.learn": "Next tactic of the coach: {tactic}, at level {level}.",
   "lineup.auto": "Assistant's choice",
+  "lineup.free": "Assistant",
   "lineup.place": "{position}, place {number}",
   "lineup.lost": "Out of position",
   "lineup.strength": "Strength {strength}",

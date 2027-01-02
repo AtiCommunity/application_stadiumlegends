@@ -1219,6 +1219,7 @@ export const fr: Record<MessageKey, string> = {
   "tactic.nothing": "aucune surprise",
   "tactic.learn": "Prochaine tactique de l'entraîneur : {tactic}, au niveau {level}.",
   "lineup.auto": "Au choix de l'assistant",
+  "lineup.free": "Assistant",
   "lineup.place": "{position}, place {number}",
   "lineup.lost": "Pas à son poste",
   "lineup.strength": "Force {strength}",
