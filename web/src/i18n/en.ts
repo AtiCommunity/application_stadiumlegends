@@ -220,8 +220,6 @@ export const en = {
   "daily.stars": "{amount} stars",
   "help.skill.name": "{skill}: what it is for",
   "help.skill.gear": "{own} + {gear} of gear",
-  "help.skill.weight": "Counts for {percent}% of the talent.",
-  "help.talent": "The talent sums up your five skills for the rankings.",
   "help.popularity.name": "What popularity is for",
   "help.popularity": "The better known you are, the better your jobs pay and the finer the shop gets. Matches and jobs make you known. Next level in {left} points.",
   "help.energy.name": "What energy is for",
