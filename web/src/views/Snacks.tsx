@@ -6,7 +6,7 @@ import { SKILL_OF } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { FoodDrawing } from "../character/Food.tsx";
 import { foodLine, foodName } from "../progress/names.ts";
-import { Canteen } from "../character/Counters.tsx";
+import { Canteen } from "../character/Canteen.tsx";
 import { Cook } from "../character/Sellers.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
@@ -17,6 +17,7 @@ import { Stand } from "../progress/Stand.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { Refusal } from "../Refusal.tsx";
+import { tierOf } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
 
@@ -103,8 +104,8 @@ export function Snacks({ player }: { player: Player }) {
                   drawing={(id) => <FoodDrawing food={id} />}
                   kind={(id) => (foodOf(id)!.kind === "dish" ? "dish" : "drink")}
                   tag={(id) => String(costOf(id))}
-                  seller={<Cook />}
-                  setting={<Canteen />}
+                  seller={<Cook tier={tierOf(progress.popularity.level)} />}
+                  setting={<Canteen tier={tierOf(progress.popularity.level)} />}
                   counter={<Renew free={snacks.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
                   onLook={look}
                   onDrop={(id) => missing(id) === null && take(id)}

@@ -419,3 +419,17 @@ test("the shop grows more serious with the popularity of its customer", async ()
   expect(await setting(20)).not.toBe(market);
   expect(await setting(300)).toBe(await setting(20));
 });
+
+test("so does the snack bar", async () => {
+  const cook = async (level: number) => {
+    await open("/snacks", { "GET /api/progress": ok({ ...PROGRESS, popularity: { level, points: 0, next: 110 } }) });
+    await waitFor(() => expect(document.querySelector("svg.scenery")).toBeTruthy());
+    const html = [".scenery", ".portrait"].map((drawn) => document.querySelector(`svg${drawn}`)!.innerHTML.replace(/_r_\w+_/g, ""));
+    cleanup();
+    return html;
+  };
+  const [van, first] = await cook(1);
+  const [restaurant, chef] = await cook(20);
+  expect(restaurant).not.toBe(van);
+  expect(chef).not.toBe(first);
+});
