@@ -13,3 +13,8 @@ test("no two animations of the site share a name: the last one would play in pla
 test.each(POSITIONS)("a %s has a colour behind their portrait", (position) => {
   expect(readFileSync(`${import.meta.dirname}/../src/styles.css`, "utf8")).toContain(`.as-${position} {`);
 });
+
+test("only --wide and --narrow tell a computer from a phone: a tablet upright is as wide as one, and laid out as the other", () => {
+  const styles = readFileSync(`${import.meta.dirname}/../src/styles.css`, "utf8");
+  expect(styles.split("\n").filter((line) => line.startsWith("@media") && line.includes("768px"))).toEqual([]);
+});
