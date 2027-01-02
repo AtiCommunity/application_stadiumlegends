@@ -49,6 +49,28 @@ for (const [width, height] of [[1024, 690], [1180, 746], [1366, 650], [1120, 879
   });
 }
 
+for (const [width, height] of [[1024, 690], [1366, 650], [1920, 1080]] as const) {
+  test(`${width}x${height}: a player waits beside the forms of the account, which fit in the window`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/login", "/forgot", "/reset", "/confirm"]) {
+      await page.goto(path);
+      await page.getByRole("button", { name: "Français" }).click();
+      const scene = (await page.locator(".company .scene").boundingBox())!;
+      const form = (await page.locator("main.account").boundingBox())!;
+      expect.soft(scene.height / height, path).toBeGreaterThan(0.85);
+      expect.soft(scene.x + scene.width, path).toBeLessThanOrEqual(form.x);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight), path).toBe(0);
+    }
+  });
+}
+
+test("a phone gives its room to the forms of the account", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await page.goto("/login");
+  await expect(page.locator("main.account")).toBeVisible();
+  await expect(page.locator(".company")).toBeHidden();
+});
+
 test("switching language works and no console error appears", async ({ page }) => {
   const errors: string[] = [];
   page.on("console", (message) => {
