@@ -28,6 +28,13 @@ test("every training has its own scene, in at least eight places", () => {
   expect(new Set(drawn.map(([place]) => place)).size).toBeGreaterThanOrEqual(8);
 });
 
+test("the arms and legs move in a scene, with what the hands hold, and nowhere else", () => {
+  const { Scene } = shiftOf("ball-ironer");
+  const scene = render(<Scene player={PLAYER} />).container;
+  for (const limb of ["arm", "leg"]) for (const side of ["left", "right"]) expect(scene.querySelector(`.${limb}.${side}`), `${side} ${limb}`).toBeTruthy();
+  expect(render(<Character look={LOOK} label="Zoé" />).container.querySelector(".arm, .leg")).toBeNull();
+});
+
 test("a skill without a scene borrows one", () => {
   expect(draw(drillOf("gone"))).toEqual(draw(drillOf("shooting")));
 });
