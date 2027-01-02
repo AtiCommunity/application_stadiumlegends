@@ -7,6 +7,7 @@ import { BoardIcon, CoinIcon, StarIcon } from "../icons.tsx";
 import { Crest } from "../matches/Crest.tsx";
 import { Hanger } from "../matches/Jersey.tsx";
 import { shirtOf } from "../matches/shirts.ts";
+import { Words } from "../progress/Words.tsx";
 import { Stadium } from "./Stadium.tsx";
 import { Coach, Manager } from "./Staff.tsx";
 import { stageOf } from "./stage.ts";
@@ -36,6 +37,7 @@ export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The 
         </div>
       )}
       <Crest design={club.crest} />
+      {club.words && <Words words={club.words} />}
       {inside && (
         <div className="spots">
           <button type="button" onClick={() => onOpen("lineup")}><BoardIcon /> <span className="label">{t("lineup.title")}</span></button>

@@ -85,7 +85,7 @@ for (const width of [320, 390, 768, 1280]) {
     await fits("the members");
     if (width < 768) await folder(/^Actions/);
     await fits("the actions");
-    await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
+    await page.getByRole("button", { name: "Écusson, mot et vestiaire" }).click();
     await fits("the crest");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Quitter le club" }).click();

@@ -667,8 +667,7 @@ button.quiet {
   min-width: 0;
 }
 
-.who .words,
-.words > button {
+.who .words {
   display: flex;
   flex: 1 1 2rem;
   gap: 0.25rem;
@@ -3403,6 +3402,27 @@ html:has(.bottom) {
   margin-left: 0.4em;
 }
 
+/* On a phone: what joins the club on its own line, the rest below by two. */
+@media (width < 768px) {
+  .office > .button {
+    flex: 1 1 0;
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .office > .quiet {
+    padding-inline: 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .office > .button.big {
+    flex: 1 0 100%;
+    font-size: 1.1rem;
+  }
+}
+
 .office > :is(p, .report) {
   flex: 1 0 100%;
   margin: 0;
@@ -3475,6 +3495,29 @@ html:has(.bottom) {
   left: 0.5rem;
   width: clamp(3.5rem, 18vw, 6rem);
   height: clamp(3.5rem, 18vw, 6rem);
+}
+
+/* What the club says about itself, on a dark panel beside its crest. */
+.ground .words {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  left: calc(clamp(3.5rem, 18vw, 6rem) + 1rem);
+  width: fit-content;
+  max-width: 24rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(10 25 30 / 75%);
+}
+
+.ground .words q {
+  display: -webkit-box;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .spots {

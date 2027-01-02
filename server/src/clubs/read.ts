@@ -71,7 +71,7 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
 /** A club and its members, for this reader. Null when it does not exist. */
 export async function readClub(pool: pg.Pool, accountId: number, id: number, now: Date): Promise<Club | null> {
   const [{ rows: [card] }, { rows: people }, { rows: [reader] }] = await Promise.all([
-    pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE c.id = $1`, [id]),
+    pool.query<ClubCard & { words: string | null }>(`SELECT ${CARD}, words FROM clubs c WHERE c.id = $1`, [id]),
     pool.query<Club["people"][number]>(
       `SELECT p.account_id AS id, number, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
@@ -81,8 +81,10 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
        FROM club_members WHERE account_id = $1`, [accountId, id]),
   ]);
   if (!card || !reader) return null;
+  const { words, ...club } = card;
   return {
-    ...withCrest(card),
+    ...withCrest(club),
+    ...words && { words },
     inside: reader.club_id === id ? await readInside(pool, id, reader.role, now) : null,
     you: reader.club_id === id ? { role: reader.role, hired: reader.hired } : null,
     asked: reader.asked,
