@@ -89,8 +89,8 @@ test("the members list shows the substitutes after the members, apart from them"
   expect(substitutes).toHaveLength(8);
   expect(rows.indexOf(substitutes[0]!)).toBe(desk("president").people.length);
   expect(substitutes[0]!.textContent).toMatch(/^21Gigi Ketchup 1.*Talent 16$/);
-  // Nobody to look at, to appoint or to exclude.
-  expect(within(substitutes[0]!).queryByRole("link")).toBeNull();
+  // Nobody to appoint or to exclude.
+  expect(within(substitutes[0]!).getByRole("link").getAttribute("href")).toBe("/characters/50/1");
   expect(within(substitutes[0]!).queryByRole("button")).toBeNull();
   expect(document.body.textContent).toContain(en["club.extras"]);
 });

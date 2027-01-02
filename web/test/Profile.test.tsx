@@ -96,12 +96,11 @@ test("an unknown player, or an address that means nothing, is not found", async 
   expect(await screen.findByRole("heading", { name: en["notFound.title"] })).toBeTruthy();
 });
 
-test("the ranking links real players only, and coming back shows the same page", async () => {
+test("the ranking links to the profiles, and coming back shows the same page", async () => {
   const later = { ...PLAYERS, from: 51, players: PLAYERS.players.map((player) => ({ ...player, rank: player.rank + 50, you: false, nickname: player.fictional ? player.nickname : ADA.nickname })).slice(0, 2) };
   const server = open("/rankings", { [ALL]: ok(PLAYERS), [`${ALL}&from=51`]: ok(later), [`GET /api${ADDRESS}`]: ok(ADA) });
   await userEvent.click(await screen.findByRole("button", { name: en["rankings.after"] }));
   const link = await screen.findByRole("link", { name: ADA.nickname });
-  expect(screen.queryByRole("link", { name: "Toto Patatras" })).toBeNull();
   await userEvent.click(link);
   expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
   act(() => history.back());

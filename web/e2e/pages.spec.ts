@@ -12,7 +12,7 @@ const SCENE = ".stage-front, .stage > .cast";
 /** Places with one thing to press, which stays within reach of the thumb. */
 const MAIN: Record<string, true> = { "/training": true, "/jobs": true, "/physio": true };
 /** Those that open on a player, whose skills come next. */
-const SHEET: Record<string, true> = { "/": true, "/players/Ada": true };
+const SHEET: Record<string, true> = { "/": true, "/players/Ada": true, "/characters/8/2": true };
 
 for (const [width, height] of PHONES) {
   test(`${width} px: each page opens on its scene, with nothing over it, and scrolls to its end`, async ({ page }) => {
