@@ -158,7 +158,7 @@ for (const [width, height] of [[390, 664], [390, 844], [430, 932], [820, 1180], 
           const wide = Math.min(box.right, view.right) - Math.max(box.left, view.left);
           const high = Math.min(box.bottom, view.bottom) - Math.max(box.top, view.top);
           const seen = wide > 0 && high > 0 ? wide * high / box.width / box.height : 0;
-          things[one.querySelector(".stage-name")?.textContent ?? `${one.className} ${index}`] = { ...at(drawing), seen };
+          things[(one as HTMLElement).dataset.who ?? `${one.className} ${index}`] = { ...at(drawing), seen };
         });
         frames.push(things);
       }

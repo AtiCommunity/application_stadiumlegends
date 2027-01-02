@@ -4907,7 +4907,7 @@ html:has(.bottom) {
 
 .stage-view {
   container-type: size;
-  height: clamp(5rem, 100dvh - 31.5rem, 10.5rem);
+  height: clamp(5rem, 100dvh - 33rem, 10.5rem);
   /* The size of the players and of the ball. In a narrow scene, two of them still have to walk towards each other. */
   --u: min(1cqh, 0.32cqw);
   /* Up close: what separates a player from the middle, and the ball at their feet. */
@@ -4926,7 +4926,7 @@ html:has(.bottom) {
 
 @media (--wide) {
   .stage-view {
-    height: clamp(5rem, 100dvh - 32rem, 14rem);
+    height: clamp(5rem, 100dvh - 33.5rem, 14rem);
   }
 }
 
@@ -4966,29 +4966,37 @@ html:has(.bottom) {
   height: calc(var(--u) * 96);
 }
 
+/* Below the scene, the home side on the left and the other one on the right. */
+.stage-names {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  height: 1.25rem;
+  margin: 0;
+}
+
 .stage-name {
-  position: absolute;
-  bottom: 0;
-  max-width: 44cqw;
+  justify-self: start;
+  max-width: 100%;
   overflow: hidden;
   padding: 0 0.4rem;
   border-radius: 0.3rem;
   background: rgb(0 0 0 / 70%);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  line-height: 1.4;
+  line-height: 1.25rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Long names grow towards the middle. */
 .stage-name.left {
-  left: 0;
+  grid-area: 1 / 1;
 }
 
 .stage-name.right {
-  right: 0;
+  grid-area: 1 / 2;
+  justify-self: end;
 }
 
 .stage-name b {
@@ -5615,8 +5623,14 @@ html:has(.bottom) {
     animation: match-cut calc(var(--beat) * 0.6) ease-in forwards;
   }
 
-  .stage-wide > .stage-name {
-    animation: match-come-up calc(var(--beat) * 0.5) ease-out backwards, match-leave calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 4.4) forwards;
+  .stage-name {
+    animation: match-named calc(var(--beat) * 0.3) ease-out backwards;
+  }
+
+  @keyframes match-named {
+    from {
+      opacity: 0;
+    }
   }
 
   .freeKick .runner.rival {
@@ -5647,12 +5661,6 @@ html:has(.bottom) {
 
   @keyframes match-leave {
     to {
-      translate: 0 110cqh;
-    }
-  }
-
-  @keyframes match-come-up {
-    from {
       translate: 0 110cqh;
     }
   }
@@ -7930,7 +7938,7 @@ html:has(.bottom) {
   /* The match is what is looked at: the larger the phone, the larger it is. Any taller for its width, the crowd would
      outgrow the players, and the scenery would rush past them. */
   .match-scene .stage-view {
-    height: clamp(5rem, 100dvh - 30.5rem, 45vw);
+    height: clamp(5rem, 100dvh - 32rem, 45vw);
   }
 
   /* The bar already names the screen. */
