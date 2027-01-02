@@ -175,7 +175,7 @@
 /* The buttons under the thumb, then a slim strip: tools, purse, energy. */
 @media (--side) {
   #root:has(.bottom) {
-    --column: 4.9rem;
+    --column: 5.2rem;
   }
 
   #root:has(.bottom) .bottom {
@@ -262,7 +262,8 @@
   }
 
   .tabs a:nth-child(n) :is(.name, .here) {
-    font-size: 0.68rem;
+    font-size: 0.66rem;
+    letter-spacing: -0.02em;
   }
 
   .tabs .edge {

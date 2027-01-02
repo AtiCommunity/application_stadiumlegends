@@ -4,7 +4,8 @@ import type { Player } from "../../../server/src/api.ts";
 import { itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, type Skills, WEIGHTS } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
-import { Likeness } from "../character/Character.tsx";
+import { ChangingRoom } from "../activities/rooms.tsx";
+import { Character, Likeness } from "../character/Character.tsx";
 import { Help } from "../Help.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
@@ -12,6 +13,8 @@ import { LockerIcon, PencilIcon, SLOT_ICONS } from "../icons.tsx";
 import { shirtOn } from "../matches/shirts.ts";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
+import { tierOf } from "../tiers.ts";
+import { usePhone } from "../usePhone.ts";
 import { useProgress } from "./useProgress.tsx";
 import { bonusText, itemName } from "./names.ts";
 
@@ -45,7 +48,7 @@ interface SheetProps {
   /** Points that the dish being looked at would add. */
   gain?: Partial<Skills>;
   /** Another player, whose gear explains itself when pressed. Without it, the reader. */
-  seen?: { skills: Skills; talent: number };
+  seen?: { skills: Skills; talent: number; level: number };
   /** Opens the locker above the screen. */
   onLocker?(): void;
   /** Pressing the portrait opens the looks. */
@@ -75,19 +78,26 @@ export function PlayerSheet(props: SheetProps) {
 export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}, onLocker, onLooks, seen, slots = true }: SheetProps & { slots?: boolean }) {
   const { t } = useLocale();
   const { known } = useProgress();
-  const progress = seen ?? (typeof known === "object" ? known.progress : null);
+  const own = typeof known === "object" ? known.progress : null;
+  const progress = seen ?? own;
+  /** On a phone the sheet opens the screen: the player stands in a room, which follows how well known they are. */
+  const standing = usePhone() && slots;
   const place = looked === null ? null : itemOf(looked)?.slot ?? null;
   const total = progress && totalSkills(progress.skills, place ? { ...outfit, [place]: looked! } : outfit, player.position);
   const skills = SKILLS_OF[player.position];
   if (total) for (const skill of skills) total[skill] += gain[skill] ?? 0;
   const worn = progress && totalSkills(progress.skills, player.outfit, player.position);
+  const talent = progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>;
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
-      <div className={`scene likeness as-${player.position}`}>
-        <Likeness look={player.look} shirt={shirtOn(player)} label={player.nickname} />
-        {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
+      <div className={standing ? "scene stage-front" : `scene likeness as-${player.position}`}>
+        {standing
+          ? <><ChangingRoom tier={tierOf(seen?.level ?? own?.popularity.level ?? 1)} /><Character look={player.look} shirt={shirtOn(player)} label={player.nickname} /></>
+          : <Likeness look={player.look} shirt={shirtOn(player)} label={player.nickname} />}
+        {!standing && talent}
         {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
       </div>
+      {standing && <div className="name-plate"><b aria-hidden="true">{player.nickname}</b>{talent}</div>}
       <ul className="bars" aria-busy={!seen && known === "loading"}>
         {progress && total && worn && skills.map((skill) => {
           const own = progress.skills[skill];

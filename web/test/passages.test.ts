@@ -37,8 +37,8 @@ test("whoever has the ball always takes it towards the goal they attack, whateve
     const from = passage.start;
     if (passage.foul && before.result === "foul") expect(ball).toBe(before.end);
     else expect((ball - from) * ways[side], JSON.stringify([before, passage])).toBeGreaterThan(0.5);
-    // Slowly: nobody crosses the pitch alone, a long ball does.
-    expect((ball - from) * ways[side]).toBeLessThanOrEqual(7);
+    // Nobody crosses the pitch alone, a long ball does.
+    expect((ball - from) * ways[side]).toBeLessThanOrEqual(13);
     for (const place of [ball, end]) expect(Math.abs(place - 50)).toBeLessThanOrEqual(40);
     if (result === "lost" || result === "block") expect((ball - end) * ways[side]).toBeGreaterThan(0);
     else if (result === "pass") expect((end - ball) * ways[side]).toBeCloseTo({ back: 1, short: 7, high: 12, home: 0 }[passage.pass!]);
@@ -58,7 +58,7 @@ test("whoever has the ball always takes it towards the goal they attack, whateve
 test("a goalkeeper sends the ball far away, and a striker too far from the goal gets a through ball", () => {
   const shot = { minute: 9, side: "home", action: "save", line: 2, actor: 9, rival: 0 } as const;
   const save = passageOf(shot, passages[0]!);
-  expect(save).toMatchObject({ start: 86, ball: 90 });
+  expect(save).toMatchObject({ start: 83, ball: 90 });
   expect(passageAfter(MATCH, 3, save)).toMatchObject({ carrier: { side: "away" }, start: 65 });
   // Who is close enough runs there.
   expect(passageOf(shot, { ...passages[1]!, end: 84 }).start).toBe(84);

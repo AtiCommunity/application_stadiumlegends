@@ -10,6 +10,8 @@ const PHONES = [[320, 568], [360, 560], [390, 664], [430, 800]] as const;
 const SCENE = ".stage-front, .stage > .cast";
 /** Places with one thing to press, which stays within reach of the thumb. */
 const MAIN: Record<string, true> = { "/training": true, "/jobs": true, "/physio": true };
+/** Those that open on a player, whose skills come next. */
+const SHEET: Record<string, true> = { "/": true, "/players/Ada": true };
 
 for (const [width, height] of PHONES) {
   test(`${width} px: each page opens on its scene, with nothing over it, and scrolls to its end`, async ({ page }) => {
@@ -25,14 +27,14 @@ for (const [width, height] of PHONES) {
       // What is pressed stands below it, and the first of it is already in sight.
       const over = await page.evaluate((selector) => {
         const { bottom } = document.querySelector(selector)!.getBoundingClientRect();
-        return [...document.querySelectorAll("main :is(button, a)")].filter((element) => element.getBoundingClientRect().height > 0 && element.getBoundingClientRect().top < bottom - 1).length;
+        return [...document.querySelectorAll("main :is(button, a):not(.change-looks)")].filter((element) => element.getBoundingClientRect().height > 0 && element.getBoundingClientRect().top < bottom - 1).length;
       }, SCENE);
       expect.soft(over, `${path}: buttons over the scene`).toBe(0);
-      const first = page.locator(path in MAIN ? "main .sheet > .button" : ".folders button").first();
+      const first = page.locator(path in MAIN ? "main .sheet > .button" : path in SHEET ? ".name-plate" : ".folders button").first();
       if (!(path in MAIN) || height > 600) await expect.soft(first, path).toBeInViewport({ ratio: 1 });
       await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
       // The folders or the button follow, and so does the bar at the bottom.
-      await expect.soft(first, `${path} at its end`).toBeInViewport({ ratio: 1 });
+      if (!(path in SHEET)) await expect.soft(first, `${path} at its end`).toBeInViewport({ ratio: 1 });
       await expect.soft(page.locator(".tabs"), `${path} at its end`).toBeInViewport({ ratio: 1 });
     }
   });
