@@ -342,6 +342,22 @@ button.quiet {
   text-align: center;
 }
 
+/* The whole portrait can be pressed: the pencil in the corner says so. */
+.change-looks {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline-offset: -3px;
+}
+
+.change-looks svg {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 2rem;
+  height: 2rem;
+}
+
 .talent-badge b {
   color: var(--card);
 }

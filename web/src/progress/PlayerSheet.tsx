@@ -8,7 +8,7 @@ import { Likeness } from "../character/Character.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { LockerIcon, SLOT_ICONS } from "../icons.tsx";
+import { LockerIcon, PencilIcon, SLOT_ICONS } from "../icons.tsx";
 import { Link, usePath } from "../navigation.tsx";
 import { News, OutOfReach } from "./Status.tsx";
 import { useProgress } from "./useProgress.tsx";
@@ -37,6 +37,8 @@ interface SheetProps {
   gain?: Partial<Skills>;
   /** Opens the locker above the screen, instead of leaving for the dressing room. */
   onLocker?(): void;
+  /** Pressing the portrait opens the looks. */
+  editable?: boolean;
 }
 
 /** With what there is to say about the last activity. */
@@ -51,7 +53,7 @@ export function PlayerSheet(props: SheetProps) {
   );
 }
 
-export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}, onLocker, slots = true }: SheetProps & { slots?: boolean }) {
+export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}, onLocker, editable = false, slots = true }: SheetProps & { slots?: boolean }) {
   const { t } = useLocale();
   const path = usePath();
   const { known } = useProgress();
@@ -66,6 +68,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
       <div className="scene likeness">
         <Likeness look={player.look} outfit={outfit} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
+        {editable && <Link className="change-looks" href="/look" aria-label={t("wardrobe.change")} title={t("wardrobe.change")}><PencilIcon /></Link>}
       </div>
       <ul className="bars" aria-busy={known === "loading"}>
         {progress && total && worn && scale && SKILLS.map((skill) => (
