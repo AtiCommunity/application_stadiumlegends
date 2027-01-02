@@ -88,6 +88,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Source of stars | Reward |
 |---|---|
 | 6th, then 7th day in a row | 1, then 2 |
+| 3rd training finished on the same day, as in the original | 1 |
 | Season end, top 10% of the players who arrived that season | 3 |
 | Season end, top three of the overall player ranking | 5 |
 | Season end, active members of a promoted club | 3 |

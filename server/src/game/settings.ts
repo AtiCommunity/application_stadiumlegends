@@ -31,6 +31,8 @@ export const SETTINGS = {
     gains: [{ below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 }, { below: Infinity, points: 2 }],
     /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
+    /** Once a day, the training that makes this many brings this. */
+    star: { trainings: 3, stars: 1 },
   },
   /** What a visit gives and costs. */
   physio: { energy: 25, stars: 1, perDay: 2 },

@@ -106,18 +106,19 @@ test("a job starts, and the countdown follows the server's clock", async () => {
 });
 
 test("the reward arrives by itself when the time is up", async () => {
-  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 12.75, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6 } };
+  const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 12.75, points: 5 }, ...PROGRESS.trainings.slice(1)], talent: 52, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6, stars: 1 } };
   const server = await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
   await settle(3.9 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(0);
   await settle(0.2 * MINUTE);
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
   expect(screen.getByRole("status").textContent).toContain("Shooting +2.75, and 6 coins");
+  expect(screen.getByRole("status").textContent).toContain("here is a star!");
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
 });
 
 test("what was finished can be closed, and is not told again on another screen", async () => {
-  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6 } };
+  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6, stars: 0 } };
   const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };
   const told = () => screen.queryByText(/Shooting \+2\.75/);
   await open(over);
@@ -258,4 +259,12 @@ test("every job has a title and a line", () => {
     expect(Object.hasOwn(en, `job.${job}`), job).toBe(true);
     expect(Object.hasOwn(en, `job.${job}.line`), job).toBe(true);
   }
+});
+
+test("the star of the day says how many trainings are left, until it is given", async () => {
+  await open({ "GET /api/progress": answer({ ...PROGRESS, trainingsToday: 2 }) });
+  expect(screen.getByText(/Star of the day: 2\/3/)).toBeTruthy();
+  cleanup();
+  await open({ "GET /api/progress": answer({ ...PROGRESS, trainingsToday: 3 }) });
+  expect(screen.queryByText(/Star of the day/)).toBeNull();
 });

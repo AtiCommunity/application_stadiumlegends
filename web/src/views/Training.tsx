@@ -1,4 +1,5 @@
 import type { Player } from "../../../server/src/api.ts";
+import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { WEIGHTS } from "../../../server/src/game/skills.ts";
 import { drillOf } from "../activities/drills.tsx";
 import { Character } from "../character/Character.tsx";
@@ -7,6 +8,8 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+
+const { star } = SETTINGS.training;
 
 export function Training({ player }: { player: Player }) {
   const { t, locale } = useLocale();
@@ -23,9 +26,10 @@ export function Training({ player }: { player: Player }) {
       backdrop={drill ? <drill.Place /> : <Pitch />}
       host={<Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />}
       busy={drill && <drill.Scene player={player} />}
-      remark={({ combo }) => (combo.nextPercent > 0
-        ? t("combo.next", { count: combo.count, percent: combo.nextPercent })
-        : t("combo.start"))}
+      remarks={({ combo, trainingsToday }) => [
+        combo.nextPercent > 0 ? t("combo.next", { count: combo.count, percent: combo.nextPercent }) : t("combo.start"),
+        ...trainingsToday < star.trainings ? [t("training.star", { done: trainingsToday, all: star.trainings })] : [],
+      ]}
       choices={(progress) => progress.trainings.map(({ skill, minutes, energy, coins, level, points }) => ({
         id: skill,
         name: t(`skill.${skill}`),

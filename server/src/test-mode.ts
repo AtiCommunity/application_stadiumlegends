@@ -78,6 +78,7 @@ export const SHORTCUTS = {
     await client.query("UPDATE club_members SET left_at = NULL WHERE account_id = $1", [state.accountId]);
     state.energy = SETTINGS.energyPerDay;
     state.physioVisits = 0;
+    state.trainingsToday = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
     state.drinks = {};
     await renewShops(client, state, now);
@@ -115,7 +116,7 @@ export const SHORTCUTS = {
     await setPurse(client, state, "stars", 0, now);
     Object.assign(state, {
       skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0,
-      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingLast: null, trainingCombo: 0,
+      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingsToday: 0, trainingLast: null, trainingCombo: 0,
       visit: { day: dayAfter(gameDay(now), -1), streak: 0 },
     } satisfies Partial<PlayerState>);
     await renewShops(client, state, now);
