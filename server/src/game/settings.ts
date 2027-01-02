@@ -85,6 +85,15 @@ export const SETTINGS = {
     forwards: 0.75,
     /** What each player more than usual in a line adds to its strength, and each one less takes away. Every formation is as good as another between equals. */
     numbers: { defender: 0.05, midfielder: 0.04, forward: 0.05 },
+    /** What each tactic adds to the strength of a line or takes away, and the level of the coach that teaches it. Only the last one is better than balanced between equals. */
+    tactics: {
+      balanced: { coach: 0, defender: 0, midfielder: 0, forward: 0 },
+      defensive: { coach: 5, defender: 0.1, midfielder: 0, forward: -0.1 },
+      attacking: { coach: 10, defender: -0.1, midfielder: 0, forward: 0.1 },
+      possession: { coach: 20, defender: -0.05, midfielder: 0.1, forward: -0.05 },
+      counter: { coach: 30, defender: 0.05, midfielder: -0.1, forward: 0.05 },
+      total: { coach: 50, defender: 0.02, midfielder: 0.02, forward: 0.02 },
+    },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,

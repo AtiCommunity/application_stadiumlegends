@@ -3,10 +3,13 @@ import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
 import { SETTINGS } from "./settings.ts";
+import type { Tactic } from "./tactics.ts";
 
 /** Eleven players, in the order of their formation. */
 export interface Lineup {
   players: { name: string; position: Position; strength: number }[];
+  /** Balanced without it. */
+  tactic?: Tactic;
 }
 
 export const ACTIONS = ["goal", "save", "miss", "block", "woodwork"] as const;
@@ -43,12 +46,12 @@ function duel(own: number, other: number, even: number): number {
   return odds / (1 + odds);
 }
 
-/** Where the players of each line are, and what its numbers do to its strength. */
-function linesOf({ players }: Lineup) {
+/** Where the players of each line are, and what its numbers and the tactic do to its strength. */
+function linesOf({ players, tactic = "balanced" }: Lineup) {
   const line = (position: keyof typeof SETTINGS.match.numbers) => {
     const places = players.flatMap((player, index) => (player.position === position ? [index] : []));
     const usual = FORMATION.filter((other) => other === position).length;
-    return { places, edge: 1 + SETTINGS.match.numbers[position] * (places.length - usual) };
+    return { places, edge: 1 + SETTINGS.match.numbers[position] * (places.length - usual) + SETTINGS.match.tactics[tactic][position] };
   };
   return { goalkeeper: players.findIndex(({ position }) => position === "goalkeeper"), defender: line("defender"), midfielder: line("midfielder"), forward: line("forward") };
 }
