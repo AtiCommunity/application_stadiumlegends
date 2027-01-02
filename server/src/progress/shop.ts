@@ -17,6 +17,10 @@ import { Refusal } from "./refusal.ts";
 
 const HOUR = 3_600_000;
 
+/** What is bought leaves its place empty until the next selection. */
+const without = (items: (string | null)[], bought: string) => items.map((item) => (item === bought ? null : item));
+const left = (items: (string | null)[]) => items.filter((item) => item !== null);
+
 export function showShop({ shop, snacks, owned, drinks, eaten }: PlayerState, now: Date): Shop {
   const { item, until } = legendaryOf(now);
   return {
@@ -42,9 +46,9 @@ function ownedItem(state: PlayerState, item: string) {
 }
 
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
+  if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
   const legendary = item === legendaryOf(now).item;
   if (legendary ? ITEMS[item]!.level > popularityLevel(state.popularity) : !state.shop.items.includes(item)) throw new Refusal("not_for_sale");
-  if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
   if (legendary) {
     const price = SETTINGS.gear.legendaryStars;
     if (state.stars < price) throw new Refusal("no_stars");
@@ -53,6 +57,7 @@ export async function buy(client: pg.PoolClient, state: PlayerState, item: strin
     await pay(client, state, itemPrice(ITEMS[item]!)!, "item", now);
   }
   state.owned.push({ item, worn: false });
+  state.shop.items = without(state.shop.items, item);
   await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
 }
 
@@ -67,13 +72,13 @@ export async function renew(client: pg.PoolClient, state: PlayerState, counter: 
 /** Draws other items than the present ones, from now on. */
 export function restock(state: PlayerState, now: Date): void {
   const items = drawShop(createRandom(randomUUID()), {
-    level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item), seen: state.shop.items,
+    level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item), seen: left(state.shop.items),
   });
   state.shop = { items, until: renewalAfter(now, now) };
 }
 
 export function restockSnacks(state: PlayerState, now: Date): void {
-  const items = drawSnacks(createRandom(randomUUID()), { level: popularityLevel(state.popularity), seen: state.snacks.items });
+  const items = drawSnacks(createRandom(randomUUID()), { level: popularityLevel(state.popularity), seen: left(state.snacks.items) });
   state.snacks = { items, until: renewalAfter(now, now) };
 }
 
@@ -106,6 +111,7 @@ export async function eat(client: pg.PoolClient, state: PlayerState, id: string,
   const food = state.snacks.items.includes(id) ? FOODS[id]! : null;
   if (!food) throw new Refusal("not_for_sale");
   await pay(client, state, foodPrice(food, state.position, state.eaten), "food", now);
+  state.snacks.items = without(state.snacks.items, id);
   if (food.kind === "dish") {
     eatDish(state, food);
     const skill = SKILL_OF[state.position][food.trait];

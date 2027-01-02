@@ -23,9 +23,7 @@ export const PROGRESS: Progress = {
   league: { level: 2, division: 1, rank: 5 },
   standing: { rank: 12, change: null, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false },
   jobs: [
-    { job: "bench-warmer", coinsPerHour: 23 },
     { job: "mole-negotiator", coinsPerHour: 25 },
-    { job: "pie-taster", coinsPerHour: 28 },
   ],
   trainings: [
     { skill: "shooting", minutes: 10, energy: 10, coins: 6, level: 10, points: 5 },

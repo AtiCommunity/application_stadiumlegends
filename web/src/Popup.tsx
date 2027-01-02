@@ -16,7 +16,7 @@ export function Popup({ title, small = false, onClose, children }: { title: stri
       <div className={small ? "popup-content" : "popup-content closet"}>
         <header>
           <h2 id={id}>{title}</h2>
-          <button type="button" className="button plain" onClick={() => dialog.current!.close()}>{t("popup.close")}</button>
+          <button type="button" className="button plain" onClick={() => dialog.current!.close()}>{small ? t("popup.close") : `← ${t("back")}`}</button>
         </header>
         {children}
       </div>

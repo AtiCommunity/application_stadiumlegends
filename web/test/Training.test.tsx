@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Progress } from "../../server/src/api.ts";
 import { JOBS } from "../../server/src/content/jobs.ts";
@@ -43,11 +43,10 @@ async function click(element: HTMLElement) {
   await settle();
 }
 
-test("the job agency shows its offers, and nothing else", async () => {
+test("the job agency shows its only offer, without a list", async () => {
   await open({}, "/jobs");
-  expect(screen.getByRole("region", { name: en["job.bench-warmer"] })).toBeTruthy();
-  expect((await sheet(en["job.mole-negotiator"])).textContent).toMatch(/25 coins.*1 h/);
-  expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(3);
+  expect(screen.getByRole("region", { name: en["job.mole-negotiator"] }).textContent).toMatch(/25 coins.*1 h/);
+  expect(screen.queryByRole("heading", { name: en["jobs.offers"] })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Shooting" })).toBeNull();
   expect(screen.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
 });
@@ -62,14 +61,14 @@ test("the training ground shows the energy and what can be trained", async () =>
 
 test("the player chooses how many hours to work, and sees the pay", async () => {
   const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 0 }), "POST /api/jobs": answer(PROGRESS) }, "/jobs");
-  const mole = await sheet(en["job.mole-negotiator"]);
+  const mole = screen.getByRole("region", { name: en["job.mole-negotiator"] });
   const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: /Duration/ });
   expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
   fireEvent.change(slider, { target: { value: "8" } });
   expect(mole.textContent).toMatch(/200 coins.*\+8.*8 h/);
-  // Another job keeps the hours chosen. Working takes no energy.
-  await click(await button(en["job.pie-taster"]));
-  expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);
+  // Working takes no energy.
+  await click(within(mole).getByRole("button"));
+  expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator", hours: 8 }]);
   expect(screen.queryByText(/resignation/)).toBeNull();
 });
 
@@ -79,7 +78,7 @@ test("a job starts, and the countdown follows the server's clock", async () => {
     activity: { kind: "job", job: "mole-negotiator", coins: 25, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T13:00:00.000Z" },
   };
   const server = await open({ "POST /api/jobs": answer(working) }, "/jobs");
-  await click(await button(en["job.mole-negotiator"]));
+  await click(within(screen.getByRole("region", { name: en["job.mole-negotiator"] })).getByRole("button"));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator", hours: 1 }]);
   expect(screen.getByRole("timer").textContent).toBe("1:00:00");
   await settle(61_000);
@@ -97,6 +96,26 @@ test("the reward arrives by itself when the time is up", async () => {
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
   expect(screen.getByRole("status").textContent).toContain("Shooting +2.75, and 6 coins");
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
+});
+
+test("what was finished can be closed, and is not told again on another screen", async () => {
+  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6 } };
+  const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };
+  const told = () => screen.queryByText(/Shooting \+2\.75/);
+  await open(over);
+  await settle(4.1 * MINUTE);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(told()).toBeNull();
+  cleanup();
+  vi.setSystemTime("2027-01-04T11:00:00Z");
+  await open(over);
+  await settle(4.1 * MINUTE);
+  expect(told()).toBeTruthy();
+  for (const tab of ["Physio", "Training"]) {
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("link", { name: new RegExp(tab) }));
+    await settle();
+    expect(told(), tab).toBeNull();
+  }
 });
 
 test("coming back to the tab collects what ended meanwhile, and only once", async () => {
@@ -129,7 +148,7 @@ test("a collect that fails is tried again", async () => {
 
 test("while busy elsewhere, nothing can start, and the screen says why", async () => {
   const server = await open({ "GET /api/progress": answer(TRAINING) }, "/jobs");
-  const work = await button(en["job.pie-taster"]);
+  const work = within(screen.getByRole("region", { name: en["job.mole-negotiator"] })).getByRole("button");
   await click(work);
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
   expect(work.getAttribute("aria-disabled")).toBe("true");

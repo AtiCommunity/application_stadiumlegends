@@ -86,3 +86,20 @@ test("the player's sheet shows the skills with the gear, what is worn, and leads
   await userEvent.click(within(sheet).getByRole("link", { name: "Shirt: Bin bag" }));
   expect(location.pathname).toBe("/wardrobe");
 });
+
+test("a screen outside the bar has a button to the one before", async () => {
+  const back = () => within(purse()).queryByRole("button", { name: "Back" });
+  await open("/snacks");
+  expect(back()).toBeNull();
+  await userEvent.click(await screen.findByRole("link", { name: "Dressing room" }));
+  expect(location.pathname).toBe("/wardrobe");
+  await userEvent.click(back()!);
+  await vi.waitFor(() => expect(location.pathname).toBe("/snacks"));
+  expect(back()).toBeNull();
+});
+
+test("who comes straight to such a screen goes back to the one that leads to it", async () => {
+  await open("/clubs/50");
+  await userEvent.click(within(purse()).getByRole("button", { name: "Back" }));
+  expect(location.pathname).toBe("/club");
+});

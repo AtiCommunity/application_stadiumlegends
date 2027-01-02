@@ -45,10 +45,10 @@ export interface PlayerState {
     | null;
   /** The wardrobe, oldest first. */
   owned: { item: string; worn: boolean }[];
-  /** What is offered, until it changes. */
-  shop: { items: string[]; until: Date };
+  /** What is offered, until it changes. Null: sold to the player. */
+  shop: { items: (string | null)[]; until: Date };
   /** The same for the snack bar. */
-  snacks: { items: string[]; until: Date };
+  snacks: { items: (string | null)[]; until: Date };
   drinks: Drinks;
   /** The points bought so far in each skill. */
   eaten: Partial<Skills>;
@@ -61,7 +61,7 @@ export interface PlayerState {
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
   energy: number; energy_at: Date; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
-  shop_until: Date; shop_items: string[]; snacks_until: Date; snacks: string[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number;
+  shop_until: Date; shop_items: (string | null)[]; snacks_until: Date; snacks: (string | null)[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
@@ -109,8 +109,8 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     activity: activity ?? null,
     owned,
     // Drawn once the time of the former ones is over, then kept: see changeState.
-    shop: row.shop_until > now ? { items: row.shop_items.filter((item) => Object.hasOwn(ITEMS, item)), until: row.shop_until } : newShop(),
-    snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
+    shop: row.shop_until > now ? { items: row.shop_items.filter((item) => item === null || Object.hasOwn(ITEMS, item)).map((item) => (owned.some((own) => own.item === item) ? null : item)), until: row.shop_until } : newShop(),
+    snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => id === null || Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
     drinks: Object.fromEntries(Object.entries(row.drinks)
       .map(([kind, drink]) => [kind, { id: drink!.id, until: new Date(drink!.until) }] as const)
       .filter(([kind, { id, until }]) => Object.hasOwn(FOODS, id) && FOODS[id]!.kind === kind && until > now)),
