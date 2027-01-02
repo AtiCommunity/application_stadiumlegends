@@ -675,7 +675,7 @@
   }
 
   .place .stage {
-    --scene: min(74vw, 43dvh);
+    --scene: min(70vw, 40dvh);
 
     display: flex;
     flex-direction: column;
@@ -758,7 +758,7 @@
     justify-content: center;
     gap: 0.15rem;
     height: 100%;
-    min-height: 3.75rem;
+    min-height: 3.25rem;
     border: 3px solid var(--ink);
     border-radius: 0.9rem;
     background: #2b3944;
@@ -781,16 +781,35 @@
     font-size: 1rem;
   }
 
+  /* Its button, just above, already says it. */
+  .place .offers:has(ul) + .sheet > h3 {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  /* What it costs and what it brings come first, in one row: they are in sight above the button before it is pressed. */
+  .place .sheet > p:not(.obstacle) {
+    order: 1;
+  }
+
+  .place .sheet > .button {
+    order: 2;
+  }
+
   .place .sheet dl {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.4rem;
+    grid-auto-columns: minmax(0, auto);
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    gap: 0.35rem;
   }
 
   .place .sheet .fact {
     flex-direction: column;
     gap: 0;
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem 0.45rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
     border-radius: 0.5rem;
     background: rgb(255 255 255 / 8%);
   }
