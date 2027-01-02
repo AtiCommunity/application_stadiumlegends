@@ -15,9 +15,15 @@ function subscribe(listener: () => void): () => void {
 export const usePath = () => useSyncExternalStore(subscribe, () => location.pathname);
 
 export function navigate(path: string): void {
-  history.pushState(null, "", path);
+  history.pushState({ inside: true }, "", path);
   window.scrollTo(0, 0);
   window.dispatchEvent(new Event(MOVED));
+}
+
+/** To the screen before, or to `parent` for who came straight here, from a mail or another site. */
+export function goBack(parent: string): void {
+  if ((history.state as { inside?: boolean } | null)?.inside) history.back();
+  else navigate(parent);
 }
 
 /** A real link: opening it in a new tab works as usual. */

@@ -38,13 +38,18 @@ export interface Player {
   nickname: string;
   position: Position;
   look: Look;
+  /** The code of a country. Null for those who arrived before it was asked, and have not said. */
+  nationality: string | null;
   /** The gear worn. */
   outfit: Outfit;
   club: ClubCard;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club">;
+export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality"> & { nationality: string };
+
+/** What can change later. */
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality">>;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {
@@ -154,14 +159,14 @@ export interface NextMatch {
 }
 
 export interface Shop {
-  /** What is offered until `renewsAt`, including what was bought since. */
-  items: string[];
+  /** What is offered until `renewsAt`. What was bought since leaves an empty place, null. */
+  items: (string | null)[];
   renewsAt: string;
   /** The one of the week, paid in stars. */
   legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
   /** What the snack bar offers until its own `renewsAt`. */
-  snacks: { items: string[]; renewsAt: string };
+  snacks: { items: (string | null)[]; renewsAt: string };
   /** Those whose effect lasts, one of a kind at most. */
   drinks: { id: string; until: string }[];
   /** The points bought so far in each skill: they make the next ones dearer. */
@@ -183,7 +188,7 @@ export interface MatchSide {
 export interface MatchPlayer {
   name: string;
   position: Position;
-  /** What a real player looks like today, as long as the match is live. */
+  /** What a real player looks like today. */
   drawn?: Pick<Player, "look" | "outfit">;
 }
 

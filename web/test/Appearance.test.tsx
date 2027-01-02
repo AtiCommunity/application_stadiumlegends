@@ -43,7 +43,23 @@ test("the dressing room changes look and position, then goes back home", async (
   await userEvent.click(screen.getByRole("button", { name: "Save" }));
   expect(await screen.findByText("Defender")).toBeTruthy();
   expect(location.pathname).toBe("/");
-  expect(server.sent(CHANGE)).toEqual([{ look, position: "defender" }]);
+  expect(server.sent(CHANGE)).toEqual([{ look, position: "defender", nationality: "FR" }]);
+});
+
+test("a player from before nationalities is asked for one, and nothing is chosen for them", async () => {
+  const server = serve({
+    "GET /api/me": { status: 200, body: { ...ZOE, player: { ...ZOE.player, nationality: null } } },
+    [CHANGE]: [{ status: 200, body: { ...ZOE.player, nationality: null } }, { status: 200, body: { ...ZOE.player, nationality: "SN" } }],
+  });
+  render(<App />);
+  const ask = async () => userEvent.click(await screen.findByRole("link", { name: en["nationality.choose"] }));
+  await ask();
+  await userEvent.click(await screen.findByRole("button", { name: "Save" }));
+  await ask();
+  await userEvent.selectOptions(await screen.findByRole("combobox", { name: en["nationality.label"] }), "Senegal");
+  await userEvent.click(screen.getByRole("button", { name: "Save" }));
+  expect(await screen.findByText("Senegal")).toBeTruthy();
+  expect(server.sent(CHANGE)).toEqual([{ look: LOOK, position: "forward" }, { look: LOOK, position: "forward", nationality: "SN" }]);
 });
 
 test("a failed change keeps the new look on screen", async () => {

@@ -14,7 +14,7 @@ beforeEach(() => {
 
 const ok = (body: unknown) => ({ status: 200, body });
 const profile = (nickname: string): Profile =>
-  ({ nickname, position: "defender", look: LOOK, outfit: {}, club: card("nap"), talent: 50, rank: 2, level: 1, trophies: [] });
+  ({ nickname, position: "defender", look: LOOK, nationality: "FR", outfit: {}, club: card("nap"), talent: 50, rank: 2, level: 1, trophies: [] });
 const SENT = "POST /api/reports";
 
 async function open(path: string, routes: Parameters<typeof serve>[0]) {
