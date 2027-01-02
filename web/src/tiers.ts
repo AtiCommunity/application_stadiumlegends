@@ -5,3 +5,6 @@ export type Tier = 0 | 1 | 2 | 3;
 export const TIERS_FROM = [1, 5, 10, 20] as const;
 
 export const tierOf = (popularityLevel: number): Tier => Math.max(0, TIERS_FROM.findLastIndex((from) => popularityLevel >= from)) as Tier;
+
+/** From this tier on, the mud of the last match is washed off before the next training. */
+export const WASHED_FROM: Tier = 2;

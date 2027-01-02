@@ -2182,6 +2182,19 @@ button.quiet {
   inset: 0;
 }
 
+.training-ground {
+  position: absolute;
+  inset: 0;
+}
+
+/* The sheet takes the bottom of the screen: the ground comes up to the feet of the player. */
+@media (orientation: portrait) {
+  .training-ground .scenery {
+    transform: scale(1.55);
+    transform-origin: 50% 100%;
+  }
+}
+
 .cast {
   position: relative;
   display: grid;

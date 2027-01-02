@@ -2,8 +2,10 @@
 import { useState, type ReactNode } from "react";
 import type { Activity, Progress } from "../../../server/src/api.ts";
 import { MS_PER_ENERGY } from "../../../server/src/game/energy.ts";
+import { WashedContext } from "../character/body.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Refusal } from "../Refusal.tsx";
+import { tierOf, WASHED_FROM } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
 import { Action } from "./Action.tsx";
 import { Countdown, useTimeLeft } from "./Countdown.tsx";
@@ -152,9 +154,13 @@ export function Place({ title, kind, backdrop, busy, choices, remarks, ...choosi
       {kind === "training" && typeof known === "object" && <Tired progress={known.progress} />}
       <div className={activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
         {backdrop}
-        {typeof known === "object" && (activity
-          ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
-          : <Choosing {...choosing} choices={choices(known.progress)} remarks={remarks?.(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />)}
+        {typeof known === "object" && (
+          <WashedContext value={tierOf(known.progress.popularity.level) >= WASHED_FROM}>
+            {activity
+              ? <Running activity={activity} ahead={known.ahead}>{busy}</Running>
+              : <Choosing {...choosing} choices={choices(known.progress)} remarks={remarks?.(known.progress)} blocked={known.progress.activity ? t("error.busy") : null} />}
+          </WashedContext>
+        )}
       </div>
     </main>
   );
