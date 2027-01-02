@@ -358,7 +358,7 @@ test("the parts of the club are folders, and the board of the ground opens the l
   // Somebody asks to join: it can be seen from the ground.
   await click(folders.getByRole("button", { name: "Members (+1)" }));
   expect(current()).toEqual(["Members (+1)"]);
-  const spots = within(document.querySelector<HTMLElement>(".spots")!);
+  const spots = within(document.querySelector<HTMLElement>(".ground")!);
   await click(spots.getByRole("button", { name: en["lineup.title"] }));
   const shown = () => document.querySelector("main")!.dataset.page;
   expect(shown()).toBe("lineup");

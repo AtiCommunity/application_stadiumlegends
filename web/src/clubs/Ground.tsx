@@ -1,13 +1,12 @@
-/** The ground of a club: its stadium, its staff, the board and the piggy bank. Like in the original game, each of them is pressed to open it. */
+/** The ground of a club: its stadium, its staff, its shirt, its line-up, its crest and its piggy bank. As in the original game, each of them stands in the picture and is pressed to open it. */
 import type { Club } from "../../../server/src/api.ts";
 import { may, type Upgrade } from "../../../server/src/game/club.ts";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { BoardIcon, CoinIcon, PencilIcon, StarIcon } from "../icons.tsx";
-import { Crest } from "../matches/Crest.tsx";
-import { Hanger } from "../matches/Jersey.tsx";
+import { CoinIcon, StarIcon } from "../icons.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import { Words } from "../progress/Words.tsx";
+import { CrestBoard, Fence, FlipChart } from "./Props.tsx";
 import { Stadium } from "./Stadium.tsx";
 import { Coach, Manager } from "./Staff.tsx";
 import { stageOf } from "./stage.ts";
@@ -22,33 +21,39 @@ export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The 
   const { t, locale } = useLocale();
   const { inside, you } = club;
   const edits = you !== null && club.game === null && club.crest !== null && may(you.role, "edit");
+  // Only the members know the levels: a visitor sees the first look.
+  const level = inside?.levels.stadium ?? 0;
   // In full in what opens: there is no room here for a fortune.
   const short = (amount: number) => new Intl.NumberFormat(locale, amount < 100_000 ? {} : { notation: "compact" }).format(amount);
   return (
     <div className="ground">
-      <Pitch flag={false} turf={TURFS[stageOf(inside?.levels.stadium ?? 0)]!} />
-      {/* Only the members know the levels. */}
+      <Pitch flag={false} turf={TURFS[stageOf(level)]!} />
       {inside
-        ? <button type="button" className="stand" onClick={() => onOpen("stadium")}><Stadium level={inside.levels.stadium} label={t("ground.stadium", { level: inside.levels.stadium })} /></button>
+        ? <button type="button" className="stand" onClick={() => onOpen("stadium")}><Stadium level={level} label={t("ground.stadium", { level })} /></button>
         : <div className="stand"><Stadium level={0} label={null} /></div>}
-      {inside && (
-        <div className="staff">
-          <Coach level={inside.levels.coach} label={t("ground.coach", { level: inside.levels.coach })} onPress={() => onOpen("coach")} />
-          <Manager level={inside.levels.manager} label={t("ground.manager", { level: inside.levels.manager })} onPress={() => onOpen("manager")} />
-        </div>
-      )}
+      {/* From the back of the picture to the front. */}
       {edits
-        ? <button type="button" className="crest-button" aria-label={t("edit.open")} title={t("edit.open")} onClick={() => onOpen("edit")}><Crest design={club.crest} /><PencilIcon /></button>
-        : <Crest design={club.crest} />}
-      {club.words && <Words words={club.words} />}
+        ? <button type="button" className="crest-board" onClick={() => onOpen("edit")}><CrestBoard crest={club.crest} level={level} /><span className="name">{t("edit.open")}</span></button>
+        : club.crest && <div className="crest-board"><CrestBoard crest={club.crest} level={level} /></div>}
       {inside && (
-        <div className="spots">
-          <button type="button" onClick={() => onOpen("lineup")}><BoardIcon /> <span className="label">{t("lineup.title")}</span></button>
-          {dresses && <button type="button" onClick={() => onOpen("shirt")}><Hanger kit={shirtOf(club)} /> <span className="label">{t("shirt.title")}</span></button>}
-          <button type="button" onClick={() => onOpen("donation")}><CoinIcon /> {short(inside.coins)} <span className="unseen">{t("money.title")}</span> <b aria-hidden="true">+</b></button>
-          <button type="button" onClick={() => onOpen("stars")}><StarIcon /> {short(inside.stars)} <span className="unseen">{t("money.stars")}</span> <b aria-hidden="true">+</b></button>
-        </div>
+        <>
+          <Manager level={inside.levels.manager} label={t("ground.manager", { level: inside.levels.manager })} onPress={() => onOpen("manager")} />
+          <Coach level={inside.levels.coach} label={t("ground.coach", { level: inside.levels.coach })} onPress={() => onOpen("coach")} />
+        </>
       )}
+      {dresses
+        ? <button type="button" className="fence" onClick={() => onOpen("shirt")}><Fence kit={shirtOf(club)} level={level} /><span className="name">{t("shirt.title")}</span></button>
+        : <div className="fence"><Fence kit={shirtOf(club)} level={level} /></div>}
+      {inside && (
+        <>
+          <div className="purses">
+            <button type="button" onClick={() => onOpen("donation")}>{short(inside.coins)} <CoinIcon /> <span className="unseen">{t("money.title")}</span> <b aria-hidden="true">+</b></button>
+            <button type="button" onClick={() => onOpen("stars")}>{short(inside.stars)} <StarIcon /> <span className="unseen">{t("money.stars")}</span> <b aria-hidden="true">+</b></button>
+          </div>
+          <button type="button" className="flip-chart" onClick={() => onOpen("lineup")}><FlipChart level={level} /><span className="name">{t("lineup.title")}</span></button>
+        </>
+      )}
+      {club.words && <Words words={club.words} />}
     </div>
   );
 }
