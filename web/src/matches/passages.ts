@@ -66,6 +66,8 @@ const FLIGHT = { back: 1, short: 7, high: 12 };
 /** Nobody gets further without a moment of the commentary, and even then, not past the last one. */
 const FURTHEST = 78;
 const LAST = 88;
+/** What is left even there, so that nobody ever goes back. */
+const LEAST = 1.2;
 /** The ball is only lost from there on: whoever wins it needs some room ahead for a passage. */
 const LOST = 50;
 /** Where a shot is taken, and the least for an attack that is stopped or a free kick. */
@@ -121,7 +123,7 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const { side } = carrier;
   const start = SHOTS.includes(before.result) ? cleared(before) : before.end;
   const from = towards(side, start);
-  const room = LAST - from;
+  const room = Math.max(LEAST, LAST - from);
   const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), room / 2);
   const ball = towards(side, advance);
   const wanted = aim?.place;
@@ -145,14 +147,14 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const receiver = { side, place: wanted ?? (friend < carrier.place ? friend : friend + 1) };
   const wished = how < 0.25 ? "back" : how < 0.55 ? "high" : "short";
   // Never back twice in a row, unless there is no room left in front of them.
-  const pass = (["short", "back"] as const).find((other) => (CARRY + FLIGHT[wished] > room || wished === before.pass && wished === "back") && CARRY + FLIGHT[other] <= room) ?? wished;
+  const pass = (["short", "back"] as const).find((other) => (CARRY + FLIGHT[wished] > room || wished === before.pass && wished === "back") && CARRY + FLIGHT[other] <= room) ?? (CARRY + FLIGHT[wished] <= room ? wished : "back");
   const kicked = from + Math.min(CARRY, room / 2);
   // The attack is known: the ball goes all the way.
   const attack = (aim?.kind === "long" ? AFAR.shot : SHOT) - RUN.max - kicked;
   if (wanted !== undefined && attack > FLIGHT.short) return { ...passage, result: "pass", pass: "high", receiver, rival: null, beaten: rival, ball: towards(side, kicked), end: towards(side, kicked + attack) };
   return {
     ...passage, result: "pass", pass, receiver, rival: null, beaten: pass === "high" ? rival : null,
-    ball: towards(side, kicked), end: towards(side, kicked + FLIGHT[pass]),
+    ball: towards(side, kicked), end: towards(side, kicked + (pass === "back" ? Math.min(FLIGHT.back, room / 2) : FLIGHT[pass])),
   };
 }
 
@@ -165,6 +167,12 @@ export function wayTo({ side, actor, foul }: Attack, before: Passage): number {
   const has = holder(before);
   const way = has.side !== side ? lengthOf({ result: "lost" }) : has.place === actor ? 0 : lengthOf({ result: "pass" });
   return way + (foul ? lengthOf({ result: "foul" }) : 0);
+}
+
+/** How long that side needs to take the ball from there to the goal in one go, at the usual pace, in beats. */
+export function attackFrom({ side }: Pick<Attack, "side">, before: Passage): number {
+  const from = SHOTS.includes(before.result) ? cleared(before) : before.end;
+  return Math.max(0, SHOT - towards(side, from)) / ((RUN.min + RUN.max) / 2) * BEATS.passage * DUEL;
 }
 
 /** The referee stands in the middle, and nobody dares to move yet. */

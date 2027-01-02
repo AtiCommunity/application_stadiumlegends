@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { FORMATION } from "../../server/src/game/formation.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { MATCH } from "./helpers/match.ts";
-import { BEAT, BEATS, foulOf, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Passage } from "../src/matches/passages.ts";
+import { attackFrom, BEAT, BEATS, foulOf, lengthOf, passageAfter, passageAt, passageOf, stretchOf, wayTo, type Passage } from "../src/matches/passages.ts";
 
 const STEPS = Array.from({ length: 200 }, (_, step) => step);
 const passages = STEPS.map((step) => passageAt(MATCH, step));
@@ -70,6 +70,26 @@ test("a replay, where the next attack is known, gives the ball to that side and 
     expect(before.carrier.side).toBe(aim);
     expect((before.end - 50) * (aim === "home" ? 1 : -1)).toBeGreaterThan(20);
   }
+});
+
+test("an attack never goes back, nor past the goal", () => {
+  for (const id of [1, 2, 3, 4, 5]) {
+    let before = passages[0]!;
+    for (let step = 1; step < 10; step++) {
+      const passage = passageAfter({ ...MATCH, id }, step, before, { side: "home" });
+      if (passage.carrier.side === "home") expect(passage.end).toBeGreaterThan(passage.start);
+      expect(passage.end).toBeLessThan(93);
+      before = passage;
+    }
+  }
+});
+
+test("the further from the goal, the earlier an attack starts", () => {
+  const at = (end: number) => ({ ...passages[1]!, result: "kept", end }) as const;
+  expect(attackFrom({ side: "home" }, at(38))).toBeGreaterThan(attackFrom({ side: "home" }, at(70)));
+  expect(attackFrom({ side: "away" }, at(62))).toBe(attackFrom({ side: "home" }, at(38)));
+  // After a goal, from where the goalkeeper sends the ball.
+  expect(attackFrom({ side: "home" }, { ...at(90), result: "goal", carrier: { side: "home", place: 9 } })).toBe(attackFrom({ side: "home" }, at(38)));
 });
 
 test("duels last longer than the rest", () => {
