@@ -99,11 +99,11 @@ test("empty places: beginners in a club run by players, players around the usual
   }
 }));
 
-test("the line-up of the captains is the one that plays, with the gear and the food of the kick-off", () => withSchema(async (pool) => {
+test("the line-up of the captains is the one that plays, with the gear and the drink of the kick-off", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   const zoeId = (await clubOf(zoe)).people[0]!.id;
   await pool.query("INSERT INTO owned_items (account_id, item, worn, bought_at) VALUES ($1, 'bin-bag', true, now())", [zoeId]);
-  await pool.query("UPDATE players SET food = 'triple-coffee', food_until = '2027-01-05' WHERE account_id = $1", [zoeId]);
+  await pool.query(`UPDATE players SET drinks = '{"match": {"id": "triple-coffee", "until": "2027-01-05T00:00:00Z"}}' WHERE account_id = $1`, [zoeId]);
   await zoe.send("PUT", "/api/club/lineup", { places: [zoeId, ...Array.from({ length: 10 }, () => null)] });
   const expected = (await clubOf(zoe)).inside!.lineup[0]!.strength;
   expect(expected).toBeGreaterThan(50);

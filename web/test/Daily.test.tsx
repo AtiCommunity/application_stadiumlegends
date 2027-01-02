@@ -38,7 +38,7 @@ test("the gift of the day shows its week: what was given, today and what comes n
 });
 
 test.each([
-  [{ day: 5, food: "volcano-curry" }, "Volcano curry: already in your stomach, for a whole day more."],
+  [{ day: 5, food: "volcano-curry" }, "Volcano curry: already eaten, points included."],
   [{ day: 6, stars: 1 }, "1 star for you!"],
   [{ day: 7, stars: 2 }, "2 stars for you!"],
 ])("what it says: %o", async (daily, text) => {

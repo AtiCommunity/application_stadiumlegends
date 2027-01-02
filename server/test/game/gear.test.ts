@@ -52,12 +52,11 @@ test("the outfit adds its bonuses, and an item that left the game adds nothing",
   expect(STARTING_SKILLS.shooting).toBe(10);
 });
 
-test("ten foods, two per skill, one of them for beginners", () => {
+test("two dishes and a drink for every skill, and two drinks for work", () => {
   const foods = Object.values(FOODS);
-  expect(foods).toHaveLength(10);
   for (const skill of SKILLS) {
-    const own = foods.filter((food) => food.skill === skill);
-    expect(own).toHaveLength(2);
-    expect(own.filter((food) => food.level === 1)).toHaveLength(1);
+    const own = foods.filter((food) => "skill" in food && food.skill === skill).map(({ kind, level }) => `${kind} ${level}`);
+    expect(own.toSorted()).toEqual(["dish 1", "dish 4", "match 1"]);
   }
+  for (const kind of ["pay", "speed"]) expect(foods.filter((food) => food.kind === kind).map(({ level }) => level)).toEqual([1, 4]);
 });

@@ -113,8 +113,8 @@ async function readInside(pool: pg.Pool, id: number, role: Role, now: Date): Pro
     movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
     lineup: pickLineup(candidates, wishes).map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
-      const { skills, food } = player ?? { skills: STARTING_SKILLS, food: null };
-      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATION[place]!, food)) };
+      const { skills, drink } = player ?? { skills: STARTING_SKILLS, drink: null };
+      return { id: member, wished: member !== null && wishes[place] === member, strength: Math.floor(strength(skills, FORMATION[place]!, drink)) };
     }),
     requests: may(role, "accept") ? requests.map((request) => ({ ...request, talent: talent(request.talent) })) : null,
   };

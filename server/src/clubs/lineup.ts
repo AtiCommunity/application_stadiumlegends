@@ -1,10 +1,15 @@
 import type pg from "pg";
-import { FOODS } from "../content/foods.ts";
+import { FOODS, type MatchDrink } from "../content/foods.ts";
 import { outfitOf, totalSkills } from "../game/gear.ts";
 import type { Candidate } from "../game/lineup.ts";
 import { SKILLS, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
 import { activeSince } from "./read.ts";
+
+function matchDrink(id: string | null): MatchDrink | null {
+  const food = id !== null && Object.hasOwn(FOODS, id) ? FOODS[id]! : null;
+  return food?.kind === "match" ? food : null;
+}
 
 export interface Squad {
   /** The active members, those who have been there longest first. */
@@ -16,11 +21,11 @@ export interface Squad {
 /** Who can play now in each of these clubs, as they are at this moment. Clubs without anyone are left out. */
 export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], now: Date): Promise<Map<number, Squad>> {
   const { rows } = await db.query<Skills & {
-    club_id: number; place: number | null; account_id: number; nickname: string; position: Position; worn: string[]; food: string | null;
+    club_id: number; place: number | null; account_id: number; nickname: string; position: Position; worn: string[]; drink: string | null;
   }>(
     `SELECT club_id, place, p.account_id, nickname, position, ${SKILLS.join(", ")},
        ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn,
-       CASE WHEN food_until > $2 THEN food END AS food
+       CASE WHEN (drinks #>> '{match,until}')::timestamptz > $2 THEN drinks #>> '{match,id}' END AS drink
      FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id
      WHERE club_id = ANY ($1) AND last_seen_at >= $3 ORDER BY joined_at, p.account_id`, [clubs, now, activeSince(now)]);
   const squads = new Map<number, Squad>();
@@ -34,7 +39,7 @@ export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], n
       name: row.nickname,
       position: row.position,
       skills: totalSkills(skills, outfitOf(row.worn)),
-      food: row.food !== null && Object.hasOwn(FOODS, row.food) ? FOODS[row.food]! : null,
+      drink: matchDrink(row.drink),
     });
   }
   return squads;

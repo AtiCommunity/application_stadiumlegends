@@ -8,6 +8,18 @@ const SPAN = SETTINGS.shop.hours * 3_600_000;
 export const renewalAfter = (until: Date, now: Date): Date =>
   new Date(until.getTime() + (Math.floor((now.getTime() - until.getTime()) / SPAN) + 1) * SPAN);
 
+/** `count` of these, drawn among the first `choice` of them. Those just `seen` only fill the places left. */
+export function pick(
+  random: () => number, ids: readonly string[], { count, choice = ids.length, seen }: { count: number; choice?: number; seen: readonly string[] },
+): string[] {
+  const draw = (among: string[], most: number) => {
+    const left = among.slice(0, choice);
+    return Array.from({ length: Math.min(most, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]!);
+  };
+  const others = draw(ids.filter((id) => !seen.includes(id)), count);
+  return [...others, ...draw(ids.filter((id) => seen.includes(id)), count - others.length)];
+}
+
 /**
  * What the shop offers for a while: some of the best ones that the player may buy and does not own.
  * Those `seen` a moment ago come back only when there are not enough others.
@@ -18,10 +30,5 @@ export function drawShop(random: () => number, { level, owned, seen = [] }: { le
     .filter(([id, item]) => itemPrice(item) !== null && item.level <= level && !owned.includes(id))
     .toSorted(([, a], [, b]) => b.level - a.level)
     .map(([id]) => id);
-  const draw = (ids: string[], count: number) => {
-    const left = ids.slice(0, choice);
-    return Array.from({ length: Math.min(count, left.length) }, () => left.splice(Math.floor(random() * left.length), 1)[0]!);
-  };
-  const others = draw(sold.filter((id) => !seen.includes(id)), items);
-  return [...others, ...draw(sold.filter((id) => seen.includes(id)), items - others.length)];
+  return pick(random, sold, { count: items, choice, seen });
 }
