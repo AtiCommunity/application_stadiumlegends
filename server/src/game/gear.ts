@@ -2,7 +2,7 @@ import { ITEMS } from "../content/items.ts";
 import type { Position } from "../look.ts";
 import { payAt } from "./jobs.ts";
 import { SETTINGS } from "./settings.ts";
-import { SKILL_OF, type Skills, type Trait } from "./skills.ts";
+import { SKILL_OF, SKILLS_OF, type Skills, type Trait, talentPoints } from "./skills.ts";
 
 export const SLOTS = ["head", "shirt", "shorts", "socks", "boots", "gloves", "accessory"] as const;
 export type Slot = (typeof SLOTS)[number];
@@ -14,11 +14,11 @@ export interface Item {
   /** Popularity level needed to buy it. */
   level: number;
   rarity: "plain" | "dodgy" | "legendary";
-  /** One or two. The first one gets the odd point. */
-  traits: readonly [Trait] | readonly [Trait, Trait];
+  /** One or two. The first one gets the odd point. None for a legendary item, which improves them all. */
+  traits: readonly [] | readonly [Trait] | readonly [Trait, Trait];
 }
 
-/** An item that came back better: its first identifier, then how many times. */
+/** An item that came back better: its first identifier, then how many times. For a legendary item, the level of its owner. */
 const VERSION = /^([a-z-]+)\+([1-9]\d{0,3})$/;
 
 /** The item that it was at first, which gives its name and its drawing, and how many times it came back. */
@@ -32,10 +32,22 @@ export function itemOf(id: string): Item | null {
   const { model, version } = modelOf(id);
   const item = Object.hasOwn(ITEMS, model) ? ITEMS[model]! : null;
   if (!item || version === 0) return item;
-  return item.rarity === "legendary" ? null : { ...item, level: item.level + version * SETTINGS.gear.renewedEvery };
+  if (item.rarity === "legendary") return version > item.level ? { ...item, level: version } : null;
+  return { ...item, level: item.level + version * SETTINGS.gear.renewedEvery };
 }
 
-/** Every item at its best for this popularity level. Legendary ones never change. */
+const isLegendary = (model: string) => Object.hasOwn(ITEMS, model) && ITEMS[model]!.rarity === "legendary";
+
+/** An item as its owner has it at this popularity level: a legendary one grows with them, and never goes below its own level. */
+export const grownAt = (id: string, level: number): string => (isLegendary(id) && level > ITEMS[id]!.level ? `${id}+${level}` : id);
+
+/** An item as the player keeps it: a legendary one without the level of its owner. */
+export function keptAs(id: string): string {
+  const { model } = modelOf(id);
+  return isLegendary(model) ? model : id;
+}
+
+/** Every item at its best for this popularity level. Legendary ones as they are kept: see grownAt. */
 export function itemsAt(level: number): [string, Item][] {
   return Object.entries(ITEMS).filter(([, item]) => item.level <= level).map(([id, item]) => {
     const version = item.rarity === "legendary" ? 0 : Math.floor((level - item.level) / SETTINGS.gear.renewedEvery);
@@ -43,8 +55,20 @@ export function itemsAt(level: number): [string, Item][] {
   });
 }
 
+/** What a legendary item adds to each skill: together, more talent than any other item of its slot would give at this level. */
+function legendaryPoints(slot: Slot, level: number, position: Position): number {
+  const others = Object.values(ITEMS).filter((item) => item.slot === slot && item.rarity !== "legendary");
+  const best = Math.max(...others.map((item) => talentPoints(itemBonus({ ...item, level }, position), position)));
+  // One point in every skill is worth 100: see WEIGHTS.
+  return Math.ceil(best * (1 + SETTINGS.gear.legendaryBonus) / 100);
+}
+
 /** What an item adds to the skills of this position. */
-export function itemBonus({ level, rarity, traits: [first, second] }: Item, position: Position): Partial<Skills> {
+export function itemBonus({ slot, level, rarity, traits: [first, second] }: Item, position: Position): Partial<Skills> {
+  if (!first) {
+    const points = legendaryPoints(slot, level, position);
+    return Object.fromEntries(SKILLS_OF[position].map((skill) => [skill, points]));
+  }
   const { bonusPerLevel, dodgyBonus, growsFrom } = SETTINGS.gear;
   // Skills grow like the square of the popularity level: so does the gear, to keep its share.
   const total = Math.ceil(bonusPerLevel * level * Math.max(1, level / growsFrom) * (rarity === "dodgy" ? 1 + dodgyBonus : 1));

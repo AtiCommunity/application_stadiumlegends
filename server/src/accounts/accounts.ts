@@ -3,7 +3,8 @@ import type { Player, PlayerChanges } from "../api.ts";
 import { constraintOf } from "../db/errors.ts";
 import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
-import { outfitOf } from "../game/gear.ts";
+import { grownAt, outfitOf } from "../game/gear.ts";
+import { popularityLevel } from "../game/popularity.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { SKILLS, STARTING_SKILLS, talentPoints } from "../game/skills.ts";
 import type { Look, Position } from "../look.ts";
@@ -26,14 +27,14 @@ export interface NewPlayer {
 const COLUMNS = 'nickname, position, look, nationality, passing_style AS "passingStyle", tackling_style AS "tacklingStyle"';
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
-  const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club" | "words"> & { worn: string[]; words: string | null }>(
-    `SELECT ${COLUMNS}, words, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn,
+  const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club" | "words"> & { worn: string[]; words: string | null; popularity: number }>(
+    `SELECT ${COLUMNS}, words, popularity, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn,
        (SELECT number FROM club_members m WHERE m.account_id = p.account_id) AS number
      FROM players p WHERE account_id = $1`, [accountId]);
   if (!row) return null;
-  const { worn, words, ...player } = row;
+  const { worn, words, popularity, ...player } = row;
   const club = await readCard(pool, accountId);
-  return club && { ...player, ...words && { words }, outfit: outfitOf(worn), club };
+  return club && { ...player, ...words && { words }, outfit: outfitOf(worn.map((item) => grownAt(item, popularityLevel(popularity)))), club };
 }
 
 export async function nicknameIsFree(pool: pg.Pool, key: string): Promise<boolean> {

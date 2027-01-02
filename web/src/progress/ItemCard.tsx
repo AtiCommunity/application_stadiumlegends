@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { itemBonus, itemOf, type Outfit, totalSkills } from "../../../server/src/game/gear.ts";
-import { SKILLS_OF, talent, talentPoints } from "../../../server/src/game/skills.ts";
+import { itemOf, type Outfit, totalSkills } from "../../../server/src/game/gear.ts";
+import { talent, talentPoints } from "../../../server/src/game/skills.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { itemLine, itemName } from "./names.ts";
+import { bonusText, itemLine, itemName } from "./names.ts";
 
 const signed = (value: number) => (value < 0 ? `−${-value}` : `+${value}`);
 
@@ -22,7 +22,6 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
   const { t } = useLocale();
   const known = itemOf(item)!;
   const { slot, rarity } = known;
-  const bonus = itemBonus(known, player.position);
   const worn = player.outfit[slot] === item;
   const talentIn = (outfit: Outfit) => talent(talentPoints(totalSkills(progress.skills, outfit, player.position), player.position));
   const gain = talentIn({ ...player.outfit, [slot]: item }) - talentIn(player.outfit);
@@ -31,10 +30,10 @@ export function ItemCard({ item, player, progress, facts = [], children }: ItemC
   return (
     <section className={`choice item ${rarity}`} aria-labelledby={about}>
       <h3 id={about}>{itemName(t, item)}</h3>
-      {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}</p>}
+      {rarity !== "plain" && <p className="rarity">{t(`rarity.${rarity}`)}{rarity === "legendary" && ` · ${t("legendary.grows")}`}</p>}
       <p className="hint">{itemLine(t, item)}</p>
       <p className="facts">
-        {SKILLS_OF[player.position].map((skill) => bonus[skill] && <span key={skill}>{`+${bonus[skill]} ${t(`skill.${skill}`)}`}</span>)}
+        {bonusText(t, known, player.position).map((bonus) => <span key={bonus}>{bonus}</span>)}
         {!worn && <span className={gain < 0 ? "loss" : "gain"}>{t("fact.talent", { change: signed(gain) })}</span>}
         {facts.map((fact) => <span key={fact}>{fact}</span>)}
       </p>

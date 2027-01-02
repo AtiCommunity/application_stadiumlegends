@@ -10,11 +10,12 @@ import { Action } from "../progress/Action.tsx";
 import { Renew } from "../progress/Renew.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
-import { PlayerSheet } from "../progress/PlayerSheet.tsx";
+import { PlayerSheet, Sheet, Told } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { Refusal } from "../Refusal.tsx";
 import { tierOf } from "../tiers.ts";
+import { usePhone } from "../usePhone.ts";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
 import { itemName } from "../progress/names.ts";
@@ -45,6 +46,7 @@ export function Shop({ player }: { player: Player }) {
   const { known } = useProgress();
   const { shop, load, deal: ask, sending, failure } = useShop();
   const prices = usePrices();
+  const phone = usePhone();
   const [tried, setTried] = useState<Outfit>({});
   const [looked, setLooked] = useState<string | null>(null);
   /** The legendary item about to be bought: the stars never come back, so buying it asks twice. */
@@ -81,13 +83,14 @@ export function Shop({ player }: { player: Player }) {
     return true;
   };
 
+  const sheet = { player, outfit: { ...player.outfit, ...tried }, looked, onLocker: () => setOpen(true) };
   return (
-    <main className="closet shop">
+    <main className={phone ? "shop paged" : "closet shop"}>
       <div className="intro">
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
       </div>
-      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
+      {phone ? <Told /> : <PlayerSheet {...sheet} />}
       <div className="panel">
         {!open && <Refusal failure={failure} />}
         <ShopGate shop={shop} known={known} onRetry={load}>
@@ -97,6 +100,8 @@ export function Shop({ player }: { player: Player }) {
               <Shelves
                 items={shop.items}
                 label={t("shop.title")}
+                folder={t("shop.goods")}
+                customer={<Sheet {...sheet} />}
                 player={player}
                 progress={progress}
                 onLook={look}
@@ -114,7 +119,8 @@ export function Shop({ player }: { player: Player }) {
                   </Confirmation>
                 ) : (
                   <div className="actions">
-                    <Action about={about} plain pressed={tried[itemOf(item)!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>
+                    {/* The card itself shows there what would change. */}
+                    {phone ? <Sheet {...sheet} slots={false} /> : <Action about={about} plain pressed={tried[itemOf(item)!.slot] === item} onPress={() => tryOn(item)}>{t("item.try")}</Action>}
                     <Action about={about} busy={sending} obstacle={prices.missing(item, progress)} onPress={() => (itemPrice(itemOf(item)!) === null ? setAsking(item) : void buy(item))}>
                       {t("item.buy")}
                     </Action>

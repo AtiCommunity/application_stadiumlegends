@@ -1,0 +1,66 @@
+/** On a phone held upright, a screen is a page: its scene first, whole and uncovered, then what scrolls below it. */
+import { expect, test } from "@playwright/test";
+import { PROGRESS, SHOP } from "../test/helpers/progress.ts";
+import { open, PAGED, serveAll } from "./screens.ts";
+
+test.use({ locale: "fr-FR", hasTouch: true });
+
+const PHONES = [[320, 568], [360, 560], [390, 664], [430, 800]] as const;
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: each page opens on its scene, with nothing over it, and scrolls to its end`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const path of PAGED) {
+      await open(page, path);
+      const scene = page.locator(".stage-front");
+      await expect.soft(scene, path).toBeInViewport({ ratio: 0.98 });
+      const box = (await scene.boundingBox())!;
+      expect.soft(box.width, `${path}: from edge to edge`).toBeGreaterThan(width - 2);
+      expect.soft(box.height, path).toBeGreaterThan(width * 0.5);
+      // What is pressed stands below it, and the first of it is already in sight.
+      const over = await page.evaluate(() => {
+        const { bottom } = document.querySelector(".stage-front")!.getBoundingClientRect();
+        return [...document.querySelectorAll("main :is(button, a)")].filter((element) => element.getBoundingClientRect().height > 0 && element.getBoundingClientRect().top < bottom - 1).length;
+      });
+      expect.soft(over, `${path}: buttons over the scene`).toBe(0);
+      await expect.soft(page.locator(".folders button").first(), path).toBeInViewport({ ratio: 1 });
+      await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
+      // The folders follow, and so does the bar at the bottom.
+      await expect.soft(page.locator(".folders button").first(), `${path} at its end`).toBeInViewport({ ratio: 1 });
+      await expect.soft(page.getByRole("link", { name: "Classements" }), `${path} at its end`).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: what is pressed in a shop shows its button at once, and twice buys it`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    const sent: object[] = [];
+    await page.route("**/api/shop/*", (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ json: { shop: SHOP, progress: PROGRESS } });
+    });
+    for (const [path, buy] of [["/shop", "Acheter"], ["/snacks", /^(Manger|Boire)$/]] as const) {
+      await open(page, path);
+      for (const item of await page.locator(".cards > ul > li > button").all()) {
+        await item.tap();
+        await expect.soft(page.getByRole("button", { name: buy }), path).toBeInViewport({ ratio: 1 });
+        await page.locator(".bubble").getByRole("button", { name: "Fermer" }).tap();
+        await expect(page.locator(".bubble")).toHaveCount(0);
+      }
+      await page.getByRole("button", { name: "Mon joueur" }).tap();
+      await expect(page.locator(".bars li")).toHaveCount(5);
+      await expect(page.locator(".slots button")).toHaveCount(8);
+    }
+    expect(sent).toEqual([]);
+    // Low on the screen, where its sheet comes up.
+    await open(page, "/shop");
+    const card = page.locator(".cards > ul > li > button").nth(2);
+    await card.evaluate((element) => element.scrollIntoView({ block: "end" }));
+    const box = (await card.boundingBox())!;
+    for (let taps = 0; taps < 2; taps++) await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect.poll(() => sent).toHaveLength(1);
+  });
+}

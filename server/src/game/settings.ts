@@ -50,6 +50,8 @@ export const SETTINGS = {
     renewedEvery: 10,
     dodgyBonus: 0.25,
     resale: 0.3,
+    /** What a legendary item adds to the talent, above the best of its slot for its owner's level. */
+    legendaryBonus: 0.25,
     /** The price of a legendary item. */
     legendaryStars: 8,
     /** How often a selection of the shop has one among its items. */

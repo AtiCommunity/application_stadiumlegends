@@ -1,6 +1,9 @@
 /** Goods side by side. Those of a seller stay on their shelves: what they are shows in a bubble next to them. Otherwise, pressing one opens its sheet below. */
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent as Pointer, type ReactNode } from "react";
+import { Folders } from "../Folders.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { CoinIcon } from "../icons.tsx";
+import { usePhone } from "../usePhone.ts";
 
 /** How far an item is pulled before it leaves its shelf, in pixels: a shaky finger only presses. */
 const PULL = 8;
@@ -28,6 +31,12 @@ export interface StandProps {
   setting?: ReactNode;
   /** In front of the seller. */
   counter?: ReactNode;
+  /** On a phone: the name of the folder of the goods, when it is not their label. */
+  folder?: string;
+  /** On a phone, where the goods stand below the scene: what one of them does, in a few words on its card. */
+  effect?(item: string): string;
+  /** On a phone: the player, behind a folder of their own. */
+  customer?: ReactNode;
   /** Told which item shows what it is. */
   onLook?(item: string | null): void;
   /** An item was dropped on the player, or pressed twice. False when there is something to read or to answer first: its bubble then opens. */
@@ -38,8 +47,11 @@ export interface StandProps {
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, onLook, onDrop, busy = false, children }: StandProps) {
+export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, folder = label, effect, customer, onLook, onDrop, busy = false, children }: StandProps) {
   const { t } = useLocale();
+  /** The seller has a scene of their own there, and the goods are cards below it. */
+  const paged = usePhone() && seller !== undefined;
+  const [side, setSide] = useState<"goods" | "customer">("goods");
   const [pressed, setPressed] = useState<string | null>(null);
   /** Under the mouse: a glance, without buttons, until it is pressed. */
   const [glanced, setGlanced] = useState<string | null>(null);
@@ -58,13 +70,13 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, it may open below the buttons of the bar.
   useEffect(() => {
-    if (pressed !== null) sheet.current?.scrollIntoView?.({ block: "nearest" });
-  }, [pressed]);
+    if (pressed !== null && !paged) sheet.current?.scrollIntoView?.({ block: "nearest" });
+  }, [pressed, paged]);
   // A bubble taller than what is left below its item climbs, over the player: the window never grows. What it says may change at any time.
   useLayoutEffect(() => {
     const bubble = sheet.current;
     const shelves = bubble?.closest(".with-seller");
-    if (!bubble || !shelves) return;
+    if (!bubble || !shelves || paged) return;
     bubble.style.marginTop = "";
     const below = bubble.getBoundingClientRect().bottom - shelves.getBoundingClientRect().bottom;
     if (below > 0) bubble.style.marginTop = `${-below}px`;
@@ -146,6 +158,8 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
         {...onDrop && {
           onDoubleClick: () => drop(item),
           onPointerDown: ({ button, clientX: x, clientY: y, pointerId, currentTarget }: Pointer) => {
+            // There, a finger that moves scrolls the page.
+            if (paged) return;
             // A quick pull leaves the item at once: its moves must still come here.
             currentTarget.setPointerCapture?.(pointerId);
             letGo.current = false;
@@ -160,25 +174,45 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
         }}
       >
         {drawing(item)}
-        {note !== null && <span aria-hidden="true">{note}</span>}
+        {paged && <b aria-hidden="true">{name(item)}</b>}
+        {paged && effect && <small aria-hidden="true">{effect(item)}</small>}
+        {note !== null && <span aria-hidden="true">{paged && Number(note) > 0 && <CoinIcon />}{note}</span>}
       </button>
     );
   };
+  const goods = (
+    <ul aria-label={label}>
+      {items.map((item, place) => (item === null
+        ? <li key={place} className="sold"><div><span className="item-drawing" aria-hidden="true" /><span>{t("shop.sold")}</span></div></li>
+        : (
+          <li key={item} className={kind(item)}>
+            {button(item)}
+            {seller && !dragged && item === shown && (
+              <div ref={sheet} className="bubble" inert={item !== chosen} onClick={dismiss}>
+                {paged && drawing(item)}
+                {children(item)}
+                {paged && <button type="button" className="close" aria-label={t("popup.close")} onClick={() => setPressed(null)}>×</button>}
+              </div>
+            )}
+          </li>
+        )))}
+    </ul>
+  );
+  if (paged) {
+    return (
+      <div className="stall">
+        <div className="stage-front" aria-hidden="true">{setting}<div className="seller">{seller}</div></div>
+        <Folders<"goods" | "customer"> label={label} current={side} onOpen={setSide} folders={[["goods", folder], ["customer", t("shop.customer")]]} />
+        {side === "customer" ? customer : <div className="shelves cards">{goods}{counter}</div>}
+      </div>
+    );
+  }
   return (
     <>
       <div className={seller ? "shelves with-seller" : "shelves"}>
         {setting}
         {seller && <div className="seller">{seller}</div>}
-        <ul aria-label={label}>
-          {items.map((item, place) => (item === null
-            ? <li key={place} className="sold"><div><span className="item-drawing" aria-hidden="true" /><span>{t("shop.sold")}</span></div></li>
-            : (
-              <li key={item} className={kind(item)}>
-                {button(item)}
-                {seller && !dragged && item === shown && <div ref={sheet} className="bubble" inert={item !== chosen} onClick={dismiss}>{children(item)}</div>}
-              </li>
-            )))}
-        </ul>
+        {goods}
         {counter && <div className="counter">{counter}</div>}
         {dragged && <div className={dragged.over ? "dragged over" : "dragged"} style={{ left: dragged.x, top: dragged.y }}>{drawing(dragged.item)}</div>}
       </div>

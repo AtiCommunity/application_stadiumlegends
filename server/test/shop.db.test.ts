@@ -3,7 +3,8 @@ import { expect, test } from "vitest";
 import type { Me, Progress, Shop, ShopAnswer } from "../src/api.ts";
 import { FOODS } from "../src/content/foods.ts";
 import { ITEMS } from "../src/content/items.ts";
-import { itemBonus, itemPrice, type Slot } from "../src/game/gear.ts";
+import { itemBonus, itemOf, itemPrice, resalePrice, totalSkills, type Slot } from "../src/game/gear.ts";
+import { popularityNeeded } from "../src/game/popularity.ts";
 import { talent, talentPoints, STARTING_SKILLS } from "../src/game/skills.ts";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, player, startGame, train } from "./helpers/game.ts";
@@ -200,6 +201,25 @@ test("a legendary item can be worn, and sold for coins, never for stars", () => 
   await refused("sell", { item: "wire-halo" }, "not_owned");
 }));
 
+test("a legendary item grows with its owner, wherever it shows, and its price with it", () => withSchema(async (pool) => {
+  const { zoe, game, give, done, shop, outfit, progress } = await richGuest(pool);
+  await give("wire-halo", true);
+  await pool.query("UPDATE players SET popularity = $1, shop_until = '2027-02-01', shop_items = ARRAY['jet-boots', 'bin-bag']", [popularityNeeded(37)]);
+  await zoe.send("POST", "/api/progress/collect");
+  expect(await shop()).toMatchObject({ items: ["jet-boots+37", "bin-bag"], owned: [{ item: "wire-halo+37", worn: true }] });
+  expect(await outfit()).toEqual({ head: "wire-halo+37" });
+  const strong = talent(talentPoints(totalSkills(STARTING_SKILLS, { head: "wire-halo+37" }, "forward"), "forward"));
+  expect((await progress()).talent).toBe(strong);
+  const other = game.browser();
+  await other.send("POST", "/api/player", player("Max"));
+  expect((await other.send("GET", `/api/players/${encodeURIComponent("Zoé")}`)).json()).toMatchObject({ outfit: { head: "wire-halo+37" }, talent: strong });
+  // A screen may still show the level of a moment ago.
+  await done("wear", { item: "wire-halo+36", worn: false });
+  expect(await outfit()).toEqual({});
+  const price = resalePrice(itemOf("wire-halo+37")!);
+  expect((await done("sell", { item: "wire-halo+37" })).progress.coins).toBe(10_000 + price);
+}));
+
 /** Puts everything on the menu, for long enough. */
 const MENU = `UPDATE players SET snacks_until = '2027-02-01', snacks = ARRAY['${Object.keys(FOODS).join("','")}']`;
 
@@ -309,6 +329,7 @@ test("a legendary item of the shop is paid in stars, and only once", () => withS
   expect(answers.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
   expect((await pool.query("SELECT coins, stars FROM players")).rows).toEqual([{ coins: 10_000, stars: 12 }]);
   expect((await pool.query("SELECT amount FROM ledger WHERE currency = 'stars'")).rows).toEqual([{ amount: -8 }]);
-  expect(await shop()).toMatchObject({ items: ["bin-bag", null], owned: [{ item, worn: true }] });
+  expect(await shop()).toMatchObject({ items: ["bin-bag", null], owned: [{ item: "wire-halo+10", worn: true }] });
   await refused("buy", { item }, "already_owned");
+  await refused("buy", { item: "wire-halo+10" }, "already_owned");
 }));

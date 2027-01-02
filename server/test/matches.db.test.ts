@@ -144,7 +144,7 @@ test("a finished match counts once in the record, before and after it is settled
   const record = {
     ...none, won: Number(own! > other!), drawn: Number(own === other), lost: Number(own! < other!),
     goals: attacks.filter(({ action }) => action === "goal").length, shots: attacks.length,
-    // A forward who came back may stop somebody too.
+    // Any player can block, a forward too.
     blocks: moments.filter((moment) => moment.side !== you!.side && moment.rival === you!.place && moment.action === "block").length,
   };
   expect(await shown()).toEqual([record, record]);

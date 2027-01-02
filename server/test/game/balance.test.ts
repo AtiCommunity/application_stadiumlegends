@@ -4,7 +4,8 @@ import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { nextStreak, prizeCoins, spinWheel, WHEEL } from "../../src/game/daily.ts";
 import { dishPoints, drawSnacks, foodOf, foodPrice } from "../../src/game/food.ts";
-import { itemOf, itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
+import { ITEMS } from "../../src/content/items.ts";
+import { grownAt, itemOf, itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
 import { FORMATION } from "../../src/game/formation.ts";
@@ -26,6 +27,9 @@ const MATCHES_PER_DAY = 4;
 /** What a player works on each day they come: one long job, overnight. */
 const NIGHT = 10;
 
+/** One for each slot. */
+const LEGENDS = Object.keys(ITEMS).filter((id) => ITEMS[id]!.rarity === "legendary");
+
 /** What the members of a club give it, as a share of what they earn. */
 const DONATED = 0.2;
 
@@ -39,7 +43,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   const random = createRandom(position + career);
   const skills: Skills = { ...STARTING_SKILLS };
   let coins: number = SETTINGS.startingCoins;
-  const evenings: { talent: number; trained: number; gear: number; bought: number; level: number; upgrades: Levels }[] = [];
+  const evenings: { talent: number; trained: number; gear: number; legends: number; bought: number; level: number; upgrades: Levels }[] = [];
   const levels: Levels = { stadium: 0, coach: 0, manager: 0 };
   let clubCoins = 0;
   const parts: Partial<Skills> = {};
@@ -156,7 +160,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
       clubCoins -= price;
       levels[cheapest]++;
     }
-    evenings.push({ talent: talent(points(worn)), trained, gear: talent(points(worn) - points([])), bought, level: popularityLevel(popularity), upgrades: { ...levels } });
+    evenings.push({ talent: talent(points(worn)), trained, gear: talent(points(worn) - points([])), legends: talent(points(LEGENDS.map((id) => grownAt(id, popularityLevel(popularity)))) - points([])), bought, level: popularityLevel(popularity), upgrades: { ...levels } });
   }
   return evenings;
 }
@@ -215,6 +219,12 @@ test.each(POSITIONS)("the shop is worth a visit from the first week, and never r
   // An unlucky shop can leave one career without a purchase for a week: most are not.
   const careers = Array.from({ length: 9 }, (_, index) => play(position, committed, true, 0, ` ${index}`));
   expect(careers.filter((evenings) => evenings[13]!.bought > evenings[6]!.bought).length).toBeGreaterThan(careers.length / 2);
+});
+
+test.each(POSITIONS)("a full set of legendary items, months of stars, is a treasure that never replaces training: %s", (position) => {
+  const { talent: whole, gear, legends } = play(position, committed, true)[27]!;
+  expect(legends).toBeGreaterThan(1.25 * gear);
+  expect(legends / (whole - gear + legends)).toBeLessThan(0.5);
 });
 
 test.each(POSITIONS)("fame comes early, and its last level takes most of a season: %s", (position) => {

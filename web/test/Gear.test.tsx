@@ -7,6 +7,7 @@ import { Character } from "../src/character/Character.tsx";
 import { finishOf, FINISHES, foodFinishOf } from "../src/character/finish.ts";
 import { FoodDrawing } from "../src/character/Food.tsx";
 import { ItemDrawing } from "../src/character/ItemDrawing.tsx";
+import { itemLine, itemName } from "../src/progress/names.ts";
 import { en } from "../src/i18n/en.ts";
 import { LOOK } from "./helpers/server.ts";
 
@@ -85,7 +86,7 @@ test("an item that came back better keeps its drawing", () => {
 test("the more points an item gives, the stronger it looks, without end", () => {
   const ranks = ["bin-bag", "itchy-jumper", ...[1, 2, 3, 4, 6, 7, 1000].map((version) => `bin-bag+${version}`)].map((id) => FINISHES.indexOf(finishOf(id)));
   expect(ranks).toEqual([0, 1, 2, 3, 4, 5, 5, 6, 6]);
-  for (const [id, { rarity }] of items) if (rarity === "legendary") expect(finishOf(id), id).toBe("plain");
+  for (const [id, { rarity }] of items) if (rarity === "legendary") for (const level of ["", "+20", "+300"]) expect(finishOf(id + level), id).toBe("legendary");
 });
 
 test.each(SLOTS)("every finish of the %s has its own look", (slot) => {
@@ -98,9 +99,16 @@ test.each(SLOTS)("every finish of the %s has its own look", (slot) => {
   expect(new Set(looks).size).toBe(looks.length);
 });
 
+test("a legendary item keeps its name and its line as it grows, and has a look of its own", () => {
+  const t = ((key: keyof typeof en) => en[key]) as Parameters<typeof itemName>[0];
+  expect([itemName(t, "wire-halo+37"), itemLine(t, "wire-halo+37")]).toEqual([en["item.wire-halo"], en["item.wire-halo.line"]]);
+  expect(render(<ItemDrawing item="wire-halo" />).container.querySelectorAll("path").length)
+    .toBeGreaterThan(render(<ItemDrawing item="horned-helmet" />).container.querySelectorAll("path").length);
+});
+
 test("the stronger a dish or a drink, the stronger it looks", () => {
   const looks = ["stale-bread", "concrete-lasagne", ...[1, 2, 3, 4, 7, 1000].map((version) => `stale-bread+${version}`)].map(foodFinishOf);
-  expect(looks).toEqual([...FINISHES, "space"]);
+  expect(looks).toEqual([...FINISHES.filter((finish) => finish !== "legendary"), "space"]);
   expect(["hose-water", "boss-lemonade", "golden-smoothie"].map(foodFinishOf)).toEqual(["plain", "grimy", "shiny"]);
 });
 

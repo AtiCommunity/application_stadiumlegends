@@ -7,7 +7,7 @@ import type { Food } from "../content/foods.ts";
 import { dayStars, nextStreak, prizeCoins, spinWheel, WHEEL, type Prize } from "../game/daily.ts";
 import { gameDay } from "../game/day.ts";
 import { foodOf, foodsAt } from "../game/food.ts";
-import { itemPrice, itemsAt } from "../game/gear.ts";
+import { grownAt, itemPrice, itemsAt } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -51,7 +51,7 @@ export async function award(client: pg.PoolClient, state: PlayerState, prize: Pr
     // It may have been in the shop: nobody buys what they own.
     state.shop.items = state.shop.items.map((sold) => (sold === item ? null : sold));
     await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
-    return { item };
+    return { item: grownAt(item, level) };
   };
   const serve = (wanted: (food: Food) => boolean) => among(random, foodsAt(level).filter(([, food]) => wanted(food)).map(([id]) => id));
   switch (prize) {
