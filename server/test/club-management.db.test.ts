@@ -29,7 +29,7 @@ const upgrade = (browser: Browser, what: string) => browser.send("POST", "/api/c
 const appoint = (browser: Browser, id: number, role: string) => browser.send("POST", `/api/club/members/${id}/role`, { role });
 const exclude = (browser: Browser, id: number) => browser.send("DELETE", `/api/club/members/${id}`);
 const answer = (browser: Browser, id: number, accept: boolean) => browser.send("POST", `/api/club/requests/${id}`, { accept });
-const lineUp = (browser: Browser, places: (number | null)[], formation = "4-3-3") => browser.send("PUT", "/api/club/lineup", { formation, places });
+const lineUp = (browser: Browser, places: (number | null)[], formation = "4-3-3", tactic = "balanced") => browser.send("PUT", "/api/club/lineup", { formation, tactic, places });
 const coinsOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().coins;
 const roles = async (browser: Browser) => (await clubOf(browser)).people.map(({ nickname, role }) => `${nickname}: ${role}`);
 const NOBODY: null[] = Array.from({ length: 11 }, () => null);
@@ -249,6 +249,23 @@ test("the captains choose a formation, which the club plays", () => withSchema(a
   } finally {
     client.release();
   }
+}));
+
+test("a club only plays the tactics that its coach knows", () => withSchema(async (pool) => {
+  const { zoe } = await team(pool);
+  expect(code(await lineUp(zoe, NOBODY, "4-3-3", "defensive"))).toEqual([409, "unknown_tactic"]);
+  expect((await lineUp(zoe, NOBODY, "4-3-3", "magic")).statusCode).toBe(400);
+  await pool.query("UPDATE clubs SET coach = 5 WHERE game IS NULL");
+  expect((await lineUp(zoe, NOBODY, "4-3-3", "defensive")).json<Club>().inside!.tactic).toBe("defensive");
+  const { rows: [club] } = await pool.query<{ id: number }>("SELECT id FROM clubs WHERE game IS NULL");
+  const client = await pool.connect();
+  try {
+    await playNow(client, club!.id, new Date("2027-01-04T12:00:00.000Z"));
+  } finally {
+    client.release();
+  }
+  const { rows: [match] } = await pool.query<{ home: Lineup; away: Lineup }>("SELECT home, away FROM matches ORDER BY id DESC LIMIT 1");
+  expect([match!.home.tactic, match!.away.tactic]).toEqual(["defensive", "balanced"]);
 }));
 
 test("the coach makes trainings less tiring, without changing what they give", () => withSchema(async (pool) => {
