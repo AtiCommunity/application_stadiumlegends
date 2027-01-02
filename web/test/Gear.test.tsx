@@ -108,5 +108,6 @@ test.each(["socks", "boots", "gloves"] as const)("on their own, the two halves o
   const { container } = render(<ItemDrawing item={FIRST[slot]} />);
   const halves = [...container.querySelectorAll("clipPath rect")].map((half) => [half.getAttribute("x"), half.getAttribute("width")]);
   expect(halves).toEqual([["-400", "400"], ["0", "400"]]);
-  expect(container.querySelectorAll("g[transform] > g[clip-path]")).toHaveLength(2);
+  const left = container.querySelector('g[clip-path$="-1)"]')!.parentElement!.getAttribute("transform");
+  expect(left).toMatch(/^translate\(/);
 });
