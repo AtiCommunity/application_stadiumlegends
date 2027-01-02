@@ -271,6 +271,7 @@ button.quiet {
 
 .panel .last .button {
   flex: 1 0 auto;
+  justify-content: center;
   min-height: 2.75rem;
 }
 
@@ -1007,6 +1008,20 @@ button.quiet {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Two by two on every phone but the narrowest, even in a window above the screen. */
+@media (340px <= width < 480px) {
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* What the position is about takes two lines there: the feet stay above it. */
+@media (width < 375px) {
+  .popup .scene:has(.roles) .character {
+    padding-bottom: 2.6rem;
+  }
 }
 
 .features li {
