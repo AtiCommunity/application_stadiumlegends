@@ -68,6 +68,17 @@ export function Shop({ player }: { player: Player }) {
     setLooked(item);
     setAsking(null);
   }, []);
+  /** On the player: bought and worn, unless something is missing or must be asked. */
+  const drop = (item: string, progress: Progress): boolean => {
+    if (sending) return true;
+    if (prices.missing(item, progress) !== null) return false;
+    if (itemPrice(ITEMS[item]!) === null) {
+      setAsking(item);
+      return false;
+    }
+    void buy(item);
+    return true;
+  };
 
   return (
     <main className="closet shop">
@@ -88,6 +99,7 @@ export function Shop({ player }: { player: Player }) {
                 player={player}
                 progress={progress}
                 onLook={look}
+                onDrop={(item) => drop(item, progress)}
                 seller={<Seller />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 tag={prices.tag}

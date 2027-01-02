@@ -1,6 +1,11 @@
 /** Goods side by side. Those of a seller stay on their shelves: what they are shows in a bubble next to them. Otherwise, pressing one opens its sheet below. */
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent as Pointer, type ReactNode } from "react";
 import { useLocale } from "../i18n/useLocale.tsx";
+
+/** How far an item is pulled before it leaves its shelf, in pixels: a shaky finger only presses. */
+const PULL = 8;
+
+const onPlayer = (x: number, y: number) => Boolean(document.elementFromPoint(x, y)?.closest(".player-sheet"));
 
 export interface StandProps {
   /** Null: sold, its place stays empty. */
@@ -18,18 +23,23 @@ export interface StandProps {
   counter?: ReactNode;
   /** Told which item shows what it is. */
   onLook?(item: string | null): void;
+  /** An item was dropped on the player. False when there is something to read or to answer first: its bubble then opens. */
+  onDrop?(item: string): boolean;
   /** What the chosen one is, and what can be done with it. */
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, label, name, drawing, kind, tag, seller, counter, onLook, children }: StandProps) {
+export function Stand({ items, label, name, drawing, kind, tag, seller, counter, onLook, onDrop, children }: StandProps) {
   const { t } = useLocale();
   const [pressed, setPressed] = useState<string | null>(null);
   /** Under the mouse: a glance, without buttons, until it is pressed. */
   const [glanced, setGlanced] = useState<string | null>(null);
+  /** In the hand of the player, above the screen. */
+  const [dragged, setDragged] = useState<{ item: string; x: number; y: number; over: boolean } | null>(null);
+  const pull = useRef<{ item: string; x: number; y: number; far: boolean } | null>(null);
   const here = (item: string | null) => (item !== null && items.includes(item) ? item : null);
   const chosen = here(pressed) ?? (seller ? null : items.find((item) => item !== null) ?? null);
-  const shown = chosen ?? here(glanced);
+  const shown = here(dragged?.item ?? null) ?? chosen ?? here(glanced);
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, it may open below the buttons of the bar.
   useEffect(() => {
@@ -59,6 +69,29 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
   const dismiss = ({ target }: MouseEvent) => {
     if (!(target as Element).closest("button, form")) setPressed(null);
   };
+  const move = ({ clientX: x, clientY: y }: Pointer) => {
+    const from = pull.current;
+    if (!from) return;
+    if (!from.far) {
+      if (Math.hypot(x - from.x, y - from.y) < PULL) return;
+      from.far = true;
+      setPressed(null);
+      setGlanced(null);
+    }
+    setDragged({ item: from.item, x, y, over: onPlayer(x, y) });
+  };
+  const release = ({ clientX, clientY }: Pointer) => {
+    const from = pull.current;
+    setDragged(null);
+    if (from?.far && here(from.item) && onPlayer(clientX, clientY) && !onDrop!(from.item)) setPressed(from.item);
+    // The browser still says that the item was pressed.
+    if (!from?.far) pull.current = null;
+  };
+  const press = (item: string) => {
+    const far = pull.current?.far;
+    pull.current = null;
+    if (!far) setPressed(seller && item === chosen ? null : item);
+  };
   const button = (item: string) => {
     const note = tag(item);
     return (
@@ -67,9 +100,22 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
         aria-label={name(item)}
         title={seller ? undefined : name(item)}
         aria-pressed={item === chosen}
-        onClick={() => setPressed(seller && item === chosen ? null : item)}
+        onClick={() => press(item)}
         onPointerEnter={({ pointerType }) => pointerType === "mouse" && setGlanced(item)}
         onPointerLeave={() => setGlanced(null)}
+        {...onDrop && {
+          onPointerDown: ({ button, clientX: x, clientY: y, pointerId, currentTarget }: Pointer) => {
+            // A quick pull leaves the item at once: its moves must still come here.
+            currentTarget.setPointerCapture?.(pointerId);
+            pull.current = button === 0 ? { item, x, y, far: false } : null;
+          },
+          onPointerMove: move,
+          onPointerUp: release,
+          onPointerCancel: () => {
+            pull.current = null;
+            setDragged(null);
+          },
+        }}
       >
         {drawing(item)}
         {note !== null && <span aria-hidden="true">{note}</span>}
@@ -86,11 +132,12 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
             : (
               <li key={item} className={kind(item)}>
                 {button(item)}
-                {seller && item === shown && <div ref={sheet} className="bubble" inert={item !== chosen} onClick={dismiss}>{children(item)}</div>}
+                {seller && !dragged && item === shown && <div ref={sheet} className="bubble" inert={item !== chosen} onClick={dismiss}>{children(item)}</div>}
               </li>
             )))}
         </ul>
         {counter && <div className="counter">{counter}</div>}
+        {dragged && <div className={dragged.over ? "dragged over" : "dragged"} style={{ left: dragged.x, top: dragged.y }}>{drawing(dragged.item)}</div>}
       </div>
       {!seller && shown !== null && <div ref={sheet} className="item-sheet">{children(shown)}</div>}
     </>

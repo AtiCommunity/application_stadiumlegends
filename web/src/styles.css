@@ -1879,6 +1879,39 @@ button.quiet {
   height: 100%;
 }
 
+/* A finger that pulls an item does not scroll the page. */
+.with-seller li > button {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dragged {
+  position: fixed;
+  z-index: 3;
+  width: 6rem;
+  height: 6rem;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0.5rem 0.25rem rgb(0 0 0 / 45%));
+  pointer-events: none;
+}
+
+.dragged .item-drawing {
+  width: 100%;
+  height: 100%;
+}
+
+/* Where to drop it. */
+.closet:has(.dragged) .player-sheet {
+  border-radius: 1rem;
+  outline: 3px dashed var(--chalk);
+  outline-offset: 1px;
+}
+
+.closet:has(.dragged.over) .player-sheet {
+  outline: 4px solid var(--card);
+}
+
 /* As in the original game: what an item is, above its neighbours and turned to the middle. */
 .bubble {
   position: absolute;
