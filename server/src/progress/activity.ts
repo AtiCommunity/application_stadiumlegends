@@ -25,7 +25,7 @@ export const offersOf = (state: PlayerState): JobOffer[] =>
 export function trainingsOf(state: PlayerState): TrainingOffer[] {
   const random = createRandom(`training:${state.accountId}:${state.trainingDraw}`);
   return drawTrainings(random, state.position, nextInCombo(state.position, state.trainingLast)).map((skill) => {
-    const { minutes, coins } = drawSession(random);
+    const { minutes, coins } = drawSession(random, popularityLevel(state.popularity));
     return { skill, minutes, energy: trainingEnergy(skill, minutes, clubBonus("coach", state.levels.coach)), coins, level: state.skills[skill], points: wholePoints(state.skillParts[skill] ?? 0, pointsOf(state, skill, minutes, 0)).points };
   });
 }
