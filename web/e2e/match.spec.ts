@@ -156,6 +156,37 @@ for (const [width, height] of [[360, 640], [844, 340], [820, 1180], [1024, 768],
   });
 }
 
+for (const [width, height] of [[320, 568], [390, 664], [568, 320], [640, 420], [844, 390], [820, 1180], [1366, 650]] as const) {
+  test(`a free kick is not squeezed: shooter, ball, wall and goalkeeper stand apart, in ${width} x ${height} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
+    await serveProgress(page);
+    const moments = [{ minute: 5, side: "home", action: "goal", line: 2, actor: 9, rival: 0, foul: { by: 3, line: 1 } }];
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments } }));
+    await page.clock.install();
+    await page.goto("/match/7");
+    await page.getByRole("button", { name: "Revoir le match" }).click();
+    for (let second = 0; second < 60 && !await page.locator(".match-stage.freeKick").count(); second++) await page.clock.runFor(500);
+    await page.getByRole("button", { name: "Pause" }).click();
+    const row = await page.evaluate(() => {
+      const stage = document.querySelector<HTMLElement>(".match-stage")!;
+      // Everybody is in place, and nobody has moved yet.
+      for (const animation of stage.getAnimations({ subtree: true })) animation.currentTime = Math.min(1.15 * parseFloat(stage.style.getPropertyValue("--beat")), Number(animation.effect!.getComputedTiming().endTime) - 1);
+      const box = (selector: string) => {
+        const { left, right } = stage.querySelector(selector)!.getBoundingClientRect();
+        return [left, right] as const;
+      };
+      return [box(".stage-view"), box(".runner.carrier"), box(".stage-ball svg"), box(".waller:first-child"), box(".waller:last-child"), box(".runner.rival")] as const;
+    });
+    const [view, shooter, ball, first, last, keeper] = row;
+    const room = view[1] - view[0];
+    expect(shooter[0], "the shooter is whole").toBeGreaterThanOrEqual(view[0]);
+    expect(first[0] - ball[1], "from the ball to the wall").toBeGreaterThan(room * 0.1);
+    expect(keeper[0], "the goalkeeper is not one of the wall").toBeGreaterThan(last[1]);
+    expect(keeper[1], "the goalkeeper is whole").toBeLessThanOrEqual(view[1]);
+  });
+}
+
 /** Every action of a match, for one side then the other. */
 const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flatMap((action) =>
   [{ side: "home", line: 2 }, { side: "away", line: 11 }, ...(action === "block" ? [] : [{ side: "home", line: 2, foul: { by: 3, line: 1 } }])]
@@ -174,7 +205,7 @@ const USUAL_SHOTS = ["kickOff", "pass", "kept", "lost", "block", "goal", "save",
 const SPECIAL_SHOTS = ["goal held match-far", "save held match-far", "miss held match-far", "woodwork held match-far", "match-headed", "pass-home match-far"];
 
 for (const [width, height, what, moments, shots] of [
-  ...([[390, 664], [390, 844], [430, 932], [820, 1180], [1366, 650]] as const).map(([width, height]) => [width, height, "usual", EVERYTHING, USUAL_SHOTS] as const),
+  ...([[390, 664], [390, 844], [430, 932], [640, 420], [820, 1180], [1366, 650]] as const).map(([width, height]) => [width, height, "usual", EVERYTHING, USUAL_SHOTS] as const),
   ...([[390, 844], [820, 1180], [1366, 650]] as const).map(([width, height]) => [width, height, "special", SPECIAL, SPECIAL_SHOTS] as const),
 ]) {
   test(`nothing jumps from one place to another, within a passage or from one to the next, ${what} shots, in ${width} x ${height} px`, async ({ page }) => {

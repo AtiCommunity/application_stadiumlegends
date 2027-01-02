@@ -5471,8 +5471,9 @@ html:has(.bottom) {
   --along: min(var(--far), calc(var(--metre) * 6.3));
   --next: min(calc(var(--far) - var(--along)), calc(var(--metre) * 2));
   --apart: calc(var(--along) + var(--next));
-  /* From a distance: in front of the goal. */
-  --post: calc(50cqw - 42cqh);
+  /* From a distance: the goalkeeper in front of the goal, and the shooter. The narrower the scene, the closer to its edges, to leave room to the wall. */
+  --post: min(50cqw - 26 * var(--u), 50cqw - 42cqh + 100 * (1cqh - var(--u)));
+  --shooter: min(41cqw, 35cqw + 50 * (1cqh - var(--u)));
 }
 
 @media (--wide) {
@@ -5646,7 +5647,7 @@ html:has(.bottom) {
 }
 
 .freeKick .carrier {
-  transform: translateX(calc(var(--way) * -35cqw));
+  transform: translateX(calc(var(--way) * -1 * var(--shooter)));
 }
 
 .freeKick .rival {
@@ -5678,7 +5679,7 @@ html:has(.bottom) {
 }
 
 .freeKick .stage-ball {
-  --spot: calc(var(--way) * (-35cqw + calc(var(--u) * 22)));
+  --spot: calc(var(--way) * (calc(var(--u) * 22) - var(--shooter)));
   transform: translateX(var(--spot));
 }
 
@@ -6961,7 +6962,7 @@ html:has(.bottom) {
 
     14%,
     24% {
-      transform: translateX(calc(var(--way) * -35cqw));
+      transform: translateX(calc(var(--way) * -1 * var(--shooter)));
     }
 
     36%,
@@ -6970,12 +6971,12 @@ html:has(.bottom) {
     }
 
     54% {
-      transform: translateX(calc(var(--way) * -34cqw));
+      transform: translateX(calc(var(--way) * (1cqw - var(--shooter))));
     }
 
     66%,
     100% {
-      transform: translateX(calc(var(--way) * -31cqw));
+      transform: translateX(calc(var(--way) * (4cqw - var(--shooter))));
     }
   }
 
@@ -9393,15 +9394,18 @@ html:has(.bottom) {
     width: 3rem;
   }
 
+  /* While it is played, the scene has the whole width, and what is told about it comes below: the page scrolls. */
   #root:has(.bottom) > main.match:has(> .match-scene) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    display: block;
+    overflow-y: auto;
   }
 
   #root .match > .match-scene {
-    grid-row: 2 / 4;
-    grid-column: 1;
-    align-self: start;
-    margin-top: 0.35rem;
+    margin-top: 0.25rem;
+  }
+
+  .scoreboard:has(~ .match-scene) .jersey {
+    width: 2.5rem;
   }
 
   .match-stage {
@@ -9417,20 +9421,14 @@ html:has(.bottom) {
     line-height: 1.1rem;
   }
 
+  /* The top of the folders shows that there is more below. */
   .match-scene .stage-view {
-    height: calc(100dvh - 8.35rem);
+    height: min(100dvh - 9.1rem, 0.46 * (100vw - var(--rail) - 1.5rem));
   }
 
   #root main.match > .match-scene ~ .folders {
-    grid-row: 2;
-    grid-column: 2;
-    justify-self: stretch;
     justify-content: center;
     margin-top: 0.35rem;
-  }
-
-  #root .match > .match-scene ~ .report-pages {
-    grid-column: 2;
   }
 
   #root .match > :is(.report-pages, .recap) {
@@ -9440,8 +9438,19 @@ html:has(.bottom) {
     overflow-y: auto;
   }
 
+  #root .match > .match-scene ~ .report-pages,
+  #root .match > .match-scene ~ .report-pages > * {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
   /* The smallest phones: the score, then the folders. */
   @media (width < 760px) {
+    .scoreboard:has(~ .match-scene) h1 {
+      font-size: 0.75rem;
+    }
+
     #root .match > .scoreboard:not(:has(~ .match-scene)) {
       grid-column: 1 / -1;
     }
@@ -9455,10 +9464,6 @@ html:has(.bottom) {
 
     #root main.match > .folders > * {
       padding-inline: 0.3rem;
-    }
-
-    #root main.match > .match-scene ~ .folders > * {
-      font-size: 0.72rem;
     }
 
     .office .button {
