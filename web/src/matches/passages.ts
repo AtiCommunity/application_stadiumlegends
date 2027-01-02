@@ -40,8 +40,8 @@ export interface Passage {
 /** In beats: how long passages last, and when the result of a moment is known. */
 export const BEATS = { passage: 4, moment: 5, result: 3 } as const;
 
-/** In milliseconds: lively players, who have the ball for about four seconds each. What is slow is the way to the goal, see `RUN`. */
-export const BEAT = 1000;
+/** In milliseconds: lively players, who have the ball for about two seconds each. What is slow is the way to the goal, see `RUN`. */
+export const BEAT = 500;
 
 /** Duels take their time: one has to see who charges, who wins, and where the ball goes. */
 const DUEL = 1.3;

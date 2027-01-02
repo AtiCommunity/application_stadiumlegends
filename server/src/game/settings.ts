@@ -176,7 +176,7 @@ export const SETTINGS = {
     fouls: { soft: 0.15, normal: 0.3, hard: 0.5 },
     /** The least time between two lines, as a share of the match: enough to read one, and to see how the ball gets from that moment to the next. */
     readingTime: 1 / 17,
-    welcomeSeconds: 180,
+    welcomeSeconds: 90,
     /** Leagues and friendlies. */
     clubSeconds: 300,
     /** What a friendly against a chosen club costs to the member who asks for it. One a day for each club. */
