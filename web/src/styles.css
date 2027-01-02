@@ -5187,7 +5187,7 @@ html:has(.bottom) {
 }
 
 
-.stage-view,
+.stage-frame,
 .stage-field {
   position: relative;
   overflow: hidden;
@@ -5196,6 +5196,8 @@ html:has(.bottom) {
 }
 
 .stage-view {
+  position: relative;
+  overflow: hidden;
   container-type: size;
   height: clamp(5rem, 100dvh - 33rem, 10.5rem);
   /* The size of the players and of the ball. In a narrow scene, two of them still have to walk towards each other. */
@@ -5256,13 +5258,14 @@ html:has(.bottom) {
   height: calc(var(--u) * 96);
 }
 
-/* Below the scene, the home side on the left and the other one on the right. */
+/* The foot of the frame, below the players: the home side on the left and the other one on the right. */
 .stage-names {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   height: 1.25rem;
   margin: 0;
+  background: #2b6a1b;
 }
 
 .stage-name {
@@ -5270,7 +5273,6 @@ html:has(.bottom) {
   max-width: 100%;
   overflow: hidden;
   padding: 0 0.4rem;
-  border-radius: 0.3rem;
   background: rgb(0 0 0 / 70%);
   color: #fff;
   font-size: 0.8rem;
@@ -5469,36 +5471,6 @@ html:has(.bottom) {
 
 .match-scene .stage-field {
   margin: 0.45rem 9.9rem 0.45rem 0;
-}
-
-/* A low window leaves every line to the scene: there, the names stand on both sides of the small pitch. */
-@media (--wide) {
-  .match-stage {
-    grid-template-columns: minmax(0, 17rem) minmax(7rem, 1fr) minmax(0, 17rem) 9.6rem;
-    column-gap: 0.5rem;
-    align-items: center;
-  }
-
-  .stage-view {
-    grid-area: 1 / 1 / auto / -1;
-  }
-
-  .stage-names {
-    display: contents;
-  }
-
-  .stage-name.left {
-    grid-area: 2 / 1;
-  }
-
-  .stage-name.right {
-    grid-area: 2 / 3;
-  }
-
-  .match-scene .stage-field {
-    grid-area: 2 / 2;
-    margin-right: 0;
-  }
 }
 
 .stage-field svg {
@@ -8355,7 +8327,7 @@ html:has(.bottom) {
   /* The match is what is looked at: the larger the phone, the larger it is. Any taller for its width, the crowd would
      outgrow the players, and the scenery would rush past them. */
   .match-scene .stage-view {
-    height: clamp(5rem, 100dvh - 32rem, 45vw);
+    height: clamp(5rem, 100dvh - 32rem, calc(45vw - 6px));
   }
 
   /* The bar already names the screen. */
