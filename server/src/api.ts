@@ -206,7 +206,7 @@ export interface MatchPlayer {
   name: string;
   position: Position;
   /** What a real player looks like today. */
-  drawn?: Pick<Player, "look" | "outfit">;
+  drawn?: Pick<Player, "look">;
 }
 
 /** A match as far as it has been played: what comes next is never here, not even how much is left. */

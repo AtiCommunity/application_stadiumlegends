@@ -2,9 +2,10 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { Drawing } from "../character/Character.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 
 /** Who does it. */
-export type Actor = Pick<Player, "nickname" | "look" | "outfit">;
+export type Actor = Pick<Player, "nickname" | "look" | "club">;
 
 /** Draws its content around x,y, and moves it around that point. `motion`: a class of `activities.css`. */
 export function Moving({ x = 0, y = 0, motion, children }: { x?: number; y?: number; motion: string; children: ReactNode }) {
@@ -29,7 +30,7 @@ export function Act({ player, motion, behind, worn, children }: ActProps) {
       {behind}
       <Moving x={160} y={505} motion={motion}>
         <g transform="translate(-160 -505)">
-          <Drawing look={player.look} outfit={player.outfit} />
+          <Drawing look={player.look} shirt={shirtOf(player.club)} />
           {worn}
         </g>
       </Moving>
