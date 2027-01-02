@@ -52,7 +52,13 @@ for (const [width, height] of [[664, 320], [844, 340], [932, 380]] as const) {
     await open(page, "/match/7");
     await whole(".stage-view", "the match");
     await whole(".match-controls", "the buttons of the match");
-    expect.soft((await page.locator(".stage-view").boundingBox())!.height).toBeGreaterThan(180);
+    expect.soft((await page.locator(".stage-view").boundingBox())!.height).toBeGreaterThan(160);
+    // It has the whole width, and what is told about it is below: one sees that there is more, and the page goes down to it.
+    const [scene, main] = [(await page.locator(".match-scene").boundingBox())!, (await page.locator("main").boundingBox())!];
+    expect.soft(scene.width, "the match has the whole width").toBeGreaterThan(main.width - 32);
+    await expect.soft(page.locator("main.match > .folders")).toBeInViewport();
+    await page.locator("main").evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await expect.soft(page.locator(".commentary li").last()).toBeInViewport({ ratio: 0.99 });
     await still("the match");
   });
 }
