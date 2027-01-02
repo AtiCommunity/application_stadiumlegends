@@ -66,8 +66,8 @@ const FLIGHT = { back: 1, short: 7, high: 12 };
 /** Nobody gets further without a moment of the commentary, and even then, not past the last one. */
 const FURTHEST = 78;
 const LAST = 88;
-/** What is left even there, so that nobody ever goes back. */
-const LEAST = 1.2;
+/** An attack that waits there still goes on, less and less, up to this. */
+const WAITS = 96;
 /** The ball is only lost from there on: whoever wins it needs some room ahead for a passage. */
 const LOST = 50;
 /** Where a shot is taken, and the least for an attack that is stopped or a free kick. */
@@ -123,7 +123,7 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const { side } = carrier;
   const start = SHOTS.includes(before.result) ? cleared(before) : before.end;
   const from = towards(side, start);
-  const room = Math.max(LEAST, LAST - from);
+  const room = Math.max(LAST - from, (WAITS - from) / 2);
   const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), room / 2);
   const ball = towards(side, advance);
   const wanted = aim?.place;
@@ -202,15 +202,18 @@ function startOf(side: Side, before: Passage, ball: number): number {
   return left >= 0 && left <= RUN.max ? from : towards(side, towards(side, ball) - RUN.min);
 }
 
+/** Where a shot is taken, a little further for an attack that had to wait there. */
+const shotAt = (from: number) => Math.max(SHOT, Math.min(WAITS, from + STEP / 2));
+
 /** Where an attack ends near the goal, never behind where it was. */
-const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.min(SHOT, Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min)));
+const near = (side: Side, before: Passage, kind: Moment["kind"]) => towards(side, Math.min(shotAt(towards(side, before.end)), Math.max(kind === "long" ? AFAR.stopped : NEAR, towards(side, before.end) + RUN.min)));
 
 /** Where a shot is taken: from wherever they are at an empty goal, which does not wait. */
 function shotFrom(side: Side, before: Passage, kind: Moment["kind"]): number {
   const from = towards(side, before.end);
   if (kind === "empty") return Math.min(SHOT, from + STEP);
   if (kind === "clearance") return from >= RUN.min && from <= AT_HOME ? from + STEP : HOME + STEP;
-  return kind === "long" ? Math.min(SHOT, Math.max(AFAR.shot, from + STEP)) : SHOT;
+  return kind === "long" ? Math.min(SHOT, Math.max(AFAR.shot, from + STEP)) : shotAt(before.result === "goal" ? 0 : from);
 }
 
 /** A moment of the commentary, at last something true, after that passage. */

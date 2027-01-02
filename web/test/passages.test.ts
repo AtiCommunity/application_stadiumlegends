@@ -78,7 +78,7 @@ test("an attack never goes back, nor past the goal", () => {
     for (let step = 1; step < 10; step++) {
       const passage = passageAfter({ ...MATCH, id }, step, before, { side: "home" });
       if (passage.carrier.side === "home") expect(passage.end).toBeGreaterThan(passage.start);
-      expect(passage.end).toBeLessThan(93);
+      expect(passage.end).toBeLessThan(96);
       before = passage;
     }
   }
