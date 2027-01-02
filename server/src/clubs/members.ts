@@ -35,7 +35,7 @@ async function checkFree(client: pg.PoolClient, accountId: number, now: Date): P
 /** Moves someone who is free to a club they chose. False when they are not: two simultaneous moves cannot both succeed. */
 export async function enter(client: pg.PoolClient, accountId: number, clubId: number, role: "president" | "member", now: Date): Promise<boolean> {
   const { rowCount } = await client.query(
-    "UPDATE club_members SET club_id = $2, role = $3, hired = false, joined_at = $4, place = NULL WHERE account_id = $1 AND hired", [accountId, clubId, role, now]);
+    "UPDATE club_members SET club_id = $2, role = $3, hired = false, joined_at = $4, place = NULL, tailor = false WHERE account_id = $1 AND hired", [accountId, clubId, role, now]);
   if (!rowCount) return false;
   await client.query("DELETE FROM club_requests WHERE account_id = $1", [accountId]);
   return true;
@@ -50,7 +50,7 @@ export async function isFull(client: pg.PoolClient, clubId: number): Promise<boo
 /** A club run by the game hires a member of this one, which is locked. They did not choose to leave: no wait. */
 export async function dismiss(client: pg.PoolClient, accountId: number, clubId: number, now: Date): Promise<boolean> {
   const { rowCount } = await client.query(
-    `UPDATE club_members SET club_id = $3, role = 'member', hired = true, joined_at = $4, place = NULL
+    `UPDATE club_members SET club_id = $3, role = 'member', hired = true, joined_at = $4, place = NULL, tailor = false
      WHERE account_id = $1 AND club_id = $2`, [accountId, clubId, await findJob(client, clubId), now]);
   return rowCount === 1;
 }

@@ -36,6 +36,7 @@ export const joined = (club: ClubCard, role: Club["people"][number]["role"] = "m
     tactic: "balanced",
     lineup: Array.from({ length: 11 }, () => ({ id: null, wished: false, strength: 10 })),
     requests: role === "member" ? null : [],
+    tailors: [],
   },
   ...changes,
 });

@@ -1,7 +1,7 @@
 /** What the president and the captains decide. Every change answers the number of the club. */
 import type pg from "pg";
 import { transaction } from "../db/pool.ts";
-import type { CrestDesign } from "../content/clubs.ts";
+import type { CrestDesign, ShirtDesign } from "../content/clubs.ts";
 import type { Formation } from "../game/formation.ts";
 import { may, type ClubAction, type Levels, type Role } from "../game/club.ts";
 import { coachFor, type Tactic } from "../game/tactics.ts";
@@ -14,6 +14,8 @@ interface OwnClub extends Levels {
   coins: number;
   stars: number;
   role: Role;
+  /** May change the shirt without being president. */
+  tailor: boolean;
 }
 
 /** One's own club, locked until the end of the transaction, once sure that the role allows this action. */
@@ -21,7 +23,7 @@ export async function lockOwnClub(client: pg.PoolClient, accountId: number, acti
   await client.query("SELECT 1 FROM clubs WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1) FOR UPDATE", [accountId]);
   // Read again under the lock: meanwhile, they may have been excluded or have handed over.
   const { rows: [club] } = await client.query<OwnClub>(
-    "SELECT c.id, game, coins, stars, stadium, coach, manager, role FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
+    "SELECT c.id, game, coins, stars, stadium, coach, manager, role, tailor FROM clubs c JOIN club_members m ON m.club_id = c.id WHERE account_id = $1", [accountId]);
   if (!club || (action && !may(club.role, action))) throw new Refusal("not_allowed");
   return club;
 }
@@ -69,6 +71,25 @@ export async function editClub(pool: pg.Pool, accountId: number, { crest, open }
   return transaction(pool, async (client) => {
     const { id } = await lockOwnClub(client, accountId, "edit");
     await client.query("UPDATE clubs SET crest = coalesce($2, crest), open = coalesce($3, open) WHERE id = $1", [id, crest ?? null, open ?? null]);
+    return id;
+  });
+}
+
+/** For the president, and those who were allowed to. */
+export async function changeShirt(pool: pg.Pool, accountId: number, shirt: ShirtDesign): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id, game, role, tailor } = await lockOwnClub(client, accountId);
+    if (game !== null || !(tailor || may(role, "edit"))) throw new Refusal("not_allowed");
+    await client.query("UPDATE clubs SET shirt = $2 WHERE id = $1", [id, shirt]);
+    return id;
+  });
+}
+
+export async function allowShirt(pool: pg.Pool, accountId: number, other: number, allowed: boolean): Promise<number> {
+  return transaction(pool, async (client) => {
+    const { id } = await lockOwnClub(client, accountId, "appoint");
+    await checkMember(client, id, accountId, other);
+    await client.query("UPDATE club_members SET tailor = $2 WHERE account_id = $1", [other, allowed]);
     return id;
   });
 }

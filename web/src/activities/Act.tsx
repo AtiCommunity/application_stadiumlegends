@@ -31,7 +31,7 @@ export function Coach({ motion }: { motion: string }) {
   return (
     <g className={motion}>
       <g transform="scale(.82) translate(-160 -505)">
-        <LimbsContext value={{}}><Drawing look={COACH} shirt={["#ffe14d", "#d9a50f"]} /></LimbsContext>
+        <LimbsContext value={{}}><Drawing look={COACH} shirt={{ cloth: ["#ffe14d", "#d9a50f"] }} /></LimbsContext>
       </g>
     </g>
   );

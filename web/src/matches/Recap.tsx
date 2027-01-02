@@ -63,7 +63,7 @@ export function Recap({ match, end, onAgain }: { match: Match; end: NonNullable<
                 <th scope="row">
                   {t(`match.figure.${figure}`)}
                   <span className="recap-bar" aria-hidden="true">
-                    <i style={{ flexGrow: home, background: colours.home[0] }} /><i style={{ flexGrow: away, background: colours.away[0] }} />
+                    <i style={{ flexGrow: home, background: colours.home.cloth[0] }} /><i style={{ flexGrow: away, background: colours.away.cloth[0] }} />
                   </span>
                 </th>
                 <td>{away}</td>

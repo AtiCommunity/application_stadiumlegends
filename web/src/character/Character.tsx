@@ -6,6 +6,7 @@ import { Eyes, FacialHair, Mouth, Nose } from "./face.tsx";
 import { BackHair, FrontHair } from "./hair.tsx";
 import { Ears, Neck, Skull } from "./head.tsx";
 import { Group, Palette } from "./ink.tsx";
+import type { Kit } from "./kit.tsx";
 
 const NOTHING: Outfit = {};
 
@@ -13,8 +14,8 @@ interface CharacterProps {
   look: Look;
   /** Gear drawn on the body: for the people of the game, players show theirs nowhere. */
   outfit?: Outfit;
-  /** The colours of the shirt, those of the club for a player. */
-  shirt?: readonly [string, string];
+  /** That of the club, for a player. */
+  shirt?: Kit;
   label: string;
   /** Clothes that no player can buy, over the body and under the head. */
   costume?: ReactNode;
@@ -51,9 +52,9 @@ export function Figure(drawn: Omit<CharacterProps, "label">) {
 export function Drawing({ look, outfit = NOTHING, shirt, costume, children }: Omit<CharacterProps, "label">) {
   const choices = repairLook(look);
   return (
-    <Palette skin={choices.skin} hairColor={choices.hairColor} shirt={shirt}>
+    <Palette skin={choices.skin} hairColor={choices.hairColor} shirt={shirt?.cloth}>
       <Group x={160} y={314} scale={0.68}>
-        <Body outfit={outfit} />
+        <Body outfit={outfit} shirt={shirt} />
         {costume}
       </Group>
       <Group x={160} y={316} scale={0.72}>

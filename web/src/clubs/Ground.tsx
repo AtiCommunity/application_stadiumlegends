@@ -5,6 +5,8 @@ import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { BoardIcon, CoinIcon, StarIcon } from "../icons.tsx";
 import { Crest } from "../matches/Crest.tsx";
+import { Hanger } from "../matches/Jersey.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Stadium } from "./Stadium.tsx";
 import { Coach, Manager } from "./Staff.tsx";
 import { stageOf } from "./stage.ts";
@@ -12,10 +14,10 @@ import { stageOf } from "./stage.ts";
 /** What grows on the pitch, for each look of the stadium. */
 const TURFS = [0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 5];
 
-/** What opens from the ground: the board, the piggy bank, or what can be improved. */
-export type Spot = "lineup" | "donation" | "stars" | Upgrade;
+/** What opens from the ground: the board, the shirt, the piggy bank, or what can be improved. */
+export type Spot = "lineup" | "shirt" | "donation" | "stars" | Upgrade;
 
-export function Ground({ club, onOpen }: { club: Club; onOpen(spot: Spot): void }) {
+export function Ground({ club, dresses = false, onOpen }: { club: Club; /** The reader may change the shirt. */ dresses?: boolean; onOpen(spot: Spot): void }) {
   const { t, locale } = useLocale();
   const { inside } = club;
   // In full in what opens: there is no room here for a fortune.
@@ -37,6 +39,7 @@ export function Ground({ club, onOpen }: { club: Club; onOpen(spot: Spot): void 
       {inside && (
         <div className="spots">
           <button type="button" onClick={() => onOpen("lineup")}><BoardIcon /> <span className="label">{t("lineup.title")}</span></button>
+          {dresses && <button type="button" onClick={() => onOpen("shirt")}><Hanger kit={shirtOf(club)} /> <span className="label">{t("shirt.title")}</span></button>}
           <button type="button" onClick={() => onOpen("donation")}><CoinIcon /> {short(inside.coins)} <span className="unseen">{t("money.title")}</span> <b aria-hidden="true">+</b></button>
           <button type="button" onClick={() => onOpen("stars")}><StarIcon /> {short(inside.stars)} <span className="unseen">{t("money.stars")}</span> <b aria-hidden="true">+</b></button>
         </div>
