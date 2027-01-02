@@ -45,8 +45,9 @@ export function itemsAt(level: number): [string, Item][] {
 
 /** What an item adds to the skills of this position. */
 export function itemBonus({ level, rarity, traits: [first, second] }: Item, position: Position): Partial<Skills> {
-  const { bonusPerLevel, dodgyBonus } = SETTINGS.gear;
-  const total = Math.ceil(bonusPerLevel * level * (rarity === "dodgy" ? 1 + dodgyBonus : 1));
+  const { bonusPerLevel, dodgyBonus, growsFrom } = SETTINGS.gear;
+  // Skills grow like the square of the popularity level: so does the gear, to keep its share.
+  const total = Math.ceil(bonusPerLevel * level * Math.max(1, level / growsFrom) * (rarity === "dodgy" ? 1 + dodgyBonus : 1));
   const skill = SKILL_OF[position];
   return second ? { [skill[first]]: Math.ceil(total / 2), [skill[second]]: Math.floor(total / 2) } : { [skill[first]]: total };
 }

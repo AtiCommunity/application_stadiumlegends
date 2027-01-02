@@ -67,7 +67,7 @@ test("above level 10 every item comes back better, ten levels later, and there i
   for (const id of ["bin-bag+0", "bin-bag+x", "gone+1", "wire-halo+1", "bin-bag+99999"]) expect(itemOf(id), id).toBeNull();
   expect(itemOf("bin-bag+2")).toEqual({ ...ITEMS["bin-bag"], level: 21 });
   expect(outfitOf(["bin-bag+2"])).toEqual({ shirt: "bin-bag+2" });
-  expect(totalSkills(STARTING_SKILLS, { shirt: "bin-bag+2" }, "forward").stamina).toBe(10 + 42);
+  expect(totalSkills(STARTING_SKILLS, { shirt: "bin-bag+2" }, "forward").stamina).toBe(10 + 89);
   expect(itemsAt(10)).toEqual(Object.entries(ITEMS));
   for (const level of [11, 20, 35, 100]) {
     const there = itemsAt(level);
@@ -83,4 +83,10 @@ test("above level 10 every item comes back better, ten levels later, and there i
 test("above level 10 an item always costs as many hours of work", () => {
   const hours = (level: number) => itemPrice({ slot: "head", level, rarity: "plain", traits: ["finishing"] })! / payAt(level);
   for (const level of [11, 15, 30, 100]) expect(hours(level) / hours(10)).toBeCloseTo(1, 2);
+});
+
+test("the gear keeps its share of the skills, which grow like the square of the popularity level", () => {
+  const best = (level: number) => total({ slot: "head", level, rarity: "plain", traits: ["finishing"] });
+  expect([10, 20, 30, 50].map(best)).toEqual([20, 80, 180, 500]);
+  for (let level = 2; level < 60; level++) expect(best(level)).toBeGreaterThan(best(level - 1));
 });

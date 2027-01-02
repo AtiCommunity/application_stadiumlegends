@@ -378,5 +378,5 @@ test("an item that came back better says so, with its new bonus", async () => {
   await open("/shop", { "GET /api/shop": ok({ ...SHOP, items: SHOP.items.with(0, "bin-bag+1") }) });
   const bag = await card(`${en["item.bin-bag"]} +1`);
   expect(bag.textContent).toContain(en["item.bin-bag.line"]);
-  expect(bag.textContent).toContain("+22 Stamina");
+  expect(bag.textContent).toContain("+25 Stamina");
 });

@@ -44,6 +44,8 @@ export const SETTINGS = {
     priceGrowth: 1.3,
     /** Points shared between the skills that the item improves. */
     bonusPerLevel: 2,
+    /** Above this level, the points of an item grow like the square of its level. */
+    growsFrom: 10,
     /** Each time the player climbs this many popularity levels, the items come back better by as many levels. */
     renewedEvery: 10,
     dodgyBonus: 0.25,
