@@ -36,7 +36,7 @@ function Fighter({ match, who, role, shirt }: { match: Match; who: Who; role: "c
     <div className={`fighter ${who.side} ${role}`}>
       <div className="leaving">
         <div className="lunging">
-          <Bust look={drawn?.look ?? randomLook(createRandom(name))} outfit={drawn?.outfit ?? {}} shirt={shirt} />
+          <Bust look={drawn?.look ?? randomLook(createRandom(name))} shirt={shirt} />
         </div>
         <span className={yours ? "me" : undefined}>{name}</span>
       </div>

@@ -11,8 +11,9 @@ const NOTHING: Outfit = {};
 
 interface CharacterProps {
   look: Look;
+  /** Gear drawn on the body: for the people of the game, players show theirs nowhere. */
   outfit?: Outfit;
-  /** The colours of the shirt every player starts with. */
+  /** The colours of the shirt, those of the club for a player. */
   shirt?: readonly [string, string];
   label: string;
   /** Clothes that no player can buy, over the body and under the head. */
@@ -21,7 +22,7 @@ interface CharacterProps {
   children?: ReactNode;
 }
 
-/** The player, drawn from the chosen look and the gear worn. `label` is what a screen reader says. */
+/** Someone, drawn from the chosen look and what they wear. `label` is what a screen reader says. */
 export function Character({ label, ...drawn }: CharacterProps) {
   return <svg className="character" viewBox="0 -16 320 534" role="img" aria-label={label}><Drawing {...drawn} /></svg>;
 }

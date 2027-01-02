@@ -2,7 +2,6 @@
 import type pg from "pg";
 import type { ClubBadge, Match, MatchPlayer, MatchSide } from "../api.ts";
 import { withCrest } from "../clubs/read.ts";
-import { outfitOf } from "../game/gear.ts";
 import type { Lineup, PlayedMatch } from "../game/match.ts";
 import { schedule } from "../game/schedule.ts";
 import type { Look } from "../look.ts";
@@ -63,14 +62,13 @@ function show(row: Row, now: Date): Match {
   };
 }
 
-/** Gives their face and their gear to the real players of a match. */
+/** Gives their face to the real players of a match. */
 async function draw(pool: pg.Pool, match: Match): Promise<Match> {
-  const { rows } = await pool.query<{ side: "home" | "away"; place: number; look: Look; worn: string[] }>(
-    `SELECT side, place, look, ARRAY(SELECT item FROM owned_items o WHERE o.account_id = p.account_id AND worn) AS worn
-     FROM match_players m JOIN players p USING (account_id) WHERE match_id = $1`, [match.id]);
+  const { rows } = await pool.query<{ side: "home" | "away"; place: number; look: Look }>(
+    `SELECT side, place, look FROM match_players m JOIN players p USING (account_id) WHERE match_id = $1`, [match.id]);
   const drawn = (side: "home" | "away", player: MatchPlayer, place: number): MatchPlayer => {
     const row = rows.find((one) => one.side === side && one.place === place);
-    return row ? { ...player, drawn: { look: row.look, outfit: outfitOf(row.worn) } } : player;
+    return row ? { ...player, drawn: { look: row.look } } : player;
   };
   const sideOf = (side: "home" | "away"): MatchSide =>
     ({ ...match[side], players: match[side].players.map((player, place) => drawn(side, player, place)) });

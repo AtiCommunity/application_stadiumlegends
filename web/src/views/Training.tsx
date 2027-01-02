@@ -4,6 +4,7 @@ import { Character } from "../character/Character.tsx";
 import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { BallIcon } from "../icons.tsx";
+import { shirtOf } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
@@ -11,7 +12,7 @@ export function Training({ player }: { player: Player }) {
   const { t, locale } = useLocale();
   const { startTraining } = useProgress();
   const number = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
-  const drawn = <Character look={player.look} outfit={player.outfit} label={player.nickname} />;
+  const drawn = <Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />;
   return (
     <Place
       title={t("training.title")}

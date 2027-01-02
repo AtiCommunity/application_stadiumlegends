@@ -38,5 +38,8 @@ test.each(["/", "/wardrobe", "/shop", "/look", "/hired", "/training", "/players/
   history.replaceState(null, "", path);
   render(<App />);
   expectClubShirt(await screen.findByRole("img", { name: path === "/players/Ada" ? "Ada" : "Zoé" }));
-  expectClubShirt(document.querySelector(".tabs .portrait")!);
+  // The day they are hired, players have no buttons yet.
+  const button = document.querySelector(".tabs .portrait");
+  expect(button === null).toBe(path === "/hired");
+  if (button) expectClubShirt(button);
 });

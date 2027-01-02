@@ -7,6 +7,7 @@ import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { useLocale } from "./i18n/useLocale.tsx";
 import { CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
+import { shirtOf } from "./matches/shirts.ts";
 import { Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { useProgress } from "./progress/useProgress.tsx";
@@ -88,7 +89,7 @@ export function Tabs({ player }: { player: Player }) {
   const activity = typeof known === "object" ? known.progress.activity : null;
   const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
-    ["/", "tab.home", <Portrait look={player.look} outfit={player.outfit} />],
+    ["/", "tab.home", <Portrait look={player.look} shirt={shirtOf(player.club)} />],
     ["/snacks", "snacks.title", <SnacksIcon />],
     ["/shop", "shop.title", <ShopIcon />],
     ["/club", "tab.club", <Crest design={player.club.crest} />],
