@@ -24,6 +24,8 @@ export interface StandProps {
   tag(item: string): string | null;
   /** Who stands between the shelves. */
   seller?: ReactNode;
+  /** Behind the seller and the shelves. */
+  setting?: ReactNode;
   /** In front of the seller. */
   counter?: ReactNode;
   /** Told which item shows what it is. */
@@ -34,7 +36,7 @@ export interface StandProps {
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, label, name, drawing, kind, tag, seller, counter, onLook, onDrop, children }: StandProps) {
+export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, onLook, onDrop, children }: StandProps) {
   const { t } = useLocale();
   const [pressed, setPressed] = useState<string | null>(null);
   /** Under the mouse: a glance, without buttons, until it is pressed. */
@@ -142,6 +144,7 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, counter,
   return (
     <>
       <div className={seller ? "shelves with-seller" : "shelves"}>
+        {setting}
         {seller && <div className="seller">{seller}</div>}
         <ul aria-label={label}>
           {items.map((item, place) => (item === null
