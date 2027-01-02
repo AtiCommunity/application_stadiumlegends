@@ -110,6 +110,23 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
   });
 }
 
+for (const [width, height] of [[360, 560], [390, 664], [800, 600], [1100, 870], [1366, 650], [1920, 1080]] as const) {
+  test(`${width} px: the player stays in place from the changing room to the shops`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    const places = [];
+    for (const path of ["/", "/shop", "/snacks"]) {
+      await open(page, path);
+      await expect(page.locator(".bars li")).toHaveCount(5);
+      const parts = [];
+      for (const part of [".player-sheet", ".player-sheet .scene", ".bars", ".slots"]) parts.push(await page.locator(part).boundingBox());
+      places.push(parts);
+    }
+    expect(places[0]).toEqual(places[1]);
+    expect(places[2]).toEqual(places[1]);
+  });
+}
+
 for (const [width, height, least] of [[360, 560, 43], [390, 664, 43], [800, 600, 60], [1366, 650, 70]] as const) {
   test(`${width} px: what is worn has a nearly square place in both shops`, async ({ page }) => {
     await page.setViewportSize({ width, height });

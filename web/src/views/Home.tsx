@@ -41,8 +41,13 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
     title.current?.focus();
   };
   return (
-    <main className="home">
+    <main className="home changing-room">
       {trophies.length > 0 ? <SeasonEnd trophies={trophies} onClose={close} /> : daily && <Daily daily={daily} onClose={close} />}
+      {/* As in the shops, so that the sheet stays in place from one to the other. */}
+      <div className="intro">
+        <p className="place-name">{t("home.room")}</p>
+        <p className="tagline">{t("home.room.text")}</p>
+      </div>
       <PlayerSheet player={player} onLocker={() => setPressed("gear")} onLooks={() => setPressed("looks")} />
       {progress && <Popularity {...progress.popularity} />}
       <section className="notebook open-book" aria-label={t("home.notebook")}>

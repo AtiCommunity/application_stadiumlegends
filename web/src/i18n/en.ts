@@ -196,6 +196,8 @@ export const en = {
   "words.title": "About you",
   "words.label": "Everybody reads it in your notebook. Empty, it says nothing.",
   "words.save": "Write it down",
+  "home.room": "Changing room",
+  "home.room.text": "Your hook, your bench, and a smell nobody owns up to.",
   "home.notebook": "Notebook",
   "home.popularity": "Popularity: level {level} ({points} / {next})",
   "sheet.minutes": "Duration",
