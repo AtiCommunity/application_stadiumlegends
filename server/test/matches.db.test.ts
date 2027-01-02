@@ -164,7 +164,7 @@ test("the last matches of a player are told to everybody, once over and as long 
   const other = game.browser();
   await other.send("POST", "/api/player", player("Rival"));
   const seen = async (nickname = "zo%C3%A9") => (await other.send("GET", `/api/players/${nickname}/matches`)).json<{ matches: PlayerMatch[] }>().matches;
-  game.wait(179 * SECOND);
+  game.wait(89 * SECOND);
   expect(await seen()).toEqual([]);
   game.wait(SECOND);
   const { id, kickOff, score, away, end, you } = await latest(zoe);
