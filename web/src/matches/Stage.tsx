@@ -1,7 +1,6 @@
 /** The live scene: who has the ball, who wants it, and where it is. Decorative: the commentary tells what counts. */
 import type { CSSProperties } from "react";
 import type { Match } from "../../../server/src/api.ts";
-import { COLOURS } from "../../../server/src/content/clubs.ts";
 import { createRandom } from "../../../server/src/game/random.ts";
 import { randomLook } from "../../../server/src/look.ts";
 import { Bust } from "../character/Character.tsx";
@@ -9,21 +8,9 @@ import { INK } from "../character/ink.tsx";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Crowd } from "./Crowd.tsx";
-import { beatOf, type Side, type Who } from "./passages.ts";
+import { beatOf, type Who } from "./passages.ts";
+import { shirts, type Colours } from "./shirts.ts";
 import type { Story } from "./useStory.ts";
-
-type Colours = readonly [string, string];
-const WHITE: Colours = ["#ffffff", "#bcc5d6"];
-const GREY: Colours = ["#8d97a8", "#657083"];
-
-/** The shirts of both sides. Two clubs in the same colours: the visitors play in white. */
-function shirts({ home, away }: Match): Record<Side, Colours> {
-  const [own, other] = [home.club.crest?.colours, away.club.crest?.colours];
-  return {
-    home: COLOURS[own ?? -1] ?? GREY,
-    away: own === other ? WHITE : COLOURS[other ?? -1] ?? WHITE,
-  };
-}
 
 const Ball = () => (
   <svg viewBox="-32 -32 64 64" aria-hidden="true">

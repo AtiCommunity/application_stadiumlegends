@@ -30,6 +30,9 @@ for (const width of [320, 390, 768, 1280]) {
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
     await expect(page.getByText("En direct", { exact: true })).toBeVisible();
+    // The shirts of both sides stand around the score, with the minute of the last moment.
+    await expect(page.locator(".jersey")).toHaveCount(2);
+    await expect(page.locator(".badge.live b")).toHaveText(/^\d+'$/);
     await expect(page.locator(".match-stage .carrier")).toBeVisible();
     await fits("live");
     await expect(page.getByRole("group", { name: "Score" })).toHaveText("1 - 0");
