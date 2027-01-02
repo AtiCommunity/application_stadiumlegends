@@ -1,4 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from "react";
+import { Company } from "./account/Company.tsx";
 import { Backdrop } from "./Backdrop.tsx";
 import { LocaleProvider } from "./i18n/useLocale.tsx";
 import { Energy, Tabs, Top } from "./Frame.tsx";
@@ -37,6 +38,8 @@ import { Unreachable } from "./views/Unreachable.tsx";
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm, "/legal": Legal, "/privacy": Privacy };
+/** Short forms, which leave room for a player beside them. */
+const COMPANY = ["/login", "/forgot", "/reset", "/confirm"];
 const PLAYER_ONLY = ["/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/mail", "/gifts", "/club", "/clubs", "/clubs/new"];
 /** Where the energy is worth watching. */
 const SPENDS_ENERGY = ["/training", "/jobs", "/shop", "/snacks", "/physio"];
@@ -71,7 +74,7 @@ function Screen() {
   if (!Open && !matchId && !clubId && !league && !ranking && nickname === null && !PLAYER_ONLY.includes(path)) return alone(<NotFound />);
   if (me === "loading") return alone(<main aria-busy="true" />);
   if (me === "unreachable") return alone(<Unreachable />);
-  if (Open) return alone(<>{me.testMode && <TestTools />}<Open /></>);
+  if (Open) return alone(<>{me.testMode && <TestTools />}{COMPANY.includes(path) && <Company />}<Open /></>);
   const { player } = me;
   if (!player) return alone(<Create />);
   if (me.suspendedUntil) return alone(<Suspended me={me} player={player} until={me.suspendedUntil} />);
