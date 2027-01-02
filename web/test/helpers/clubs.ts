@@ -20,6 +20,13 @@ export const visited = (club: ClubCard, changes: Partial<Club> = {}): Club => ({
   waitUntil: null,
   people: [person(1, "Ada", "president"), person(2, "Bo", "captain"), { ...person(3, "Cy"), active: false }],
   substitutes: [],
+  levels: { stadium: 1, coach: 0, manager: 0 },
+  formation: "4-3-3",
+  eleven: Array.from({ length: 11 }, () => null),
+  season: { played: 2, won: 1, drawn: 0, lost: 1, scored: 3, conceded: 4, points: 3, results: [
+    { match: 71, at: "2027-01-04T11:30:00.000Z", home: true, opponent: badge("nap"), score: [3, 1] },
+    { match: 70, at: "2027-01-03T19:30:00.000Z", home: false, opponent: badge("mud"), score: [0, 3] },
+  ] },
   inside: null,
   ...changes,
 });
@@ -29,13 +36,12 @@ export const joined = (club: ClubCard, role: Club["people"][number]["role"] = "m
   you: { role, hired: false },
   people: [person(1, "Ada", role === "president" ? "member" : "president"), { ...person(9, "Zoé", role), position: "forward" }],
   substitutes: [1, 2, 3, 4, 5, 6, 7, 8].map((place) => ({ place, number: 20 + place, name: `Gigi Ketchup ${place}`, position: FORMATION[place]!, talent: 16 })),
+  season: null,
   inside: {
     coins: 320,
-    levels: { stadium: 1, coach: 0, manager: 0 },
     prices: { stadium: 560, coach: 500, manager: 500 },
     stars: 2,
     movements: [],
-    formation: "4-3-3",
     tactic: "balanced",
     lineup: Array.from({ length: 11 }, () => ({ id: null, wished: false, strength: 10 })),
     requests: role === "member" ? null : [],

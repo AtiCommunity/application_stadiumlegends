@@ -5,15 +5,14 @@ import type { Club } from "../../server/src/api.ts";
 import { UPGRADES, type Levels } from "../../server/src/game/club.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
 import { Ground } from "../src/clubs/Ground.tsx";
-import { stageOf } from "../src/clubs/stage.ts";
+import { shownLevels, stageOf } from "../src/clubs/stage.ts";
 import { LocaleProvider } from "../src/i18n/useLocale.tsx";
-import { joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
+import { card, joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
 
 const LAST = SETTINGS.club.upgrades.maxLevel;
 const NONE: Levels = { stadium: 0, coach: 0, manager: 0 };
 const at = (levels: Partial<Levels>): Club => {
-  const club = joined(SQUIRRELS);
-  return { ...club, inside: { ...club.inside!, levels: { ...NONE, ...levels } } };
+  return joined(SQUIRRELS, "member", { levels: { ...NONE, ...levels } });
 };
 const show = (club: Club) => render(<LocaleProvider><Ground club={club} onOpen={() => {}} /></LocaleProvider>);
 /** The drawing of one upgrade, without the generated names of its gradients and its label. Written without a page: there are three hundred of them. */
@@ -69,9 +68,19 @@ test("the pitch is mud at first, and only the pitch of the last level has golden
   expect(scenery(LAST)).not.toContain("#6e4520");
 });
 
-test("a visitor, who does not know the levels, sees no staff", () => {
-  show(visited(SQUIRRELS));
-  expect(screen.queryAllByRole("img")).toHaveLength(0);
+test("a visitor sees the staff at the level of a club run by players", () => {
+  show(visited(SQUIRRELS, { levels: { stadium: 20, coach: 3, manager: 12 } }));
+  expect(screen.getAllByRole("img").map((image) => image.getAttribute("aria-label"))).toEqual(["The stadium, level 20", "The director, level 12", "The coach, level 3"]);
+});
+
+test("a club run by the game looks as strong as its league, and tells no level to visitors", () => {
+  const at = (level: number, stadium = 0) => stageOf(shownLevels({ game: "nap", league: { level, division: 1, rank: 1 }, levels: { ...NONE, stadium } }).stadium);
+  expect([1, 2, 3, 4, 9].map((level) => at(level))).toEqual([6, 3, 1, 0, 0]);
+  expect(at(2, 80)).toBe(8);
+  expect(shownLevels({ ...SQUIRRELS, levels: NONE })).toEqual(NONE);
+  show(visited(card("nap"), { levels: NONE }));
+  expect(screen.getAllByRole("img").map((image) => image.getAttribute("aria-label"))).toEqual(["Stadium", "Director", "Coach"]);
+  expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Line-up"]);
 });
 
 test("the shirt, the line-up and the crest stand in the picture: everybody sees them, only those who may press them do", () => {
@@ -80,7 +89,7 @@ test("the shirt, the line-up and the crest stand in the picture: everybody sees 
   expect(names()).toEqual(expect.arrayContaining(["Crest, words and door", "Line-up"]));
   unmount();
   show(visited(SQUIRRELS));
-  expect(names()).toEqual([]);
+  expect(names()).toEqual(["", "", "", "Line-up"]);
   expect(document.querySelector(".fence svg")).toBeTruthy();
   expect(document.querySelector(".crest-board .crest")).toBeTruthy();
 });

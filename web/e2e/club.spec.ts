@@ -17,12 +17,12 @@ const crowd = Array.from({ length: 18 }, (_, n) => ({
 const asPresident = joined(LONG, "president", { people: crowd });
 const DESK = {
   ...asPresident,
+  formation: "4-5-1" as const,
+  levels: { stadium: 100, coach: 40, manager: 100 },
   inside: {
     ...asPresident.inside!,
     coins: 99_999_999,
     stars: 9999,
-    formation: "4-5-1" as const,
-    levels: { stadium: 100, coach: 40, manager: 100 },
     tactic: "counter" as const,
     lineup: asPresident.inside!.lineup.map((_, place) => ({ id: place + 8, wished: place > 5, strength: 999 })),
     requests: [{ id: 90, nickname: WIDE, position: "goalkeeper" as const, talent: 9999 }],
@@ -55,6 +55,8 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("navigation").getByRole("link", { name: "Club" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Étoile des Chaussettes Orphelines");
     await fits("one's club");
+    const folder = (name: RegExp) => page.locator(".folders").getByRole("button", { name }).click();
+    if (width < 768) await folder(/^Effectif/);
     await page.getByRole("link", { name: "Trouver un autre club" }).click();
     await expect(page.getByRole("link", { name: LONG.name! })).toHaveCount(2);
     await fits("search");
@@ -64,7 +66,6 @@ for (const width of [320, 390, 768, 1280]) {
     await page.getByRole("button", { name: "Couper le ruban" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(LONG.name!);
     await fits("the desk");
-    const folder = (name: RegExp) => page.locator(".folders").getByRole("button", { name }).click();
     for (const [spot, name] of [[/^Le stade/, "the stadium"], [/^Le directeur/, "the director"], [/tirelire/, "the piggy bank"], [/Bocal/, "the jar of stars"]] as const) {
       await page.locator(".ground").getByRole("button", { name: spot }).click();
       await fits(name);

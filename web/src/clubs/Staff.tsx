@@ -1,5 +1,6 @@
 /** The coach and the manager. Always the same faces: what they wear and hold tells how far their part of the club has come. */
 import type { ReactNode } from "react";
+import type { Upgrade } from "../../../server/src/game/club.ts";
 import type { Outfit } from "../../../server/src/game/gear.ts";
 import type { Look } from "../../../server/src/look.ts";
 import { Character } from "../character/Character.tsx";
@@ -12,7 +13,8 @@ const MANAGER: Look = { skin: 1, head: 3, eyes: 1, nose: 5, mouth: 5, ears: 1, h
 interface StaffProps {
   level: number;
   label: string;
-  onPress(): void;
+  /** Absent: there is nothing to open. */
+  onPress?: (() => void) | undefined;
 }
 
 /** Of one look: gear from the shop, then clothes and objects of their own. */
@@ -258,20 +260,25 @@ const Newspapers = ({ level }: { level: number }) => (
   </Group>
 );
 
+/** Pressed, or only looked at. */
+function Standing({ upgrade, onPress, children }: { upgrade: Upgrade; onPress: StaffProps["onPress"]; children: ReactNode }) {
+  return onPress ? <button type="button" data-upgrade={upgrade} onClick={onPress}>{children}</button> : <div data-upgrade={upgrade}>{children}</div>;
+}
+
 export function Coach({ level, label, onPress }: StaffProps) {
   const { outfit, costume, holds } = COACHES[stageOf(level)]!;
   return (
-    <button type="button" data-upgrade="coach" onClick={onPress}>
+    <Standing upgrade="coach" onPress={onPress}>
       <Character look={COACH} outfit={outfit} label={label} costume={costume}>{holds}<Cones level={level} /></Character>
-    </button>
+    </Standing>
   );
 }
 
 export function Manager({ level, label, onPress }: StaffProps) {
   const { outfit, costume, holds } = MANAGERS[stageOf(level)]!;
   return (
-    <button type="button" data-upgrade="manager" onClick={onPress}>
+    <Standing upgrade="manager" onPress={onPress}>
       <Character look={MANAGER} outfit={outfit} label={label} costume={costume}>{holds}<Newspapers level={level} /></Character>
-    </button>
+    </Standing>
   );
 }

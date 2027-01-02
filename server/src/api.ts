@@ -363,18 +363,31 @@ export interface Club extends ClubCard {
   people: { id: number; number: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
   /** Who fills the places of the side that no active member holds. `place`: in the order of the formation. */
   substitutes: { place: number; number: number; name: string; position: Position; talent: number }[];
+  levels: Levels;
+  formation: Formation;
+  /** Who would play now, in the order of the formation. Null for a substitute. */
+  eleven: (number | null)[];
+  /** For visitors: its table, and its last league matches, the latest first. `score`: theirs, then the one of the opponent. */
+  season: {
+    played: number;
+    won: number;
+    drawn: number;
+    lost: number;
+    scored: number;
+    conceded: number;
+    points: number;
+    results: { match: number; at: string; home: boolean; opponent: ClubBadge; score: [number, number] }[];
+  } | null;
   /** For members only. */
   inside: {
     coins: number;
     stars: number;
-    levels: Levels;
     /** Of the next level in coins, or null at the last one. See `upgradeStars` for its stars. */
     prices: Record<Upgrade, number | null>;
     /** The latest first. Without a nickname: the game, or a deleted account. */
     movements: { nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: string }[];
-    formation: Formation;
     tactic: Tactic;
-    /** Who would play now, in the order of the formation. `id` is null for a substitute; `wished`: a captain chose them. */
+    /** What the coach knows about the eleven. `wished`: a captain chose them. */
     lineup: { id: number | null; wished: boolean; strength: number }[];
     /** For those who may answer them. */
     requests: { id: number; nickname: string; position: Position; talent: number }[] | null;
