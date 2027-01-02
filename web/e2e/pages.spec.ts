@@ -71,3 +71,27 @@ for (const [width, height] of PHONES) {
     await expect.poll(() => sent).toHaveLength(1);
   });
 }
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: the first screen shows the player large, and keeps them in sight while they change`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, false);
+    await open(page, "/");
+    const player = page.locator(".studio .character");
+    await expect(player).toBeInViewport({ ratio: 0.99 });
+    expect((await player.boundingBox())!.height).toBeGreaterThan(200);
+    // The four positions and the die leave the player whole, and what the position needs is said below.
+    const box = (await player.boundingBox())!;
+    for (const button of await page.locator(".roles label, .surprise").all()) {
+      const over = (await button.boundingBox())!;
+      expect.soft(over.x + over.width <= box.x + 1 || over.x >= box.x + box.width - 1).toBe(true);
+    }
+    await expect(page.locator(".position-sheet li")).toHaveCount(5);
+    const change = page.locator(".features button").last();
+    await change.scrollIntoViewIfNeeded();
+    await change.click();
+    await expect(player).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole("button", { name: "Entrer sur le terrain" }).scrollIntoViewIfNeeded();
+    await expect(page.getByLabel("Pseudo")).toBeInViewport({ ratio: 1 });
+  });
+}

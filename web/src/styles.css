@@ -7722,7 +7722,7 @@ html:has(.bottom) {
   }
 }
 
-/* Only the first screen of a computer has the room for it. */
+/* The first screen of a computer has the room for it, and that of a phone held upright scrolls: see phone.css. */
 .position-sheet {
   display: none;
 }
