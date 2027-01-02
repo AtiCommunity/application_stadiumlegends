@@ -10,6 +10,7 @@ import { pickLineup } from "../game/lineup.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { STARTING_SKILLS } from "../game/skills.ts";
 import { strength } from "../game/strength.ts";
+import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
 import type { Team } from "./create.ts";
 
@@ -25,7 +26,7 @@ export const around = (level: number) => (random: () => number) => level * (1 - 
 /** An opponent out of nowhere, other than those. */
 export function fictionalTeam(except: (string | null)[], level: number): Team {
   const game = pick(Object.keys(CLUBS).filter((id) => !except.includes(id)));
-  return { club: { game, side: 1, name: null, crest: null }, formation: "4-3-3", players: [], substitute: around(level) };
+  return { club: { game, side: 1, name: null, crest: null }, formation: "4-3-3", tactic: "balanced", players: [], substitute: around(level) };
 }
 
 export interface Sides {
@@ -46,8 +47,8 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
   const there = new Set(active.map((row) => row.account_id));
   const ids = [...new Set(active.map((row) => row.club_id))];
   const squads = await readSquads(client, ids, now);
-  const { rows: clubs } = await client.query<ClubBadge & { id: number; stadium: number; formation: Formation }>(
-    `SELECT id, game, side, name, crest, stadium, formation FROM clubs c
+  const { rows: clubs } = await client.query<ClubBadge & { id: number; stadium: number; formation: Formation; tactic: Tactic }>(
+    `SELECT id, game, side, name, crest, stadium, formation, tactic FROM clubs c
      WHERE id = ANY ($1) OR CASE WHEN $2::bigint[] IS NULL THEN EXISTS (SELECT 1 FROM league_places p WHERE p.club_id = c.id) ELSE id = ANY ($2) END
      ORDER BY id`, [ids, only]);
   const { rows: fictional } = await client.query<{ club_id: number; place: number; name: string; form: number; level: number; levels: number }>(
@@ -56,7 +57,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
 
   const all = [...squads.values()].flatMap(({ candidates }) => candidates.map(({ skills, position }) => strength(skills, position, null))).toSorted((a, b) => a - b);
   const level = Math.max(BEGINNER, all[Math.floor(all.length / 2)] ?? 0);
-  const teams = new Map(clubs.map(({ stadium, formation, ...club }): [number, Team] => {
+  const teams = new Map(clubs.map(({ stadium, formation, tactic, ...club }): [number, Team] => {
     const squad = squads.get(club.id);
     const candidates = squad?.candidates.filter(({ accountId }) => there.has(accountId)) ?? [];
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes, FORMATIONS[formation]) : [];
@@ -64,7 +65,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
       return player ? { accountId: player.accountId, name: player.name, strength: strength(player.skills, position, player.drink) } : null;
     });
-    return [club.id, { club, stadium, formation, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
+    return [club.id, { club, stadium, formation, tactic, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
   }));
   for (const { club_id: id, place, name, form, level: of, levels } of fictional) {
     teams.get(id)!.players[place] ??= { accountId: null, name, strength: Math.round(level * fictionalLevel(of, levels, form)) };

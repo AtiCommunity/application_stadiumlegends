@@ -89,7 +89,7 @@ test("a place is given from a list, and nobody holds two of them", async () => {
   expect(lists[9]!.value).toBe("");
   await userEvent.selectOptions(lists[10]!, "9");
   await click(region(new RegExp(en["lineup.title"])).getByRole("button", { name: en["lineup.save"] }));
-  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "4-3-3", places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
+  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "4-3-3", tactic: "balanced", places: [null, 2, null, null, null, null, null, null, null, null, 9] }]);
   await waitFor(() => expect(region(new RegExp(en["lineup.title"])).queryAllByRole("combobox")).toHaveLength(0));
 });
 
@@ -107,9 +107,28 @@ test("the formation changes with the arrows, and everyone keeps their position",
   await press(en["lineup.previous"]);
   board().getByText("3-4-3");
   await press(en["lineup.save"]);
-  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "3-4-3", places: [null, null, null, null, null, null, null, null, 2, null, null] }]);
+  expect(server.sent("PUT /api/club/lineup")).toEqual([{ formation: "3-4-3", tactic: "balanced", places: [null, null, null, null, null, null, null, null, 2, null, null] }]);
   await waitFor(() => expect(board().queryAllByRole("combobox")).toHaveLength(0));
   board().getByText("3-4-3");
+});
+
+test("only the tactics that the coach knows can be chosen", async () => {
+  const levels = { stadium: 0, coach: 12, manager: 0 };
+  const server = await open(desk("captain", { levels }), { "PUT /api/club/lineup": ok(desk("captain", { levels, tactic: "attacking" })) });
+  const board = () => region(new RegExp(en["lineup.title"]));
+  board().getByText(/Keep the ball, at level 20/);
+  await click(board().getByRole("button", { name: en["lineup.edit"] }));
+  const plan = () => within(board().getByRole("group", { name: en["tactic.title"] }));
+  await click(plan().getByRole("button", { name: en["tactic.next"] }));
+  plan().getByText(en["tactic.defensive"]);
+  board().getByText("defence +10%, attack -10%");
+  await click(plan().getByRole("button", { name: en["tactic.previous"] }));
+  await click(plan().getByRole("button", { name: en["tactic.previous"] }));
+  plan().getByText(en["tactic.attacking"]);
+  await click(board().getByRole("button", { name: en["lineup.save"] }));
+  expect(server.sent("PUT /api/club/lineup")).toMatchObject([{ tactic: "attacking" }]);
+  await waitFor(() => expect(board().queryByRole("group", { name: en["tactic.title"] })).toBeNull());
+  board().getByText(en["tactic.attacking"]);
 });
 
 test("a donation moves coins from the player to the club", async () => {
@@ -244,7 +263,7 @@ test("the president changes the crest and the door", async () => {
   expect(sent!.crest.symbol).not.toBe(SQUIRRELS.crest!.symbol);
 });
 
-test.each(["not_allowed", "no_club_coins", "no_club_stars", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
+test.each(["not_allowed", "no_club_coins", "no_club_stars", "unknown_tactic", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {
   await open(desk("president", { coins: 5000 }), { "POST /api/club/upgrade": { status: 409, body: { error: code } } });
   await click((await spot(/^The coach/)).getByRole("button", { name: en["upgrade.buy"] }));
   expect((await screen.findByRole("alert")).textContent).toBe(en[`error.${code}`]);
@@ -286,10 +305,12 @@ test("the parts of the club are folders, and the board of the ground opens the l
   expect(shown()).toBe("ground");
 });
 
-test("the ground shows the staff at the level of the club, not the player, and the log tells the next match", async () => {
+test("the ground shows the staff at the level of the club, not the player, and the header tells the next match", async () => {
   await open(desk("member", { levels: { stadium: 1, coach: 2, manager: 0 } }));
   screen.getByRole("img", { name: "The coach, level 2" });
   screen.getByRole("img", { name: "The director, level 0" });
   expect(screen.queryByRole("img", { name: "Zoé" })).toBeNull();
-  await region(en["club.log"]).findByText(new RegExp(en["home.kickOff"]));
+  // The header tells the next match. Nothing was paid yet: there is no log.
+  await screen.findByText(new RegExp(en["home.kickOff"]));
+  expect(screen.queryByRole("region", { name: en["club.log"] })).toBeNull();
 });

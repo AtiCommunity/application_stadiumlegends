@@ -24,5 +24,5 @@ export async function startWelcomeMatch(
 ): Promise<void> {
   const place = FORMATION.indexOf(position);
   const players = FORMATION.map((_, index) => (index === place ? { accountId, name: nickname, strength: BEGINNER } : null));
-  await saveMatch(client, [{ club, formation: "4-3-3", players, substitute: around(BEGINNER) }, fictionalTeam([club.game], BEGINNER)], { kind: "welcome", kickOff: now, seconds: welcomeSeconds });
+  await saveMatch(client, [{ club, formation: "4-3-3", tactic: "balanced", players, substitute: around(BEGINNER) }, fictionalTeam([club.game], BEGINNER)], { kind: "welcome", kickOff: now, seconds: welcomeSeconds });
 }

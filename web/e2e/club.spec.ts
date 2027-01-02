@@ -22,6 +22,8 @@ const DESK = {
     coins: 99_999_999,
     stars: 9999,
     formation: "4-5-1" as const,
+    levels: { stadium: 100, coach: 40, manager: 100 },
+    tactic: "counter" as const,
     lineup: asPresident.inside!.lineup.map((_, place) => ({ id: place + 8, wished: place > 5, strength: 999 })),
     requests: [{ id: 90, nickname: WIDE, position: "goalkeeper" as const, talent: 9999 }],
     movements: [{ nickname: WIDE, currency: "coins" as const, amount: 1_000_000, reason: "donation" as const, at: "2027-01-04T12:00:00.000Z" }],
