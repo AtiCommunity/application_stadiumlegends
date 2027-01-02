@@ -626,6 +626,10 @@ button.quiet {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .profile .notebook dl div {
+    min-height: 2.4rem;
+  }
+
   .profile .notebook .wide {
     grid-column: 1 / -1;
   }
