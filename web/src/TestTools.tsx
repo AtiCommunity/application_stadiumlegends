@@ -41,7 +41,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
   });
   return (
     <details ref={panel} className="test-tools">
-      <summary title={t("test.title")}><FlaskIcon /><span>{t("test.title")}</span></summary>
+      <summary title={t("test.title")}><FlaskIcon /><span className="unseen">{t("test.title")}</span></summary>
       {onDone && (
         <fieldset className="gains">
           <legend>{t("test.group.gains")}</legend>
