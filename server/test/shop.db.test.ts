@@ -62,8 +62,29 @@ test("eight items, the same for ten hours, then others", () => withSchema(async 
   expect(Date.parse(second.renewsAt) - Date.parse(first.renewsAt)).toBe(10 * 3_600_000);
 }));
 
+/** Today's free renewals are behind. */
+const USED = `UPDATE players SET free_renewals = '{"gear": "2027-01-04", "snacks": "2027-01-04"}'`;
+
+test("each shop can be renewed once a day for free", () => withSchema(async (pool) => {
+  const { game, shop, done, refused, ledger } = await richGuest(pool);
+  const first = await shop();
+  expect([first.freeRenewal, first.snacks.freeRenewal]).toEqual([true, true]);
+  const gear = (await done("renew", { counter: "gear" })).shop;
+  expect([gear.freeRenewal, gear.snacks.freeRenewal]).toEqual([false, true]);
+  expect(gear.items).not.toEqual(first.items);
+  expect(gear.snacks).toEqual(first.snacks);
+  await refused("renew", { counter: "gear" }, "no_stars");
+  expect((await done("renew", { counter: "snacks" })).shop.snacks.freeRenewal).toBe(false);
+  expect(await shop()).toMatchObject({ items: gear.items, freeRenewal: false, snacks: { freeRenewal: false } });
+  await ledger();
+  // At four in the morning in Paris.
+  game.clock.now = new Date("2027-01-05T03:00:00Z");
+  expect(await shop()).toMatchObject({ freeRenewal: true, snacks: { freeRenewal: true } });
+}));
+
 test("a star brings other items at once, for ten hours", () => withSchema(async (pool) => {
   const { game, zoe, shop, done, refused } = await richGuest(pool);
+  await pool.query(USED);
   const first = await shop();
   await refused("renew", { counter: "gear" }, "no_stars");
   await pool.query("UPDATE players SET stars = 2");
@@ -209,6 +230,7 @@ test("drinks raise the pay of jobs, and shorten jobs and trainings", () => withS
 
 test("the snack bar changes every ten hours, or for a star, without touching the shop", () => withSchema(async (pool) => {
   const { game, shop, done } = await richGuest(pool);
+  await pool.query(USED);
   const first = await shop();
   expect(first.snacks.items).toHaveLength(8);
   expect((await shop()).snacks).toEqual(first.snacks);

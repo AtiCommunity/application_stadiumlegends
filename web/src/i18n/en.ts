@@ -195,6 +195,8 @@ export const en = {
   "shop.title": "Shop",
   "shop.text": "New stock every ten hours. Nobody knows who delivers it.",
   "shop.renew": "New selection",
+  "shop.renew.free": "New selection, free once a day",
+  "shop.free": "free",
   "shop.renew.price": "New selection, 1 star",
   "shop.sold": "Sold",
   "shop.empty": "You have bought everything. The shopkeeper is on holiday, thanks to you.",
