@@ -1,6 +1,7 @@
 /** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
 import { expect, test, type Page } from "@playwright/test";
 import { MATCH, OVER } from "../test/helpers/match.ts";
+import { SHOP } from "../test/helpers/progress.ts";
 import { PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
 import { open, PLAYER, serveAll } from "./screens.ts";
@@ -35,10 +36,13 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await again.click();
     await expect(page.getByRole("button", { name: "Passer au résultat" })).toBeVisible();
     expect.soft(await hidden(page), "replay").toEqual([0, 0]);
+    await serveProgress(page, { stars: 9 });
+    await page.route("**/api/shop", (route) => route.fulfill({ json: { ...SHOP, items: SHOP.items.with(2, "wire-halo"), owned: [{ item: "flippers", worn: false }] } }));
     await open(page, "/shop");
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
-    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "item of the week").toBe(0);
+    await page.getByRole("button", { name: "Acheter" }).click();
+    await expect(page.getByRole("button", { name: "Donner 8 étoiles" })).toBeVisible();
+    expect.soft((await hidden(page))[0], "a legendary item").toBe(0);
     // The locker opens above it, and gives it back.
     await page.getByRole("button", { name: "Vestiaire" }).click();
     const locker = page.getByRole("dialog", { name: "Vestiaire" });
@@ -46,7 +50,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
-    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Auréole sur fil de fer" })).toBeVisible();
+    await serveAll(page, true);
     await open(page, "/snacks");
     await page.getByRole("button", { name: "Soda secoué" }).click();
     await page.getByRole("button", { name: "Boire" }).click();

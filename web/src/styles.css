@@ -1855,23 +1855,6 @@ button.quiet {
   cursor: default;
 }
 
-.legendary-week {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0.4rem;
-  border: 3px solid var(--card);
-  border-radius: 1rem;
-  background: #4d3c07;
-}
-
-.legendary-week > :is(h2, p) {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.3;
-  text-align: center;
-}
-
 .shelves button[aria-pressed="true"] {
   border-color: var(--card);
   background: #8ecbff;
@@ -1980,15 +1963,6 @@ button.quiet {
   line-height: 1.2;
 }
 
-.closet .legendary-week > h2 {
-  margin: 0;
-}
-
-/* Its frame says it already. */
-.legendary-week .rarity {
-  display: none;
-}
-
 /* On a computer, the player stands next to the shelves. */
 @media (min-width: 768px) {
   .closet {
@@ -2072,13 +2046,7 @@ button.quiet {
   }
 
   .closet.shop .counter {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 24%;
-    align-items: end;
-  }
-
-  .closet.shop .counter .item-drawing {
-    height: 2.75rem;
   }
 
   /* The text on the left, the buttons on the right. */

@@ -102,9 +102,10 @@ function Screen() {
   // Another player starts from another progress, and a shortcut changes it behind the back of the screen.
   return (
     <>
+      {/* Outside the progress, which starts again after each shortcut: the menu stays open. */}
+      {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
       <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
         <Top purse />
-        {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
         {screen()}
         {path !== "/hired" && <footer className="bottom">{SPENDS_ENERGY.includes(path) && <Energy />}<Tabs player={player} /></footer>}
       </ProgressProvider>
