@@ -48,7 +48,7 @@ Written in French law and never read by a lawyer, the privacy page describes thi
 
 ## Moderation
 
-Players can report an offensive nickname or club name, or one that is a real person, club or brand. Decisions are taken on the server, in the folder of the game:
+Players can report an offensive nickname or club name, or one that is a real person, club or brand, and a message in the chat of their club. Decisions are taken on the server, in the folder of the game:
 
 ```sh
 docker compose exec server node src/admin.ts reports
@@ -57,14 +57,15 @@ docker compose exec server node src/admin.ts reports
 | Command | What it does |
 | --- | --- |
 | `reports` | Open reports, the most frequent first, each with a number. |
-| `dismiss 12` | Closes the reports about the same name as report 12. The name stays. |
+| `dismiss 12` | Closes the reports about the same name or message as report 12. It stays. |
+| `delete-message 12` | Removes the message of report 12 from the chat of its club. |
 | `rename-player "Old name" "New name"` | Also in past matches. |
 | `rename-club "Old name" "New name"` | Clubs run by players only. Also in past matches, seasons and trophies. |
 | `suspend "Name" 7` | For 7 days, the player with an account can only log out or delete it, and leaves the rankings. |
 | `restore "Name"` | Ends a suspension early. |
 | `delete-guest "Name"` | Deletes a player without an account, **for good**: suspending a guest would be useless. |
 
-Without a command, `admin.ts` lists them. Renaming, suspending and deleting close the reports about the player or the club.
+Without a command, `admin.ts` lists them. Renaming, suspending and deleting close the reports about the player or the club. Suspending and deleting also close those about the messages of the player.
 
 With `SMTP_HOST` and `CONTACT_EMAIL` filled in, the server writes to `CONTACT_EMAIL` when there are new reports, once a day at most.
 

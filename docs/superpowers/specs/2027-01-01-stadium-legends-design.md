@@ -180,7 +180,7 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 - Address confirmation and password reset by e-mail, through an SMTP server set by environment variables. Tests and development use a fake mailer.
 - The server decides everything: the interface only sends intentions. Rate limits per account and per address.
 - Coins and stars: every movement is written to a ledger, in the same transaction as its effect.
-- Nicknames and club names: a list of refused words in both languages, a report button, and admin commands to rename or suspend.
+- Nicknames and club names: a list of refused words in both languages, a report button, also on each message of a club chat, and admin commands to rename or suspend.
 - No trackers. Account deletion from the settings.
 
 ## Technical base and method

@@ -5,6 +5,7 @@ import { addReport } from "../moderation/reports.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
 const reason = { type: "string", enum: ["offensive", "real", "pretends"] satisfies ReportReason[] };
+const id = { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER };
 const about = (kind: NewReport["kind"], target: Record<string, object>) => ({
   type: "object",
   additionalProperties: false,
@@ -14,7 +15,8 @@ const about = (kind: NewReport["kind"], target: Record<string, object>) => ({
 const body = {
   oneOf: [
     about("player", { name: { type: "string", maxLength: 200 } }),
-    about("club", { id: { type: "integer", minimum: 1, maximum: Number.MAX_SAFE_INTEGER } }),
+    about("club", { id }),
+    about("message", { id }),
   ],
 };
 

@@ -20,8 +20,8 @@ export interface Health {
 
 export type ReportReason = "offensive" | "real" | "pretends";
 
-/** A name that someone finds unacceptable. */
-export type NewReport = { reason: ReportReason } & ({ kind: "player"; name: string } | { kind: "club"; id: number });
+/** A name, or a message of one's club, that someone finds unacceptable. */
+export type NewReport = { reason: ReportReason } & ({ kind: "player"; name: string } | { kind: "club"; id: number } | { kind: "message"; id: number });
 
 /** Who runs this server. Null: they have not said. */
 export interface LegalDetails {
