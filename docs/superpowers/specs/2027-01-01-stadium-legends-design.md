@@ -161,7 +161,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - **Report**: each key moment gives a funny line from templates, at least 12 per type of action and per language, never repeated within a match. Long shots, headers, shots from the other goal, empty goals and goalkeepers far from home have lines of their own. The match stores template references, not text, so each reader gets their own language. Each player gets a grade out of 10.
 - **Fouls**, as in the original: some chances are free kicks, after a foul by a defender that has its own line, at least 12 per language. Hard tackles make more of them, soft ones fewer. A foul is a duel lost, and changes neither the chances nor the score.
 - **Recap**, as in the original: possession, chances, shots on target, conversion and duels won by each side, scorers, best player, who won and who lost the most duels, and the duels of the reader. The engine plays 40 to 60 duels between the chances, attackers against defenders and midfielders against each other, by strength; they change neither the score nor the grades. Possession follows the midfield and the duels.
-- A match unfolds over five minutes from kick-off; of what comes next, the server only sends who attacks and when, never how it ends. League tables update once it is over. Reports are kept 14 days.
+- A match unfolds over five minutes from kick-off; of what comes next, the server only sends who attacks and when, never how it ends. Live, the four buttons are there from the start: start again, pause, speed and skip. The speed serves once the viewer is behind the real match, and skip, greyed while live, brings them back to it. League tables update once it is over. Reports are kept 14 days.
 
 ## Screens
 

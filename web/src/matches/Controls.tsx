@@ -18,18 +18,21 @@ export function Controls({ story: { mode, paused, speed }, over, onOrder }: {
   onOrder(order: Order): void;
 }) {
   const { t } = useLocale();
-  const button = (order: Order, label: MessageKey, sign: ReactNode) => (
-    <button type="button" aria-label={t(label, { speed })} title={t(label, { speed })} onClick={() => onOrder(order)}>{sign}</button>
+  // Nothing has been played yet beyond a live match: the speed is for later, and there is nowhere to skip to.
+  const live = mode === "live";
+  // Not `disabled`: whoever has just pressed it would lose the focus.
+  const button = (order: Order, label: MessageKey, sign: ReactNode, idle = false) => (
+    <button type="button" aria-label={t(label, { speed })} title={t(label, { speed })} aria-disabled={idle || undefined} onClick={() => idle || onOrder(order)}>{sign}</button>
   );
-  const drawn = (order: keyof typeof SIGNS, label: MessageKey) =>
-    button(order, label, <svg viewBox="-20 -20 40 40" aria-hidden="true" fill="currentColor">{SIGNS[order]}</svg>);
+  const drawn = (order: keyof typeof SIGNS, label: MessageKey, idle?: boolean) =>
+    button(order, label, <svg viewBox="-20 -20 40 40" aria-hidden="true" fill="currentColor">{SIGNS[order]}</svg>, idle);
   return (
     <div className="match-controls" role="group" aria-label={t("match.controls")}>
       {drawn("restart", "match.restart")}
       {/* The same button either way: the focus stays on it. */}
       {paused ? drawn("resume", "match.resume") : drawn("pause", "match.pause")}
-      {mode === "replay" && button("faster", "match.speed", `×${speed}`)}
-      {mode === "replay" && drawn("skip", over ? "match.skip" : "match.catchUp")}
+      {button("faster", live ? "match.speedLater" : "match.speed", `×${speed}`)}
+      {drawn("skip", live ? "match.upToDate" : over ? "match.skip" : "match.catchUp", live)}
     </div>
   );
 }

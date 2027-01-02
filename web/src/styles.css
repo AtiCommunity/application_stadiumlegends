@@ -5429,6 +5429,11 @@ html:has(.bottom) {
   cursor: pointer;
 }
 
+.match-controls button[aria-disabled] {
+  background: #8d8a72;
+  cursor: default;
+}
+
 .match-controls svg {
   width: 1.5rem;
 }
