@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../server/src/api.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
+import { LetterBox } from "./letters/Letters.tsx";
 import { useNewMatch } from "./news.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
@@ -63,10 +64,11 @@ export function Top({ purse = false }: { purse?: boolean }) {
   return (
     <header className="top">
       {purse && (
-        <div className="tools">
+        <div className={parent === null ? "tools" : "tools inner"}>
           <Link className="tool" href="/settings" aria-label={t("settings.title")} title={t("settings.title")} aria-current={path === "/settings" ? "page" : undefined}>
             <WrenchIcon />
           </Link>
+          <LetterBox key={path} />
           {parent !== null && (
             <button type="button" className="tool" aria-label={t("back")} title={t("back")} onClick={() => goBack(parent)}>
               <BackIcon />
