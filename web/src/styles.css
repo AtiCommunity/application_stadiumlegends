@@ -3287,7 +3287,7 @@ html:has(.bottom) {
 
 .stage-view {
   container-type: size;
-  height: clamp(5rem, 60dvh - 18.5rem, 10.5rem);
+  height: clamp(5rem, 60dvh - 19.25rem, 10.5rem);
   /* Up close: what separates a player from the middle, and the ball at their feet. */
   --gap: calc(49cqw - 101cqh);
   --feet: calc(49cqw - 92cqh);
