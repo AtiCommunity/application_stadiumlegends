@@ -47,9 +47,9 @@ function drawnOf(match: Match, { side, place }: Who, shirt: Kit) {
 /** Not the name of the side: `home` is also a page. */
 const edgeOf = ({ side }: Who) => (side === "home" ? "left" : "right");
 
+/** Below the scene, at the edge of their side: nobody is hidden. */
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
   const yours = match.you?.side === who.side && match.you.place === who.place;
-  // A long name hides the number on the shirt.
   const { name, number } = match[who.side].players[who.place]!;
   return <span className={`stage-name ${edgeOf(who)}${yours ? " me" : ""}`}><b>{number}</b> {name}</span>;
 }
@@ -57,10 +57,9 @@ function Name({ match, who }: Pick<OnStage, "match" | "who">) {
 /** Up close. */
 function Fighter({ match, who, role, shirt }: OnStage) {
   return (
-    <div className={`fighter ${edgeOf(who)} ${role}`}>
+    <div className={`fighter ${edgeOf(who)} ${role}`} data-who={`${who.side} ${who.place}`}>
       <div className="leaving">
         <div className="lunging"><Bust {...drawnOf(match, who, shirt)} /></div>
-        <Name match={match} who={who} />
       </div>
     </div>
   );
@@ -213,8 +212,6 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
               </div>
             )}
             <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-            <Name match={match} who={carrier} />
-            {rival && <Name match={match} who={rival} />}
           </div>
         )}
         <div className="stage-ball" key={`ball ${count}`}><div className="sizing"><Ball /></div></div>
@@ -222,6 +219,9 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
         {!before && count > 0 && <div className="stage-cut" key={`cut ${count}`} />}
         {revealed && <p className="stage-shout">{t(`match.shout.${result}` as MessageKey)}</p>}
       </div>
+      <p className="stage-names">
+        {[carrier, rival ?? beaten].map((who) => who && <Name key={`${who.side} ${who.place}`} match={match} who={who} />)}
+      </p>
       <div className="stage-field"><Field /><i ref={spot} style={{ transform: ballAt(end) }}><Ball /></i></div>
     </div>
   );

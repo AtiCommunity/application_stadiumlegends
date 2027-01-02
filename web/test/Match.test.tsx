@@ -82,8 +82,8 @@ test("a moment appears by itself at its time, the score with it, and is announce
   expect(server.sent("GET /api/matches/7")).toHaveLength(2);
   const stage = document.querySelector(".match-stage")!;
   // First comes the duel, whose end is still a secret.
-  expect(stage.querySelector(".carrier")!.textContent).toBe("27 Zoé");
-  expect(stage.querySelector(".rival")!.textContent).toBe("1 Away 0");
+  expect(stage.querySelector(".stage-name.left")!.textContent).toBe("27 Zoé");
+  expect(stage.querySelector(".stage-name.right")!.textContent).toBe("1 Away 0");
   expect(stage.textContent).not.toContain(en["match.shout.goal"]);
   expect(score()).toBe("0 - 0");
   expect(lines()).toHaveLength(2);
@@ -120,7 +120,7 @@ test("between two moments the ball goes from one player to another, until the fi
   await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, nextAt: MATCH.endsAt, next: null }), ok({ ...OVER, moments: MATCH.moments, score: [0, 0] })] });
   const seen = new Set<string>();
   for (let second = 0; second < 40; second++) {
-    seen.add(document.querySelector(".match-stage .carrier")!.textContent!);
+    seen.add(document.querySelector<HTMLElement>(".match-stage .carrier")!.dataset.who!);
     await watch(1);
   }
   expect(seen.size).toBeGreaterThan(5);
@@ -138,7 +138,7 @@ test("a real player has their own face in the scene, and the shirt of the club",
   const ball = document.querySelector(".stage-ball");
   while (document.querySelector(".stage-ball") === ball) await watch(0.25);
   const carrier = document.querySelector(".match-stage .carrier")!;
-  expect(carrier.textContent).toBe("27 Zoé");
+  expect(document.querySelector(".stage-name.left")!.textContent).toBe("27 Zoé");
   expect(carrier.querySelector("linearGradient[id$=skin] stop")!.getAttribute("stop-color")).toBe(SKIN_TONES[5]!.light);
   expect(carrier.querySelector("linearGradient[id$=shirt] stop")!.getAttribute("stop-color")).toBe(COLOURS[home.club.crest!.colours]![0]);
 });
@@ -226,7 +226,7 @@ test("the final whistle during a break waits too, and whoever is in a hurry goes
 test("the players who attack next are known in time: they have the ball when the news come", async () => {
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
   const stage = document.querySelector(".match-stage")!;
-  const zoe = () => [...stage.querySelectorAll(".fighter")].find((one) => one.textContent === "27 Zoé");
+  const zoe = () => [...stage.querySelectorAll<HTMLElement>(".fighter")].find(({ dataset }) => dataset.who === "home 8");
   let [before, waited] = [zoe(), 0];
   for (; !stage.className.includes("goal"); waited += 0.25) {
     before = zoe();
