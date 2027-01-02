@@ -39,30 +39,31 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
       <PlayerSheet player={player} />
       {progress && <Popularity {...progress.popularity} />}
       <section className="notebook open-book" aria-label={t("home.notebook")}>
+        {/* Who the player is, then how it goes. */}
         <div className="leaflet">
           <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
+            {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
             <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
             <div><dt>{t("nationality.label")}</dt><dd>{player.nationality ? <Nationality country={player.nationality} /> : <Link href="/look">{t("nationality.choose")}</Link>}</dd></div>
-            {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
-            {standing && (
-              <div>
-                <dt>{t("home.rank")}</dt>
-                <dd>
-                  <Link href="/rankings">{t(standing.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(standing.rank) })}</Link>{" "}
-                  <Change change={standing.change} />
-                </dd>
-              </div>
-            )}
+            <PlayingStyle player={player} />
           </dl>
         </div>
         <div className="leaflet">
           {progress && (
             <dl>
+              {standing && (
+                <div>
+                  <dt>{t("home.rank")}</dt>
+                  <dd>
+                    <Link href="/rankings">{t(standing.guest ? "rankings.would" : "rankings.rank", { rank: new Intl.NumberFormat(locale).format(standing.rank) })}</Link>{" "}
+                    <Change change={standing.change} />
+                  </dd>
+                </div>
+              )}
               {standing && <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>}
               <div><dt>{t("home.record")}</dt><dd><Link href={`/players/${encodeURIComponent(player.nickname)}`}>{t("home.record.line", { won: progress.record.won, drawn: progress.record.drawn, lost: progress.record.lost })}</Link></dd></div>
-              <PlayingStyle player={player} />
             </dl>
           )}
           <div className="next">
