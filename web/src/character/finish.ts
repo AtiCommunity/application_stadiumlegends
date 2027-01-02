@@ -1,3 +1,4 @@
+import { foodOf } from "../../../server/src/game/food.ts";
 import { itemOf, modelOf } from "../../../server/src/game/gear.ts";
 
 /** From the weakest to the strongest. */
@@ -5,6 +6,9 @@ export const FINISHES = ["grimy", "plain", "bronze", "silver", "gold", "diamond"
 export type Finish = (typeof FINISHES)[number];
 /** Those that an item only gets by coming back better. */
 export type Metal = Exclude<Finish, "grimy" | "plain">;
+
+/** A drink never comes back better: the strong one shines. */
+export type FoodFinish = Finish | "shiny";
 
 /** Up to this popularity level, an item is in no state to be sold. */
 const GRIMY_UP_TO = 3;
@@ -18,4 +22,11 @@ export const metalOf = (id: string): Metal | null => METALS.find(([version]) => 
 export function finishOf(id: string): Finish {
   const item = itemOf(id);
   return metalOf(id) ?? (item && item.rarity !== "legendary" && item.level <= GRIMY_UP_TO ? "grimy" : "plain");
+}
+
+/** How strong a dish or a drink looks. The drinks of the matches come in a single strength, and stay as they are. */
+export function foodFinishOf(id: string): FoodFinish {
+  const food = foodOf(id);
+  if (food === null || food.kind === "match") return "plain";
+  return metalOf(id) ?? (food.level <= GRIMY_UP_TO ? "grimy" : food.kind === "dish" ? "plain" : "shiny");
 }
