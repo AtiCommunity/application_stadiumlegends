@@ -358,6 +358,7 @@ article.letter .letter-text {
 
 .letter-box li b {
   font-weight: 400;
+  overflow-wrap: anywhere;
 }
 
 .letter-box li > button > span {
