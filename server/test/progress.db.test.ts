@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Progress } from "../src/api.ts";
+import type { Progress, Shop } from "../src/api.ts";
+import { SETTINGS } from "../src/game/settings.ts";
 import { SKILLS_OF, STARTING_SKILLS, type Skill } from "../src/game/skills.ts";
 import { nextInCombo, trainingEnergy, trainingThousandths } from "../src/game/training.ts";
 import { readdirSync, readFileSync } from "node:fs";
@@ -61,6 +62,23 @@ test("a job lasts the hours chosen, takes no energy, and brings coins and fame o
   expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, activity: null, reward: { kind: "job", job: offer.job, coins, popularity: 3 }, popularity: { points: 3 } });
   expect(await collect(zoe)).toMatchObject({ coins: 100 + coins, reward: null });
   await checkLedger(pool);
+}));
+
+test("something to wear found at work goes to the locker", () => withSchema(async (pool) => {
+  const { game, zoe } = await guest(pool);
+  const jobs: { clothesPerHour: number } = SETTINGS.jobs;
+  const usual = jobs.clothesPerHour;
+  jobs.clothesPerHour = 1;
+  try {
+    await work(zoe, (await read(zoe)).jobs[0]!.job);
+    game.wait(0.05);
+    const { reward } = await collect(zoe);
+    const item = reward?.kind === "job" ? reward.item : null;
+    expect(item).toBeTypeOf("string");
+    expect((await zoe.send("GET", "/api/shop")).json<Shop>().owned).toEqual([{ item, worn: false }]);
+  } finally {
+    jobs.clothesPerHour = usual;
+  }
 }));
 
 test("a job lasts from 1 to 10 whole hours", () => withSchema(async (pool) => {

@@ -60,3 +60,39 @@ test("an item too expensive says what is missing", async ({ page }) => {
   await expect(page.getByText("145 coins short")).toBeVisible();
   expect(sent).toEqual([]);
 });
+
+test.describe("with a finger", () => {
+  test.use({ hasTouch: true });
+  // The only engine whose fingers can be driven.
+  test.skip(({ browserName }) => browserName !== "chromium");
+  for (const [width, height] of [[360, 560], [390, 664]] as const) {
+    test(`on a phone of ${width} px, an item is held above the finger and dropped on the player`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      const sent = await serve(page, 500);
+      const session = await page.context().newCDPSession(page);
+      const touch = (type: "touchStart" | "touchMove" | "touchEnd", ...touchPoints: { x: number; y: number }[]) => session.send("Input.dispatchTouchEvent", { type, touchPoints });
+      for (const [path, name, body] of [["/shop", "Supporter's scarf", { item: "fan-scarf" }], ["/snacks", "Cold chips", { food: "cold-chips" }]] as const) {
+        await open(page, path);
+        // A tap shows what it is, a second one puts it back.
+        const item = page.locator(`.shelves button[aria-label="${name}"]`);
+        await item.tap();
+        await expect(page.locator(".bubble:not([inert])")).toBeInViewport({ ratio: 1 });
+        await item.tap();
+        await expect(page.locator(".bubble")).toHaveCount(0);
+        const from = (await item.boundingBox())!;
+        const sheet = (await page.locator(".player-sheet").boundingBox())!;
+        const x = from.x + from.width / 2;
+        await touch("touchStart", { x, y: from.y + from.height / 2 });
+        // The finger itself stays below the sheet: the item is already on it.
+        const y = sheet.y + sheet.height + 20;
+        await touch("touchMove", { x, y: y + 30 });
+        await touch("touchMove", { x, y });
+        const middle = () => page.locator(".dragged.over").evaluate((held) => held.getBoundingClientRect().y + held.getBoundingClientRect().height / 2);
+        await expect.poll(middle).toBeLessThan(y - 40);
+        await touch("touchEnd");
+        await expect.poll(() => sent.at(-1)).toEqual(body);
+      }
+      expect(sent).toHaveLength(2);
+    });
+  }
+});

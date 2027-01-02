@@ -117,6 +117,13 @@ test("the reward arrives by itself when the time is up", async () => {
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
 });
 
+test("what was found at work is told with the pay", async () => {
+  const done: Progress = { ...PROGRESS, reward: { kind: "job", job: "mole-negotiator", coins: 27, popularity: 1, item: "bin-bag" } };
+  await open({ "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) });
+  await settle(4.1 * MINUTE);
+  expect(screen.getByRole("status").textContent).toContain(en["reward.item"].replace("{item}", en["item.bin-bag"]));
+});
+
 test("what was finished can be closed, and is not told again on another screen", async () => {
   const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6, stars: 0 } };
   const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };

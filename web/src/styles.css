@@ -1272,7 +1272,7 @@ button.quiet {
 }
 
 .field .check,
-.board > .check {
+.choices .check {
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -1883,6 +1883,8 @@ button.quiet {
 .with-seller li > button {
   cursor: grab;
   touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
 
@@ -3719,10 +3721,12 @@ html:has(.bottom) {
 
 .stage-view {
   container-type: size;
-  height: clamp(5rem, 60dvh - 19.25rem, 10.5rem);
+  height: clamp(5rem, 100dvh - 31.5rem, 10.5rem);
+  /* The size of the players and of the ball. In a narrow scene, two of them still have to walk towards each other. */
+  --u: min(1cqh, 0.32cqw);
   /* Up close: what separates a player from the middle, and the ball at their feet. */
-  --gap: calc(49cqw - 101cqh);
-  --feet: calc(49cqw - 92cqh);
+  --gap: calc(49cqw - calc(var(--u) * 101));
+  --feet: calc(49cqw - calc(var(--u) * 92));
   /* From a distance: in front of the goal. */
   --post: calc(50cqw - 42cqh);
 }
@@ -3749,18 +3753,17 @@ html:has(.bottom) {
 
 .fighter {
   position: absolute;
-  top: 4%;
   bottom: 0;
   --side: 1;
   --out: translateX(-130%);
   --step: calc(var(--side) * var(--gap));
 }
 
-.fighter.home {
+.fighter.left {
   left: 1%;
 }
 
-.fighter.away {
+.fighter.right {
   right: 1%;
   --side: -1;
   --out: translateX(130%);
@@ -3768,8 +3771,8 @@ html:has(.bottom) {
 
 .fighter svg {
   display: block;
-  width: 81cqh;
-  height: 96cqh;
+  width: calc(var(--u) * 81);
+  height: calc(var(--u) * 96);
 }
 
 .stage-name {
@@ -3811,8 +3814,8 @@ html:has(.bottom) {
 .stage-ball svg {
   position: absolute;
   bottom: 6%;
-  left: calc(50% - 15cqh);
-  height: 30cqh;
+  left: calc(50% - calc(var(--u) * 15));
+  height: calc(var(--u) * 30);
 }
 
 .stage-wide {
@@ -3823,14 +3826,14 @@ html:has(.bottom) {
 .runner {
   position: absolute;
   bottom: 5%;
-  left: calc(50% - 23cqh);
-  width: 46cqh;
+  left: calc(50% - calc(var(--u) * 23));
+  width: calc(var(--u) * 46);
 }
 
 .runner svg {
   display: block;
   width: 100%;
-  height: 75cqh;
+  height: calc(var(--u) * 75);
 }
 
 /* They fall around their feet. */
@@ -3841,8 +3844,8 @@ html:has(.bottom) {
 .stage-turf {
   position: absolute;
   bottom: 2%;
-  left: calc(50% - 30cqh);
-  width: 60cqh;
+  left: calc(50% - calc(var(--u) * 30));
+  width: calc(var(--u) * 60);
   opacity: 0;
 }
 
@@ -3850,24 +3853,23 @@ html:has(.bottom) {
 .fighter.beaten,
 .referee {
   position: absolute;
-  top: 4%;
   bottom: 0;
-  left: calc(50% - 40cqh);
+  left: calc(50% - calc(var(--u) * 40));
   right: auto;
   visibility: hidden;
 }
 
 .referee > svg:first-child {
   display: block;
-  width: 81cqh;
-  height: 96cqh;
+  width: calc(var(--u) * 81);
+  height: calc(var(--u) * 96);
 }
 
 .whistle {
   position: absolute;
-  top: 52cqh;
-  left: 44cqh;
-  height: 20cqh;
+  top: calc(var(--u) * 52);
+  left: calc(var(--u) * 44);
+  height: calc(var(--u) * 20);
 }
 
 .freeKick .carrier {
@@ -3882,33 +3884,34 @@ html:has(.bottom) {
 .wall {
   position: absolute;
   inset: 0;
-  transform: translateX(calc(var(--way) * 8cqw));
+  /* Further from the goalkeeper where the scene is narrow. */
+  transform: translateX(calc(var(--way) * min(8cqw, var(--post) - 33cqw)));
 }
 
 .wall .runner:nth-child(1) {
-  margin-left: -43cqh;
+  margin-left: calc(var(--u) * -43);
 }
 
 .wall .runner:nth-child(2) {
-  margin-left: -14cqh;
+  margin-left: calc(var(--u) * -14);
 }
 
 .wall .runner:nth-child(3) {
-  margin-left: 14cqh;
+  margin-left: calc(var(--u) * 14);
 }
 
 .wall .runner:nth-child(4) {
-  margin-left: 43cqh;
+  margin-left: calc(var(--u) * 43);
 }
 
 .freeKick .stage-ball {
-  --spot: calc(var(--way) * (-35cqw + 22cqh));
+  --spot: calc(var(--way) * (-35cqw + calc(var(--u) * 22)));
   transform: translateX(var(--spot));
 }
 
 .freeKick .stage-ball svg {
-  left: calc(50% - 9cqh);
-  height: 18cqh;
+  left: calc(50% - calc(var(--u) * 9));
+  height: calc(var(--u) * 18);
 }
 
 .stage-shout {
@@ -3948,7 +3951,7 @@ html:has(.bottom) {
 }
 
 .stage-foul svg {
-  height: 92cqh;
+  height: calc(var(--u) * 92);
 }
 
 .match-stage:not(.goal) .stage-shout {
@@ -4065,7 +4068,7 @@ html:has(.bottom) {
   }
 
   .lunging {
-    transform-origin: 40cqh 92cqh;
+    transform-origin: calc(var(--u) * 40) calc(var(--u) * 92);
   }
 
   /* A pass goes past an opponent who jumps too late. */
@@ -4076,7 +4079,7 @@ html:has(.bottom) {
 
   .stage-ball {
     /* A pass comes from above. */
-    --start: 0cqw, -45cqh;
+    --start: 0cqw, calc(var(--u) * -45);
     --own: calc(var(--way) * -1 * var(--feet));
     --other: calc(var(--way) * var(--feet));
     --step: calc(var(--way) * var(--gap));
@@ -4291,7 +4294,7 @@ html:has(.bottom) {
     }
 
     100% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
   }
 
@@ -4306,7 +4309,7 @@ html:has(.bottom) {
     }
 
     100% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
   }
 
@@ -4371,7 +4374,7 @@ html:has(.bottom) {
 
     80%,
     100% {
-      translate: calc(var(--side) * -95cqh);
+      translate: calc(var(--side) * calc(var(--u) * -95));
     }
   }
 
@@ -4386,11 +4389,11 @@ html:has(.bottom) {
     }
 
     60% {
-      translate: calc(var(--step) * 1 + var(--side) * 12cqh);
+      translate: calc(var(--step) * 1 + var(--side) * calc(var(--u) * 12));
     }
 
     68% {
-      translate: calc(var(--step) * 1 + var(--side) * 24cqh);
+      translate: calc(var(--step) * 1 + var(--side) * calc(var(--u) * 24));
     }
 
     88% {
@@ -4425,7 +4428,7 @@ html:has(.bottom) {
     }
 
     69% {
-      translate: calc(var(--step) * -1 + var(--way) * -24cqh);
+      translate: calc(var(--step) * -1 + var(--way) * calc(var(--u) * -24));
     }
 
     88% {
@@ -4448,7 +4451,7 @@ html:has(.bottom) {
     }
 
     64% {
-      transform: translateY(-22cqh);
+      transform: translateY(calc(var(--u) * -22));
     }
 
     69%,
@@ -4468,7 +4471,7 @@ html:has(.bottom) {
     }
 
     66% {
-      transform: translateY(-30cqh);
+      transform: translateY(calc(var(--u) * -30));
     }
 
     72%,
@@ -4528,7 +4531,7 @@ html:has(.bottom) {
     }
 
     64% {
-      transform: translateY(-7cqh) rotate(calc(var(--side) * -18deg));
+      transform: translateY(calc(var(--u) * -7)) rotate(calc(var(--side) * -18deg));
     }
 
     80%,
@@ -4539,7 +4542,7 @@ html:has(.bottom) {
 
   @keyframes match-fighter-aside {
     100% {
-      transform: translateX(calc(var(--side) * -60cqw - var(--side) * 20cqh));
+      transform: translateX(calc(var(--side) * -60cqw - var(--side) * calc(var(--u) * 20)));
     }
   }
 
@@ -4558,7 +4561,7 @@ html:has(.bottom) {
     82%,
     100% {
       opacity: 0;
-      transform: translateY(-14cqh) scale(1.3);
+      transform: translateY(calc(var(--u) * -14)) scale(1.3);
     }
   }
 
@@ -4570,7 +4573,7 @@ html:has(.bottom) {
     }
 
     78% {
-      translate: 0 -11cqh;
+      translate: 0 calc(var(--u) * -11);
     }
   }
 
@@ -4822,23 +4825,23 @@ html:has(.bottom) {
 
   @keyframes match-jump {
     50% {
-      transform: translateY(-16cqh);
+      transform: translateY(calc(var(--u) * -16));
     }
   }
 
   @keyframes match-sway {
     0% {
-      transform: translateX(-6cqh);
+      transform: translateX(calc(var(--u) * -6));
     }
 
     100% {
-      transform: translateX(6cqh);
+      transform: translateX(calc(var(--u) * 6));
     }
   }
 
   @keyframes match-dive {
     16% {
-      transform: translateY(-14cqh) rotate(calc(var(--way) * var(--dive)));
+      transform: translateY(calc(var(--u) * -14)) rotate(calc(var(--way) * var(--dive)));
     }
 
     30%,
@@ -4854,16 +4857,16 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+      transform: translate(calc(var(--way) * 4cqw), calc(var(--u) * -62));
     }
 
     63% {
-      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), -38cqh);
+      transform: translate(calc(var(--way) * calc(50cqw - calc(var(--u) * 12))), calc(var(--u) * -38));
     }
 
     72%,
     100% {
-      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), 0);
+      transform: translate(calc(var(--way) * calc(50cqw - calc(var(--u) * 12))), 0);
     }
   }
 
@@ -4874,7 +4877,7 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+      transform: translate(calc(var(--way) * 4cqw), calc(var(--u) * -62));
     }
 
     62% {
@@ -4894,12 +4897,12 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+      transform: translate(calc(var(--way) * 4cqw), calc(var(--u) * -62));
     }
 
     66%,
     100% {
-      transform: translate(calc(var(--way) * 70cqw), -130cqh);
+      transform: translate(calc(var(--way) * 70cqw), calc(var(--u) * -130));
     }
   }
 
@@ -4910,11 +4913,11 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+      transform: translate(calc(var(--way) * 4cqw), calc(var(--u) * -62));
     }
 
     63% {
-      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), -54cqh);
+      transform: translate(calc(var(--way) * calc(50cqw - calc(var(--u) * 12))), calc(var(--u) * -54));
     }
 
     76% {
@@ -4922,7 +4925,7 @@ html:has(.bottom) {
     }
 
     82% {
-      transform: translate(calc(var(--way) * 8cqw), -12cqh);
+      transform: translate(calc(var(--way) * 8cqw), calc(var(--u) * -12));
     }
 
     90%,
@@ -4939,7 +4942,7 @@ html:has(.bottom) {
 
   @keyframes match-ball-goal {
     0% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
 
     12%,
@@ -4949,7 +4952,7 @@ html:has(.bottom) {
 
     /* Into the net, and down. */
     60% {
-      transform: translate(calc(var(--way) * 44cqw), -36cqh);
+      transform: translate(calc(var(--way) * 44cqw), calc(var(--u) * -36));
     }
 
     70%,
@@ -4960,7 +4963,7 @@ html:has(.bottom) {
 
   @keyframes match-ball-save {
     0% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
 
     12%,
@@ -4969,7 +4972,7 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 24cqw), -30cqh);
+      transform: translate(calc(var(--way) * 24cqw), calc(var(--u) * -30));
     }
 
     68%,
@@ -4980,7 +4983,7 @@ html:has(.bottom) {
 
   @keyframes match-ball-miss {
     0% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
 
     12%,
@@ -4990,13 +4993,13 @@ html:has(.bottom) {
 
     62%,
     100% {
-      transform: translate(calc(var(--way) * 34cqw), -130cqh);
+      transform: translate(calc(var(--way) * 34cqw), calc(var(--u) * -130));
     }
   }
 
   @keyframes match-ball-woodwork {
     0% {
-      transform: translateY(-45cqh);
+      transform: translateY(calc(var(--u) * -45));
     }
 
     12%,
@@ -5005,7 +5008,7 @@ html:has(.bottom) {
     }
 
     58% {
-      transform: translate(calc(var(--way) * 44cqw), -50cqh);
+      transform: translate(calc(var(--way) * 44cqw), calc(var(--u) * -50));
     }
 
     75%,
@@ -5219,11 +5222,70 @@ html:has(.bottom) {
 /* In sight whatever the height of the window. */
 .recap-next {
   position: sticky;
+  z-index: 1;
   bottom: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   justify-content: center;
+}
+
+/* On a phone, everything up to the duels in one sight. */
+@media (width < 768px) {
+  .recap {
+    gap: 0.3rem;
+    font-size: 0.9rem;
+    line-height: 1.25;
+  }
+
+  .recap h2 {
+    font-size: 0.9rem;
+  }
+
+  /* The names and the figures speak for themselves. */
+  .recap :is(.recap-goals, .recap-duels) h2 {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .recap .yourMatch {
+    flex-wrap: nowrap;
+    padding: 0.15rem 0.75rem;
+  }
+
+  .recap .yourMatch dd {
+    font-size: 1.1rem;
+  }
+
+  .recap > :is(.recap-best, .recap-goals, .recap-figures, .recap-duels) {
+    padding: 0.2rem 0.75rem;
+  }
+
+  .recap-best > svg {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .recap-figures {
+    border-spacing: 0.25rem 0;
+  }
+
+  .recap-figures td {
+    font-size: 1rem;
+  }
+
+  .recap-bar {
+    height: 0.25rem;
+  }
+
+  /* What is longer goes behind it, not through it. */
+  .recap-next {
+    padding-top: 0.3rem;
+    background: var(--board);
+  }
 }
 
 @media (min-width: 768px) {
@@ -5619,10 +5681,56 @@ html:has(.bottom) {
   text-align: center;
 }
 
-/* Large enough for a finger, and as far from the first row. */
-.board > .check {
-  align-self: center;
-  margin-top: -0.4rem;
+/* One ranking per position, and who is in them. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.choices .check {
+  font-size: 0.9rem;
+}
+
+.by-position {
+  display: flex;
+  gap: clamp(0.1rem, 0.8vw, 0.25rem);
+  justify-content: center;
+}
+
+.by-position button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.15rem clamp(0.15rem, 1.6vw, 0.6rem);
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  background: #4a2d14;
+  color: var(--chalk);
+  font-family: inherit;
+  font-size: clamp(0.7rem, 3vw, 0.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.by-position [aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.by-position svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: #fff;
 }
 
 .board > .invitation {
@@ -5657,8 +5765,11 @@ html:has(.bottom) {
 }
 
 .rankings .standing {
-  display: grid;
-  padding: 0.4rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  justify-content: center;
+  padding: 0.15rem 0.75rem;
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: #f3e7b4;
@@ -5729,11 +5840,14 @@ html:has(.bottom) {
   margin: 0;
 }
 
-.pages .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  justify-content: center;
+.pages .arrow {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--card);
+  font-size: 1.4rem;
+  cursor: pointer;
 }
 
 .pages .button {
@@ -5793,30 +5907,11 @@ html:has(.bottom) {
   outline-offset: -2px;
 }
 
-/* A computer is wide and low: the checkbox stands next to what comes first, and the rank is told on one line. */
-@media (width >= 768px) {
-  .board > .check:has(+ :is(.field, .standing)) {
-    z-index: 1;
-    align-self: flex-end;
-    margin: 0 0 -3.15rem;
-  }
-
-  .board > .check + :is(.field, .standing) {
-    min-height: 2.75rem;
-    margin-right: 18rem;
-  }
-
-  .board > .field + .standing {
-    display: flex;
-    gap: 0 1.5rem;
-    justify-content: center;
-  }
-}
-
 /* A phone has no room for the trophies, and every line counts. */
 @media (width < 768px) {
-  .pages p {
-    flex-basis: 100%;
+  .pages {
+    gap: 0 0.2rem;
+    font-size: 0.85rem;
   }
 
   .room {
@@ -5974,6 +6069,11 @@ html:has(.bottom) {
 
   #root:has(.bottom) .club-house {
     grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  /* The match itself comes first: two lines of commentary are enough below it. */
+  #root:has(.bottom) .report-pages {
+    min-height: 8rem;
   }
 
   #root:has(.bottom) .club-house > * {
