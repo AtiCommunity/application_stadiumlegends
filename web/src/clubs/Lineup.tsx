@@ -29,20 +29,21 @@ export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; o
   const savedTactic = inside?.tactic ?? "balanced";
   const lineup = inside?.lineup ?? club.eleven.map((id) => ({ id, wished: false, strength: null }));
   const saved = lineup.map(({ id, wished }) => (wished ? id : null));
-  const [editing, setEditing] = useState(false);
-  const [wishes, setWishes] = useState(saved);
-  const [formation, setFormation] = useState(savedFormation);
-  const [tactic, setTactic] = useState(savedTactic);
+  const current = { formation: savedFormation, tactic: savedTactic, wishes: saved };
+  /** Null: nobody is changing anything, and the board follows the club. */
+  const [draft, setDraft] = useState<typeof current | null>(null);
+  const editing = draft !== null;
+  const { formation, tactic, wishes } = draft ?? current;
+  const edit = (changes: Partial<typeof current>) => setDraft({ formation, tactic, wishes, ...changes });
   const chooses = club.game === null && club.you !== null && may(club.you.role, "lineUp");
   const give = (place: number, member: number | null) =>
-    setWishes((before) => before.map((wish, other) => (other === place ? member : wish === member ? null : wish)));
+    edit({ wishes: wishes.map((wish, other) => (other === place ? member : wish === member ? null : wish)) });
   const save = async () => {
-    if (await act("PUT", "/api/club/lineup", { formation, tactic, places: wishes })) setEditing(false);
+    if (await act("PUT", "/api/club/lineup", { formation, tactic, places: wishes })) setDraft(null);
   };
   const change = (step: number) => {
     const next = NAMES.at((NAMES.indexOf(formation) + step) % NAMES.length)!;
-    setWishes(moveWishes(wishes, formation, next));
-    setFormation(next);
+    edit({ formation: next, wishes: moveWishes(wishes, formation, next) });
   };
   const known = knownTactics(levels.coach);
   const next = TACTICS.find((other) => !known.includes(other));
@@ -51,29 +52,24 @@ export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; o
     const change = SETTINGS.match.tactics[tactic][line];
     return change === 0 ? [] : [t(`tactic.${line}`, { percent: percent.format(change) })];
   });
-  const cancel = () => {
-    setTactic(savedTactic);
-    setFormation(savedFormation);
-    setWishes(saved);
-    setEditing(false);
-  };
 
-  // One player and the number of the place.
+  // One player, in their own shirt: the same number as in the squad and in the match.
   const spot = (place: number) => {
     const position = FORMATIONS[formation][place]!;
     const kept = formation === savedFormation && wishes[place] === saved[place];
     // A new wish has not been measured yet: only who and where can be said of it.
     const { strength } = lineup[place]!;
     const same = kept && lineup[place]!.id !== null;
-    const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
-    const substitute = kept && !person ? club.substitutes.find((one) => one.place === place) : undefined;
+    // While places change, nobody knows yet whom the assistant will put where.
+    const person = club.people.find(({ id }) => id === (wishes[place] ?? (same && !editing ? lineup[place]!.id : null)));
+    const substitute = kept && !editing && !person ? club.substitutes.find((one) => one.place === place) : undefined;
     return (
       <li key={place}>
-        <span className="shirt" aria-hidden="true">{place + 1}</span>
+        <span className="shirt" aria-hidden="true">{person?.number ?? substitute?.number ?? "?"}</span>
         <small className="unseen">{t(`position.${position}`)}</small>
         {editing ? (
           <>
-            <strong className="pick" aria-hidden="true">{wishes[place] === null ? t("lineup.free") : club.people.find(({ id }) => id === wishes[place])?.nickname}</strong>
+            <strong className="pick" aria-hidden="true">{person?.nickname ?? t("lineup.free")}</strong>
             <select
               aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
               value={wishes[place] ?? ""}
@@ -84,7 +80,7 @@ export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; o
             </select>
           </>
         ) : <strong>{person?.nickname ?? substitute?.name ?? t("lineup.auto")}</strong>}
-        {substitute && !editing && <small><em>{t("club.substitute")}</em></small>}
+        {substitute && <small><em>{t("club.substitute")}</em></small>}
         {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
         {kept && !editing && strength !== null && <small>{t("lineup.strength", { strength })}</small>}
       </li>
@@ -102,20 +98,20 @@ export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; o
             <button type="button" className="arrow" aria-label={t("lineup.next")} onClick={() => change(1)}>▶</button>
           </div>
         )}
-        {chooses && !editing && <button type="button" className="button" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
+        {chooses && !editing && <button type="button" className="button" onClick={() => edit({})}>{t("lineup.edit")}</button>}
         {editing ? (
           <>
             <button type="button" className="button" aria-disabled={sending} onClick={() => void save()}>{t("lineup.save")}</button>
-            <button type="button" className="button plain" onClick={cancel}>{t("confirmation.cancel")}</button>
+            <button type="button" className="button plain" onClick={() => setDraft(null)}>{t("confirmation.cancel")}</button>
           </>
         ) : <button type="button" className="button plain" aria-label={t("popup.close")} title={t("popup.close")} onClick={onClose}>✕</button>}
       </header>
       {inside && <p className="plan">
         {editing && known.length > 1 ? (
           <span className="turn" role="group" aria-label={t("tactic.title")}>
-            <button type="button" className="arrow" aria-label={t("tactic.previous")} onClick={() => setTactic(known.at(known.indexOf(tactic) - 1)!)}>◀</button>
+            <button type="button" className="arrow" aria-label={t("tactic.previous")} onClick={() => edit({ tactic: known.at(known.indexOf(tactic) - 1)! })}>◀</button>
             <b aria-live="polite">{t(`tactic.${tactic}`)}</b>
-            <button type="button" className="arrow" aria-label={t("tactic.next")} onClick={() => setTactic(known[(known.indexOf(tactic) + 1) % known.length]!)}>▶</button>
+            <button type="button" className="arrow" aria-label={t("tactic.next")} onClick={() => edit({ tactic: known[(known.indexOf(tactic) + 1) % known.length]! })}>▶</button>
           </span>
         ) : <span>{t("tactic.title")} <b>{t(`tactic.${tactic}`)}</b></span>}
         <small>{effects.join(", ") || t("tactic.nothing")}</small>
