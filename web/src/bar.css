@@ -33,7 +33,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .tabs a :is(.name, .here) {
+  .tabs a:nth-child(n) :is(.name, .here) {
     position: absolute;
     inset: auto auto -1.15rem 50%;
     padding: 0;
@@ -261,7 +261,7 @@
     content: "";
   }
 
-  .tabs a :is(.name, .here) {
+  .tabs a:nth-child(n) :is(.name, .here) {
     font-size: 0.68rem;
   }
 

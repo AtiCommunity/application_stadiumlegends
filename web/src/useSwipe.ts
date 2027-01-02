@@ -11,11 +11,11 @@ export function useSwipe<E extends HTMLElement>(current: string) {
 
   useLayoutEffect(() => {
     const look = () => {
-      const { left, right, top, bottom } = row.current!.getBoundingClientRect();
+      const frame = row.current!.getBoundingClientRect();
+      if (frame.width === 0) return;
       const seen = [...row.current!.children].flatMap((child, place) => {
         const box = child.getBoundingClientRect();
-        const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-        return x >= left && x <= right && y >= top && y <= bottom ? [place] : [];
+        return box.left >= frame.left - 2 && box.right <= frame.right + 2 && box.top >= frame.top - 2 && box.bottom <= frame.bottom + 2 ? [place] : [];
       });
       const [first = 0, last = Number.MAX_SAFE_INTEGER] = [seen[0], seen.at(-1)];
       setSight((before) => (before.first === first && before.last === last ? before : { first, last }));
