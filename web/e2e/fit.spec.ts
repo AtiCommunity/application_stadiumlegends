@@ -66,6 +66,9 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft((await chat.getByRole("log").boundingBox())!.height, "most of the window is for the messages").toBeGreaterThan(400);
     expect.soft(await chat.evaluate((box) => [box, box.querySelector(".messages")!].map(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)), "chat").toEqual([0, 0]);
     expect.soft(await chat.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "chat").toBe(0);
+    // The question is in sight, even about a message that is not the last.
+    await chat.getByRole("button", { name: "Signaler ce message" }).nth(6).click();
+    await expect(chat.getByRole("button", { name: "Signaler", exact: true })).toBeInViewport({ ratio: 1 });
     await open(page, "/snacks");
     await page.getByRole("button", { name: "Soda secoué" }).click();
     await page.getByRole("button", { name: "Boire" }).click();

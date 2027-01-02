@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { OPEN_PLAY } from "../../src/content/commentary.ts";
 import { FORMATION, FORMATIONS, type Formation } from "../../src/game/formation.ts";
 import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
 import { knownTactics, TACTICS, type Tactic } from "../../src/game/tactics.ts";
@@ -224,4 +225,29 @@ test("possession is shared between equals, and goes to the stronger side", () =>
   const stronger = play(side(130), side(100), 500);
   expect(home(stronger)).toBeGreaterThan(55);
   expect(mean(stronger.map((match) => won(match, 0) - won(match, 1)))).toBeGreaterThan(5);
+});
+
+const fouls = (match: PlayedMatch) => match.moments.filter(({ foul }) => foul);
+
+test("some chances are free kicks, after the foul of a defender", () => {
+  const count = mean(equal.map((match) => fouls(match).length));
+  expect(count).toBeGreaterThan(1);
+  expect(count).toBeLessThan(4);
+  for (const match of equal) {
+    const lines = fouls(match).map(({ foul }) => foul!.line);
+    expect(new Set(lines).size).toBe(lines.length);
+    for (const { action, line, foul } of fouls(match)) {
+      expect(action).not.toBe("block");
+      expect(OPEN_PLAY[action]).not.toContain(line);
+      expect(FORMATION[foul!.by]).toBe("defender");
+      expect(foul!.line >= 0 && foul!.line < 12).toBe(true);
+    }
+  }
+});
+
+test("hard tackles make more fouls, soft ones fewer", () => {
+  const styled = (tacklingStyle: Styles["tacklingStyle"]): Lineup => ({ players: side(100).players.map((player) => ({ ...player, tacklingStyle })) });
+  const [soft, normal, hard] = TACKLING_STYLES.map((style) => mean(play(styled(style), styled(style), 500).map((match) => fouls(match).length)));
+  expect(soft).toBeLessThan(normal!);
+  expect(normal).toBeLessThan(hard!);
 });

@@ -11,11 +11,22 @@ const { reportsPerDay, keptDays } = SETTINGS.moderation;
 interface Target {
   id: number;
   name: string;
-  /** Oneself, one's own club, or a club run by the game. */
+  /** Oneself, one's own club or message, or a club run by the game. */
   excluded: boolean;
+  /** Only for a message. */
+  author?: number;
+  text?: string;
 }
 
 async function findTarget(client: pg.PoolClient, accountId: number, report: NewReport): Promise<Target | undefined> {
+  if (report.kind === "message") {
+    // Only those who can read it.
+    const { rows: [message] } = await client.query<Target>(
+      `SELECT m.id, nickname AS name, m.account_id AS author, text, m.account_id = $1 AS excluded
+       FROM club_messages m JOIN players p ON p.account_id = m.account_id JOIN club_members r ON r.club_id = m.club_id AND r.account_id = $1
+       WHERE m.id = $2`, [accountId, report.id]);
+    return message;
+  }
   const { rows: [target] } = report.kind === "player"
     ? await client.query<Target>(
       "SELECT account_id AS id, nickname AS name, account_id = $1 AS excluded FROM players WHERE nickname_key = $2", [accountId, keyOf(report.name)])
@@ -40,8 +51,8 @@ export function addReport(pool: pg.Pool, accountId: number, report: NewReport, n
        FROM reports WHERE reporter_id = $1`, [accountId, report.kind, target.id, new Date(now.getTime() - DAY)]);
     if (before!.again) return true;
     if (before!.recent >= reportsPerDay) throw new Refusal("too_many_reports");
-    await client.query("INSERT INTO reports (kind, target_id, name, reason, reporter_id, created_at) VALUES ($1, $2, $3, $4, $5, $6)",
-      [report.kind, target.id, target.name, report.reason, accountId, now]);
+    await client.query("INSERT INTO reports (kind, target_id, name, reason, reporter_id, created_at, author_id, message) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [report.kind, target.id, target.name, report.reason, accountId, now, target.author ?? null, target.text ?? null]);
     return true;
   });
 }

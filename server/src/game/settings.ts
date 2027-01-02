@@ -111,11 +111,15 @@ export const SETTINGS = {
       normal: { block: 0, goal: 0 },
       hard: { block: 0.05, goal: 0.03 },
     },
+    /** How often a chance is a free kick, by the way the defender tackles. Some lines of commentary rule it out. */
+    fouls: { soft: 0.15, normal: 0.3, hard: 0.5 },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
     /** Leagues and friendlies. */
     clubSeconds: 300,
+    /** What a friendly against a chosen club costs to the member who asks for it. One a day for each club. */
+    friendlyStars: 1,
     /** Fictional players are worth this much more or less than the usual player. */
     fictionalSpread: 0.2,
     daysKept: 14,

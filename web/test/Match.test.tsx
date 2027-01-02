@@ -180,6 +180,21 @@ test("a replay can be stopped, sped up, started again and skipped", async () => 
   expect(screen.getByRole("region", { name: "Your match" })).toBeTruthy();
 });
 
+test("a replay shows the foul before its free kick, and whistles once", async () => {
+  const kick = { ...OVER, moments: OVER.moments.map((moment) => (moment.action === "block" ? moment : { ...moment, foul: { by: 3, line: 0 } })) };
+  await open("/match/7", { "GET /api/matches/7": ok(kick) });
+  press("Watch the match again");
+  const seen: string[] = [];
+  for (let second = 0; second < 30; second++) {
+    const stage = document.querySelector(".match-stage");
+    if (!stage) break;
+    const shot = `${stage.classList.contains("foul") ? "foul" : stage.classList.contains("freeKick") ? "freeKick" : "play"}${stage.querySelector(".stage-foul") ? " whistled" : ""}`;
+    if (shot !== seen.at(-1)) seen.push(shot);
+    await watch(0.5);
+  }
+  expect(seen.slice(0, 3)).toEqual(["play", "foul whistled", "freeKick"]);
+});
+
 test("a live match waits during a break, then tells what was missed before it goes on live", async () => {
   await open("/match/7", { "GET /api/matches/7": [ok(MATCH), ok(GOAL)] });
   press("Pause");

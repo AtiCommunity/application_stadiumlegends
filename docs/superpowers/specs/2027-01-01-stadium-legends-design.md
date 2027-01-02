@@ -142,6 +142,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - At season end: rewards, trophies kept on profiles, promotions, then points back to zero. Skills, items, coins, stars and club upgrades are kept.
 - **Filling the leagues**: the game starts with 3 leagues (levels 1 and 2), that is 48 game-run clubs of 11 fictional players. A new club takes the place, points included, of a game-run club without real members in the lowest level. When none is left there, a new lowest level opens, filled with game-run clubs. A removed club is replaced by a game-run one.
 - Fictional players have strengths spread between 40% and 120% of the median of active players, higher in the upper leagues, and follow it every day. They appear in the rankings, clearly marked, but receive nothing: rewards go to real players only, and the 10% counts real players only.
+- **Friendly for a star**, as in the original: on the page of another club, a member pays 1 star and their club meets it at once, at home. One a day for each club, and none while the player's own match is running. It pays the side that asked like any match; the other club plays as it is, without reward and without a trace in its records, so nobody can be paid, or disturbed, by someone else.
 - **Welcome match**: once hired, the player immediately watches their new club play a friendly.
 
 ## The match
@@ -150,6 +151,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - A match has 10 to 14 key moments. Midfielders influence who attacks; forwards against defenders and goalkeeper decide the goal. The weaker side keeps a chance: a team 20% stronger wins about 65% of matches (checked by simulation).
 - Matches can end in a draw.
 - **Report**: each key moment gives a funny line from templates, at least 12 per type of action and per language, never repeated within a match. The match stores template references, not text, so each reader gets their own language. Each player gets a grade out of 10.
+- **Fouls**, as in the original: some chances are free kicks, after a foul by a defender that has its own line, at least 12 per language. Hard tackles make more of them, soft ones fewer. A foul is a duel lost, and changes neither the chances nor the score.
 - **Recap**, as in the original: possession, chances, shots on target, conversion and duels won by each side, scorers, best player, who won and who lost the most duels, and the duels of the reader. The engine plays 40 to 60 duels between the chances, attackers against defenders and midfielders against each other, by strength; they change neither the score nor the grades. Possession follows the midfield and the duels.
 - A match unfolds over five minutes from kick-off; the server never sends what comes next in advance. League tables update once it is over. Reports are kept 14 days.
 
@@ -164,6 +166,8 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 **The frame of the original, asked by Antoine**: every screen is played inside a goal, white posts and bar, in front of a sky, tall grass and a huge ball. The tools, the logo and the purse stay above the bar. Our own drawings.
 
 **What an item is, asked by Antoine as in the original**: in the shop and the snack bar, a bubble next to the item tells its name, its effect and its cost. It shows under the mouse, and stays with its buttons once the item is pressed, which is the only way on a phone. The shelves take the room that the sheet below them used to take.
+
+**From the shelf to the player, asked by Antoine**: an item dragged onto the player is bought and worn, a dish or a drink is bought and swallowed. A legendary item, and a drink that would replace another, still ask first; what is too expensive says what is missing. The buttons of the bubble stay, for the keyboard.
 
 **The locker above the shop, asked by Antoine**: in the shop, the locker opens as a window above the screen, to compare, wear, take off or sell without leaving. What is tried on and the chosen item are still there once it is closed.
 
@@ -184,7 +188,7 @@ Home (character, energy, activity, rival, next match), Progress (jobs, training,
 - Address confirmation and password reset by e-mail, through an SMTP server set by environment variables. Tests and development use a fake mailer.
 - The server decides everything: the interface only sends intentions. Rate limits per account and per address.
 - Coins and stars: every movement is written to a ledger, in the same transaction as its effect.
-- Nicknames and club names: a list of refused words in both languages, a report button, and admin commands to rename or suspend.
+- Nicknames and club names: a list of refused words in both languages, a report button, also on each message of a club chat, and admin commands to rename or suspend.
 - No trackers. Account deletion from the settings.
 
 ## Technical base and method

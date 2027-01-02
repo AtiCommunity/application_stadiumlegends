@@ -17,7 +17,7 @@ export async function mailReports(pool: pg.Pool, mailer: Mailer, to: string, now
     await mailer.send({
       to,
       subject: `Stadium Legends: ${rowCount} new ${rowCount === 1 ? "report" : "reports"}`,
-      text: `Players have reported names: ${rowCount} since the last message.
+      text: `Players have reported names or messages: ${rowCount} since the last message.
 
 Read them on the server, in the folder of the game:
 

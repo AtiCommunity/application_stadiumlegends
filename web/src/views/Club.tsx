@@ -4,6 +4,7 @@ import { Actions, type ClubAction } from "../clubs/Actions.tsx";
 import { placesOf } from "../clubs/ClubRow.tsx";
 import { Chat } from "../clubs/Chat.tsx";
 import { Edit } from "../clubs/Edit.tsx";
+import { Friendly } from "../clubs/Friendly.tsx";
 import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
 import { Log } from "../clubs/Log.tsx";
@@ -169,6 +170,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       {!known.you && (
         <div className="office">
           <Join club={known} act={act} sending={sending} guest={guest} />
+          <Friendly club={known} />
           <Link className="button plain" href="/clubs">{t("clubs.others")}</Link>
           {known.game === null && <Report target={{ kind: "club", id: known.id }} />}
         </div>
