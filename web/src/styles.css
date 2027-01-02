@@ -3869,6 +3869,13 @@ button.quiet {
   text-align: left;
 }
 
+.test-window .shortcuts > p {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.25;
+}
+
 .test-window .gain {
   display: grid;
   grid-template-columns: 1.6rem minmax(0, 1fr) repeat(3, 3.5rem);

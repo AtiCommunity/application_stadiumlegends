@@ -73,8 +73,10 @@ test("each tab shows its own shortcuts", async () => {
   expect(panel.queryByRole("button", { name: en["test.energy"] })).toBeNull();
   await press(en["test.group.player"]);
   expect(panel.queryByRole("button", { name: "+1,000 Coins" })).toBeNull();
+  expect(panel.queryByText(en["test.round.what"])).toBeNull();
   await press(en["test.energy"]);
   await press(en["test.group.club"]);
+  expect(panel.getByText(en["test.round.what"])).toBeTruthy();
   await press(en["test.match"]);
   expect(server.sent("POST /api/test")).toEqual([{ action: "energy" }, { action: "match" }]);
 });
