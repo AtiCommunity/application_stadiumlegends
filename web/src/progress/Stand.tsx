@@ -16,9 +16,7 @@ export interface StandProps {
   tag(item: string): string | null;
   /** Who stands between the shelves. */
   seller?: ReactNode;
-  /** On the counter, in front of the seller, with its own sheet. */
-  special?: { item: string; tag: string | null; sheet: ReactNode } | null;
-  /** Under what is on the counter. */
+  /** In front of the seller. */
   counter?: ReactNode;
   /** Told which item was pressed. */
   onLook?(item: string): void;
@@ -26,14 +24,13 @@ export interface StandProps {
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, keeps, label, name, drawing, kind, tag, seller, special, counter, onLook, children }: StandProps) {
+export function Stand({ items, keeps, label, name, drawing, kind, tag, seller, counter, onLook, children }: StandProps) {
   const { t } = useLocale();
   const [wanted, setWanted] = useState<string | null>(null);
-  const onCounter = special != null && (wanted === special.item || items.length === 0);
   const first = items.find((item) => item !== null);
   const gone = wanted !== null && !items.includes(wanted);
   // After a purchase, nothing takes the place of the sheet: a second press would buy something else.
-  const chosen = onCounter ? special.item : !gone ? wanted ?? first : keeps?.(wanted) ? wanted : items.includes(null) ? undefined : first;
+  const chosen = !gone ? wanted ?? first : keeps?.(wanted) ? wanted : items.includes(null) ? undefined : first;
   const sheet = useRef<HTMLDivElement>(null);
   // On a phone, the sheet may open below the buttons of the bar.
   useEffect(() => {
@@ -43,12 +40,15 @@ export function Stand({ items, keeps, label, name, drawing, kind, tag, seller, s
     setWanted(item);
     onLook?.(item);
   };
-  const button = (item: string, note: string | null) => (
-    <button type="button" aria-label={name(item)} title={name(item)} aria-pressed={item === chosen} onClick={() => look(item)}>
-      {drawing(item)}
-      {note !== null && <span aria-hidden="true">{note}</span>}
-    </button>
-  );
+  const button = (item: string) => {
+    const note = tag(item);
+    return (
+      <button type="button" aria-label={name(item)} title={name(item)} aria-pressed={item === chosen} onClick={() => look(item)}>
+        {drawing(item)}
+        {note !== null && <span aria-hidden="true">{note}</span>}
+      </button>
+    );
+  };
   return (
     <>
       <div className={seller ? "shelves with-seller" : "shelves"}>
@@ -56,16 +56,11 @@ export function Stand({ items, keeps, label, name, drawing, kind, tag, seller, s
         <ul aria-label={label}>
           {items.map((item, place) => (item === null
             ? <li key={place} className="sold"><div><span className="item-drawing" aria-hidden="true" /><span>{t("shop.sold")}</span></div></li>
-            : <li key={item} className={kind(item)}>{button(item, tag(item))}</li>))}
+            : <li key={item} className={kind(item)}>{button(item)}</li>))}
         </ul>
-        {(special || counter) && (
-          <div className="counter">
-            {special && <div className="legendary">{button(special.item, special.tag)}</div>}
-            {counter}
-          </div>
-        )}
+        {counter && <div className="counter">{counter}</div>}
       </div>
-      {chosen !== undefined && <div ref={sheet} className="item-sheet">{onCounter ? special.sheet : children(chosen)}</div>}
+      {chosen !== undefined && <div ref={sheet} className="item-sheet">{children(chosen)}</div>}
     </>
   );
 }
