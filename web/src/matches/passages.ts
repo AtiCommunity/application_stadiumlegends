@@ -17,6 +17,10 @@ export interface Passage {
   rival: Who | null;
   /** How it ends: handed to a friend, kept or lost in a duel, or as the commentary says. */
   result: "pass" | "kept" | "lost" | Moment["action"];
+  /** How it is shown: the two faces up close, or the whole players for a sliding tackle or a free kick. */
+  shot: "close" | "tackle" | "freeKick";
+  /** Who stands in line in front of a free kick, as in the line-up of the defending side. */
+  wall: readonly number[];
   /** Where the ball is, from the goal of the home side, 0, to the other one, 100. */
   ball: number;
 }
@@ -49,15 +53,28 @@ export function passageAt(match: Sides, step: number): Passage {
   const next = carrierAt(match, step + 1);
   const ball = Math.round(towards(carrier.side, ADVANCE[match[carrier.side].players[carrier.place]!.position] + random() * 14 - 7));
   // Whoever wins the ball is the next to have it.
-  if (next.side !== carrier.side) return { carrier, rival: next, result: "lost", ball };
+  if (next.side !== carrier.side) return { carrier, rival: next, result: "lost", shot: random() < 0.5 ? "tackle" : "close", wall: [], ball };
   const rival = { side: otherSide(carrier.side), place: 1 + Math.floor(random() * (PLAYERS - 1)) };
-  return random() < 0.4 ? { carrier, rival, result: "kept", ball } : { carrier, rival: null, result: "pass", ball };
+  return { carrier, ...(random() < 0.4 ? { rival, result: "kept" } : { rival: null, result: "pass" }), shot: "close", wall: [], ball };
 }
 
+/** Lines of the commentary where nobody can be sliding: a belly, a polite request, a cushion, a shout. */
+const STANDING = [2, 3, 9, 10];
+/** Lines which cannot be told of a free kick: a slip, a backside, a cross, a nutmeg, an overhead kick… */
+const OPEN_PLAY = { goal: [3, 5, 7, 8], save: [5], miss: [3, 6, 10], woodwork: [] as number[] };
+/** Two defenders and two midfielders. */
+const WALL = [2, 3, 5, 6];
+
 /** A moment of the commentary, at last something true. */
-export const passageOf = ({ side, action, actor, rival }: Moment): Passage => ({
-  carrier: { side, place: actor },
-  rival: { side: otherSide(side), place: rival },
-  result: action,
-  ball: towards(side, action === "block" ? 76 : 90),
-});
+export function passageOf(match: Sides, { minute, side, action, line, actor, rival }: Moment): Passage {
+  const shot = action === "block" ? (STANDING.includes(line) ? "close" : "tackle")
+    : !OPEN_PLAY[action].includes(line) && createRandom(`${match.id} free kick ${minute}`)() < 0.4 ? "freeKick" : "close";
+  return {
+    carrier: { side, place: actor },
+    rival: { side: otherSide(side), place: rival },
+    result: action,
+    shot,
+    wall: shot === "freeKick" ? WALL : [],
+    ball: towards(side, { close: 90, tackle: 76, freeKick: 78 }[action === "block" ? "tackle" : shot]),
+  };
+}

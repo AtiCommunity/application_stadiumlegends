@@ -33,9 +33,37 @@ test("everybody sees the same passages, which change from one match to the next"
 });
 
 test("a moment opposes its two players near the goal under attack", () => {
-  const moment = { minute: 9, side: "away", action: "save", line: 1, actor: 9, rival: 0 } as const;
-  expect(passageOf(moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", ball: 10 });
-  expect(passageOf({ ...moment, side: "home", action: "goal" }).ball).toBe(90);
+  const moment = { minute: 9, side: "away", action: "save", line: 5, actor: 9, rival: 0 } as const;
+  expect(passageOf(MATCH, moment)).toEqual({ carrier: { side: "away", place: 9 }, rival: { side: "home", place: 0 }, result: "save", shot: "close", wall: [], ball: 10 });
+  expect(passageOf(MATCH, { ...moment, side: "home", action: "goal", line: 3 }).ball).toBe(90);
+});
+
+test("some balls are lost to a sliding tackle, others standing", () => {
+  const lost = passages.filter(({ result }) => result === "lost");
+  expect(new Set(lost.map(({ shot }) => shot))).toEqual(new Set(["tackle", "close"]));
+  expect(passages.filter(({ result, shot }) => result !== "lost" && shot !== "close")).toEqual([]);
+});
+
+test("some shots are free kicks, with a wall in front of the goalkeeper, when the commentary allows it", () => {
+  const minutes = Array.from({ length: 90 }, (_, minute) => minute);
+  const moment = { side: "home", action: "goal", line: 0, actor: 9, rival: 0 } as const;
+  const kicks = minutes.map((minute) => passageOf(MATCH, { ...moment, minute })).filter(({ shot }) => shot === "freeKick");
+  expect(kicks.length).toBeGreaterThan(15);
+  expect(kicks.length).toBeLessThan(60);
+  for (const { wall, rival } of kicks) {
+    expect(new Set(wall).size).toBe(4);
+    for (const place of wall) expect(FORMATION[place]).toMatch(/defender|midfielder/);
+    expect(wall).not.toContain(rival!.place);
+  }
+  // "Zoé slips. The ball does not."
+  expect(minutes.map((minute) => passageOf(MATCH, { ...moment, line: 3, minute }).shot)).not.toContain("freeKick");
+});
+
+test("a blocked attack is a sliding tackle, unless the commentary tells otherwise", () => {
+  const block = { minute: 9, side: "home", action: "block", actor: 9, rival: 2 } as const;
+  expect(passageOf(MATCH, { ...block, line: 11 }).shot).toBe("tackle");
+  // "Stopped with the belly."
+  expect(passageOf(MATCH, { ...block, line: 2 }).shot).toBe("close");
 });
 
 test.each([SETTINGS.match.welcomeSeconds, SETTINGS.match.clubSeconds])("in a match of %d seconds, a moment is over before the next one", (seconds) => {
