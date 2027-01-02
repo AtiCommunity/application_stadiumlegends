@@ -207,7 +207,7 @@ test("above level 50 an upgrade also costs stars, which the members give", async
   await click(jar.getByRole("button", { name: en["donate.submit"] }));
   await jar.findByText("Stars in the club's jar: 4.");
   expect(server.sent("POST /api/club/donate")).toEqual([{ stars: 2 }]);
-  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toBe("Zoé gave stars: 2");
+  expect(region(en["club.log"]).getByText(/Zoé/).textContent).toMatch(/^Jan 4, \d+:\d\d\s[AP]M Zoé gave stars: 2$/);
 });
 
 test("the last level has nothing left to buy", async () => {

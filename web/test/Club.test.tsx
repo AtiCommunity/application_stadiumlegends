@@ -48,12 +48,14 @@ test("a club shows its crest, its members, their roles and who is away", async (
   await title("Squirrel Rovers");
   expect(document.querySelector("main .crest")).toBeTruthy();
   const rows = within(screen.getByRole("region", { name: /Members/ })).getAllByRole("listitem").map((row) => row.textContent);
-  expect(rows).toHaveLength(3);
+  expect(rows).toHaveLength(4);
   expect(rows[0]).toContain("Ada");
   expect(rows[0]).toContain(en["role.president"]);
   expect(rows[0]).toContain("61");
   expect(rows[1]).toContain(en["role.captain"]);
   expect(rows[2]).toContain(en["club.away"]);
+  expect(rows[2]).toMatch(/^3Cy/);
+  expect(rows[3]).toBe("15 places left");
   screen.getByRole("heading", { name: "Members (3 / 18)" });
 });
 

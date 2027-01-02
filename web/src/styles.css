@@ -3434,6 +3434,11 @@ html:has(.bottom) {
   padding: 0.25rem 0.6rem;
 }
 
+.log time {
+  color: var(--card);
+  font-variant-numeric: tabular-nums;
+}
+
 .log ul {
   display: grid;
   gap: 0.15rem;
@@ -3575,6 +3580,27 @@ html:has(.bottom) {
 
 .members li {
   grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.members li:has(> .number) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+/* On the back of the shirt. */
+.members .number {
+  min-width: 2.2rem;
+  color: var(--card);
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* The places that wait for someone. */
+.members .free {
+  grid-template-columns: minmax(0, 1fr);
+  border: 2px dashed rgb(255 255 255 / 45%);
+  background: none;
+  text-align: center;
 }
 
 .clubs .name {
