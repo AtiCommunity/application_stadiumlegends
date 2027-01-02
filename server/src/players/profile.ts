@@ -6,6 +6,7 @@ import type { Profile } from "../api.ts";
 import { activeSince, withCrest } from "../clubs/read.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { talent } from "../game/skills.ts";
+import { readRecord } from "../matches/record.ts";
 import { NEWEST_FIRST } from "../progress/trophies.ts";
 import { readStanding } from "../rankings/read.ts";
 
@@ -15,9 +16,10 @@ export async function readProfile(pool: pg.Pool, nickname: string, now: Date): P
     `SELECT account_id AS id, talent_points AS points, popularity, email IS NOT NULL AND last_seen_at >= $2 AS ranked
      FROM players JOIN accounts a ON a.id = account_id WHERE nickname_key = $1`, [keyOf(nickname), activeSince(now)]);
   if (!found) return null;
-  const [player, standing, { rows: trophies }] = await Promise.all([
+  const [player, standing, record, { rows: trophies }] = await Promise.all([
     readPlayer(pool, found.id),
     found.ranked ? readStanding(pool, found.id, "all", now) : null,
+    readRecord(pool, found.id, now),
     pool.query<Profile["trophies"][number]>(`SELECT season_id AS season, kind, rank, club FROM trophies WHERE account_id = $1 ORDER BY ${NEWEST_FIRST}`, [found.id]),
   ]);
   return player && {
@@ -25,6 +27,7 @@ export async function readProfile(pool: pg.Pool, nickname: string, now: Date): P
     talent: talent(found.points),
     rank: standing?.rank ?? null,
     level: popularityLevel(found.popularity),
+    record,
     trophies: trophies.map((trophy) => ({ ...trophy, club: trophy.club && withCrest(trophy.club) })),
   };
 }

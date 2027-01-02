@@ -89,6 +89,21 @@ export interface Trophy {
   stars: number;
 }
 
+/** What a player did in all their finished matches, friendlies included. */
+export interface CareerRecord {
+  won: number;
+  drawn: number;
+  lost: number;
+  goals: number;
+  /** Goals included, without the attacks that a defender stopped. */
+  shots: number;
+  saves: number;
+  /** The attacks they stopped as a defender. */
+  blocks: number;
+  /** Matches without a goal against, played as a goalkeeper or a defender. */
+  cleanSheets: number;
+}
+
 /** A player as everybody sees them. */
 export interface Profile extends Player {
   talent: number;
@@ -96,6 +111,7 @@ export interface Profile extends Player {
   rank: number | null;
   /** Of popularity. */
   level: number;
+  record: CareerRecord;
   /** The latest first. */
   trophies: Omit<Trophy, "stars">[];
 }
@@ -139,6 +155,7 @@ export interface Progress {
   league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */
   standing: PlayerStanding | null;
+  record: CareerRecord;
   /** The latest match. Once over, collecting credits its reward, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
@@ -189,7 +206,7 @@ export interface MatchPlayer {
   name: string;
   position: Position;
   /** What a real player looks like today. */
-  drawn?: Pick<Player, "look" | "outfit">;
+  drawn?: Pick<Player, "look">;
 }
 
 /** A match as far as it has been played: what comes next is never here, not even how much is left. */
