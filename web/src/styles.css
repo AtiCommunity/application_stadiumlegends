@@ -1587,15 +1587,8 @@ button.quiet {
 }
 
 .under-way .cast {
-  width: min(70%, 24rem, 45dvh);
+  width: 100%;
   min-height: 12rem;
-}
-
-.under-way .prop {
-  position: absolute;
-  right: -18%;
-  bottom: 2%;
-  width: 36%;
 }
 
 .progress-sheet {
@@ -1672,18 +1665,6 @@ button.quiet {
   .sheet {
     grid-area: 2 / 2;
     align-self: end;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .under-way .prop {
-    animation: bounce 0.5s ease-in infinite alternate-reverse;
-  }
-
-  @keyframes bounce {
-    to {
-      transform: translateY(-60%);
-    }
   }
 }
 

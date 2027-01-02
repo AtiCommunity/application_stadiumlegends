@@ -1,14 +1,10 @@
-/* The scene of a training that goes on. Without motion, each one is a still picture that makes sense. */
+/* The scene of a training or a job that goes on. Without motion, each one is a still picture that makes sense. */
 .under-way .act {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
-}
-
-.under-way .cast:has(.act) {
-  width: 100%;
 }
 
 :is(.crash, .splat, .mud) {
@@ -254,4 +250,158 @@
   @keyframes crawling {
     to { transform: scaleX(0.86); }
   }
+
+  /* Jobs: the same few motions, for the player and for what is around. */
+  .do-sway { animation: do-sway 1.3s ease-in-out infinite alternate; }
+  .do-walk { animation: do-walk 1.1s ease-in-out infinite; }
+  .do-stoop { animation: do-stoop 3s ease-in-out infinite; }
+  .do-tug { animation: do-tug 1.2s ease-in-out infinite; }
+  .do-chew { animation: do-chew 0.35s ease-in-out infinite alternate; }
+  .do-hop { animation: do-hop 1.8s linear infinite; }
+  .do-splash { animation: do-splash 1.8s ease-out infinite; }
+  .do-shuffle { animation: do-shuffle 0.9s ease-in-out infinite alternate; }
+  .do-dive { animation: do-dive 4s ease-in infinite; }
+  .do-slide { animation: do-slide 1s ease-in-out infinite alternate; }
+  .do-swing { animation: do-swing 1.4s ease-in-out infinite alternate; }
+  .do-jiggle { animation: do-jiggle 0.3s ease-in-out infinite alternate; }
+  .do-rise { animation: do-rise 2.4s ease-out infinite backwards; }
+  .do-fall { animation: do-fall 3s linear infinite backwards; }
+  .do-pop { animation: do-pop 4s ease-out infinite; }
+  .do-peek { animation: do-peek 4s ease-in-out infinite; }
+  .do-peck { animation: do-peck 1.2s ease-in-out infinite; }
+  .do-toss { animation: do-toss 3s linear infinite; }
+  .do-bite { animation: do-bite 2s ease-in infinite; }
+  .do-spin { animation: do-spin 3s linear infinite; }
+  .do-blink { animation: do-blink 3.4s linear infinite; }
+  .do-meet { animation: do-meet 4s ease-in-out infinite; }
+  .later { animation-delay: 0.8s; }
+  .last { animation-delay: 1.6s; }
+
+  @keyframes do-sway {
+    from { transform: rotate(-4deg); }
+    to { transform: rotate(4deg); }
+  }
+
+  @keyframes do-walk {
+    0%, 50%, 100% { transform: none; }
+    25% { transform: translateY(-14px) rotate(-5deg); }
+    75% { transform: translateY(-14px) rotate(5deg); }
+  }
+
+  @keyframes do-stoop {
+    0%, 20%, 90%, 100% { transform: none; }
+    35%, 75% { transform: rotate(13deg); }
+    55% { transform: rotate(17deg); }
+  }
+
+  @keyframes do-tug {
+    0%, 100% { transform: none; }
+    45%, 60% { transform: translateX(-16px) rotate(-10deg); }
+  }
+
+  @keyframes do-chew {
+    to { transform: scale(1.02, 0.97); }
+  }
+
+  @keyframes do-hop {
+    0%, 62%, 100% { transform: none; }
+    12% { transform: scale(1.06, 0.86); animation-timing-function: ease-out; }
+    36% { transform: translateY(-110px) scale(0.97, 1.06); animation-timing-function: ease-in; }
+    56% { transform: scale(1.08, 0.84); }
+  }
+
+  @keyframes do-splash {
+    0%, 52% { transform: scale(0.3); opacity: 0; }
+    60% { transform: none; opacity: 1; }
+    82%, 100% { transform: scale(1.3, 0.3); opacity: 0; }
+  }
+
+  @keyframes do-shuffle {
+    from { transform: translateX(-22px) rotate(-2deg); }
+    to { transform: translateX(22px) rotate(2deg); }
+  }
+
+  @keyframes do-dive {
+    0%, 10%, 100% { transform: none; }
+    18% { transform: rotate(7deg); animation-timing-function: ease-in; }
+    36% { transform: translate(170px, -92px) rotate(-88deg); }
+    40% { transform: translate(170px, -92px) rotate(-80deg); }
+    44%, 84% { transform: translate(170px, -92px) rotate(-88deg); }
+  }
+
+  @keyframes do-slide {
+    from { transform: translateX(-38px); }
+    to { transform: translateX(38px); }
+  }
+
+  @keyframes do-swing {
+    from { transform: rotate(-13deg); }
+    to { transform: rotate(13deg); }
+  }
+
+  @keyframes do-jiggle {
+    from { transform: rotate(-3deg); }
+    to { transform: rotate(3deg); }
+  }
+
+  @keyframes do-rise {
+    0% { transform: translateY(30px) scale(0.4); opacity: 0; }
+    25% { opacity: 1; }
+    100% { transform: translate(14px, -110px) scale(1.2); opacity: 0; }
+  }
+
+  @keyframes do-fall {
+    from { transform: translateY(-620px); }
+    to { transform: translateY(620px); }
+  }
+
+  @keyframes do-pop {
+    0%, 42% { transform: scale(0.1); opacity: 0; }
+    48% { transform: scale(1.2); opacity: 1; }
+    54%, 86% { transform: none; opacity: 1; }
+    92%, 100% { transform: scale(0.1); opacity: 0; }
+  }
+
+  @keyframes do-peek {
+    0%, 12%, 92%, 100% { transform: translateY(150px); }
+    22%, 82% { transform: none; }
+    40%, 60% { transform: rotate(-5deg); }
+    50%, 70% { transform: rotate(5deg); }
+  }
+
+  @keyframes do-peck {
+    0%, 30%, 70%, 100% { transform: none; }
+    50% { transform: rotate(-28deg); }
+  }
+
+  @keyframes do-toss {
+    0%, 30% { transform: none; }
+    45% { transform: translate(110px, -210px) rotate(300deg); }
+    60%, 99% { transform: translate(196px, 60px) rotate(600deg); opacity: 1; }
+    100% { transform: none; opacity: 0; }
+  }
+
+  @keyframes do-bite {
+    0%, 20% { transform: none; opacity: 1; }
+    50% { transform: translate(-4px, -160px) scale(0.9); opacity: 1; }
+    64% { transform: translate(-4px, -160px) scale(0.1); opacity: 0; }
+    65%, 90% { transform: none; opacity: 0; }
+    100% { transform: none; opacity: 1; }
+  }
+
+  @keyframes do-spin {
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes do-blink {
+    0%, 88%, 96%, 100% { transform: none; }
+    92% { transform: scaleY(0.1); }
+  }
+
+  @keyframes do-meet {
+    0%, 15%, 95%, 100% { transform: translateX(var(--away, -46px)); }
+    42%, 88% { transform: none; }
+  }
+
+  .do-meet.other { --away: 46px; }
 }

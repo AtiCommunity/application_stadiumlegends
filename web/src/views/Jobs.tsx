@@ -1,14 +1,11 @@
 import { useState } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
-import { Character } from "../character/Character.tsx";
+import { shiftOf } from "../activities/shifts.tsx";
 import { Clerk, Office } from "../character/Office.tsx";
-import { Pitch } from "../character/Scene.tsx";
 import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { JobsIcon } from "../icons.tsx";
-import { shirtOf } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
 import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
@@ -35,20 +32,21 @@ export function Jobs({ player }: { player: Player }) {
   const { maxHours } = SETTINGS.jobs;
   const { known, startJob } = useProgress();
   const [hours, setHours] = useState(1);
+  const activity = typeof known === "object" ? known.progress.activity : null;
+  const shift = activity?.kind === "job" ? shiftOf(activity.job) : null;
   const ahead = typeof known === "object" ? known.ahead : 0;
   /** When the work would be over, drinks included. */
   const end = (speed: number) => new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" })
     .format(Date.now() + ahead + hours * (1 - speed) * 3_600_000);
-  const working = typeof known === "object" && known.progress.activity?.kind === "job";
   return (
     <Place
       title={t("jobs.title")}
       heading={t("jobs.offers")}
       action={t("training.work")}
       kind="job"
-      backdrop={working ? <Pitch /> : <Office />}
+      backdrop={shift ? <shift.Place /> : <Office />}
       host={<Clerk />}
-      busy={<><Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
+      busy={shift && <shift.Scene player={player} />}
       remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);

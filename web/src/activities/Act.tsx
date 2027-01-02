@@ -1,11 +1,17 @@
 /** The player in the middle of something. What moves, and how, is in `activities.css`. */
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { Drawing } from "../character/Character.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 
 /** Who does it. */
 export type Actor = Pick<Player, "nickname" | "look" | "club">;
+
+/** Where something goes on, and what the player does there. */
+export interface Staging {
+  Place(): ReactElement;
+  Scene(props: { player: Actor }): ReactElement;
+}
 
 /** Draws its content around x,y, and moves it around that point. `motion`: a class of `activities.css`. */
 export function Moving({ x = 0, y = 0, motion, children }: { x?: number; y?: number; motion: string; children: ReactNode }) {

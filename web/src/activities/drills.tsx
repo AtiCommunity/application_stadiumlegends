@@ -1,16 +1,10 @@
 /** One scene for each training: where it takes place, and what the player goes through. */
-import type { ReactElement } from "react";
 import { Group, Ink, INK, Shape } from "../character/ink.tsx";
 import { Ball } from "../icons.tsx";
-import { Act, Moving, type Actor } from "./Act.tsx";
+import { Act, Moving, type Staging } from "./Act.tsx";
 import { Backstreet, Bog, Gymnasium, Outskirts, Track } from "./places.tsx";
 
-export interface Drill {
-  Place(): ReactElement;
-  Scene(props: { player: Actor }): ReactElement;
-}
-
-const BigBall = () => <Group scale={1.5}><Ball /></Group>;
+export const BigBall = () => <Group scale={1.5}><Ball /></Group>;
 
 const Burst = ({ color }: { color: string }) => (
   <Shape d="M0-44L12-18L40-26L24-2L46 16L16 16L10 42L-6 18L-34 32L-22 6L-46-6L-18-14Z" fill={color} width={4} />
@@ -26,7 +20,7 @@ const Car = () => (
 );
 
 /** The goal is under the car park. The ball is not. */
-const shooting: Drill = {
+const shooting: Staging = {
   Place: Outskirts,
   Scene: ({ player }) => (
     <Act
@@ -64,7 +58,7 @@ const Mate = () => (
   </>
 );
 
-const passing: Drill = {
+const passing: Staging = {
   Place: Backstreet,
   Scene: ({ player }) => (
     <Act player={player} motion="passer">
@@ -88,7 +82,7 @@ const Dummy = () => (
   </>
 );
 
-const tackling: Drill = {
+const tackling: Staging = {
   Place: Bog,
   Scene: ({ player }) => (
     <Act player={player} motion="sliding">
@@ -124,7 +118,7 @@ const Pie = () => (
 );
 
 /** Jumps over the first thing, ducks under the second. Not under the third. */
-const reflexes: Drill = {
+const reflexes: Staging = {
   Place: Gymnasium,
   Scene: ({ player }) => (
     <Act
@@ -155,7 +149,7 @@ const Snail = () => (
   </>
 );
 
-const stamina: Drill = {
+const stamina: Staging = {
   Place: Track,
   Scene: ({ player }) => (
     <Act player={player} motion="running">
@@ -169,7 +163,7 @@ const stamina: Drill = {
   ),
 };
 
-const DRILLS: Partial<Record<string, Drill>> = { shooting, passing, tackling, reflexes, stamina };
+const DRILLS: Partial<Record<string, Staging>> = { shooting, passing, tackling, reflexes, stamina };
 
 /** A skill without a scene of its own borrows one. */
-export const drillOf = (skill: string): Drill => DRILLS[skill] ?? shooting;
+export const drillOf = (skill: string): Staging => DRILLS[skill] ?? shooting;
