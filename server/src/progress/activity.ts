@@ -9,7 +9,7 @@ import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { findAtWork } from "../game/shop.ts";
 import type { Skill } from "../game/skills.ts";
-import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, type TrainingOffer } from "../game/training.ts";
+import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, wholePoints, type TrainingOffer } from "../game/training.ts";
 import { bonusOf, move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
@@ -25,12 +25,11 @@ export function trainingsOf(state: PlayerState): TrainingOffer[] {
   const random = createRandom(`training:${state.accountId}:${state.trainingDraw}`);
   return drawTrainings(random, state.position, nextInCombo(state.position, state.trainingLast)).map((skill) => {
     const { minutes, coins } = drawSession(random);
-    const level = levelOf(state, skill);
-    return { skill, minutes, energy: trainingEnergy(skill, minutes, clubBonus("coach", state.levels.coach)), coins, level, points: pointsOf(state, skill, minutes, 0) / 1000 };
+    return { skill, minutes, energy: trainingEnergy(skill, minutes, clubBonus("coach", state.levels.coach)), coins, level: state.skills[skill], points: wholePoints(state.skillParts[skill] ?? 0, pointsOf(state, skill, minutes, 0)).points };
   });
 }
 
-/** The skill with the part of the next point already earned. */
+/** The skill with what is left over from the former trainings, which nobody sees. */
 const levelOf = (state: PlayerState, skill: Skill): number => state.skills[skill] + (state.skillParts[skill] ?? 0) / 1000;
 
 /** In thousandths. What the coach saves does not count: it gives as much for less energy. */
@@ -44,16 +43,16 @@ export async function collect(client: pg.PoolClient, state: PlayerState, now: Da
   await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
   state.activity = null;
   if (activity.kind === "training") {
-    const { subject: skill, points, coins } = activity;
-    const thousandths = (state.skillParts[skill] ?? 0) + points;
-    state.skills[skill] += Math.floor(thousandths / 1000);
-    state.skillParts[skill] = thousandths % 1000;
+    const { subject: skill, coins } = activity;
+    const { points, left } = wholePoints(state.skillParts[skill] ?? 0, activity.points);
+    state.skills[skill] += points;
+    state.skillParts[skill] = left;
     if (coins > 0) await move(client, state, { currency: "coins", amount: coins, reason: "training" }, now);
     const { trainings, stars } = SETTINGS.training.star;
     state.trainingsToday++;
     const earned = state.trainingsToday === trainings ? stars : 0;
     if (earned > 0) await move(client, state, { currency: "stars", amount: earned, reason: "training" }, now);
-    return { kind: "training", skill, points: points / 1000, coins, stars: earned };
+    return { kind: "training", skill, points, coins, stars: earned };
   }
   await move(client, state, { currency: "coins", amount: activity.coins, reason: "job" }, now);
   state.popularity += activity.popularity;

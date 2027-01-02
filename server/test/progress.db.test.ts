@@ -46,7 +46,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
   });
   expect(progress.jobs).toHaveLength(1);
   expect(progress.trainings.map(({ level }) => level)).toEqual([10, 10, 10]);
-  for (const { skill, minutes, points } of progress.trainings) expect(points).toBe(trainingThousandths(10, trainingEnergy(skill, minutes)) / 1000);
+  for (const { skill, minutes, points } of progress.trainings) expect(points).toBe(Math.floor(trainingThousandths(10, trainingEnergy(skill, minutes)) / 1000));
   await checkLedger(pool);
 }));
 
@@ -134,8 +134,8 @@ test("trainings in the right order make a combo, which a wrong one or a job ends
     points.push(reward?.kind === "training" && reward.points);
   }
   // Stamina takes twice the energy, and gives more than twice the points. The fifth is the first skill again, from 15 on.
-  expect(points).toEqual([5, 10.92, 5.8, 6.2, 5.2]);
-  // What is over a whole point is kept.
+  expect(points).toEqual([5, 10, 5, 6, 5]);
+  // What is over a whole point is kept, unseen.
   expect((await read(zoe)).skills).toMatchObject({ shooting: 20, stamina: 20, sprint: 15, heading: 16 });
   expect((await pool.query("SELECT skill_parts FROM players")).rows).toEqual([{ skill_parts: { shooting: 200, stamina: 920, sprint: 800, heading: 200 } }]);
   const { combo, jobs } = await read(zoe);
