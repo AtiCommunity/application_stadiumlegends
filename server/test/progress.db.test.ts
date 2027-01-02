@@ -43,7 +43,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
     skills: { shooting: 10, passing: 10, tackling: 10, reflexes: 10, stamina: 10 },
     popularity: { level: 1, points: 0, next: 20 },
   });
-  expect(progress.jobs).toHaveLength(3);
+  expect(progress.jobs).toHaveLength(1);
   expect(progress.trainings.map(({ level }) => level)).toEqual([10, 10, 10]);
   for (const { minutes, points } of progress.trainings) expect(points).toBe(minutes / 2);
   await checkLedger(pool);
@@ -51,7 +51,7 @@ test("a new player starts with 10 everywhere, 100 coins and a whole day of energ
 
 test("a job lasts the hours chosen, takes no energy, and brings coins and fame once, after its time", () => withSchema(async (pool) => {
   const { game, zoe } = await guest(pool);
-  const offer = (await read(zoe)).jobs[1]!;
+  const offer = (await read(zoe)).jobs[0]!;
   const started = (await work(zoe, offer.job, 3)).json<Progress>();
   const coins = 3 * offer.coinsPerHour;
   expect(started).toMatchObject({ energy: 100, coins: 100, activity: { kind: "job", job: offer.job, coins, endsAt: "2027-01-04T15:00:00.000Z" } });
@@ -235,7 +235,7 @@ test("what cannot be started says why and costs nothing", () => withSchema(async
   await pool.query("UPDATE players SET energy = 5");
   await refused(train(pool, zoe, "shooting"), "no_energy");
   // Tired legs can still work.
-  expect((await work(zoe, (await read(zoe)).jobs[1]!.job)).statusCode).toBe(200);
+  expect((await work(zoe, (await read(zoe)).jobs[0]!.job)).statusCode).toBe(200);
   game.wait(1);
   await collect(zoe);
   expect((await ask(zoe, "juggling")).statusCode).toBe(400);

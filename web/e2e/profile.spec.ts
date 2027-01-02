@@ -12,7 +12,7 @@ for (const locale of ["fr-FR", "en-GB"]) {
   test.describe(locale, () => {
     test.use({ locale, viewport: { width: 320, height: 700 } });
     test("from a page of the ranking to a profile, and back to the same page", async ({ page }) => {
-      await page.route("**/api/me", (route) => route.fulfill({ json: { player: { nickname: "Zoé", position: "forward", look, outfit: {}, club: card("nap") }, account: "permanent" } }));
+      await page.route("**/api/me", (route) => route.fulfill({ json: { player: { nickname: "Zoé", position: "forward", look, nationality: "FR", outfit: {}, club: card("nap") }, account: "permanent" } }));
       await serveProgress(page, PROGRESS);
       await page.route("**/api/rankings/players?*", (route) => {
         const from = Number(new URL(route.request().url()).searchParams.get("from") ?? 1);
@@ -20,7 +20,7 @@ for (const locale of ["fr-FR", "en-GB"]) {
       });
       await page.route(`**/api/players/${encodeURIComponent(WIDE)}`, (route) => route.fulfill({
         json: {
-          nickname: WIDE, position: "goalkeeper", look, outfit: {}, club: long, talent: 123_456, rank: 123_456, level: 10, record: { ...RECORD, won: 12_345 },
+          nickname: WIDE, position: "goalkeeper", look, nationality: "FR", outfit: {}, club: long, talent: 123_456, rank: 123_456, level: 10, record: { ...RECORD, won: 12_345 },
           trophies: [{ season: 1234, kind: "podium", rank: 3, club: null }, { season: 12, kind: "champion", rank: null, club: long }],
         },
       }));
