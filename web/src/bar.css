@@ -365,7 +365,7 @@
     display: block;
   }
 
-  .account {
+  .account:has(form) {
     gap: 0.3rem;
   }
 
@@ -374,7 +374,7 @@
   }
 
   .account .field input:not([type="checkbox"]) {
-    min-height: 2.6rem;
+    min-height: 2.75rem;
   }
 
   .account .button {
