@@ -4,6 +4,7 @@ import { FORMATION, FORMATIONS, type Formation } from "../../src/game/formation.
 import { ACTIONS, playMatch, type Lineup, type PlayedMatch } from "../../src/game/match.ts";
 import { knownTactics, TACTICS, type Tactic } from "../../src/game/tactics.ts";
 import { PASSING_STYLES, TACKLING_STYLES, type Styles } from "../../src/game/styles.ts";
+import { SKILLS, type Skills } from "../../src/game/skills.ts";
 import type { Position } from "../../src/look.ts";
 
 const MATCHES = 4000;
@@ -45,10 +46,10 @@ test("the score is the number of goals of each side", () => {
   }
 });
 
-test("attackers attack, anybody but a goalkeeper blocks, goalkeepers save", () => {
+test("anybody attacks, anybody but a goalkeeper blocks, goalkeepers save", () => {
   for (const { moments } of equal) {
     for (const { action, actor, rival } of moments) {
-      expect(["forward", "midfielder"]).toContain(FORMATION[actor]);
+      expect(FORMATION[actor]).toBeTruthy();
       expect(FORMATION[rival] === "goalkeeper").toBe(action !== "block");
     }
   }
@@ -61,7 +62,7 @@ test("attackers attack, anybody but a goalkeeper blocks, goalkeepers save", () =
 
 test("no line is used twice for the same action in a match", () => {
   for (const { moments, opening, halfTime, final } of equal) {
-    const lines = moments.map(({ action, line }) => `${action} ${line}`);
+    const lines = moments.map(({ action, line, report }) => `${report} ${action} ${line}`);
     expect(new Set(lines).size).toBe(lines.length);
     for (const { line } of moments) expect(line >= 0 && line < 12 && Number.isInteger(line)).toBe(true);
     for (const line of [opening, halfTime, final]) expect(line >= 0 && line < 6 && Number.isInteger(line)).toBe(true);
@@ -127,14 +128,14 @@ test("scorers, goalkeepers who save and stronger players are graded above their 
 
 const NAMES = Object.keys(FORMATIONS) as Formation[];
 
-test.each(NAMES)("%s has the players that it says, and only they attack and block", (formation) => {
+test.each(NAMES)("%s has the players that it says, and only they block", (formation) => {
   const positions = FORMATIONS[formation];
   const count = (position: Position) => positions.filter((other) => other === position).length;
   expect(positions).toHaveLength(11);
   expect(positions[0]).toBe("goalkeeper");
   expect([count("defender"), count("midfielder"), count("forward")].join("-")).toBe(formation);
   for (const { moments } of play(side(100, {}, formation), side(100), 300)) for (const { side: by, action, actor, rival } of moments) {
-    if (by === "home") expect(["forward", "midfielder"]).toContain(positions[actor]);
+    if (by === "home") expect(positions[actor]).toBeTruthy();
     else expect(positions[rival] === "goalkeeper").toBe(action !== "block");
   }
 });
@@ -208,7 +209,9 @@ test("each duel has one winner and one loser, and goalkeepers have none", () => 
     expect(match.duels!.map((team) => team.length)).toEqual([11, 11]);
     expect([won(match, 0), lost(match, 0)]).toEqual([lost(match, 1), won(match, 1)]);
     expect(won(match, 0) + lost(match, 0)).toBeGreaterThanOrEqual(40);
-    expect(match.duels!.map(([goalkeeper]) => goalkeeper)).toEqual([[0, 0], [0, 0]]);
+    // But for those who go up the pitch.
+    const stopped = (team: "home" | "away") => match.moments.filter(({ side: by, action, actor }) => by === team && action === "block" && actor === 0).length;
+    expect(match.duels!.map(([goalkeeper]) => goalkeeper)).toEqual([[0, stopped("home")], [0, stopped("away")]]);
   }
 });
 
@@ -240,9 +243,10 @@ test("some chances are free kicks, after the foul of a defender", () => {
   for (const match of equal) {
     const lines = fouls(match).map(({ foul }) => foul!.line);
     expect(new Set(lines).size).toBe(lines.length);
-    for (const { action, line, foul } of fouls(match)) {
+    for (const { action, line, foul, report } of fouls(match)) {
       expect(action).not.toBe("block");
-      expect(OPEN_PLAY[action]).not.toContain(line);
+      if (report) expect(report).toBe("long");
+      else expect(OPEN_PLAY[action]).not.toContain(line);
       expect(FORMATION[foul!.by]).toBe("defender");
       expect(foul!.line >= 0 && foul!.line < 12).toBe(true);
     }
@@ -255,3 +259,52 @@ test("hard tackles make more fouls, soft ones fewer", () => {
   expect(soft).toBeLessThan(normal!);
   expect(normal).toBeLessThan(hard!);
 });
+
+const many = play(side(100), side(100), 20_000);
+const all = many.flatMap(({ moments }) => moments);
+
+test("every position scores, the further from the goal the less often", () => {
+  const goals = (position: Position) => all.filter(({ action, actor }) => action === "goal" && FORMATION[actor] === position).length / many.length;
+  const [goalkeeper, defender, midfielder, forward] = (["goalkeeper", "defender", "midfielder", "forward"] as const).map(goals);
+  expect(forward).toBeGreaterThan(midfielder!);
+  expect(midfielder).toBeGreaterThan(defender!);
+  expect(defender).toBeGreaterThan(goalkeeper!);
+  // One of the two goalkeepers, every 15 to 30 matches.
+  expect(goalkeeper).toBeGreaterThan(1 / 30);
+  expect(goalkeeper).toBeLessThan(1 / 12);
+});
+
+test("a goalkeeper shoots from home, or goes up the pitch and has more opponents to beat", () => {
+  const blocked = (kept: (moment: PlayedMatch["moments"][number]) => boolean) => {
+    const among = all.filter(kept);
+    return among.filter(({ action }) => action === "block").length / among.length;
+  };
+  expect(blocked(({ kind }) => kind === "clearance")).toBe(0);
+  expect(blocked(({ report }) => report === "keeper")).toBeGreaterThan(1.8 * blocked(({ actor, kind }) => FORMATION[actor] === "forward" && kind !== "empty"));
+  for (const { kind, report, actor } of all) expect(kind === "clearance" || report === "keeper").toBe(kind !== "empty" && actor === 0);
+});
+
+test("whoever stops a goalkeeper far from home may shoot at the empty goal, and nobody saves it", () => {
+  let empty = 0;
+  let stopped = 0;
+  for (const { moments } of many) moments.forEach((moment, index) => {
+    const before = moments[index - 1];
+    if (before?.report === "keeper" && before.action === "block") stopped++;
+    if (moment.kind !== "empty") return;
+    empty++;
+    expect(before).toMatchObject({ report: "keeper", action: "block", actor: moment.rival, rival: moment.actor });
+    expect(moment.side).not.toBe(before!.side);
+    expect(["goal", "miss", "woodwork"]).toContain(moment.action);
+  });
+  expect(empty / stopped).toBeGreaterThan(0.5);
+  expect(empty / stopped).toBeLessThan(0.7);
+});
+
+test("a goalkeeper with great clearances scores more often from home", () => {
+  const scored = (clearances: number) => {
+    const home = side(100);
+    home.players[0]!.skills = { ...Object.fromEntries(SKILLS.map((skill) => [skill, 20])) as Skills, clearances };
+    return play(home, side(100), 20_000).flatMap(({ moments }) => moments).filter((moment) => moment.side === "home" && moment.kind === "clearance" && moment.action === "goal").length;
+  };
+  expect(scored(40)).toBeGreaterThan(1.3 * scored(20));
+}, 20_000);

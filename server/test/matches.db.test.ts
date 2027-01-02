@@ -87,7 +87,7 @@ test("before its time, no answer gives away a moment, the score, a grade, a rewa
     }
     // Who attacks next is known ahead, never how it ends.
     const coming = result.moments[match.moments.length];
-    expect(match.next).toEqual(coming ? { side: coming.side, actor: coming.actor, ...(coming.foul && { foul: coming.foul }), at: expect.any(String) } : null);
+    expect(match.next).toEqual(coming ? { side: coming.side, actor: coming.actor, ...(coming.kind && { kind: coming.kind }), ...(coming.foul && { foul: coming.foul }), at: expect.any(String) } : null);
     if (coming) expect(Date.parse(match.next!.at)).toBeGreaterThan(Date.parse(match.now));
     seen = match.moments.length;
     game.wait(2 * SECOND);

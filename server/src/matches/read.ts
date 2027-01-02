@@ -56,7 +56,7 @@ function show(row: Row, now: Date): Match {
     halfTime: happened(at(times.halfTime)) ? result.halfTime : null,
     moments,
     nextAt: over ? null : new Date(Math.min(...next)).toISOString(),
-    next: coming && !over ? { side: coming.side, actor: coming.actor, ...(coming.foul && { foul: coming.foul }), at: new Date(at(times.moments[moments.length]!)).toISOString() } : null,
+    next: coming && !over ? { side: coming.side, actor: coming.actor, ...(coming.kind && { kind: coming.kind }), ...(coming.foul && { foul: coming.foul }), at: new Date(at(times.moments[moments.length]!)).toISOString() } : null,
     end: over ? {
       line: result.final,
       grades: result.grades,
