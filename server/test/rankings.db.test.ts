@@ -164,6 +164,29 @@ test("each position has its own ranking, where only those who play there have a 
   expect((await zoe.send("GET", "/api/rankings/players?position=striker")).statusCode).toBe(400);
 }));
 
+test("a name is found wherever it is ranked, and a club too", () => withSchema(async (pool) => {
+  const { game, zoe } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await worth(pool, "Ada", 1);
+  const far = await ranking(zoe, "name=ada");
+  expect(far).toMatchObject({ from: 501, found: 3 + 48 * 11 });
+  expect(far.players[far.found! - far.from]!.nickname).toBe("Ada");
+  // Without the accent, and by its beginning.
+  const close = await ranking(zoe, "name=ZO&fictional=hidden");
+  expect(close.players[close.found! - 1]!.nickname).toBe("Zoé");
+  const { rows: [someone] } = await pool.query<{ name: string }>("SELECT name FROM fictional_players ORDER BY length(name) DESC LIMIT 1");
+  const fictional = await ranking(zoe, `name=${encodeURIComponent(someone!.name.toUpperCase())}`);
+  expect(fictional.players[fictional.found! - fictional.from]!.nickname).toBe(someone!.name);
+  for (const name of ["Nobody at all", "%", "_", "%25"]) expect((await ranking(zoe, `name=${encodeURIComponent(name)}`)).found, name).toBeNull();
+  expect((await ranking(zoe)).found).toBeUndefined();
+
+  const clubs = async (query: string) => (await zoe.send("GET", `/api/rankings/clubs?${query}`)).json<ClubRanking>();
+  const { clubs: [, second] } = await clubs("from=1");
+  expect((await clubs(`club=${second!.id}`)).found).toBe(2);
+  expect((await clubs("club=999999")).found).toBeNull();
+}));
+
 test("a guest gets the rank they would have, and nobody sees them", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   const gus = await guest(game, "Gus");

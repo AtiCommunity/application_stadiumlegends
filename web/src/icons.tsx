@@ -74,6 +74,16 @@ export const ChatIcon = () => (
   </Icon>
 );
 
+/** Looks for a name. */
+export const LensIcon = () => (
+  <Icon>
+    <path d="M8 8L26 26" stroke={INK} strokeWidth="13" strokeLinecap="round" />
+    <path d="M8 8L26 26" stroke="#c9803f" strokeWidth="6" strokeLinecap="round" />
+    <circle cx="-6" cy="-6" r="18" fill="#cfeaff" stroke={INK} strokeWidth="5" />
+    <path d="M-16-8Q-14-16-6-17" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+  </Icon>
+);
+
 /** A cup, its straw, and a few chips. */
 export const SnacksIcon = () => (
   <Icon>

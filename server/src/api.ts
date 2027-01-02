@@ -301,6 +301,8 @@ export interface League {
 export interface ClubRanking {
   from: number;
   total: number;
+  /** The rank of the club that was asked for. Null: it is not in this ranking. */
+  found?: number | null;
   yours: number | null;
   clubs: (ClubCard & { rank: number; points: number })[];
 }
@@ -319,6 +321,8 @@ export interface PlayerStanding {
 export interface PlayerRanking {
   from: number;
   total: number;
+  /** The rank of the name that was searched. Null: nobody here has one like it. */
+  found?: number | null;
   you: PlayerStanding | null;
   /** `fictional`: a player of the game, who wins nothing. */
   players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];

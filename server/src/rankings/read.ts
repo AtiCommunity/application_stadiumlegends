@@ -1,5 +1,6 @@
 /** The ranking of the players, always as they are now: nothing is stored but the ranks of the start of the day. */
 import type pg from "pg";
+import { keyOf } from "../accounts/nickname.ts";
 import type { ClubBadge, PlayerRanking, PlayerStanding } from "../api.ts";
 import { activeSince, withCrest } from "../clubs/read.ts";
 import { parisTime } from "../game/day.ts";
@@ -85,11 +86,36 @@ const belongs = async (pool: pg.Pool, accountId: number, { scope, position }: Fi
   (await pool.query("SELECT 1 FROM players WHERE account_id = $1 AND ($2::text IS NULL OR nationality = $2) AND ($3::text IS NULL OR position = $3)",
     [accountId, typeof scope === "object" ? scope.country : null, position])).rows.length > 0;
 
+/** A name without its accents, capitals and separators, as `keyOf` writes it: fictional players have no key of their own. */
+const KEY = String.raw`regexp_replace(lower(normalize(nickname, NFKD)), E'[\u0300-\u036f _''-]', '', 'g')`;
+
+/** The rank of the name that is the closest to this one in the field: the same, then one that starts like it, then one that holds it. */
+async function findRank(pool: pg.Pool, values: unknown[], name: string): Promise<number | null> {
+  // Only letters and digits are left: nothing that LIKE would read in its own way.
+  const key = keyOf(name).replace(/[^\p{L}\p{N}]/gu, "");
+  if (key === "") return null;
+  const { rows: [found] } = await pool.query<{ rank: number }>(
+    `WITH ${FIELD}, numbered AS (SELECT ${KEY} AS key, (row_number() OVER (ORDER BY ${ORDER}))::int AS rank FROM field)
+     SELECT rank FROM numbered WHERE key LIKE '%' || $8 || '%' ORDER BY key LIKE $8 || '%' DESC, length(key), rank LIMIT 1`, [...values, key]);
+  return found?.rank ?? null;
+}
+
+const pageWith = (rank: number) => Math.floor((rank - 1) / PAGE) * PAGE + 1;
+
+/** What the reader wants to see. */
+export interface Wanted {
+  /** The first rank of the page. */
+  from: number | null;
+  /** A name to find: its page then opens. */
+  name: string | null;
+}
+
 /** A page of the ranking. Without `from`, the one where the reader is. Without `fictional`, real players are ranked between themselves. */
-export async function rankPlayers(pool: pg.Pool, accountId: number, field: Field, from: number | null, now: Date): Promise<PlayerRanking> {
+export async function rankPlayers(pool: pg.Pool, accountId: number, field: Field, { from, name }: Wanted, now: Date): Promise<PlayerRanking> {
   const you = await belongs(pool, accountId, field) ? await readStanding(pool, accountId, now, field) : null;
-  const start = from ?? Math.floor(((you?.rank ?? 1) - 1) / PAGE) * PAGE + 1;
   const values = await bounds(pool, accountId, field, now);
+  const found = name === null ? undefined : await findRank(pool, values, name);
+  const start = from ?? pageWith(found ?? you?.rank ?? 1);
   const [{ rows: [all] }, { rows }] = await Promise.all([
     pool.query<{ total: number }>(`WITH ${FIELD} SELECT count(*)::int AS total FROM field`, values),
     pool.query<Omit<PlayerRanking["players"][number], "club" | "rank"> & ClubBadge>(
@@ -100,13 +126,14 @@ export async function rankPlayers(pool: pg.Pool, accountId: number, field: Field
   return {
     from: start,
     total: all!.total,
+    ...found !== undefined && { found },
     you,
     players: rows.map(({ game, side, name, crest, ...player }, index) => ({ ...player, rank: start + index, club: withCrest({ game, side, name, crest }) })),
   };
 }
 
 /** The same for one nationality, that of the reader unless another is asked. */
-export async function rankNation(pool: pg.Pool, accountId: number, asked: string | null, { position, fictional }: Omit<Field, "scope">, from: number | null, now: Date): Promise<PlayerRanking> {
+export async function rankNation(pool: pg.Pool, accountId: number, asked: string | null, { position, fictional }: Omit<Field, "scope">, wanted: Wanted, now: Date): Promise<PlayerRanking> {
   const [{ rows: [own] }, { rows: countries }] = await Promise.all([
     pool.query<{ nationality: string | null }>("SELECT nationality FROM players WHERE account_id = $1", [accountId]),
     pool.query<{ code: string; players: number }>(
@@ -114,7 +141,7 @@ export async function rankNation(pool: pg.Pool, accountId: number, asked: string
       [activeSince(now), null, null, FORMATION, fictional, position]),
   ]);
   const country = asked ?? own?.nationality ?? null;
-  const ranking = country === null ? { from: 1, total: 0, you: null, players: [] } : await rankPlayers(pool, accountId, { scope: { country }, position, fictional }, from, now);
+  const ranking = country === null ? { from: 1, total: 0, you: null, players: [] } : await rankPlayers(pool, accountId, { scope: { country }, position, fictional }, wanted, now);
   return { ...ranking, nation: { country, countries } };
 }
 
