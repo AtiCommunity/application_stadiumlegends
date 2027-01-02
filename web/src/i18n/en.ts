@@ -205,6 +205,7 @@ export const en = {
   "activity.cancel.yes": "Stop anyway",
   "activity.cancel.no": "Carry on",
   "reward.job": "Job done: {subject}. {coins} coins in your pocket, and +{popularity} popularity.",
+  "reward.item": "Left behind by the boss, now in your locker: {item}!",
   "reward.training": "Training over: {subject} +{points}, and {coins} coins found in the grass.",
   "reward.star": "Third one today: here is a star!",
   "skill.shooting": "Shooting",

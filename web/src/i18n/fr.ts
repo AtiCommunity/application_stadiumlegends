@@ -207,6 +207,7 @@ export const fr: Record<MessageKey, string> = {
   "activity.cancel.yes": "Arrêter quand même",
   "activity.cancel.no": "Continuer",
   "reward.job": "Boulot terminé : {subject}. {coins} pièces dans ta poche, et +{popularity} de popularité.",
+  "reward.item": "Oublié par le patron, rangé dans ton casier : {item} !",
   "reward.training": "Entraînement terminé : {subject} +{points}, et {coins} pièces trouvées dans l'herbe.",
   "reward.star": "Le troisième du jour : voilà une étoile !",
   "skill.shooting": "Frappe",
