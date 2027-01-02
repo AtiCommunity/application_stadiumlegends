@@ -5,6 +5,7 @@ import { useLocale } from "../i18n/useLocale.tsx";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { ApiError, call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
+import { useWhen } from "../useWhen.ts";
 
 const EVERY_MS = 5000;
 /** How far from the last message still counts as reading it, in pixels. */
@@ -82,11 +83,7 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
     setAsking(sent ? { id, what: "thanks" } : null);
   };
 
-  const time = (at: string) => {
-    const date = new Date(at);
-    const today = date.toDateString() === new Date().toDateString();
-    return new Intl.DateTimeFormat(locale, { ...(!today && { day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit" }).format(date);
-  };
+  const time = useWhen();
 
   return (
     <div className="chat">
