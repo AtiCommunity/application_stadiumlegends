@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   await checkTestMode(pool, config.testMode);
   const mailer = config.mail && smtpMailer(config.mail);
   const app = await buildApp({ config, pool, now: () => new Date(), ...(mailer ? { mailer } : {}) });
-  if (!config.mail) app.log.warn("no mail server is set: guests cannot make their account permanent");
+  if (!config.mail && !config.testMode) app.log.warn("no mail server is set: guests cannot make their account permanent");
   if (!config.legal.host || !config.legal.contact) app.log.warn("the legal pages are incomplete: LEGAL_HOST or CONTACT_EMAIL is empty");
   if (config.testMode) app.log.warn("test mode: every player can use the shortcuts");
   await app.listen({ host: "0.0.0.0", port: config.port });

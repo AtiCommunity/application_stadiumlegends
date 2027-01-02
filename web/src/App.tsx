@@ -71,7 +71,7 @@ function Screen() {
   if (!Open && !matchId && !clubId && !league && !ranking && nickname === null && !PLAYER_ONLY.includes(path)) return alone(<NotFound />);
   if (me === "loading") return alone(<main aria-busy="true" />);
   if (me === "unreachable") return alone(<Unreachable />);
-  if (Open) return alone(<Open />);
+  if (Open) return alone(<>{me.testMode && <TestTools />}<Open /></>);
   const { player } = me;
   if (!player) return alone(<Create />);
   if (me.suspendedUntil) return alone(<Suspended me={me} player={player} until={me.suspendedUntil} />);

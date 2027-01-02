@@ -35,3 +35,20 @@ test("a shortcut is sent, then the screen shows the new progress", async () => {
   // Ready for the next one.
   expect(screen.getByRole("button", { name: en["test.coins"] })).toBeTruthy();
 });
+
+test("the latest e-mail opens from the panel, even without a player", async () => {
+  history.replaceState(null, "", "/forgot");
+  serve({
+    "GET /api/me": ok({ player: null, account: "none", testMode: true }),
+    "GET /api/test/mail": [{ status: 404, body: { error: "no_mail" } }, ok({ link: "/reset#token=abc" })],
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByText(en["test.title"]));
+  // The other shortcuts need a player.
+  expect(screen.queryByRole("button", { name: en["test.coins"] })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: en["test.mail"] }));
+  expect(await screen.findByText(en["error.no_mail"])).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: en["test.mail"] }));
+  expect(await screen.findByRole("heading", { name: en["reset.title"] })).toBeTruthy();
+  expect(location.hash).toBe("#token=abc");
+});

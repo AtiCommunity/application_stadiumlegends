@@ -24,6 +24,7 @@ import { reportRoutes } from "./routes/reports.ts";
 import { shopRoutes } from "./routes/shop.ts";
 import { testRoutes } from "./routes/test.ts";
 import { sameOrigin, sessionCookie } from "./security/guard.ts";
+import { createMailbox } from "./test-mode.ts";
 
 export interface Deps {
   config: Config;
@@ -72,7 +73,9 @@ async function databaseAnswers(pool: pg.Pool): Promise<boolean> {
   }
 }
 
-export async function buildApp(deps: Deps): Promise<FastifyInstance> {
+export async function buildApp(given: Deps): Promise<FastifyInstance> {
+  const mailbox = given.config.testMode && !given.mailer ? createMailbox() : null;
+  const deps = mailbox ? { ...given, mailer: mailbox } : given;
   const app = Fastify({
     logger: {
       level: "info",
@@ -141,7 +144,7 @@ export async function buildApp(deps: Deps): Promise<FastifyInstance> {
   rankingRoutes(app, deps, session);
   profileRoutes(app, deps, session);
   reportRoutes(app, deps, session);
-  if (deps.config.testMode) testRoutes(app, deps, session);
+  if (deps.config.testMode) testRoutes(app, deps, session, mailbox);
 
   return app;
 }

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Me, Progress, Shop } from "../src/api.ts";
@@ -5,6 +6,11 @@ import { migrate } from "../src/db/migrate.ts";
 import { checkTestMode } from "../src/test-mode.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame, train } from "./helpers/game.ts";
+
+const latestMail = async (browser: ReturnType<Awaited<ReturnType<typeof startGame>>["browser"]>) => {
+  const answer = await browser.send("GET", "/api/test/mail");
+  return answer.json<{ link?: string; error?: string }>();
+};
 
 async function guest(pool: pg.Pool, testMode = true) {
   const game = await startGame(pool, { testMode });
@@ -25,6 +31,40 @@ test("outside the test mode, there is no shortcut and nothing mentions it", () =
 test("the site learns that it is in test mode", () => withSchema(async (pool) => {
   const { zoe } = await guest(pool);
   expect((await zoe.send("GET", "/api/me")).json<Me>().testMode).toBe(true);
+}));
+
+test("without a mail server, a guest signs up and finds a lost password again from the latest e-mail", () => withSchema(async (pool) => {
+  const game = await startGame(pool, { testMode: true, mail: false });
+  const zoe = game.browser();
+  await zoe.send("POST", "/api/player", player("Zoé"));
+  expect(await latestMail(zoe)).toEqual({ error: "no_mail" });
+
+  const [first, second] = [randomBytes(8).toString("hex"), randomBytes(8).toString("hex")];
+  const email = "zoe@mail.example";
+  expect((await zoe.send("POST", "/api/account/sign-up", { email, password: first, locale: "en" })).statusCode).toBe(202);
+  const confirm = (await latestMail(zoe)).link!;
+  expect(confirm).toMatch(/^\/confirm#token=/);
+  const token = confirm.split("=")[1]!;
+  expect((await zoe.send("POST", "/api/account/confirm", { token })).statusCode).toBe(204);
+  expect((await zoe.send("GET", "/api/me")).json()).toMatchObject({ account: "permanent", email });
+
+  // On another device, without a player.
+  const phone = game.browser();
+  await phone.send("POST", "/api/account/forgot", { email, locale: "en" });
+  const reset = (await latestMail(phone)).link!;
+  expect(reset).toMatch(/^\/reset#token=/);
+  expect((await phone.send("POST", "/api/account/reset", { token: reset.split("=")[1]!, password: second })).statusCode).toBe(204);
+  expect((await phone.send("GET", "/api/me")).json()).toMatchObject({ account: "permanent", player: { nickname: "Zoé" } });
+  expect(game.log()).not.toContain(token);
+}));
+
+test("the real game never shows its e-mails, and still needs a mail server", () => withSchema(async (pool) => {
+  const game = await startGame(pool, { mail: false });
+  const zoe = game.browser();
+  await zoe.send("POST", "/api/player", player("Zoé"));
+  const password = randomBytes(8).toString("hex");
+  expect((await zoe.send("POST", "/api/account/sign-up", { email: "zoe@mail.example", password, locale: "en" })).statusCode).toBe(503);
+  expect((await zoe.send("GET", "/api/test/mail")).statusCode).toBe(404);
 }));
 
 test("finishing an activity gives its usual reward", () => withSchema(async (pool) => {

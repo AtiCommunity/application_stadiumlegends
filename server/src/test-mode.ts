@@ -6,6 +6,7 @@ import { popularityLevel } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
+import type { Mailer } from "./mail/mailer.ts";
 import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
 import { move, type PlayerState } from "./progress/player.ts";
@@ -23,6 +24,23 @@ export async function checkTestMode(pool: pg.Pool, testMode: boolean): Promise<v
     throw new ConfigError("TEST_MODE=1, but this database already has real players: start from an empty database");
   }
   await pool.query("INSERT INTO settings (key, value) VALUES ($1, '1') ON CONFLICT (key) DO NOTHING", [MARK]);
+}
+
+export interface Mailbox extends Mailer {
+  /** The link of the latest e-mail, from the root of the site. Null before the first one. */
+  latestLink(): string | null;
+}
+
+/** Keeps the latest e-mail instead of sending it: a test instance has no mail server. */
+export function createMailbox(): Mailbox {
+  let latest: string | null = null;
+  return {
+    send: async ({ text }) => {
+      const link = URL.parse(/https?:\/\/\S+/.exec(text)?.[0] ?? "");
+      latest = link && link.pathname + link.hash;
+    },
+    latestLink: () => latest,
+  };
 }
 
 type Shortcut = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<void>;

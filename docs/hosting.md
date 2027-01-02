@@ -160,6 +160,8 @@ If port 443 is already taken on the machine, use another one: `sudo tailscale se
 
 `compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins, play a match at once or raise the popularity by one level. All the other rules are those of the real game.
 
+No mail server is needed: without the `SMTP_` settings, the game keeps its latest e-mail instead of sending it, and **Latest e-mail** follows its link. To sign up, use any address (`me@test.example`), then that button. Anyone who can reach the instance can open that e-mail, so keep it private.
+
 A database belongs to one mode for ever: the server refuses to start the test mode on a database with real players, and the real game on a database of the test mode.
 
 ### Another version, or none
