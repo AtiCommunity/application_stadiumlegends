@@ -76,7 +76,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   const worn = progress && totalSkills(progress.skills, player.outfit, player.position);
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
-      <div className="scene likeness">
+      <div className={`scene likeness as-${player.position}`}>
         <Likeness look={player.look} shirt={shirtOn(player)} label={player.nickname} />
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
         {onLooks && <button type="button" className="change-looks" aria-label={t("wardrobe.change")} title={t("wardrobe.change")} onClick={onLooks}><PencilIcon /></button>}
