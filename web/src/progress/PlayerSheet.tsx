@@ -47,7 +47,7 @@ export function PlayerSheet(props: SheetProps) {
   return (
     <>
       {known === "unreachable" && <OutOfReach />}
-      {typeof known === "object" && <News reward={known.progress.reward} />}
+      <News />
       <Sheet {...props} />
     </>
   );

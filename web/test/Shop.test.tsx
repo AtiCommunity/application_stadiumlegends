@@ -85,7 +85,7 @@ test("trying on changes the drawing, not the server", async () => {
 });
 
 test("a purchase offers to wear it at once", async () => {
-  const owned = (worn: boolean) => ({ owned: [{ item: "bin-bag", worn }] });
+  const owned = (worn: boolean) => ({ items: SHOP.items.map((item) => (item === "bin-bag" ? null : item)), owned: [{ item: "bin-bag", worn }] });
   const server = await open("/shop", {
     "GET /api/progress": RICH,
     "POST /api/shop/buy": answer(owned(false), { coins: 850 }),
@@ -96,6 +96,9 @@ test("a purchase offers to wear it at once", async () => {
   await press(bag, /^Buy/);
   expect(await screen.findByText("850")).toBeTruthy();
   expect(within(bag).queryByRole("button", { name: /^Buy/ })).toBeNull();
+  // Its place on the shelf is empty, and its sheet stays to wear it.
+  expect(screen.queryByRole("button", { name: en["item.bin-bag"] })).toBeNull();
+  expect(screen.getAllByText(en["shop.sold"])).toHaveLength(1);
   await press(bag, /^Wear/);
   expect(await within(bag).findByText(en["item.worn"])).toBeTruthy();
   expect(layer("shirt")).not.toBe(before);
@@ -149,14 +152,17 @@ test("nothing left to sell, and an item this page does not know yet", async () =
 });
 
 test("a dish gives points for good, and the next one costs more", async () => {
-  const server = await open("/snacks", { "GET /api/progress": RICH, "POST /api/shop/eat": answer({ eaten: { shooting: 1 } }, { coins: 940 }) });
+  const server = await open("/snacks", { "GET /api/progress": RICH, "POST /api/shop/eat": answer({ eaten: { shooting: 1 }, snacks: { ...SHOP.snacks, items: SHOP.snacks.items.map((id) => (id === "cold-chips" ? null : id)) } }, { coins: 940 }) });
   const chips = await card(en["food.cold-chips"]);
   expect(chips.textContent).toContain("+1 Shooting");
   expect(chips.textContent).toContain("60 coins");
   // Looking at a dish shows next to the bar what it would give.
   expect(screen.getByRole("region", { name: "Your player" }).querySelector(".bars")!.textContent).toContain("▲ +1");
   await press(chips, en["food.eat"]);
-  await waitFor(() => expect(screen.getByRole("region", { name: en["food.cold-chips"] }).textContent).toContain("69 coins"));
+  // Nothing takes the place of the sheet: a second press would buy something else.
+  await waitFor(() => expect(screen.queryByRole("region", { name: en["food.cold-chips"] })).toBeNull());
+  expect(screen.getAllByText(en["shop.sold"])).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: en["food.eat"] })).toBeNull();
   expect(server.sent("POST /api/shop/eat")).toEqual([{ food: "cold-chips" }]);
 });
 
@@ -262,7 +268,7 @@ test("the locker opens above the shop, which stays as it was", async () => {
   const open_ = await locker();
   await press(within(open_).getByRole("region", { name: en["item.flippers"] }), /^Wear/);
   expect(await within(open_).findByRole("button", { name: /^Take off/ })).toBeTruthy();
-  await press(open_, en["popup.close"]);
+  await press(open_, `← ${en.back}`);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(location.pathname).toBe("/shop");
   // Worn in the shop too, and what was tried on in another place is still on.
