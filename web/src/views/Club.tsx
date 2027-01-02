@@ -9,7 +9,7 @@ import { Ground, type Spot } from "../clubs/Ground.tsx";
 import { Lineup } from "../clubs/Lineup.tsx";
 import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
-import { Donate, UpgradeSheet } from "../clubs/Money.tsx";
+import { Donate, UpgradeScene, UpgradeSheet } from "../clubs/Money.tsx";
 import { Results } from "../clubs/Results.tsx";
 import { Requests } from "../clubs/Requests.tsx";
 import { mayDress, ShirtMaker } from "../clubs/ShirtMaker.tsx";
@@ -161,7 +161,12 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
             : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
             : spot === "donation" || spot === "stars" ? inside && <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
-            : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
+            : (
+              <div className={spot === "stadium" ? undefined : "upgrade-window"}>
+                {spot !== "stadium" && <UpgradeScene level={known.levels[spot]} upgrade={spot} />}
+                <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />
+              </div>
+            )}
         </Popup>
       )}
       {!known.you && (

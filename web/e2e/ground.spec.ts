@@ -37,3 +37,16 @@ test("whatever the window, nothing on the ground of the club covers what is pres
     expect.soft(foot!, `${width} x ${height}`).toBeGreaterThan(edge!);
   }
 });
+
+for (const [width, height] of [[390, 664], [664, 320]] as const) {
+  test(`${width}x${height}: the window of a person shows them beside its button`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const person of ["coach", "manager"]) {
+      await open(page, "/club");
+      await page.locator(`.ground [data-upgrade=${person}]`).click();
+      await expect(page.locator("dialog .upgrade-scene .character"), person).toBeInViewport({ ratio: 1 });
+      await expect(page.locator("dialog .upgrade .button"), person).toBeInViewport({ ratio: 1 });
+    }
+  });
+}
