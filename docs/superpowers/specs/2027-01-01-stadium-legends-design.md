@@ -51,6 +51,8 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 | Midfielder | 15 | 40 | 15 | 5 | 25 |
 | Forward | 50 | 15 | 5 | 10 | 20 |
 
+The bar of a skill is green up to 99, then starts again above itself: yellow from 100, orange from 1,000, red from 10,000 (asked by Antoine). The lighter end is what the gear adds.
+
 **Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Dishes count too, for good. Drinks help in matches but do not count in the rankings. "Strength" below means talent plus the bonus of a drink.
 
 ## A player's day
