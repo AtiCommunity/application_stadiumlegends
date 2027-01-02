@@ -82,7 +82,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 - **No last item**: popularity has no maximum, and neither has the gear. Ten popularity levels after its first one, an item comes back better, under the same name with +1, then +2, and so on: its bonus is the one of its new level. Above level 10 its price follows the pay of jobs: an item of the player's level always costs about 21 hours of work. Legendary items stay as they are. These numbers are ours.
 - **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours, free once a day or for 1 star, separately from the shop.
   - A **dish** gives 1 point to its skill for good, 2 from popularity level 4, where the better dishes and drinks take the place of the plain ones. Every point bought in a skill makes the next one 15% dearer.
-  - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
+  - A **drink** lasts 7 days, as in the original: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
 - **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 dishes, 9 drinks, 20 odd jobs.
 - **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, for legendary items (8 stars), and for the upper levels of the club's upgrades. The 7 legendary items are mostly funny: their bonus never beats a dodgy item of the same level.
 

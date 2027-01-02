@@ -20,7 +20,7 @@ const SIGNS: Record<Position, ReactNode> = {
   ),
 };
 
-const Sign = ({ position }: { position: Position }) => (
+export const Sign = ({ position }: { position: Position }) => (
   <svg viewBox="0 0 48 48" aria-hidden="true" stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">{SIGNS[position]}</svg>
 );
 

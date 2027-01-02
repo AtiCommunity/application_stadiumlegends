@@ -127,6 +127,6 @@ export async function eat(client: pg.PoolClient, state: PlayerState, id: string,
     const skill = SKILL_OF[state.position][food.trait];
     state.eaten[skill] = (state.eaten[skill] ?? 0) + dishPoints(food);
   } else {
-    state.drinks[food.kind] = { id, until: new Date(now.getTime() + SETTINGS.food.drinks.hours * HOUR) };
+    state.drinks[food.kind] = { id, until: new Date(now.getTime() + SETTINGS.food.drinks.days * 24 * HOUR) };
   }
 }
