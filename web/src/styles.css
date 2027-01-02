@@ -2624,6 +2624,11 @@ button.quiet {
   background: rgb(0 0 0 / 30%);
 }
 
+/* Brought into sight with some room around. */
+.messages :is(.actions, .thanks) {
+  scroll-margin: 0.25rem;
+}
+
 .messages > .hint {
   margin: auto;
   text-align: center;
