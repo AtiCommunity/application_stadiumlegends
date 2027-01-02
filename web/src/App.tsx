@@ -57,7 +57,7 @@ function nicknameIn(path: string): string | null {
 
 function Screen() {
   const path = usePath();
-  const { me } = usePlayer();
+  const { me, refresh } = usePlayer();
   const [shortcuts, setShortcuts] = useState(0);
   const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
   const matchId = MATCH.exec(path)?.[1];
@@ -100,9 +100,13 @@ function Screen() {
   // Another player starts from another progress, and a shortcut changes it behind the back of the screen.
   return (
     <>
+      {/* Outside the progress, which starts again after each shortcut: the menu stays open. */}
+      {me.testMode && <TestTools onDone={() => {
+        setShortcuts((count) => count + 1);
+        void refresh();
+      }} />}
       <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
         <Top purse />
-        {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
         {screen()}
         {path !== "/hired" && <footer className="bottom">{SPENDS_ENERGY.includes(path) && <Energy />}<Tabs player={player} /></footer>}
       </ProgressProvider>

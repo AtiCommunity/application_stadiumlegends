@@ -172,7 +172,13 @@ Do this on a machine at home only, never on a rented server: port 3001 would be 
 
 ### Shortcuts of the test mode
 
-`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons finish what the player is doing, start a new day (full energy, other items in the shop), add 1,000 coins, play a match at once or raise the popularity by one level. All the other rules are those of the real game.
+`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons change the game at once, in three groups:
+
+- **Player**: finish the activity under way, start a new day, get the gift of the seventh day, fill or empty the energy, add 50 points to each skill, raise the popularity by one level or to the last one, or start again as a new player.
+- **Money and shops**: add 1,000 coins or 10 stars, get other items in the shops, or receive a legendary item.
+- **Matches and club**: play a match, play a round of every league, end the season, or raise each upgrade of the club by ten levels.
+
+The panel stays open until its title is pressed again. All the other rules are those of the real game.
 
 No mail server is needed: without the `SMTP_` settings, the game keeps its latest e-mail instead of sending it, and **Latest e-mail** follows its link. To sign up, use any address (`me@test.example`), then that button. Anyone who can reach the instance can open that e-mail, so keep it private.
 

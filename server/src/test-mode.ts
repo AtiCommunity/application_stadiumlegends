@@ -1,9 +1,12 @@
 /** The test mode: shortcuts to try the whole game quickly, only for a private test instance. */
 import type pg from "pg";
 import { ConfigError } from "./config.ts";
+import { ITEMS } from "./content/items.ts";
+import { STREAK } from "./game/daily.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
 import { popularityLevel } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
+import { SKILLS_OF, STARTING_SKILLS } from "./game/skills.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
 import type { Mailer } from "./mail/mailer.ts";
@@ -14,6 +17,9 @@ import { restock, restockSnacks } from "./progress/shop.ts";
 
 const MARK = "test_mode";
 const COINS = 1000;
+const STARS = 10;
+const SKILL_POINTS = 50;
+const CLUB_LEVELS = 10;
 
 /** Players who used shortcuts must never meet the others: a database belongs to one mode for ever. */
 export async function checkTestMode(pool: pg.Pool, testMode: boolean): Promise<void> {
@@ -45,6 +51,17 @@ export function createMailbox(): Mailbox {
 
 type Shortcut = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<void>;
 
+async function setPurse(client: pg.PoolClient, state: PlayerState, currency: "coins" | "stars", total: number, now: Date): Promise<void> {
+  const amount = total - state[currency];
+  if (amount !== 0) await move(client, state, { currency, amount, reason: "test" }, now);
+}
+
+async function renewShops(client: pg.PoolClient, state: PlayerState, now: Date): Promise<void> {
+  await client.query("UPDATE players SET free_renewals = '{}' WHERE account_id = $1", [state.accountId]);
+  restock(state, now);
+  restockSnacks(state, now);
+}
+
 export const SHORTCUTS = {
   /** The reward is then collected as usual. */
   finish: async (client, state, now) => {
@@ -62,9 +79,51 @@ export const SHORTCUTS = {
     state.physioVisits = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
     state.drinks = {};
-    await client.query("UPDATE players SET free_renewals = '{}' WHERE account_id = $1", [state.accountId]);
-    restock(state, now);
-    restockSnacks(state, now);
+    await renewShops(client, state, now);
+  },
+  /** The next visit counts as the last day of a whole week. */
+  gift: async (_client, state, now) => {
+    state.visit = { day: dayAfter(gameDay(now), -1), streak: STREAK - 1 };
+  },
+  energy: async (_client, state) => {
+    state.energy = SETTINGS.energyPerDay;
+    state.physioVisits = 0;
+  },
+  tired: async (_client, state) => {
+    state.energy = 0;
+  },
+  /** In the five skills of the position. */
+  skills: async (_client, state) => {
+    for (const skill of SKILLS_OF[state.position]) state.skills[skill] += SKILL_POINTS;
+  },
+  fame: async (_client, state) => {
+    state.popularity = Math.max(state.popularity, SETTINGS.popularity.at(-1)!);
+  },
+  stars: (client, state, now) => move(client, state, { currency: "stars", amount: STARS, reason: "test" }, now),
+  shops: renewShops,
+  /** One that the player does not own yet, whatever the week. */
+  legendary: async (client, state, now) => {
+    const item = Object.keys(ITEMS).find((id) => ITEMS[id]!.rarity === "legendary" && !state.owned.some((own) => own.item === id));
+    if (item) await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
+  },
+  /** The player as on the first day, in the same club. */
+  reset: async (client, state, now) => {
+    await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
+    await client.query("DELETE FROM owned_items WHERE account_id = $1", [state.accountId]);
+    await setPurse(client, state, "coins", SETTINGS.startingCoins, now);
+    await setPurse(client, state, "stars", 0, now);
+    Object.assign(state, {
+      skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0,
+      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingLast: null, trainingCombo: 0,
+      visit: { day: dayAfter(gameDay(now), -1), streak: 0 },
+    } satisfies Partial<PlayerState>);
+    await renewShops(client, state, now);
+  },
+  /** Each upgrade of the player's club, for free. */
+  club: async (client, state) => {
+    await client.query(
+      `UPDATE clubs SET stadium = least(stadium + $2, $3), coach = least(coach + $2, $3), manager = least(manager + $2, $3)
+       WHERE id = (SELECT club_id FROM club_members WHERE account_id = $1)`, [state.accountId, CLUB_LEVELS, SETTINGS.club.upgrades.maxLevel]);
   },
   /** A match of the player's club, in a minute. */
   match: async (client, state, now) => {

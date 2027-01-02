@@ -322,22 +322,18 @@ test("an empty locker, and a refusal shown where it happened", async () => {
   expect(await within(open_).findByText(en["wardrobe.empty"])).toBeTruthy();
 });
 
-/** It stands on the counter. */
-const week = async () => {
-  await userEvent.click(await screen.findByRole("button", { name: en["item.wire-halo"] }));
-  return screen.findByRole("region", { name: en["legendary.title"] });
-};
-const FAMOUS = { ...PROGRESS, popularity: { level: 3, points: 60, next: 110 }, stars: 9 };
+const HALO = { ...SHOP, items: ["bin-bag", "wire-halo", "flippers"] };
 
-test("the item of the week is bought with stars, after a second question", async () => {
+test("a legendary item stands among the others, and is bought with stars after a second question", async () => {
   const server = await open("/shop", {
-    "GET /api/progress": ok(FAMOUS),
-    "POST /api/shop/buy": answer({ owned: [{ item: "wire-halo", worn: false }] }, { ...FAMOUS, stars: 1 }),
-    "POST /api/shop/wear": answer({ owned: [{ item: "wire-halo", worn: true }] }, { ...FAMOUS, stars: 1 }),
+    "GET /api/shop": ok(HALO),
+    "GET /api/progress": ok({ ...PROGRESS, stars: 9 }),
+    "POST /api/shop/buy": answer({ items: ["bin-bag", null, "flippers"], owned: [{ item: "wire-halo", worn: false }] }, { stars: 1 }),
+    "POST /api/shop/wear": answer({ items: ["bin-bag", null, "flippers"], owned: [{ item: "wire-halo", worn: true }] }, { stars: 1 }),
   });
-  const halo = await week();
+  const halo = await card(en["item.wire-halo"]);
+  expect(within(screen.getByRole("list", { name: "Shop" })).getAllByRole("button")).toHaveLength(3);
   expect(halo.textContent).toContain("Costs 8 stars");
-  expect(halo.textContent).toMatch(/Here until Monday,? January 11/);
   await press(halo, /^Buy/);
   await userEvent.click(within(halo).getByRole("button", { name: en["confirmation.cancel"] }));
   expect(sentTo(server)).toEqual([]);
@@ -348,16 +344,11 @@ test("the item of the week is bought with stars, after a second question", async
   expect(server.sent("POST /api/shop/buy")).toEqual([{ item: "wire-halo" }]);
 });
 
-test("the item of the week can be tried on by anyone, and says what is missing", async () => {
-  await open("/shop", { "GET /api/progress": ok({ ...FAMOUS, stars: 7 }) });
-  const halo = await week();
+test("a legendary item can be tried on without the stars, and says what is missing", async () => {
+  await open("/shop", { "GET /api/shop": ok(HALO), "GET /api/progress": ok({ ...PROGRESS, stars: 7 }) });
+  const halo = await card(en["item.wire-halo"]);
   expect(within(halo).getByText("1 star short")).toBeTruthy();
   const before = place("head");
   await press(halo, /^Try/);
   expect(place("head")).not.toBe(before);
-});
-
-test("an unknown player sees the level the item of the week needs", async () => {
-  await open("/shop", { "GET /api/progress": ok({ ...PROGRESS, stars: 20 }) });
-  expect(within(await week()).getByText("Needs popularity level 3")).toBeTruthy();
 });
