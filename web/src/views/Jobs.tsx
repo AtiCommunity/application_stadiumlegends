@@ -1,13 +1,11 @@
 import { useState } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
-import { Character } from "../character/Character.tsx";
+import { shiftOf } from "../activities/shifts.tsx";
 import { Clerk, Office } from "../character/Office.tsx";
-import { Pitch } from "../character/Scene.tsx";
 import { en } from "../i18n/en.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
-import { JobsIcon } from "../icons.tsx";
 import { Place } from "../progress/Place.tsx";
 import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
@@ -17,16 +15,17 @@ export function Jobs({ player }: { player: Player }) {
   const time = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
   const { known, startJob } = useProgress();
   const [hours, setHours] = useState(1);
-  const working = typeof known === "object" && known.progress.activity?.kind === "job";
+  const activity = typeof known === "object" ? known.progress.activity : null;
+  const shift = activity?.kind === "job" ? shiftOf(activity.job) : null;
   return (
     <Place
       title={t("jobs.title")}
       heading={t("jobs.offers")}
       action={t("training.work")}
       kind="job"
-      backdrop={working ? <Pitch /> : <Office />}
+      backdrop={shift ? <shift.Place /> : <Office />}
       host={<Clerk />}
-      busy={<><Character look={player.look} outfit={player.outfit} label={player.nickname} /><div className="prop"><JobsIcon /></div></>}
+      busy={shift && <shift.Scene player={player} />}
       remark={({ combo }) => (combo.count > 1 ? t("combo.end", { count: combo.count }) : null)}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
         const title = jobTitle(job);
