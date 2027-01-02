@@ -6,6 +6,7 @@ import type { Outfit } from "./game/gear.ts";
 import type { JobOffer } from "./game/jobs.ts";
 import type { Moment } from "./game/match.ts";
 import type { Skill, Skills } from "./game/skills.ts";
+import type { Tactic } from "./game/tactics.ts";
 import type { TrainingOffer } from "./game/training.ts";
 import type { Look, Position } from "./look.ts";
 
@@ -332,6 +333,7 @@ export interface Club extends ClubCard {
     /** The latest first. Without a nickname: the game, or a deleted account. */
     movements: { nickname: string | null; currency: Currency; amount: number; reason: "donation" | Upgrade; at: string }[];
     formation: Formation;
+    tactic: Tactic;
     /** Who would play now, in the order of the formation. `id` is null for a substitute; `wished`: a captain chose them. */
     lineup: { id: number | null; wished: boolean; strength: number }[];
     /** For those who may answer them. */
