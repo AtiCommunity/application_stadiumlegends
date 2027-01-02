@@ -18,6 +18,13 @@
   translate: -50%;
 }
 
+/* Lying back beside the panels, they need the room behind them. */
+@media (width >= 560px) {
+  .stage:not(.under-way) .act:has(.sliding) {
+    left: 72%;
+  }
+}
+
 :is(.crash, .splat, .mud, .ouch, .caught, .stars) {
   opacity: 0;
 }
