@@ -30,6 +30,7 @@ export function useShop() {
   const { dress } = usePlayer();
   const { send, sending, failure } = useSend();
   const day = typeof progress === "object" ? progress.progress.nextDayAt : null;
+  const level = typeof progress === "object" ? progress.progress.popularity.level : null;
 
   const load = useCallback(async () => {
     try {
@@ -39,10 +40,10 @@ export function useShop() {
     }
   }, []);
 
-  // Once the day is known, then again every new day.
+  // Once the day is known, then again every new day and every new popularity level.
   useEffect(() => {
     if (day !== null) void load();
-  }, [day, load]);
+  }, [day, level, load]);
 
   // A page left open sees the new items and snacks arrive.
   useWake(shop, typeof shop === "object" && typeof progress === "object" ? Math.min(Date.parse(shop.renewsAt), Date.parse(shop.snacks.renewsAt)) - progress.ahead : null, load);
