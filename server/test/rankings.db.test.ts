@@ -145,6 +145,25 @@ test("changing position changes the rank at once", () => withSchema(async (pool)
   expect((await standing(zoe)).rank).toBe(1);
 }));
 
+test("each position has its own ranking, where only those who play there have a rank", () => withSchema(async (pool) => {
+  const { game, zoe, bob } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await bob.send("PATCH", "/api/player", { position: "defender" });
+  await pool.query("UPDATE players SET talent_points = 1600");
+  await worth(pool, "Zoé", 70);
+  const forwards = await ranking(zoe, "position=forward&fictional=hidden");
+  expect([names(forwards), forwards.total]).toEqual([["Ada", "Zoé"], 2]);
+  expect(forwards.you).toEqual({ rank: 2, change: null, rival: { nickname: "Ada", talent: 80, gap: 10 }, guest: false });
+  const defenders = await ranking(zoe, "position=defender&from=1");
+  expect(defenders.you).toBeNull();
+  expect(new Set(defenders.players.map(({ position }) => position))).toEqual(new Set(["defender"]));
+  expect(defenders.total).toBeGreaterThan(48);
+  const nation = (await zoe.send("GET", "/api/rankings/nation?country=FR&position=goalkeeper&fictional=hidden")).json<PlayerRanking>();
+  expect([nation.total, nation.nation!.countries]).toEqual([0, []]);
+  expect((await zoe.send("GET", "/api/rankings/players?position=striker")).statusCode).toBe(400);
+}));
+
 test("a guest gets the rank they would have, and nobody sees them", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   const gus = await guest(game, "Gus");

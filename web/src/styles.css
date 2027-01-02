@@ -1272,7 +1272,7 @@ button.quiet {
 }
 
 .field .check,
-.board > .check {
+.choices .check {
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -5445,10 +5445,56 @@ html:has(.bottom) {
   text-align: center;
 }
 
-/* Large enough for a finger, and as far from the first row. */
-.board > .check {
-  align-self: center;
-  margin-top: -0.4rem;
+/* One ranking per position, and who is in them. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.choices .check {
+  font-size: 0.9rem;
+}
+
+.by-position {
+  display: flex;
+  gap: clamp(0.1rem, 0.8vw, 0.25rem);
+  justify-content: center;
+}
+
+.by-position button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.35rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0.15rem clamp(0.15rem, 1.6vw, 0.6rem);
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  background: #4a2d14;
+  color: var(--chalk);
+  font-family: inherit;
+  font-size: clamp(0.7rem, 3vw, 0.9rem);
+  font-weight: 700;
+  line-height: 1.1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.by-position [aria-pressed="true"] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.by-position svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 50%;
+  background: #fff;
 }
 
 .board > .invitation {
@@ -5483,8 +5529,11 @@ html:has(.bottom) {
 }
 
 .rankings .standing {
-  display: grid;
-  padding: 0.4rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  justify-content: center;
+  padding: 0.15rem 0.75rem;
   border: 3px solid var(--ink);
   border-radius: 0.5rem;
   background: #f3e7b4;
@@ -5555,11 +5604,14 @@ html:has(.bottom) {
   margin: 0;
 }
 
-.pages .actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  justify-content: center;
+.pages .arrow {
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  background: none;
+  color: var(--card);
+  font-size: 1.4rem;
+  cursor: pointer;
 }
 
 .pages .button {
@@ -5619,30 +5671,11 @@ html:has(.bottom) {
   outline-offset: -2px;
 }
 
-/* A computer is wide and low: the checkbox stands next to what comes first, and the rank is told on one line. */
-@media (width >= 768px) {
-  .board > .check:has(+ :is(.field, .standing)) {
-    z-index: 1;
-    align-self: flex-end;
-    margin: 0 0 -3.15rem;
-  }
-
-  .board > .check + :is(.field, .standing) {
-    min-height: 2.75rem;
-    margin-right: 18rem;
-  }
-
-  .board > .field + .standing {
-    display: flex;
-    gap: 0 1.5rem;
-    justify-content: center;
-  }
-}
-
 /* A phone has no room for the trophies, and every line counts. */
 @media (width < 768px) {
-  .pages p {
-    flex-basis: 100%;
+  .pages {
+    gap: 0 0.2rem;
+    font-size: 0.85rem;
   }
 
   .room {
