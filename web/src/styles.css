@@ -3398,8 +3398,11 @@ html:has(.bottom) {
   text-shadow: none;
 }
 
+/* One line: each takes its share. */
 .club-actions ul {
   display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 0.35rem;
   margin: 0;
   padding: 0;
@@ -3410,19 +3413,19 @@ html:has(.bottom) {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 2.75rem;
-  padding: 0.25rem 0.6rem;
+  padding: 0.25rem 0.4rem;
   border: 0;
   border-radius: 0.5rem;
   background: rgb(0 0 0 / 30%);
   color: inherit;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.15;
-  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
@@ -3435,6 +3438,18 @@ html:has(.bottom) {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
+}
+
+/* Three names side by side: a narrow screen has no room for the drawings. */
+@media (width < 768px) {
+  .club-actions svg {
+    display: none;
+  }
+
+  .club-actions :is(a, button) {
+    font-size: 0.8rem;
+    text-align: center;
+  }
 }
 
 .club-actions span {
@@ -3649,10 +3664,10 @@ html:has(.bottom) {
 @media (width < 768px) {
   .one-club:not([data-page="members"], :not([data-page])) .people,
   .one-club:is([data-page="lineup"], [data-page="shirt"]) > .folders,
-  .one-club:is([data-page="members"], [data-page="actions"]) .plot,
+  .one-club[data-page="members"] .plot,
   .one-club:not([data-page="chat"]) .chat,
   .one-club[data-page="chat"] .ground,
-  .one-club[data-page]:not([data-page="actions"]) .club-actions {
+  .one-club[data-page]:not([data-page="members"]) .club-actions {
     display: none;
   }
 }
@@ -3712,28 +3727,9 @@ html:has(.bottom) {
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
   }
 
-  /* A bar below the ground and the members: a drawing, and its name under it. */
+  /* A bar below the ground and the members. */
   .club-actions {
     grid-column: 1 / -1;
-  }
-
-  .club-actions h2 {
-    font-size: 0.85rem;
-    line-height: 1.1;
-  }
-
-  .club-actions ul {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-  }
-
-  .club-actions :is(a, button) {
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.25rem;
-    font-size: 0.75rem;
-    text-align: center;
   }
 
   :is(.people, .club-actions) {
@@ -3744,7 +3740,7 @@ html:has(.bottom) {
   }
 
   .club-actions {
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem;
   }
 
   .one-club ol.members {
@@ -6616,6 +6612,10 @@ html:has(.bottom) {
   #root:has(.bottom) .club-house > * {
     flex: 1 1 0;
     min-height: 0;
+  }
+
+  #root:has(.bottom) .club-house > .club-actions {
+    flex: none;
   }
 
   #root:has(.bottom) .ground {
