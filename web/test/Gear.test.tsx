@@ -103,3 +103,10 @@ test("the stronger a dish or a drink, the stronger it looks", () => {
   expect(looks).toEqual([...FINISHES, "space"]);
   expect(["hose-water", "boss-lemonade", "golden-smoothie"].map(foodFinishOf)).toEqual(["plain", "grimy", "shiny"]);
 });
+
+test.each(["socks", "boots", "gloves"] as const)("on their own, the two halves of the %s stand close to each other", (slot) => {
+  const { container } = render(<ItemDrawing item={FIRST[slot]} />);
+  const halves = [...container.querySelectorAll("clipPath rect")].map((half) => [half.getAttribute("x"), half.getAttribute("width")]);
+  expect(halves).toEqual([["-400", "400"], ["0", "400"]]);
+  expect(container.querySelectorAll("g[transform] > g[clip-path]")).toHaveLength(2);
+});
