@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { ITEMS } from "../../../server/src/content/items.ts";
 import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
-import { SKILLS, type Skills } from "../../../server/src/game/skills.ts";
+import { SKILLS_OF, type Skills } from "../../../server/src/game/skills.ts";
 import { Likeness } from "../character/Character.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
 import type { MessageKey } from "../i18n/index.ts";
@@ -56,9 +56,10 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   const { known } = useProgress();
   const progress = typeof known === "object" ? known.progress : null;
   const place = looked === null ? null : ITEMS[looked]?.slot ?? null;
-  const total = progress && totalSkills(progress.skills, place ? { ...outfit, [place]: looked! } : outfit);
-  if (total) for (const skill of SKILLS) total[skill] += gain[skill] ?? 0;
-  const worn = progress && totalSkills(progress.skills, player.outfit);
+  const total = progress && totalSkills(progress.skills, place ? { ...outfit, [place]: looked! } : outfit, player.position);
+  const skills = SKILLS_OF[player.position];
+  if (total) for (const skill of skills) total[skill] += gain[skill] ?? 0;
+  const worn = progress && totalSkills(progress.skills, player.outfit, player.position);
   return (
     <section className="player-sheet" aria-label={t("sheet.label")}>
       <div className="scene likeness">
@@ -66,7 +67,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
         {progress && <p className="talent-badge">{t("status.talent")} <b>{progress.talent}</b></p>}
       </div>
       <ul className="bars" aria-busy={known === "loading"}>
-        {progress && total && worn && SKILLS.map((skill) => (
+        {progress && total && worn && skills.map((skill) => (
           <li key={skill}>
             <SkillBar own={progress.skills[skill]} total={total[skill]} />
             <span>{t(`skill.${skill}`)}</span> {total[skill] !== worn[skill] && <Arrow change={total[skill] - worn[skill]} />}<b>{total[skill]}</b>

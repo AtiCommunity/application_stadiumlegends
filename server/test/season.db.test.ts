@@ -186,7 +186,7 @@ test("the shortcuts of the test mode play a round in a minute, and end the seaso
 test("a whole season adds up, and the strongest clubs finish on top", () => withSchema(async (pool) => {
   const { id } = await ready(pool);
   await crowd(pool, id, 10);
-  await pool.query("UPDATE players SET shooting = 40, passing = 40, tackling = 40, reflexes = 40, stamina = 40");
+  await pool.query("UPDATE players SET shooting = 40, heading = 40, dribbling = 40, sprint = 40, stamina = 40");
   for (let round = 0; round < 105; round++) await transaction(pool, (client) => playAll(client, new Date(MONDAY), new Date(MONDAY)));
   expect(await countFinished(pool, AFTER)).toBe(105 * 24);
   const { rows } = await pool.query(

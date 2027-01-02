@@ -1,6 +1,6 @@
 import type { Position } from "../look.ts";
 import { SETTINGS } from "./settings.ts";
-import { SKILLS, type Skill } from "./skills.ts";
+import { SKILLS_OF, type Skill } from "./skills.ts";
 
 export interface TrainingOffer {
   skill: Skill;
@@ -39,21 +39,21 @@ export const drawSession = (random: () => number): { minutes: number; coins: num
   return sessions[Math.floor(random() * sessions.length)]!;
 };
 
-/** The skills that can be trained now: different ones, in their usual order, `wanted` always among them. */
-export function drawTrainings(random: () => number, wanted: Skill | null = null): Skill[] {
-  const left: Skill[] = [...SKILLS];
+/** The skills that can be trained now: different ones of this position, in their usual order, `wanted` always among them. */
+export function drawTrainings(random: () => number, position: Position, wanted: Skill | null = null): Skill[] {
+  const left: Skill[] = [...SKILLS_OF[position]];
   while (left.length > SETTINGS.training.offers) left.splice(Math.floor(random() * left.length), 1);
   if (wanted === null || left.includes(wanted)) return left;
   left[Math.floor(random() * left.length)] = wanted;
-  return SKILLS.filter((skill) => left.includes(skill));
+  return SKILLS_OF[position].filter((skill) => left.includes(skill));
 }
 
 /** The order that makes a combo: after the last skill comes the first one again. Players have to find it. */
 const COMBOS: Record<Position, readonly Skill[]> = {
-  goalkeeper: ["reflexes", "stamina", "passing", "tackling"],
-  defender: ["tackling", "passing", "stamina", "reflexes"],
-  midfielder: ["passing", "shooting", "stamina", "tackling"],
-  forward: ["shooting", "stamina", "reflexes", "passing"],
+  goalkeeper: ["reflexes", "stamina", "clearances", "close_shots"],
+  defender: ["tackling", "passing", "stamina", "interceptions"],
+  midfielder: ["passing", "shooting", "stamina", "interceptions"],
+  forward: ["shooting", "stamina", "sprint", "heading"],
 };
 
 /** The skill that continues a combo after `last`. Null when none does. */

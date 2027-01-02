@@ -41,7 +41,7 @@ export const SETTINGS = {
     basePrice: 150,
     /** Each level costs this many times the one before. */
     priceGrowth: 1.3,
-    /** Points shared between the skills of the item. */
+    /** Points shared between the skills that the item improves. */
     bonusPerLevel: 2,
     dodgyBonus: 0.25,
     resale: 0.3,

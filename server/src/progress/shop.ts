@@ -6,6 +6,7 @@ import { FOODS, type Dish } from "../content/foods.ts";
 import { ITEMS } from "../content/items.ts";
 import { gameDay } from "../game/day.ts";
 import { dishPoints, drawSnacks, foodPrice } from "../game/food.ts";
+import { SKILL_OF } from "../game/skills.ts";
 import { itemPrice, resalePrice } from "../game/gear.ts";
 import { legendaryOf } from "../game/weekly.ts";
 import { popularityLevel } from "../game/popularity.ts";
@@ -114,18 +115,19 @@ export async function wear(client: pg.PoolClient, state: PlayerState, item: stri
 
 /** The points are the player's for good. */
 export function eatDish(state: PlayerState, dish: Dish): void {
-  state.skills[dish.skill] += dishPoints(dish);
+  state.skills[SKILL_OF[state.position][dish.trait]] += dishPoints(dish);
 }
 
 /** A dish gives its points. A drink replaces the one of the same kind, whose effect stops. */
 export async function eat(client: pg.PoolClient, state: PlayerState, id: string, now: Date): Promise<void> {
   const food = state.snacks.items.includes(id) ? FOODS[id]! : null;
   if (!food) throw new Refusal("not_for_sale");
-  await pay(client, state, foodPrice(food, state.eaten), "food", now);
+  await pay(client, state, foodPrice(food, state.position, state.eaten), "food", now);
   state.snacks.items = without(state.snacks.items, id);
   if (food.kind === "dish") {
     eatDish(state, food);
-    state.eaten[food.skill] = (state.eaten[food.skill] ?? 0) + dishPoints(food);
+    const skill = SKILL_OF[state.position][food.trait];
+    state.eaten[skill] = (state.eaten[skill] ?? 0) + dishPoints(food);
   } else {
     state.drinks[food.kind] = { id, until: new Date(now.getTime() + SETTINGS.food.drinks.hours * HOUR) };
   }

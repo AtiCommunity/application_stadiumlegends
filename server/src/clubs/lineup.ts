@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { FOODS, type MatchDrink } from "../content/foods.ts";
-import { outfitOf, totalSkills } from "../game/gear.ts";
+import { outfitOf } from "../game/gear.ts";
 import type { Candidate } from "../game/lineup.ts";
 import { SKILLS, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
@@ -33,12 +33,12 @@ export async function readSquads(db: pg.Pool | pg.PoolClient, clubs: number[], n
     const squad = squads.get(row.club_id) ?? { candidates: [], wishes: Array.from({ length: 11 }, () => null) };
     squads.set(row.club_id, squad);
     if (row.place !== null) squad.wishes[row.place] = row.account_id;
-    const skills = Object.fromEntries(SKILLS.map((skill) => [skill, row[skill]])) as Skills;
     squad.candidates.push({
       accountId: row.account_id,
       name: row.nickname,
       position: row.position,
-      skills: totalSkills(skills, outfitOf(row.worn)),
+      skills: Object.fromEntries(SKILLS.map((skill) => [skill, row[skill]])) as Skills,
+      outfit: outfitOf(row.worn),
       drink: matchDrink(row.drink),
     });
   }
