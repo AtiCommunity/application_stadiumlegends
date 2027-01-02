@@ -2,8 +2,8 @@ import type { Player } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { WEIGHTS } from "../../../server/src/game/skills.ts";
 import { drillOf } from "../activities/drills.tsx";
+import { Ground } from "../activities/grounds.tsx";
 import { Character } from "../character/Character.tsx";
-import { Pitch } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { shirtOn } from "../matches/shirts.ts";
 import { Place } from "../progress/Place.tsx";
@@ -25,7 +25,7 @@ export function Training({ player }: { player: Player }) {
       heading={t("training.sessions")}
       action={t("training.train")}
       kind="training"
-      backdrop={drill ? <drill.Place tier={tier} /> : <Pitch />}
+      backdrop={drill ? <drill.Place tier={tier} /> : <div className="training-ground"><Ground tier={tier} /></div>}
       host={<Character look={player.look} shirt={shirtOn(player)} label={player.nickname} />}
       busy={drill && <drill.Scene player={player} tier={tier} />}
       remarks={({ combo, trainingsToday }) => [

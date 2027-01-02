@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { physioRefusal } from "../../../server/src/game/physio.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
+import { WashedContext } from "../character/body.tsx";
 import { Infirmary, Massage } from "../character/Physio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Action } from "../progress/Action.tsx";
 import { News, OutOfReach } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { Refusal } from "../Refusal.tsx";
-import { tierOf } from "../tiers.ts";
+import { tierOf, WASHED_FROM } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
 
 /** Energy for a star. It takes no time, so it is possible whatever the player is doing. */
@@ -32,7 +33,7 @@ export function Physio({ player }: { player: Player }) {
       <Refusal failure={failure} />
       <div className="stage" aria-busy={known === "loading"}>
         <Infirmary tier={tier} />
-        <div className="cast"><Massage tier={tier} player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></div>
+        <div className="cast"><WashedContext value={tier >= WASHED_FROM}><Massage tier={tier} player={player} treatments={visits === null || before === null ? 0 : Math.max(0, visits - before)} /></WashedContext></div>
         {progress && (
           <section className="sheet" aria-labelledby="massage">
             <h2 id="massage">{t("physio.name")}</h2>

@@ -104,3 +104,17 @@ test.each([["training", "/training"], ["job", "/jobs"]])("a %s that goes on foll
   }
   expect(seen[0]).not.toBe(seen[1]);
 });
+
+test("the training is chosen where it takes place, in a kit that gets washed once the player is known", async () => {
+  const seen = [];
+  for (const level of [1, 5, 10, 20]) {
+    serve({ "GET /api/me": { status: 200, body: ZOE }, "GET /api/progress": { status: 200, body: { ...PROGRESS, popularity: { ...PROGRESS.popularity, level } } } });
+    history.replaceState(null, "", "/training");
+    const { unmount } = render(<App />);
+    await waitFor(() => expect(document.querySelector(".stage .character")).toBeTruthy());
+    seen.push({ place: document.querySelector(".stage .scenery")!.innerHTML.replace(/_r_\w+_/g, ""), muddy: document.querySelector('.stage .character [fill="#6b4320"]') !== null });
+    unmount();
+  }
+  expect(new Set(seen.map(({ place }) => place)).size).toBe(4);
+  expect(seen.map(({ muddy }) => muddy)).toEqual([true, true, false, false]);
+});

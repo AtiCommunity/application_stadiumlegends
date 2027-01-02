@@ -37,8 +37,13 @@ export function Both({ limb, children }: { limb?: keyof typeof JOINTS; children:
   });
 }
 
-const Mud = ({ spots }: { spots: readonly (readonly [x: number, y: number, size: number])[] }) =>
-  spots.map(([x, y, size]) => <ellipse key={`${x} ${y}`} cx={x} cy={y} rx={size} ry={size * 0.7} fill="#6b4320" opacity=".75" />);
+/** Given: somebody washes the kit of everyone in there. */
+export const WashedContext = createContext(false);
+
+function Mud({ spots }: { spots: readonly (readonly [x: number, y: number, size: number])[] }) {
+  if (useContext(WashedContext)) return null;
+  return spots.map(([x, y, size]) => <ellipse key={`${x} ${y}`} cx={x} cy={y} rx={size} ry={size * 0.7} fill="#6b4320" opacity=".75" />);
+}
 
 function Legs() {
   const paint = usePaint();
