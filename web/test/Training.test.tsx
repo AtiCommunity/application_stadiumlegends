@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Progress } from "../../server/src/api.ts";
 import { JOBS } from "../../server/src/content/jobs.ts";
@@ -115,6 +115,26 @@ test("the reward arrives by itself when the time is up", async () => {
   expect(server.sent("POST /api/progress/collect")).toHaveLength(1);
   expect(screen.getByRole("status").textContent).toContain("Shooting +2.75, and 6 coins");
   expect(within(screen.getByRole("list")).getByRole("button", { name: /^Shooting/ }).textContent).toContain("12.75");
+});
+
+test("what was finished can be closed, and is not told again on another screen", async () => {
+  const done: Progress = { ...PROGRESS, reward: { kind: "training", skill: "shooting", points: 2.75, coins: 6 } };
+  const over = { "GET /api/progress": answer(TRAINING), "POST /api/progress/collect": answer(done) };
+  const told = () => screen.queryByText(/Shooting \+2\.75/);
+  await open(over);
+  await settle(4.1 * MINUTE);
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(told()).toBeNull();
+  cleanup();
+  vi.setSystemTime("2027-01-04T11:00:00Z");
+  await open(over);
+  await settle(4.1 * MINUTE);
+  expect(told()).toBeTruthy();
+  for (const tab of ["Physio", "Training"]) {
+    fireEvent.click(within(screen.getByRole("navigation")).getByRole("link", { name: new RegExp(tab) }));
+    await settle();
+    expect(told(), tab).toBeNull();
+  }
 });
 
 test("coming back to the tab collects what ended meanwhile, and only once", async () => {

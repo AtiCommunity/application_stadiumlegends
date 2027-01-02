@@ -249,7 +249,7 @@ test("the locker opens above the shop, which stays as it was", async () => {
   const open_ = await locker();
   await press(within(open_).getByRole("region", { name: en["item.flippers"] }), /^Wear/);
   expect(await within(open_).findByRole("button", { name: /^Take off/ })).toBeTruthy();
-  await press(open_, en["popup.close"]);
+  await press(open_, `← ${en.back}`);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(location.pathname).toBe("/shop");
   // Worn in the shop too, and what was tried on in another place is still on.

@@ -17,6 +17,13 @@ export const StarIcon = () => (
   <Icon><Shape d="M0-29L8.5-10L29-8L13.5 5.5L18 26L0 15.5L-18 26L-13.5 5.5L-29-8L-8.5-10Z" fill="#ff9d1f" light="M-20-10L0-28L4-10L-10 4Z" /></Icon>
 );
 
+/** To the screen before. */
+export const BackIcon = () => (
+  <Icon>
+    <Shape d="M-28 0L-2-25V-11H26V11H-2V25Z" fill="#ffcf33" shade="M-28 4H30V30H-28Z" />
+  </Icon>
+);
+
 export const WrenchIcon = () => (
   <Icon>
     <Group rotate={45}>
@@ -35,7 +42,8 @@ export const ShopIcon = () => (
   </Icon>
 );
 
-const Ball = () => (
+/** 28 wide, around 0,0. */
+export const Ball = () => (
   <Shape d="M0-14A14 14 0 1 1 0 14A14 14 0 1 1 0-14Z" fill="#fff" shade="M4-16L18-16L18 16L-4 16Q10 6 4-16Z">
     <path d="M0-6L6-1.5L3.6 5.5L-3.6 5.5L-6-1.5ZM-3-15L3-15L0-10ZM14-5L14 3L10-1ZM-14-5L-14 3L-10-1ZM6 14L12 9L7 9ZM-6 14L-12 9L-7 9Z" fill={INK} />
   </Shape>
