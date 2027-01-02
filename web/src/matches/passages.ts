@@ -78,14 +78,14 @@ const STEP = 2;
 /** Where a goalkeeper waits for the ball, and how far from home they still shoot from there. */
 const HOME = 14;
 const AT_HOME = 20;
-/** Where the clearance of a goalkeeper lands, for their own side. */
-const CLEARED = 35;
+/** Where the goalkeeper sends the ball after any shot, even a goal, for their own side: past the middle, as in the original game. */
+const CLEARED = 62;
 
 const towards = (side: Side, advance: number) => (side === "home" ? advance : 100 - advance);
 
 export const otherSide = (side: Side): Side => (side === "home" ? "away" : "home");
 
-const SHOTS: readonly Passage["result"][] = ["goal", "save", "miss", "woodwork"];
+export const SHOTS: readonly Passage["result"][] = ["goal", "save", "miss", "woodwork"];
 
 /** Seen from in front of the goal: shots and free kicks. */
 export const atGoal = ({ shot, result }: Passage): boolean => shot === "freeKick" || SHOTS.includes(result);
@@ -96,12 +96,15 @@ type Sides = Pick<Match, "id" | Side>;
 /** The goalkeepers stay at home. */
 const someone = (random: () => number, side: Side): Who => ({ side, place: 1 + Math.floor(random() * (PLAYERS - 1)) });
 
+/** Where the ball comes down after a shot. */
+const cleared = ({ carrier: { side } }: Passage) => towards(otherSide(side), CLEARED);
+
 /** Who has the ball after a passage: a place when it can only be that player, who is still in the scene. */
 export function holder({ carrier, rival, receiver, result }: Passage): { side: Side; place?: number } {
   if (result === "lost" || result === "block") return rival!;
   if (result === "kept") return carrier;
   if (receiver) return receiver;
-  // A goal is followed by a kick-off, and the goalkeeper starts again after any other shot.
+  // The goalkeeper starts again after any shot.
   return { side: result === "pass" || result === "foul" ? carrier.side : otherSide(carrier.side) };
 }
 
@@ -116,8 +119,7 @@ export function passageAfter(match: Sides, step: number, before: Passage, aim?: 
   const someoneElse = someone(random, has.side);
   const carrier = has.place === undefined ? someoneElse : { side: has.side, place: has.place };
   const { side } = carrier;
-  // After a goal, from the middle. After any other shot, from wherever the goalkeeper sends it.
-  const start = before.result === "goal" ? 50 : SHOTS.includes(before.result) ? towards(side, CLEARED) : before.end;
+  const start = SHOTS.includes(before.result) ? cleared(before) : before.end;
   const from = towards(side, start);
   const room = LAST - from;
   const advance = from + Math.min(RUN.min + Math.round(random() * (RUN.max - RUN.min)), room / 2);
@@ -187,7 +189,7 @@ const WALL = [2, 3, 5, 6];
 
 /** Whoever is too far to run there gets a through ball. */
 function startOf(side: Side, before: Passage, ball: number): number {
-  const from = before.result === "goal" ? 50 : before.end;
+  const from = before.result === "goal" ? cleared(before) : before.end;
   const left = towards(side, ball) - towards(side, from);
   return left >= 0 && left <= RUN.max ? from : towards(side, towards(side, ball) - RUN.min);
 }

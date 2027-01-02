@@ -103,7 +103,10 @@ for (const [width, height] of [[390, 664], [1366, 650]] as const) {
       if (!/freeKick|kickOff/.test(shot)) {
         seen.add(shot);
         // Before anybody leans to kick it. A loose ball only follows the carrier once they have run up to it.
-        for (const what of ["ball", "carrier", "scenery", "small"] as const) expect(forward(what, way, what === "ball" ? 6 : 2, 18), `${what}, ${shot}`).toBeGreaterThan(3);
+        for (const what of ["ball", "carrier", "scenery", ...(/ pass/.test(shot) ? [] : ["small"] as const)] as const) expect(forward(what, way, what === "ball" ? 6 : 2, 18), `${what}, ${shot}`).toBeGreaterThan(3);
+        // On the small pitch, as in the original game, a pass goes all at once, and the ball rests most of the time.
+        if (/ pass/.test(shot)) expect(forward("small", way, 20, 34), shot).toBeGreaterThan(3);
+        if (!/ long|match-far/.test(shot)) expect(track.filter(({ small }, step) => step > 0 && Math.abs(small - track[step - 1]!.small) < 0.05).length, shot).toBeGreaterThan(20);
         // Then whoever won it starts the other way.
         if (/lost(?! foul)|block/.test(shot)) for (const what of ["ball", "rival", "scenery", "small"] as const) expect(forward(what, -way, 28, 40), `${what}, ${shot}, won`).toBeGreaterThan(3);
       }

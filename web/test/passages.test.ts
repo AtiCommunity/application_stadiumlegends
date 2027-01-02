@@ -33,7 +33,6 @@ test("whoever has the ball always takes it towards the goal they attack, whateve
   let before: Passage = passages[0]!;
   const go = (passage: Passage) => {
     const { carrier: { side }, ball, end, result } = passage;
-    // A goal is followed by a kick-off.
     const from = passage.start;
     if (passage.foul && before.result === "foul") expect(ball).toBe(before.end);
     else expect((ball - from) * ways[side], JSON.stringify([before, passage])).toBeGreaterThan(0.5);
@@ -59,7 +58,7 @@ test("a goalkeeper sends the ball far away, and a striker too far from the goal 
   const shot = { minute: 9, side: "home", action: "save", line: 2, actor: 9, rival: 0 } as const;
   const save = passageOf(shot, passages[0]!);
   expect(save).toMatchObject({ start: 83, ball: 90 });
-  expect(passageAfter(MATCH, 3, save)).toMatchObject({ carrier: { side: "away" }, start: 65 });
+  for (const action of ["save", "goal"] as const) expect(passageAfter(MATCH, 3, { ...save, result: action })).toMatchObject({ carrier: { side: "away" }, start: 38 });
   // Who is close enough runs there.
   expect(passageOf(shot, { ...passages[1]!, end: 84 }).start).toBe(84);
 });
