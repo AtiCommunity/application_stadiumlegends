@@ -134,6 +134,7 @@ export function TestTools({ onDone }: { /** Absent without a player: only the e-
                   {icon}{t(`test.${action}`)}
                 </button>
               ))}
+              {page === "club" && <p>{t("test.round.what")}</p>}
               {page === "more" && (
                 <>
                   {mail}
