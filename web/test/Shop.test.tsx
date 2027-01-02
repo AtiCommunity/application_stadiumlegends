@@ -88,30 +88,25 @@ test("trying on changes the sheet, neither the drawing nor the server", async ()
   expect(sentTo(server)).toEqual([]);
 });
 
-test("a purchase offers to wear it at once", async () => {
-  const owned = (worn: boolean) => ({ items: SHOP.items.map((item) => (item === "bin-bag" ? null : item)), owned: [{ item: "bin-bag", worn }] });
+test("what is bought is worn at once, instead of what was tried on", async () => {
   const server = await open("/shop", {
     "GET /api/progress": RICH,
-    "POST /api/shop/buy": answer(owned(false), { coins: 850 }),
-    "POST /api/shop/wear": answer(owned(true), { coins: 850, talent: 52 }),
+    "POST /api/shop/buy": answer({ items: SHOP.items.map((item) => (item === "bin-bag" ? null : item)), owned: [{ item: "bin-bag", worn: true }] }, { coins: 850, talent: 52 }),
   });
+  await press(await card(en["item.pyjama-top"]), /^Try on/);
   const bag = await card(en["item.bin-bag"]);
-  const before = place("shirt");
   await press(bag, /^Buy/);
-  expect(await screen.findByText("850")).toBeTruthy();
-  expect(within(bag).queryByRole("button", { name: /^Buy/ })).toBeNull();
-  // Its place on the shelf is empty, and its sheet stays to wear it.
+  expect(await within(bag).findByText(en["item.worn"])).toBeTruthy();
+  expect(within(bag).queryByRole("button")).toBeNull();
+  // Its place on the shelf is empty, and its sheet stays.
   expect(screen.queryByRole("button", { name: en["item.bin-bag"] })).toBeNull();
   expect(screen.getAllByText(en["shop.sold"])).toHaveLength(1);
-  await press(bag, /^Wear/);
-  expect(await within(bag).findByText(en["item.worn"])).toBeTruthy();
-  expect(place("shirt")).not.toBe(before);
+  expect(place("shirt")).toContain(en["item.bin-bag"]);
   expect(screen.getByText("52")).toBeTruthy();
-  expect(server.sent("POST /api/shop/buy")).toEqual([{ item: "bin-bag" }]);
-  expect(server.sent("POST /api/shop/wear")).toEqual([{ item: "bin-bag", worn: true }]);
+  expect(sentTo(server)).toEqual(["POST /api/shop/buy"]);
   // The player keeps the clothes on the other screens.
   await userEvent.click(screen.getByRole("link", { name: en["tab.home"] }));
-  expect(place("shirt")).not.toBe(before);
+  expect(place("shirt")).toContain(en["item.bin-bag"]);
 });
 
 test("a refusal is explained, and the shop shown again as it is now", async () => {

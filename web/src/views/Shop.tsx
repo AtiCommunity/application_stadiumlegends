@@ -39,10 +39,10 @@ export function Shop({ player }: { player: Player }) {
     const { slot } = ITEMS[item]!;
     setTried(({ [slot]: before, ...rest }) => (before === item ? rest : { ...rest, [slot]: item }));
   };
-  /** What is put on replaces what is tried on in the same place, in the shop as in the locker. */
+  /** What is put on or bought replaces what is tried on in the same place, in the shop as in the locker. */
   const deal: typeof ask = async (...what) => {
     const agreed = await ask(...what);
-    if (agreed && what[0] === "wear") setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
+    if (agreed && (what[0] === "wear" || what[0] === "buy")) setTried(({ [ITEMS[what[1].item]!.slot]: _, ...rest }) => rest);
     return agreed;
   };
   const wear = (item: string) => deal("wear", { item, worn: true });

@@ -52,6 +52,7 @@ function ownedItem(state: PlayerState, item: string) {
   return own;
 }
 
+/** What is bought is worn at once. */
 export async function buy(client: pg.PoolClient, state: PlayerState, item: string, now: Date): Promise<void> {
   if (state.owned.some((own) => own.item === item)) throw new Refusal("already_owned");
   const legendary = item === legendaryOf(now).item;
@@ -66,6 +67,7 @@ export async function buy(client: pg.PoolClient, state: PlayerState, item: strin
   state.owned.push({ item, worn: false });
   state.shop.items = without(state.shop.items, item);
   await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
+  await wear(client, state, item, true);
 }
 
 /** Other items or snacks at once: free once a day, then for a star. The next ones then come ten hours later. */

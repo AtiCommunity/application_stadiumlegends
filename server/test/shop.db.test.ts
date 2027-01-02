@@ -126,14 +126,16 @@ test("what is bought leaves an empty place until the next selection, even once s
   expect((await shop()).items).not.toContain(null);
 }));
 
-test("an item is paid once and goes to the wardrobe", () => withSchema(async (pool) => {
-  const { shop, done, refused, ledger, outfit } = await richGuest(pool);
-  const [item] = (await shop()).items as [string];
-  const answer = await done("buy", { item });
-  expect(answer.progress).toMatchObject({ coins: 10_000 - priceOf(item), talent: 50 });
-  expect(answer.shop.owned).toEqual([{ item, worn: false }]);
-  expect(await outfit()).toEqual({});
-  await refused("buy", { item }, "already_owned");
+test("an item is paid once and worn at once, instead of the one in its place", () => withSchema(async (pool) => {
+  const { give, done, refused, ledger, outfit } = await richGuest(pool);
+  await give("chainmail", true);
+  await give("flippers", true);
+  await pool.query("UPDATE players SET shop_until = '2027-02-01', shop_items = ARRAY['bin-bag', 'paper-hat']");
+  const answer = await done("buy", { item: "bin-bag" });
+  expect(answer.progress).toMatchObject({ coins: 10_000 - priceOf("bin-bag"), talent: talentWith("bin-bag", "flippers") });
+  expect(Object.fromEntries(answer.shop.owned.map(({ item, worn }) => [item, worn]))).toEqual({ "chainmail": false, "flippers": true, "bin-bag": true });
+  expect(await outfit()).toEqual({ shirt: "bin-bag", boots: "flippers" });
+  await refused("buy", { item: "bin-bag" }, "already_owned");
   await ledger();
 }));
 
