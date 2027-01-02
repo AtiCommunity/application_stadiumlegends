@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { FOODS } from "../../src/content/foods.ts";
+import { FOODS, type Dish, type Drink } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
-import { foodEffect } from "../../src/game/food.ts";
+import { dishPoints, drawSnacks, drinkBonus, foodPrice } from "../../src/game/food.ts";
 import { itemPrice, resalePrice } from "../../src/game/gear.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { drawShop, renewalAfter } from "../../src/game/shop.ts";
@@ -42,12 +42,32 @@ test("resale gives 30% of the price, rounded down; a legendary item is not sold 
   expect(resalePrice(ITEMS["bin-bag"]!)).toBe(45);
 });
 
-test("a better food costs more and helps more", () => {
-  const plain = foodEffect(FOODS["cold-chips"]!);
-  const fancy = foodEffect(FOODS["volcano-curry"]!);
-  expect(plain).toEqual({ price: 60, bonus: 0.1 });
-  expect(fancy.price).toBeGreaterThan(plain.price);
-  expect(fancy.bonus).toBeGreaterThan(plain.bonus);
+test("a dish costs more with every point already bought in its skill, a better one gives two", () => {
+  const chips = FOODS["cold-chips"] as Dish;
+  const curry = FOODS["volcano-curry"] as Dish;
+  expect([dishPoints(chips), dishPoints(curry)]).toEqual([1, 2]);
+  expect([foodPrice(chips, {}), foodPrice(curry, {})]).toEqual([60, 120]);
+  expect(foodPrice(chips, { shooting: 1 })).toBe(69);
+  expect(foodPrice(chips, { passing: 9 })).toBe(60);
+});
+
+test("a better drink costs more and helps more", () => {
+  for (const [plain, fancy] of [["boss-lemonade", "golden-smoothie"], ["turbo-syrup", "tornado-shake"]] as const) {
+    expect(drinkBonus(FOODS[fancy] as Drink)).toBeGreaterThan(drinkBonus(FOODS[plain] as Drink));
+    expect(foodPrice(FOODS[fancy]!, {})).toBeGreaterThan(foodPrice(FOODS[plain]!, {}));
+  }
+});
+
+test("eight snacks of the player's level, others than those just seen while there are enough", () => {
+  for (const level of [1, 4]) {
+    const first = drawSnacks(createRandom(`${level}`), { level });
+    expect(new Set(first).size).toBe(8);
+    for (const id of first) expect(FOODS[id]!.level).toBeLessThanOrEqual(level);
+    const second = drawSnacks(createRandom("again"), { level, seen: first });
+    expect(new Set(second).size).toBe(8);
+    // Twelve snacks for a beginner: four of the eight come back.
+    expect(second.filter((id) => first.includes(id))).toHaveLength(level === 1 ? 4 : 0);
+  }
 });
 
 test("the shop changes every ten hours, at the same hours for a player who comes back late", () => {

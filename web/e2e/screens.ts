@@ -28,7 +28,7 @@ export async function serveAll(page: Page, known: boolean) {
   await page.route("**/api/me", (route) => route.fulfill({ json: known ? { player, account: "permanent", email: "zoe@example.org" } : { player: null, account: "none" } }));
   await serveProgress(page, { coins: 5000, combo: { count: 5, nextPercent: 50 } });
   const answers: [address: RegExp, body: object][] = [
-    [/\/api\/shop$/, { ...SHOP, owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],
+    [/\/api\/shop$/, { ...SHOP, drinks: ["triple-coffee", "golden-smoothie", "tornado-shake"].map((id) => ({ id, until: "2027-01-05T12:00:00.000Z" })), owned: Object.keys(ITEMS).map((item) => ({ item, worn: Object.values(outfit).includes(item) })) }],
     [/\/api\/clubs(\?.*)?$/, { clubs: [SQUIRRELS], gameRun: [card("nap", 7), card("mud", 8)] }],
     [/\/api\/clubs\/1$/, { ...president, inside: { ...president.inside!, requests: [{ id: 90, nickname: "Bo", position: "goalkeeper", talent: 99 }] } }],
     [/\/api\/clubs\/50$/, visited(SQUIRRELS)],

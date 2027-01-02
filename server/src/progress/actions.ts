@@ -14,7 +14,7 @@ import { readCard } from "../clubs/read.ts";
 import { readNextMatch } from "../leagues/read.ts";
 import { readStanding } from "../rankings/read.ts";
 import { giveDaily, isGiftWaiting } from "./daily.ts";
-import { changeState, type PlayerState } from "./player.ts";
+import { bonusOf, changeState, type PlayerState } from "./player.ts";
 import { isTrophyWaiting, payTrophies } from "./trophies.ts";
 
 /** What only a visit gives. */
@@ -56,6 +56,7 @@ export function createActions(deps: Deps) {
       standing,
       jobs: offersOf(state),
       trainings: trainingsOf(state),
+      speed: bonusOf(state, "speed"),
       combo: { count: state.trainingCombo, nextPercent: nextInCombo(state.position, state.trainingLast) ? comboHundredths(state.trainingCombo + 1) : 0 },
     };
   }

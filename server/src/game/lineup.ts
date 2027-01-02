@@ -1,4 +1,4 @@
-import type { Food } from "../content/foods.ts";
+import type { MatchDrink } from "../content/foods.ts";
 import { POSITIONS, type Position } from "../look.ts";
 import { FORMATION } from "./formation.ts";
 import type { Skills } from "./skills.ts";
@@ -11,7 +11,7 @@ export interface Candidate {
   skills: Skills;
   position: Position;
   /** The one that is still active. */
-  food: Food | null;
+  drink: MatchDrink | null;
 }
 
 /** Only decides between equals: everyone prefers their own position. */
@@ -29,8 +29,8 @@ export function pickLineup(candidates: readonly Candidate[], wishes: readonly (n
   });
 
   const others = [...left.values()];
-  const worth = others.map(({ skills, position, food }) =>
-    POSITIONS.map((place) => strength(skills, place, food) + (place === position ? OWN_POSITION : 0)));
+  const worth = others.map(({ skills, position, drink }) =>
+    POSITIONS.map((place) => strength(skills, place, drink) + (place === position ? OWN_POSITION : 0)));
   const known = new Map<string, { total: number; choice: number }>();
   /** The best way to place the candidates from `index` on, with so many places free in each position. -1: stays out. */
   function best(index: number, free: readonly number[]): { total: number; choice: number } {

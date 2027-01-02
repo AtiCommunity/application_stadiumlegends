@@ -34,6 +34,7 @@ export const PROGRESS: Progress = {
     { skill: "stamina", minutes: 20, energy: 40, coins: 8, level: 10, points: 10 },
   ],
   combo: { count: 0, nextPercent: 0 },
+  speed: 0,
 };
 
 /** One minute into a training of five. */
@@ -49,5 +50,10 @@ export const SHOP: Shop = {
   renewsAt: "2027-01-04T20:00:00.000Z",
   legendary: { item: "wire-halo", until: "2027-01-11T03:00:00.000Z" },
   owned: [],
-  food: null,
+  snacks: {
+    items: ["cold-chips", "shared-crisps", "stale-bread", "popping-candy", "triple-coffee", "shaken-soda", "boss-lemonade", "turbo-syrup"],
+    renewsAt: "2027-01-04T20:00:00.000Z",
+  },
+  drinks: [],
+  eaten: {},
 };

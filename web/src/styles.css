@@ -1212,6 +1212,21 @@ button.quiet {
   list-style: none;
 }
 
+/* The room that the next selection takes is not for the list. */
+.snack-bar .offers ul {
+  max-height: 11rem;
+}
+
+/* What was drunk, and until when. */
+.drinks {
+  margin: 0;
+  color: var(--card);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
 .offers button {
   display: flex;
   gap: 0.5rem;
@@ -2711,6 +2726,10 @@ html:has(.bottom) {
     min-height: 2.3rem;
   }
 
+  .snack-bar .offers ul {
+    max-height: 9.2rem;
+  }
+
   .account {
     gap: 0.35rem;
   }
@@ -2739,6 +2758,7 @@ html:has(.bottom) {
 @media (width < 768px) or (height < 704px) {
   .offers h2,
   .positions legend,
+  .snack-bar h1,
   .place > .hint {
     position: absolute;
     width: 1px;

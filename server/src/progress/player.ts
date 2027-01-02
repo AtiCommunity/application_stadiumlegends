@@ -1,11 +1,12 @@
 /** The player's progress in the database. */
 import type pg from "pg";
-import { FOODS } from "../content/foods.ts";
+import { FOODS, type Drink } from "../content/foods.ts";
 import { ITEMS } from "../content/items.ts";
 import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
 import { energyNow } from "../game/energy.ts";
+import { drawSnacks, drinkBonus } from "../game/food.ts";
 import { outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
@@ -13,6 +14,9 @@ import { drawShop, renewalAfter } from "../game/shop.ts";
 import { SKILLS, talentPoints, type Skill, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
 import { oldestKept } from "../matches/clean.ts";
+
+/** The drink under way of each kind. */
+export type Drinks = Partial<Record<Drink["kind"], { id: string; until: Date }>>;
 
 export interface PlayerState {
   accountId: number;
@@ -43,7 +47,11 @@ export interface PlayerState {
   owned: { item: string; worn: boolean }[];
   /** What is offered, until it changes. */
   shop: { items: string[]; until: Date };
-  food: { id: string; until: Date } | null;
+  /** The same for the snack bar. */
+  snacks: { items: string[]; until: Date };
+  drinks: Drinks;
+  /** The points bought so far in each skill. */
+  eaten: Partial<Skills>;
   /** The last day whose gift was given, and how many days in a row it made. */
   visit: { day: string; streak: number };
   /** The latest one. `settled` once its reward is credited. */
@@ -53,13 +61,13 @@ export interface PlayerState {
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
   energy: number; energy_at: Date; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
-  shop_until: Date; shop_items: string[]; food: string | null; food_until: Date | null; visit_day: string; visit_streak: number;
+  shop_until: Date; shop_items: string[]; snacks_until: Date; snacks: string[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
     `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, job_draw, training_draw, training_last, training_combo, skill_parts,
-       shop_until, shop_items, food, food_until, visit_day, visit_streak
+       shop_until, shop_items, snacks_until, snacks, drinks, eaten, visit_day, visit_streak
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
@@ -77,6 +85,10 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
   const newShop = () => {
     const until = renewalAfter(row.shop_until, now);
     return { items: drawShop(createRandom(`${accountId}:${until.toISOString()}`), { level, owned: owned.map(({ item }) => item) }), until };
+  };
+  const newSnacks = () => {
+    const until = renewalAfter(row.snacks_until, now);
+    return { items: drawSnacks(createRandom(`snacks:${accountId}:${until.toISOString()}`), { level }), until };
   };
   return {
     accountId,
@@ -98,10 +110,20 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     owned,
     // Drawn once the time of the former ones is over, then kept: see changeState.
     shop: row.shop_until > now ? { items: row.shop_items.filter((item) => Object.hasOwn(ITEMS, item)), until: row.shop_until } : newShop(),
-    food: row.food !== null && Object.hasOwn(FOODS, row.food) && row.food_until! > now ? { id: row.food, until: row.food_until! } : null,
+    snacks: row.snacks_until > now ? { items: row.snacks.filter((id) => Object.hasOwn(FOODS, id)), until: row.snacks_until } : newSnacks(),
+    drinks: Object.fromEntries(Object.entries(row.drinks)
+      .map(([kind, drink]) => [kind, { id: drink!.id, until: new Date(drink!.until) }] as const)
+      .filter(([kind, { id, until }]) => Object.hasOwn(FOODS, id) && FOODS[id]!.kind === kind && until > now)),
+    eaten: row.eaten,
     visit: { day: row.visit_day, streak: row.visit_streak },
     match: match ?? null,
   };
+}
+
+/** What the drink of this kind adds, 0 without one. */
+export function bonusOf({ drinks }: PlayerState, kind: Drink["kind"]): number {
+  const food = drinks[kind] && FOODS[drinks[kind].id]!;
+  return food && food.kind !== "dish" ? drinkBonus(food) : 0;
 }
 
 /** The gear worn. */
@@ -126,13 +148,13 @@ export async function changeState<T>(
     const result = await change(state, client);
     state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
     await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 22}`).join(", ")},
+      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 24}`).join(", ")},
          position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
-         shop_until = $21, shop_items = $10, food = $11, food_until = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19
+         shop_until = $21, snacks = $22, snacks_until = $23, shop_items = $10, drinks = $11, eaten = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19
        WHERE account_id = $1`,
       [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
-        state.shop.items, state.food?.id ?? null, state.food?.until ?? null, state.skillParts, state.visit.day, state.visit.streak,
-        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until,
+        state.shop.items, state.drinks, state.eaten, state.skillParts, state.visit.day, state.visit.streak,
+        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until, state.snacks.items, state.snacks.until,
         ...SKILLS.map((skill) => state.skills[skill])],
     );
     return { state, result };

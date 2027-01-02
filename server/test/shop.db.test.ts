@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Me, Progress, Shop, ShopAnswer } from "../src/api.ts";
+import { FOODS } from "../src/content/foods.ts";
 import { ITEMS } from "../src/content/items.ts";
 import { itemBonus, itemPrice, type Slot } from "../src/game/gear.ts";
 import { talent, talentPoints, STARTING_SKILLS } from "../src/game/skills.ts";
@@ -48,7 +49,7 @@ const talentWith = (...items: string[]) => {
 test("eight items, the same for ten hours, then others", () => withSchema(async (pool) => {
   const { game, shop } = await richGuest(pool);
   const first = await shop();
-  expect(first).toMatchObject({ owned: [], food: null });
+  expect(first).toMatchObject({ owned: [], drinks: [] });
   expect(first.items).toHaveLength(8);
   const left = Date.parse(first.renewsAt) - game.clock.now.getTime();
   expect(left).toBeGreaterThan(0);
@@ -64,16 +65,16 @@ test("eight items, the same for ten hours, then others", () => withSchema(async 
 test("a star brings other items at once, for ten hours", () => withSchema(async (pool) => {
   const { game, zoe, shop, done, refused } = await richGuest(pool);
   const first = await shop();
-  await refused("renew", {}, "no_stars");
+  await refused("renew", { counter: "gear" }, "no_stars");
   await pool.query("UPDATE players SET stars = 2");
-  const answer = await done("renew", {});
+  const answer = await done("renew", { counter: "gear" });
   expect(answer.progress).toMatchObject({ stars: 1, coins: 10_000 });
   expect(answer.shop.items).not.toEqual(first.items);
   expect(Date.parse(answer.shop.renewsAt) - game.clock.now.getTime()).toBe(10 * 3_600_000);
   expect(await shop()).toEqual(answer.shop);
   expect((await pool.query("SELECT amount FROM ledger WHERE reason = 'renewal'")).rows).toEqual([{ amount: -1 }]);
   // The last star cannot be spent twice.
-  const both = await Promise.all([0, 1].map(() => zoe.send("POST", "/api/shop/renew")));
+  const both = await Promise.all([0, 1].map(() => zoe.send("POST", "/api/shop/renew", { counter: "gear" })));
   expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
 }));
 
@@ -157,30 +158,79 @@ test("a legendary item can be worn, not sold", () => withSchema(async (pool) => 
   await refused("sell", { item: "wire-halo" }, "not_for_sale");
 }));
 
-test("food lasts 24 hours, replaces the previous one and does not change the talent", () => withSchema(async (pool) => {
-  const { game, shop, done, refused, ledger } = await richGuest(pool);
-  const eaten = await done("eat", { food: "cold-chips" });
-  expect(eaten.shop.food).toEqual({ id: "cold-chips", until: "2027-01-05T12:00:00.000Z" });
-  expect(eaten.progress).toMatchObject({ coins: 9_940, talent: 50 });
-  game.wait(0.25);
-  expect((await done("eat", { food: "stale-bread" })).shop.food).toEqual({ id: "stale-bread", until: "2027-01-05T18:00:00.000Z" });
-  await refused("eat", { food: "volcano-curry" }, "not_for_sale");
-  await refused("eat", { food: "no-such-food" }, "not_for_sale");
-  game.wait(1);
-  expect((await shop()).food).toBeNull();
+/** Puts everything on the menu, for long enough. */
+const MENU = `UPDATE players SET snacks_until = '2027-02-01', snacks = ARRAY['${Object.keys(FOODS).join("','")}']`;
+
+test("a dish gives its points for good, and the next one of its skill costs more", () => withSchema(async (pool) => {
+  const { done, refused, ledger } = await richGuest(pool);
+  await pool.query(MENU);
+  const first = await done("eat", { food: "cold-chips" });
+  expect(first.progress).toMatchObject({ coins: 9_940, skills: { shooting: 11 } });
+  expect(first.progress.talent).toBeGreaterThan(50);
+  expect(first.shop.eaten).toEqual({ shooting: 1 });
+  expect((await done("eat", { food: "volcano-curry" })).progress).toMatchObject({ coins: 9_940 - 138, skills: { shooting: 13 } });
+  expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, passing: 1 });
+  await pool.query("UPDATE players SET snacks = ARRAY['stale-bread']");
+  for (const food of ["cold-chips", "no-such-food", "constructor"]) await refused("eat", { food }, "not_for_sale");
   await ledger();
+}));
+
+test("a drink lasts 24 hours and replaces the one of its kind, without changing the talent", () => withSchema(async (pool) => {
+  const { game, shop, done, ledger } = await richGuest(pool);
+  await pool.query(MENU);
+  const drunk = await done("eat", { food: "triple-coffee" });
+  expect(drunk.shop.drinks).toEqual([{ id: "triple-coffee", until: "2027-01-05T12:00:00.000Z" }]);
+  expect(drunk.progress).toMatchObject({ coins: 9_940, talent: 50 });
+  game.wait(0.25);
+  await done("eat", { food: "turbo-syrup" });
+  const { drinks } = (await done("eat", { food: "hose-water" })).shop;
+  expect(drinks.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
+    { id: "hose-water", until: "2027-01-05T18:00:00.000Z" }, { id: "turbo-syrup", until: "2027-01-05T18:00:00.000Z" },
+  ]);
+  game.wait(1);
+  expect((await shop()).drinks).toEqual([]);
+  await ledger();
+}));
+
+test("drinks raise the pay of jobs, and shorten jobs and trainings", () => withSchema(async (pool) => {
+  const { zoe, done, progress } = await richGuest(pool);
+  await pool.query(MENU);
+  const before = (await progress()).jobs[0]!;
+  const paid = (await done("eat", { food: "golden-smoothie" })).progress.jobs[0]!;
+  expect(paid).toEqual({ job: before.job, coinsPerHour: Math.round(before.coinsPerHour * 1.5) });
+  expect((await done("eat", { food: "tornado-shake" })).progress.speed).toBe(0.3);
+  await zoe.send("POST", "/api/jobs", { job: paid.job, hours: 10 });
+  const { activity } = await progress();
+  expect(activity).toMatchObject({ coins: 10 * paid.coinsPerHour });
+  expect(Date.parse(activity!.endsAt) - Date.parse(activity!.startedAt)).toBe(7 * 3_600_000);
+}));
+
+test("the snack bar changes every ten hours, or for a star, without touching the shop", () => withSchema(async (pool) => {
+  const { game, shop, done } = await richGuest(pool);
+  const first = await shop();
+  expect(first.snacks.items).toHaveLength(8);
+  expect((await shop()).snacks).toEqual(first.snacks);
+  await pool.query("UPDATE players SET stars = 1");
+  const answer = await done("renew", { counter: "snacks" });
+  expect(answer.progress.stars).toBe(0);
+  expect(answer.shop.items).toEqual(first.items);
+  expect(answer.shop.snacks.items).not.toEqual(first.snacks.items);
+  expect(Date.parse(answer.shop.snacks.renewsAt) - game.clock.now.getTime()).toBe(10 * 3_600_000);
+  expect(await shop()).toEqual(answer.shop);
 }));
 
 test("an item or a food that left the game is ignored", () => withSchema(async (pool) => {
   const { give, shop, outfit, done, refused, post } = await richGuest(pool);
   await give("gone", true);
-  await post("eat", { food: "cold-chips" });
-  await pool.query("UPDATE players SET food = 'gone', shop_items = ARRAY['gone'] || shop_items[2:]");
-  expect(await shop()).toMatchObject({ owned: [], food: null });
-  expect((await shop()).items).toHaveLength(7);
+  // Saves what is on sale.
+  await post("eat", { food: (await shop()).snacks.items[0]! });
+  await pool.query(`UPDATE players SET drinks = '{"match": {"id": "gone", "until": "2027-02-01T00:00:00Z"}}', shop_items = ARRAY['gone'] || shop_items[2:], snacks = ARRAY['gone'] || snacks[2:]`);
+  const { items, snacks, ...rest } = await shop();
+  expect(rest).toMatchObject({ owned: [], drinks: [] });
+  expect([items.length, snacks.items.length]).toEqual([7, 7]);
   expect(await outfit()).toEqual({});
   await refused("sell", { item: "gone" }, "not_owned");
-  expect((await done("eat", { food: "cold-chips" })).progress.talent).toBe(50);
+  expect((await done("eat", { food: snacks.items[0]! })).shop.snacks.items).toEqual(snacks.items);
 }));
 
 test("changing clothes and shopping are allowed during an activity, and collect a finished one", () => withSchema(async (pool) => {

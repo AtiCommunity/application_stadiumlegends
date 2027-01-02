@@ -10,7 +10,7 @@ const beginner = strength(STARTING_SKILLS, "forward", null);
 const nobody = FORMATION.map(() => null);
 
 const player = (accountId: number, position: Position, skills: Partial<Skills> = {}): Candidate =>
-  ({ accountId, name: `Player ${accountId}`, position, skills: { ...STARTING_SKILLS, ...skills }, food: null });
+  ({ accountId, name: `Player ${accountId}`, position, skills: { ...STARTING_SKILLS, ...skills }, drink: null });
 
 /** A club of up to 18 players, each rather good at what their position asks. */
 function randomClub(random: () => number): Candidate[] {
@@ -20,7 +20,7 @@ function randomClub(random: () => number): Candidate[] {
 
 const total = (club: Candidate[], lineup: (number | null)[]) => lineup.reduce<number>((sum, id, place) => {
   const found = club.find(({ accountId }) => accountId === id);
-  return sum + (found ? strength(found.skills, FORMATION[place]!, found.food) : beginner);
+  return sum + (found ? strength(found.skills, FORMATION[place]!, found.drink) : beginner);
 }, 0);
 
 test("everyone plays in their own position when there is room, even beginners who are all worth the same", () => {
@@ -37,9 +37,9 @@ test("the best of two goalkeepers keeps the goal, and the other stays out of a f
   expect(lineup).not.toContain(1);
 });
 
-test("the food still active counts", () => {
-  const snack = { skill: "reflexes", level: 4 } as Candidate["food"];
-  const lineup = pickLineup([player(1, "goalkeeper"), { ...player(2, "goalkeeper"), food: snack }], nobody);
+test("the drink still active counts", () => {
+  const coffee: Candidate["drink"] = { kind: "match", skill: "reflexes", level: 4 };
+  const lineup = pickLineup([player(1, "goalkeeper"), { ...player(2, "goalkeeper"), drink: coffee }], nobody);
   expect(lineup[0]).toBe(2);
 });
 

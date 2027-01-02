@@ -16,6 +16,8 @@ export interface Choice {
   note?: string;
   text: string;
   facts: [name: string, value: string][];
+  /** Written on its button, when it is not the usual one. */
+  action?: string;
   /** What is left to choose about it. */
   setting?: ReactNode;
   /** Why it cannot start, apart from being busy. */
@@ -78,7 +80,7 @@ function Running({ activity, ahead, children }: { activity: Activity; ahead: num
 
 interface ChoosingProps {
   heading: string;
-  remark?: string | null;
+  remark?: ReactNode;
   action: string;
   choices: Choice[];
   host: ReactNode;
@@ -116,7 +118,7 @@ export function Choosing({ heading, remark, action, choices, host, blocked = nul
           <dl>{chosen.facts.map(([name, value]) => <div key={name} className="fact"><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
           {chosen.setting}
           {question || (
-            <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{action}</Action>
+            <Action about="chosen" busy={busy} obstacle={blocked ?? chosen.obstacle} onPress={chosen.onStart}>{chosen.action ?? action}</Action>
           )}
         </section>
       )}

@@ -99,7 +99,7 @@ export interface DailyReward {
   day: number;
   coins?: number;
   stars?: number;
-  /** Eaten at once, or the one under way, which then lasts a day longer. */
+  /** A dish, eaten at once: its points are already in the skills. */
   food?: string;
 }
 
@@ -136,6 +136,8 @@ export interface Progress {
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   trainings: TrainingOffer[];
+  /** How much less time jobs and trainings take, with the right drink: 0.15 is 15% less. */
+  speed: number;
   /** The links of the combo so far, and how many percent more points the training that continues it gives. The player has to find which one. */
   combo: { count: number; nextPercent: number };
 }
@@ -156,8 +158,12 @@ export interface Shop {
   /** The one of the week, paid in stars. */
   legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];
-  /** The food whose effect lasts. */
-  food: { id: string; until: string } | null;
+  /** What the snack bar offers until its own `renewsAt`. */
+  snacks: { items: string[]; renewsAt: string };
+  /** Those whose effect lasts, one of a kind at most. */
+  drinks: { id: string; until: string }[];
+  /** The points bought so far in each skill: they make the next ones dearer. */
+  eaten: Partial<Skills>;
 }
 
 /** Shopping and changing clothes also move coins and talent. */

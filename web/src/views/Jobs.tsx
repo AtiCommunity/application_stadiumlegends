@@ -13,7 +13,8 @@ import { jobTitle } from "../progress/Status.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 
 export function Jobs({ player }: { player: Player }) {
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
+  const time = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
   const { known, startJob } = useProgress();
   const [hours, setHours] = useState(1);
   const working = typeof known === "object" && known.progress.activity?.kind === "job";
@@ -42,9 +43,9 @@ export function Jobs({ player }: { player: Player }) {
           setting: (
             <label className="hours">
               <span>{t("sheet.minutes")}</span>
-              <input type="range" min={1} max={SETTINGS.jobs.maxHours} value={hours} aria-valuetext={t("sheet.hours", { hours })}
+              <input type="range" min={1} max={SETTINGS.jobs.maxHours} value={hours} aria-valuetext={t("sheet.hours", { hours: time(hours * (1 - progress.speed)) })}
                 onChange={(event) => setHours(Number(event.target.value))} />
-              <output>{t("sheet.hours", { hours })}</output>
+              <output>{t("sheet.hours", { hours: time(hours * (1 - progress.speed)) })}</output>
             </label>
           ),
           obstacle: null,

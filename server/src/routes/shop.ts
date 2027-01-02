@@ -28,8 +28,8 @@ export function shopRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     await shopping(request.accountId!, (client, state, now) => buy(client, state, request.body.item, now))
       ?? reply.code(401).send({ error: "no_session" }));
 
-  app.post("/api/shop/renew", options, async (request, reply) =>
-    await shopping(request.accountId!, renew) ?? reply.code(401).send({ error: "no_session" }));
+  app.post<{ Body: { counter: "gear" | "snacks" } }>("/api/shop/renew", { ...options, schema: body({ counter: { enum: ["gear", "snacks"] } }) }, async (request, reply) =>
+    await shopping(request.accountId!, (client, state, now) => renew(client, state, request.body.counter, now)) ?? reply.code(401).send({ error: "no_session" }));
 
   app.post<{ Body: { item: string } }>("/api/shop/sell", { ...options, schema: body({ item: id }) }, async (request, reply) =>
     await shopping(request.accountId!, (client, state, now) => sell(client, state, request.body.item, now))
