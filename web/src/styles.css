@@ -2075,10 +2075,104 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club[data-page="lineup"] > :is(.club-house, .office),
-.one-club:not([data-page="lineup"]) > .lineup-leaf,
+.one-club[data-page="lineup"] :is(.ground, .log, .office),
+.one-club:not([data-page="lineup"]) .tactics,
 .one-club:has(> .office :is(form, .confirmation)) > .club-house {
   display: none;
+}
+
+/* The board of the coach, in place of the ground. */
+.clubs .tactics {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+.tactics header {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.tactics header h2 {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: normal;
+  font-size: 1rem;
+}
+
+.tactics header .button {
+  padding: 0 0.75rem;
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+
+.field-board {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  justify-content: space-around;
+  flex-direction: column-reverse;
+  gap: 0.35rem;
+  padding: 0.5rem 0.35rem;
+  overflow: hidden;
+  border: 4px solid var(--ink);
+  border-radius: 1rem;
+}
+
+.field-board ol {
+  position: relative;
+  display: flex;
+  justify-content: space-around;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.field-board li {
+  display: grid;
+  flex: 0 1 9rem;
+  justify-items: center;
+  align-content: start;
+  min-width: 0;
+  padding: 0 0.1rem;
+  font-size: 0.8rem;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+.field-board small {
+  font-size: 0.75rem;
+}
+
+.field-board .lost {
+  color: #ffd0c6;
+}
+
+.field-board .shirt {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #2f6fe0;
+  font-size: 0.95rem;
+  font-weight: 900;
+}
+
+.field-board .goalkeeper .shirt {
+  background: #c98a10;
+}
+
+.field-board select {
+  width: 100%;
+  height: 2.25rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.4rem;
+  padding: 0 0.15rem;
+  text-shadow: none;
 }
 
 .office {
@@ -2223,7 +2317,8 @@ html:has(.bottom) {
 }
 
 @media (width < 768px) {
-  .one-club[data-page="ground"] .people,
+  .one-club:not([data-page="members"], :not([data-page])) .people,
+  .one-club[data-page="lineup"] > .folders,
   .one-club[data-page="members"] .plot,
   .one-club[data-page="members"] > .office {
     display: none;
@@ -3292,7 +3387,7 @@ html:has(.bottom) {
 /* There is room for those parts next to the first one. */
 @media (min-width: 768px) {
   .folders .narrow,
-  .match > .folders {
+  :is(.match, .one-club) > .folders {
     display: none;
   }
 }
@@ -3616,7 +3711,7 @@ html:has(.bottom) {
     overflow-y: auto;
   }
 
-  #root:has(.bottom) :is(.long, .people, .commentary, .lineups, .leaf) {
+  #root:has(.bottom) :is(.long, .people, .commentary, .lineups, .tactics) {
     overflow-y: auto;
   }
 
@@ -3626,7 +3721,7 @@ html:has(.bottom) {
     overflow-y: auto;
   }
 
-  #root:has(.bottom) :is(.long, .leaf) {
+  #root:has(.bottom) :is(.long, .tactics) {
     flex: 1 1 0;
     min-height: 11rem;
   }

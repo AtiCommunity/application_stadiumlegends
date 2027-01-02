@@ -50,14 +50,14 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await expect(page.getByRole("button", { name: "Arrêter quand même" })).toBeVisible();
     expect.soft(await hidden(page), "the question before leaving").toEqual([0, 0]);
     await open(page, "/club");
-    for (const folder of ["Composition", "Terrain"]) {
-      await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();
-      expect.soft(await hidden(page), folder).toEqual([0, 0]);
-    }
+    await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
+    expect.soft(await hidden(page), "the line-up").toEqual([0, 0]);
+    await page.getByRole("button", { name: "Fermer" }).click();
+    await expect(page.locator(".ground")).toBeVisible();
   });
 }
 
-test("a phone shows one folder of the club at a time, a computer puts the members next to the ground", async ({ page }) => {
+test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
   await open(page, "/club");
@@ -71,6 +71,10 @@ test("a phone shows one folder of the club at a time, a computer puts the member
   await expect(page.locator(".ground")).toBeVisible();
   await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
   await expect(page.getByRole("heading", { name: "Composition" })).toBeVisible();
+  // In place of the ground, as in the original game.
+  await expect(page.locator(".ground")).toBeHidden();
+  await expect(members).toBeVisible();
+  await page.setViewportSize(WINDOWS.phone);
   await expect(members).toBeHidden();
 });
 
