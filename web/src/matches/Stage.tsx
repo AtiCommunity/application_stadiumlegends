@@ -51,7 +51,15 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
   const stage = useRef<HTMLDivElement>(null);
   // Movements under way follow breaks and changes of speed too, which a style could not do.
   useLayoutEffect(() => {
-    for (const animation of stage.current?.getAnimations?.({ subtree: true }) ?? []) animation.playbackRate = rate;
+    for (const animation of stage.current?.getAnimations?.({ subtree: true }) ?? []) {
+      // Not a rate of 0: the page would forget the movements still to come.
+      if (rate === 0) {
+        if (animation.playState === "running") animation.pause();
+      } else {
+        animation.playbackRate = rate;
+        if (animation.playState === "paused") animation.play();
+      }
+    }
   }, [count, revealed, rate]);
   const { carrier, rival, result, ball } = passage;
   const colours = shirts(match);
