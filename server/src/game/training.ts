@@ -22,8 +22,9 @@ export function trainingThousandths(level: number, minutes: number, bonus = 0): 
   return Math.max(0, Math.min(Math.round(points * 100 * minutes * (1 + bonus)), most));
 }
 
-export const trainingEnergy = (skill: Skill, minutes: number): number =>
-  minutes * SETTINGS.training.energyPerMinute * (skill === "stamina" ? SETTINGS.training.staminaEnergy : 1);
+/** `saved`: 0.1 costs 10% less. */
+export const trainingEnergy = (skill: Skill, minutes: number, saved = 0): number =>
+  Math.round(100 * minutes * SETTINGS.training.energyPerMinute * (skill === "stamina" ? SETTINGS.training.staminaEnergy : 1) * (1 - saved)) / 100;
 
 /** How long a training lasts, and what it pays. */
 export const drawSession = (random: () => number): { minutes: number; coins: number } => {

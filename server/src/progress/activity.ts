@@ -15,7 +15,7 @@ const MINUTE = 60_000;
 
 /** The same offers as long as no job starts: loading the page again does not draw others. The right drink raises their pay. */
 export const offersOf = (state: PlayerState): JobOffer[] =>
-  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus(state.levels.manager) })
+  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus("manager", state.levels.manager) })
     .map(({ job, coinsPerHour }) => ({ job, coinsPerHour: Math.round(coinsPerHour * (1 + bonusOf(state, "pay"))) }));
 
 /** The same ones as long as nothing starts. One of them always continues the combo. */
@@ -24,16 +24,16 @@ export function trainingsOf(state: PlayerState): TrainingOffer[] {
   return drawTrainings(random, nextInCombo(state.position, state.trainingLast)).map((skill) => {
     const { minutes, coins } = drawSession(random);
     const level = levelOf(state, skill);
-    return { skill, minutes, energy: trainingEnergy(skill, minutes), coins, level, points: pointsOf(state, skill, minutes, 0) / 1000 };
+    return { skill, minutes, energy: trainingEnergy(skill, minutes, clubBonus("coach", state.levels.coach)), coins, level, points: pointsOf(state, skill, minutes, 0) / 1000 };
   });
 }
 
 /** The skill with the part of the next point already earned. */
 const levelOf = (state: PlayerState, skill: Skill): number => state.skills[skill] + (state.skillParts[skill] ?? 0) / 1000;
 
-/** In thousandths, with the coach of the club. */
+/** In thousandths. */
 const pointsOf = (state: PlayerState, skill: Skill, minutes: number, comboPercent: number): number =>
-  trainingThousandths(levelOf(state, skill), minutes, clubBonus(state.levels.coach) + comboPercent / 100);
+  trainingThousandths(levelOf(state, skill), minutes, comboPercent / 100);
 
 /** Gives the reward of a finished activity. Null when there is none, or not yet. */
 export async function collect(client: pg.PoolClient, state: PlayerState, now: Date): Promise<Reward | null> {

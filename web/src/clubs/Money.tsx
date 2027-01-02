@@ -46,7 +46,7 @@ export function Donate({ inside, act, sending }: MoneyProps) {
 export function UpgradeSheet({ club, inside, act, sending, upgrade }: MoneyProps & { upgrade: Upgrade }) {
   const { t, locale } = useLocale();
   const spends = club.game === null && club.you !== null && may(club.you.role, "spend");
-  const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(level) * 100);
+  const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(upgrade, level) * 100);
   const level = inside.levels[upgrade];
   const price = inside.prices[upgrade];
   return (

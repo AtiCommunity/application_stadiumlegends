@@ -143,7 +143,7 @@ export const SETTINGS = {
     nameLength: 24,
     minDonation: 10,
     /** The looks of the club change ten times on the way to the last level. */
-    upgrades: { maxLevel: 100, basePrice: 110, priceGrowth: 1.03, percentPerLevel: 0.5 },
+    upgrades: { maxLevel: 100, basePrice: 110, priceGrowth: 1.03, percentPerLevel: { stadium: 0.5, coach: 0.5, manager: 1 } },
     /** On the clock of Paris. */
     kickOffHours: [10, 14, 18, 22],
   },

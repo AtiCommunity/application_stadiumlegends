@@ -1,7 +1,7 @@
 import { SETTINGS } from "./settings.ts";
 
 export const UPGRADES = ["stadium", "coach", "manager"] as const;
-/** The stadium raises the coins of a match, the coach the training points, the manager popularity and the pay of jobs. */
+/** The stadium makes the side stronger at home, the coach trainings less tiring, the manager jobs better paid. */
 export type Upgrade = (typeof UPGRADES)[number];
 export type Levels = Record<Upgrade, number>;
 
@@ -14,8 +14,8 @@ export function upgradePrice(level: number): number | null {
   return level >= maxLevel ? null : Math.round(basePrice * priceGrowth ** level);
 }
 
-/** What a level of an upgrade adds: 0.1 is 10% more. */
-export const clubBonus = (level: number): number => Math.round(level * SETTINGS.club.upgrades.percentPerLevel * 10) / 1000;
+/** What an upgrade changes at this level: 0.1 is 10%. */
+export const clubBonus = (upgrade: Upgrade, level: number): number => Math.round(level * SETTINGS.club.upgrades.percentPerLevel[upgrade] * 10) / 1000;
 
 const CAPTAINS: readonly ClubAction[] = ["accept", "lineUp"];
 

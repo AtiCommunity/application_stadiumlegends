@@ -1,4 +1,3 @@
-import { clubBonus, type Levels } from "./club.ts";
 import type { Lineup, Moment } from "./match.ts";
 import { SETTINGS } from "./settings.ts";
 
@@ -27,8 +26,8 @@ export function gradePlayers(lineups: [Lineup, Lineup], moments: Moment[], score
   return [grade(0), grade(1)];
 }
 
-/** What a match brings to a player who was selected, with the levels of their club. */
-export const matchReward = (grade: number, result: Result, levels?: Levels): { coins: number; popularity: number } => ({
-  coins: Math.round(SETTINGS.reward.coins[result] * (1 + clubBonus(levels?.stadium ?? 0))),
-  popularity: Math.round((Math.round(grade) + (result === "win" ? SETTINGS.reward.winPopularity : 0)) * (1 + clubBonus(levels?.manager ?? 0))),
+/** What a match brings to a player who was selected. */
+export const matchReward = (grade: number, result: Result): { coins: number; popularity: number } => ({
+  coins: SETTINGS.reward.coins[result],
+  popularity: Math.round(grade) + (result === "win" ? SETTINGS.reward.winPopularity : 0),
 });

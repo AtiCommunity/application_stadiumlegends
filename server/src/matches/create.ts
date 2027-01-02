@@ -4,7 +4,7 @@ import type pg from "pg";
 import type { ClubBadge } from "../api.ts";
 import { copyOf } from "../clubs/read.ts";
 import { fictionalName } from "../content/names.ts";
-import type { Levels } from "../game/club.ts";
+import { clubBonus } from "../game/club.ts";
 import { matchReward } from "../game/grades.ts";
 import { FORMATION } from "../game/formation.ts";
 import { playMatch } from "../game/match.ts";
@@ -13,7 +13,8 @@ import { createRandom } from "../game/random.ts";
 /** One side: who plays in each place of the formation, and how strong anyone else is. */
 export interface Team {
   club: ClubBadge;
-  levels?: Levels;
+  /** The level of its stadium, which only counts at home. */
+  stadium?: number;
   /** Without an account: a player of a club run by the game. */
   players: ({ accountId: number | null; name: string; strength: number } | null)[];
   substitute(random: () => number): number;
@@ -34,13 +35,14 @@ export async function saveMatch(
     names.add(name);
     return name;
   };
-  const lineup = ({ players, substitute }: Team) => ({
+  const lineup = ({ players, substitute }: Team, advantage: number) => ({
     players: FORMATION.map((position, place) => {
       const player = players[place];
-      return player ? { name: player.name, position, strength: player.strength } : { name: newName(), position, strength: Math.round(substitute(random)) };
+      const { name, strength } = player ?? { name: newName(), strength: Math.round(substitute(random)) };
+      return { name, position, strength: strength * (1 + advantage) };
     }),
   });
-  const [home, away] = [lineup(teams[0]), lineup(teams[1])];
+  const [home, away] = [lineup(teams[0], clubBonus("stadium", teams[0].stadium ?? 0)), lineup(teams[1], 0)];
   const result = playMatch(home, away, randomUUID());
 
   const { rows: [match] } = await client.query<{ id: number }>(
@@ -48,11 +50,11 @@ export async function saveMatch(
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) RETURNING id`,
     [kind, kickOff, new Date(kickOff.getTime() + seconds * 1000), copyOf(teams[0].club), copyOf(teams[1].club), home, away, result,
       league?.level, league?.division, league?.round, league?.slots[0], league?.slots[1]]);
-  const real = teams.flatMap(({ players, levels }, team) => {
+  const real = teams.flatMap(({ players }, team) => {
     const lead = (result.score[0] - result.score[1]) * (team === 0 ? 1 : -1);
     return players.flatMap((player, place) => (player?.accountId ? [{
       accountId: player.accountId, side: team === 0 ? "home" : "away", place,
-      ...matchReward(result.grades[team === 0 ? 0 : 1][place]!, lead > 0 ? "win" : lead < 0 ? "loss" : "draw", levels),
+      ...matchReward(result.grades[team === 0 ? 0 : 1][place]!, lead > 0 ? "win" : lead < 0 ? "loss" : "draw"),
     }] : []));
   });
   if (real.length === 0) return match!.id;
