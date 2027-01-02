@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Club } from "../../../server/src/api.ts";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { placesOf } from "./ClubRow.tsx";
@@ -18,7 +19,7 @@ export function Members({ club, nickname, children }: { club: Club; nickname: st
             <span className="name">
               <PlayerLink nickname={person.nickname} />
               <small>
-                {t(`position.${person.position}`)}
+                <PositionName position={person.position} />
                 {person.role !== "member" && <b className="role">{t(`role.${person.role}`)}</b>}
                 {!person.active && <em>{t("club.away")}</em>}
               </small>

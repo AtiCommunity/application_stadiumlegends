@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { Match as MatchData } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { Folders } from "../Folders.tsx";
+import { PositionName } from "../character/PositionChoice.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { momentText } from "../matches/commentary.ts";
@@ -62,7 +63,7 @@ function Lineup({ match, side }: { match: MatchData; side: "home" | "away" }) {
       <ol className="lineup">
         {match[side].players.map(({ name, position }, place) => (
           <li key={place} className={match.you?.side === side && match.you.place === place ? "yours" : undefined}>
-            <span className="name">{name}</span> <span className="hint">{t(`position.${position}`)}</span>
+            <span className="name">{name}</span> <span className="hint"><PositionName position={position} /></span>
             {grades && <> <b aria-label={t("match.grade", { grade: number.format(grades[place]!) })}>{number.format(grades[place]!)}</b></>}
           </li>
         ))}
