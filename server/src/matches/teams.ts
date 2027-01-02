@@ -62,7 +62,7 @@ export async function readSides(client: pg.PoolClient, clubIds: number[] | "all"
     const lineup = candidates.length > 0 ? pickLineup(candidates, squad!.wishes) : [];
     const players: Team["players"] = FORMATION.map((position, place) => {
       const player = candidates.find(({ accountId }) => accountId === lineup[place]);
-      return player ? { accountId: player.accountId, name: player.name, strength: strength(player.skills, position as Position, player.food) } : null;
+      return player ? { accountId: player.accountId, name: player.name, strength: strength(player.skills, position as Position, player.drink) } : null;
     });
     return [club.id, { club, stadium, players, substitute: club.game === null ? () => BEGINNER : around(level) }];
   }));

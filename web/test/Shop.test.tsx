@@ -65,6 +65,9 @@ test("trying on changes the drawing, not the server", async () => {
   const server = await open("/shop");
   const bag = await card(en["item.bin-bag"]);
   const before = layer("shirt");
+  // Looking at it is enough to ring its place.
+  const sheet = within(screen.getByRole("region", { name: "Your player" }));
+  expect(sheet.getByRole("button", { name: /^Shirt/ }).closest("li")!.className).toBe("looked");
   await press(bag, /^Try on/);
   expect(layer("shirt")).not.toBe(before);
   // The bag gives two points of stamina: an arrow says it next to the bar.
@@ -76,8 +79,8 @@ test("trying on changes the drawing, not the server", async () => {
   expect(within(again).getByRole("button", { name: /^Try on/ }).getAttribute("aria-pressed")).toBe("true");
   await press(again, /^Try on/);
   expect(layer("shirt")).toBe(before);
-  // The flippers are still on, and give two points too.
-  expect(stamina()).toBe("Stamina ▲ +212");
+  // The bag is still looked at, and the flippers are still on.
+  expect(stamina()).toBe("Stamina ▲ +414");
   expect(sentTo(server)).toEqual([]);
 });
 
@@ -145,31 +148,41 @@ test("nothing left to sell, and an item this page does not know yet", async () =
   expect(await screen.findByText(en["shop.empty"])).toBeTruthy();
 });
 
-test("only the foods of the player's level are sold, and eating is one press away", async () => {
-  const until = "2027-01-05T12:00:00.000Z";
-  const server = await open("/snacks", { "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }, { coins: 40 }) });
+test("a dish gives points for good, and the next one costs more", async () => {
+  const server = await open("/snacks", { "GET /api/progress": RICH, "POST /api/shop/eat": answer({ eaten: { shooting: 1 } }, { coins: 940 }) });
   const chips = await card(en["food.cold-chips"]);
-  expect(chips.textContent).toMatch(/\+10% Shooting/);
-  expect(screen.queryByRole("button", { name: en["food.volcano-curry"] })).toBeNull();
-  await press(chips, /^Eat/);
-  expect(await screen.findByText(new RegExp(`^${en["food.cold-chips"]}: until`))).toBeTruthy();
+  expect(chips.textContent).toContain("+1 Shooting");
+  expect(chips.textContent).toContain("60 coins");
+  await press(chips, en["food.eat"]);
+  await waitFor(() => expect(screen.getByRole("region", { name: en["food.cold-chips"] }).textContent).toContain("69 coins"));
   expect(server.sent("POST /api/shop/eat")).toEqual([{ food: "cold-chips" }]);
 });
 
-test("replacing a food asks first", async () => {
+test("the drinks under way are shown, and replacing one of the same kind asks first", async () => {
   const until = "2027-01-05T12:00:00.000Z";
   const server = await open("/snacks", {
-    "GET /api/shop": ok({ ...SHOP, food: { id: "stale-bread", until } }),
-    "POST /api/shop/eat": answer({ food: { id: "cold-chips", until } }),
+    "GET /api/shop": ok({ ...SHOP, drinks: [{ id: "triple-coffee", until }] }),
+    "POST /api/shop/eat": answer({ drinks: [{ id: "shaken-soda", until }] }),
   });
-  const chips = await card(en["food.cold-chips"]);
-  await press(chips, /^Eat/);
-  expect(screen.getByRole("group", { name: en["food.replace"] }).textContent).toContain(en["food.stale-bread"]);
+  const soda = await card(en["food.shaken-soda"]);
+  expect(soda.textContent).toContain("+10% Shooting");
+  expect(screen.getByText(new RegExp(`^${en["food.triple-coffee"]}: `))).toBeTruthy();
+  await press(soda, en["food.drink"]);
+  expect(screen.getByRole("group", { name: en["food.replace"] }).textContent).toContain(en["food.triple-coffee"]);
   await userEvent.click(screen.getByRole("button", { name: en["confirmation.cancel"] }));
   expect(sentTo(server)).toEqual([]);
-  await press(chips, /^Eat/);
-  await userEvent.click(screen.getByRole("button", { name: en["food.replace.confirm"] }));
+  // Another kind goes along with it.
+  await press(await card(en["food.turbo-syrup"]), en["food.drink"]);
   await waitFor(() => expect(sentTo(server)).toEqual(["POST /api/shop/eat"]));
+});
+
+test("a star brings another menu", async () => {
+  const snacks = { ...SHOP.snacks, items: ["hose-water"] };
+  const server = await open("/snacks", { "GET /api/progress": ok({ ...PROGRESS, stars: 1 }), "POST /api/shop/renew": answer({ snacks }, { stars: 0 }) });
+  await card(en["food.cold-chips"]);
+  await userEvent.click(screen.getByRole("button", { name: en["shop.renew.price"] }));
+  await card(en["food.hose-water"]);
+  expect(server.sent("POST /api/shop/renew")).toEqual([{ counter: "snacks" }]);
 });
 
 test("an empty wardrobe leads to the shop", async () => {

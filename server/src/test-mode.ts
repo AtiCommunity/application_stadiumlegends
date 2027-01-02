@@ -9,7 +9,7 @@ import { playNow } from "./matches/friendlies.ts";
 import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
 import { move, type PlayerState } from "./progress/player.ts";
-import { restock } from "./progress/shop.ts";
+import { restock, restockSnacks } from "./progress/shop.ts";
 
 const MARK = "test_mode";
 const COINS = 1000;
@@ -43,8 +43,9 @@ export const SHORTCUTS = {
     state.energy = SETTINGS.energyPerDay;
     state.physioVisits = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
-    state.food = null;
+    state.drinks = {};
     restock(state, now);
+    restockSnacks(state, now);
   },
   /** A match of the player's club, in a minute. */
   match: async (client, state, now) => {

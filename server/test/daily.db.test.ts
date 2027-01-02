@@ -2,7 +2,8 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Progress, Shop } from "../src/api.ts";
-import { FOODS } from "../src/content/foods.ts";
+import { FOODS, type Dish } from "../src/content/foods.ts";
+import { STARTING_SKILLS } from "../src/game/skills.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame } from "./helpers/game.ts";
 
@@ -17,7 +18,7 @@ async function guest(pool: pg.Pool) {
     zoe,
     read: async () => (await zoe.send("GET", "/api/progress")).json<Progress>(),
     visit: async () => (await zoe.send("POST", "/api/progress/visit")).json<Progress>(),
-    food: async () => (await zoe.send("GET", "/api/shop")).json<Shop>().food,
+    eaten: async () => (await zoe.send("GET", "/api/shop")).json<Shop>().eaten,
   };
 }
 
@@ -64,17 +65,12 @@ test("the day changes at 04:00 in Paris, and a missed day starts again", () => w
   expect((await visit()).daily).toMatchObject({ day: 1 });
 }));
 
-test("the food of the fifth day is one the player may buy, and is eaten at once", () => withSchema(async (pool) => {
-  const { game, visit, food } = await guest(pool);
+test("the food of the fifth day is a dish of the player's level: its points stay, and the next ones cost the same", () => withSchema(async (pool) => {
+  const { visit, eaten } = await guest(pool);
   await pool.query("UPDATE players SET visit_day = '2027-01-03', visit_streak = 4");
-  const { daily } = await visit();
-  expect(FOODS[daily!.food!]!.level).toBe(1);
-  expect(await food()).toEqual({ id: daily!.food, until: new Date(game.clock.now.getTime() + 86_400_000).toISOString() });
-}));
-
-test("a food under way lasts a day longer instead", () => withSchema(async (pool) => {
-  const { visit, food } = await guest(pool);
-  await pool.query("UPDATE players SET visit_day = '2027-01-03', visit_streak = 4, food = 'volcano-curry', food_until = '2027-01-04T20:00:00Z'");
-  expect((await visit()).daily).toEqual({ day: 5, food: "volcano-curry" });
-  expect(await food()).toEqual({ id: "volcano-curry", until: "2027-01-05T20:00:00.000Z" });
+  const { daily, skills } = await visit();
+  const dish = FOODS[daily!.food!] as Dish;
+  expect(dish).toMatchObject({ kind: "dish", level: 1 });
+  expect(skills).toEqual({ ...STARTING_SKILLS, [dish.skill]: 11 });
+  expect(await eaten()).toEqual({});
 }));

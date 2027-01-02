@@ -8,14 +8,15 @@ import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import type { Skill } from "../game/skills.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, type TrainingOffer } from "../game/training.ts";
-import { move, type PlayerState } from "./player.ts";
+import { bonusOf, move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
 const MINUTE = 60_000;
 
-/** The same offers as long as no job starts: loading the page again does not draw others. */
+/** The same offers as long as no job starts: loading the page again does not draw others. The right drink raises their pay. */
 export const offersOf = (state: PlayerState): JobOffer[] =>
-  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus("manager", state.levels.manager) });
+  drawJobs(createRandom(`${state.accountId}:${state.jobDraw}`), { level: popularityLevel(state.popularity), managerBonus: clubBonus("manager", state.levels.manager) })
+    .map(({ job, coinsPerHour }) => ({ job, coinsPerHour: Math.round(coinsPerHour * (1 + bonusOf(state, "pay"))) }));
 
 /** The same ones as long as nothing starts. One of them always continues the combo. */
 export function trainingsOf(state: PlayerState): TrainingOffer[] {
@@ -70,14 +71,16 @@ export async function cancelActivity(client: pg.PoolClient, state: PlayerState):
   state.trainingCombo = 0;
 }
 
-const after = (now: Date, minutes: number) => ({ startedAt: now, endsAt: new Date(now.getTime() + minutes * MINUTE) });
+/** The right drink makes the same work last less. */
+const after = (state: PlayerState, now: Date, minutes: number) =>
+  ({ startedAt: now, endsAt: new Date(now.getTime() + Math.round(minutes * (1 - bonusOf(state, "speed")) * MINUTE)) });
 
 /** Working takes time but no energy: it is what a tired player can still do. */
 export async function startJob(client: pg.PoolClient, state: PlayerState, job: string, hours: number, now: Date): Promise<void> {
   if (state.activity) throw new Refusal("busy");
   const offer = offersOf(state).find((candidate) => candidate.job === job);
   if (!offer) throw new Refusal("offer_gone");
-  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, points: 0, popularity: SETTINGS.jobs.popularityPerHour * hours, ...after(now, hours * 60) }, 0);
+  await start(client, state, { kind: "job", subject: job, coins: offer.coinsPerHour * hours, points: 0, popularity: SETTINGS.jobs.popularityPerHour * hours, ...after(state, now, hours * 60) }, 0);
   state.jobDraw++;
   state.trainingLast = null;
   state.trainingCombo = 0;
@@ -89,7 +92,7 @@ export async function startTraining(client: pg.PoolClient, state: PlayerState, s
   if (!offer) throw new Refusal("offer_gone");
   const combo = comboAfter(state.position, { last: state.trainingLast, count: state.trainingCombo }, skill);
   const points = pointsOf(state, skill, offer.minutes, comboHundredths(combo));
-  await start(client, state, { kind: "training", subject: skill, coins: offer.coins, points, popularity: 0, ...after(now, offer.minutes) }, offer.energy);
+  await start(client, state, { kind: "training", subject: skill, coins: offer.coins, points, popularity: 0, ...after(state, now, offer.minutes) }, offer.energy);
   state.trainingDraw++;
   state.trainingCombo = combo;
   state.trainingLast = skill;

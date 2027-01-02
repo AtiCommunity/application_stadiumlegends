@@ -1,6 +1,7 @@
 /** The player at a glance: portrait, skills, and what is worn. At the top of every screen about the player. */
 import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
+import { ITEMS } from "../../../server/src/content/items.ts";
 import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
 import { SKILLS } from "../../../server/src/game/skills.ts";
 import { Likeness } from "../character/Character.tsx";
@@ -30,6 +31,8 @@ interface SheetProps {
   player: Player;
   /** May be what is tried on: arrows then show what it would change. */
   outfit?: Outfit;
+  /** The item being looked at: its place is ringed, and arrows show what it would change. */
+  looked?: string | null;
   /** Opens the locker above the screen, instead of leaving for the dressing room. */
   onLocker?(): void;
 }
@@ -46,12 +49,13 @@ export function PlayerSheet(props: SheetProps) {
   );
 }
 
-export function Sheet({ player, outfit = player.outfit, onLocker, slots = true }: SheetProps & { slots?: boolean }) {
+export function Sheet({ player, outfit = player.outfit, looked = null, onLocker, slots = true }: SheetProps & { slots?: boolean }) {
   const { t } = useLocale();
   const path = usePath();
   const { known } = useProgress();
   const progress = typeof known === "object" ? known.progress : null;
-  const total = progress && totalSkills(progress.skills, outfit);
+  const place = looked === null ? null : ITEMS[looked]?.slot ?? null;
+  const total = progress && totalSkills(progress.skills, place ? { ...outfit, [place]: looked! } : outfit);
   const worn = progress && totalSkills(progress.skills, player.outfit);
   const scale = total && scaleOf(Object.values(total));
   return (
@@ -77,7 +81,7 @@ export function Sheet({ player, outfit = player.outfit, onLocker, slots = true }
             const item = outfit[slot];
             const name = `${t(`slot.${slot}`)}${t("sheet.colon")} ${item ? t(`item.${item}` as MessageKey) : t("sheet.empty")}`;
             return (
-              <li key={slot}>
+              <li key={slot} className={slot === place ? "looked" : undefined}>
                 <Way onPress={onLocker} label={name} className={item ? "worn-slot" : undefined}>
                   {item ? <ItemDrawing item={item} /> : SLOT_ICONS[slot]}
                 </Way>

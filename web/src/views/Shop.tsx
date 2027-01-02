@@ -9,6 +9,7 @@ import { Popup } from "../Popup.tsx";
 import { Action } from "../progress/Action.tsx";
 import { Legendary } from "../progress/Legendary.tsx";
 import { Locker } from "../progress/Locker.tsx";
+import { Renew } from "../progress/Renew.tsx";
 import { Shelves } from "../progress/Shelves.tsx";
 import { ShopGate } from "../progress/ShopGate.tsx";
 import { PlayerSheet, Sheet } from "../progress/PlayerSheet.tsx";
@@ -30,6 +31,7 @@ export function Shop({ player }: { player: Player }) {
   const { shop, load, deal: ask, sending, failure } = useShop();
   const short = useShort();
   const [tried, setTried] = useState<Outfit>({});
+  const [looked, setLooked] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   useTitle(t("shop.title"));
 
@@ -52,7 +54,7 @@ export function Shop({ player }: { player: Player }) {
         <h1>{t("shop.title")}</h1>
         <p className="tagline">{t("shop.text")}</p>
       </div>
-      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} onLocker={() => setOpen(true)} />
+      <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
       <div className="panel">
         {!open && refusal}
         <ShopGate shop={shop} known={known} onRetry={load}>
@@ -65,20 +67,9 @@ export function Shop({ player }: { player: Player }) {
                 label={t("shop.title")}
                 player={player}
                 progress={progress}
+                onLook={setLooked}
                 seller={<Seller />}
-                counter={(
-                  <button
-                    type="button"
-                    className="renew"
-                    aria-label={t("shop.renew.price")}
-                    aria-disabled={sending || progress.stars < SETTINGS.shop.renewalStars}
-                    onClick={() => {
-                      if (!sending && progress.stars >= SETTINGS.shop.renewalStars) void deal("renew", {});
-                    }}
-                  >
-                    {t("shop.renew")} <b>{SETTINGS.shop.renewalStars} ★</b>
-                  </button>
-                )}
+                counter={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}
                 special={Object.hasOwn(ITEMS, shop.legendary.item) ? {
                   item: shop.legendary.item,
                   tag: owned(shop, shop.legendary.item) ? "✓" : `${SETTINGS.gear.legendaryStars} ★`,

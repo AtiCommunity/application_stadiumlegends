@@ -1,9 +1,11 @@
 /** Plays 28 days, with and without gear: work and training alone have to keep everyone moving. */
 import { expect, test } from "vitest";
+import { FOODS } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
 import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
 import { dailyGift, nextStreak } from "../../src/game/daily.ts";
+import { dishPoints, drawSnacks, foodPrice } from "../../src/game/food.ts";
 import { itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
 import { matchReward } from "../../src/game/grades.ts";
@@ -32,7 +34,7 @@ const DONATED = 0.2;
 /**
  * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its energy until none is left, then works `hours`.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
- * 120% of them. They buy the items that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
+ * 120% of them. They buy the items and the dishes that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
  * and their club buys the cheapest upgrade. Each `career` has its own luck.
  */
 function play(position: Position, comes: (day: number) => boolean, club = false, members = 0, career = "", hours = NIGHT) {
@@ -46,6 +48,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let combo: { last: Skill | null; count: number } = { last: null, count: 0 };
   let worn: string[] = [];
   let bought = 0;
+  const eaten: Partial<Skills> = {};
   let popularity = 0;
   let arrived = false;
   let energy: number = SETTINGS.energyPerDay;
@@ -74,6 +77,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     // The shop changes every ten hours: two of its selections are seen in a day.
     const first = club && comes(day) ? drawShop(random, { level, owned: worn }) : [];
     const shop = [...first, ...(club && comes(day) ? drawShop(random, { level, owned: [...worn, ...first] }) : [])];
+    const snacks = club && comes(day) ? drawSnacks(random, { level }) : [];
     let donated = 0;
     let trained = 0;
     let hoursLeft = comes(day) ? hours : 0;
@@ -92,7 +96,18 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         return { outfit, cost, back, better, value: better / Math.max(1, cost - back) };
       }).filter(({ better }) => better > 0).toSorted((a, b) => b.value - a.value);
       const bargain = bargains.find(({ cost }) => cost <= coins);
-      if (bargain) {
+      const dishes = snacks.flatMap((id) => {
+        const food = FOODS[id]!;
+        if (food.kind !== "dish") return [];
+        const cost = foodPrice(food, eaten);
+        return [{ dish: food, cost, value: WEIGHTS[position][food.skill] * dishPoints(food) / cost }];
+      }).toSorted((a, b) => b.value - a.value);
+      const meal = dishes.find(({ cost, value }) => cost <= coins && value > (bargain?.value ?? 0));
+      if (meal) {
+        coins -= meal.cost;
+        skills[meal.dish.skill] += dishPoints(meal.dish);
+        eaten[meal.dish.skill] = (eaten[meal.dish.skill] ?? 0) + dishPoints(meal.dish);
+      } else if (bargain) {
         coins += bargain.back - bargain.cost;
         worn = bargain.outfit;
         bought++;

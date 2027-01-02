@@ -104,21 +104,25 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {failure && !spot && <p className="failure" role="alert">{t(failure)}</p>}
       {inside && (
-        <Folders<Page>
+        <Folders<"ground" | "members">
           label={clubName(t, known)}
-          current={page}
+          current={page === "lineup" ? "ground" : page}
           onOpen={setPage}
           folders={[
-            ["ground", t("club.ground")],
+            ["ground", t("club.ground"), "narrow"],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
-            ["lineup", t("lineup.title")],
           ]}
         />
       )}
       <div className="club-house">
         <div className="plot">
           <Ground club={known} onOpen={(pressed) => (pressed === "lineup" ? setPage(pressed) : setSpot(pressed))} />
-          {inside && <Log club={known} movements={inside.movements} />}
+          {inside && (
+            <>
+              <Log club={known} movements={inside.movements} />
+              <Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} onClose={() => setPage("ground")} />
+            </>
+          )}
         </div>
         <div className="people">
           {requests.length > 0 && <Requests requests={requests} act={act} sending={sending} />}
@@ -129,9 +133,6 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           </Members>
         </div>
       </div>
-      {inside && (
-        <div className="leaf lineup-leaf"><Lineup key={JSON.stringify(inside.lineup)} club={known} lineup={inside.lineup} act={act} sending={sending} /></div>
-      )}
       {inside && spot && (
         <Popup small title={t(spot === "donation" ? "money.title" : `upgrade.${spot}`)} onClose={() => setSpot(null)}>
           {failure && <p className="failure" role="alert">{t(failure)}</p>}

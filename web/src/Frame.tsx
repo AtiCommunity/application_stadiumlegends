@@ -10,6 +10,7 @@ import { Crest } from "./matches/Crest.tsx";
 import { Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { useProgress } from "./progress/useProgress.tsx";
+import { leaguePath } from "./rankings/league.ts";
 
 export function LanguageSwitch() {
   const { locale, setLocale, t } = useLocale();
@@ -94,12 +95,12 @@ export function Tabs({ player }: { player: Player }) {
     ["/training", "tab.training", <TrainingIcon />],
     ["/jobs", "tab.jobs", <JobsIcon />],
     ["/physio", "physio.title", <PhysioIcon />],
-    ["/rankings", "rankings.title", <CupIcon />],
+    [player.club.league ? leaguePath(player.club.league) : "/rankings", "rankings.title", <CupIcon />],
   ];
   return (
     <nav className="tabs" aria-label={t("tab.label")}>
       {tabs.map(([href, name, icon]) => {
-        const current = tabOf(path) === href;
+        const current = tabOf(path) === tabOf(href);
         return (
           <Link key={href} href={href} aria-label={t(name)} title={t(name)} aria-current={current ? "page" : undefined}>
             {icon}

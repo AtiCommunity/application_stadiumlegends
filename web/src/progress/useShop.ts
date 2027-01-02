@@ -9,15 +9,17 @@ import { useSend } from "../useSend.ts";
 import { useWake } from "../useWake.ts";
 import { useProgress } from "./useProgress.tsx";
 
-type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }] | ["renew", object];
+type Deal = ["buy" | "sell", { item: string }] | ["wear", { item: string; worn: boolean }] | ["eat", { food: string }] | ["renew", { counter: "gear" | "snacks" }];
 
 /** This page may be older than the server: what it cannot draw is left out. */
-const known = ({ items, renewsAt, legendary, owned, food }: Shop): Shop => ({
+const known = ({ items, renewsAt, legendary, owned, snacks, drinks, eaten }: Shop): Shop => ({
   items: items.filter((id) => Object.hasOwn(ITEMS, id)),
   renewsAt,
   legendary,
   owned: owned.filter(({ item }) => Object.hasOwn(ITEMS, item)),
-  food: food && Object.hasOwn(FOODS, food.id) ? food : null,
+  snacks: { ...snacks, items: snacks.items.filter((id) => Object.hasOwn(FOODS, id)) },
+  drinks: drinks.filter(({ id }) => Object.hasOwn(FOODS, id)),
+  eaten,
 });
 
 /** The shop and the wardrobe, for the screens that show them. */
@@ -41,8 +43,8 @@ export function useShop() {
     if (day !== null) void load();
   }, [day, load]);
 
-  // A page left open sees the new items arrive.
-  useWake(shop, typeof shop === "object" && typeof progress === "object" ? Date.parse(shop.renewsAt) - progress.ahead : null, load);
+  // A page left open sees the new items and snacks arrive.
+  useWake(shop, typeof shop === "object" && typeof progress === "object" ? Math.min(Date.parse(shop.renewsAt), Date.parse(shop.snacks.renewsAt)) - progress.ahead : null, load);
 
   /** Answers true when the server agreed. */
   const deal = async (...[action, body]: Deal): Promise<boolean> => {

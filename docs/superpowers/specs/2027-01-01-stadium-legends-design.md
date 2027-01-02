@@ -51,7 +51,7 @@ Claude recommended the first. Antoine did not pick it in so many words: he asked
 | Midfielder | 15 | 40 | 15 | 5 | 25 |
 | Forward | 50 | 15 | 5 | 10 | 20 |
 
-**Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Temporary food bonuses help in matches but do not count in the rankings. "Strength" below means talent plus the food bonus.
+**Talent** is the player's total score: the sum of the five skills, weighted by position (weight x skill / 20, so that five equal skills give their plain sum). It counts training and gear. Every training session and every better item raises it. Dishes count too, for good. Drinks help in matches but do not count in the rankings. "Strength" below means talent plus the bonus of a drink.
 
 ## A player's day
 
@@ -74,9 +74,11 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 - **Seven slots**, all visible on the character: head, shirt, shorts, socks, boots, gloves, accessory.
 - Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
 - **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. Resale at 30% of the price.
-- **Food**: a 24-hour bonus to one skill, one at a time.
-- **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 foods, 20 odd jobs.
-- **Stars** are never sold. They pay for the physio, for another selection in the shop and for the legendary item of the week (8 stars). The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
+- **Snack bar**, as in the original: eight products of the player's level, renewed every ten hours or for 1 star, separately from the shop.
+  - A **dish** gives 1 point to its skill for good, 2 from popularity level 4. Every point bought in a skill makes the next one 15% dearer. Dishes can take a skill above 100.
+  - A **drink** lasts 24 hours: a skill 10% higher in matches, jobs that pay 30% more (50% from level 4), or jobs and trainings 15% shorter (30%). One of each kind at a time.
+- **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 dishes, 9 drinks, 20 odd jobs.
+- **Stars** are never sold. They pay for the physio, for another selection in the shop or the snack bar, and for the legendary item of the week (8 stars). The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
 
 | Source of stars | Reward |
 |---|---|
@@ -86,7 +88,7 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 | Season end, active members of a promoted club | 3 |
 | Season end, active members of the top league's champion | 5 |
 
-**Daily login**: days 1 to 4 give coins, day 5 a food, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
+**Daily login**: days 1 to 4 give coins, day 5 a dish, days 6 and 7 stars, then back to day 1. A missed day goes back to day 1. The reward is given on the first visit of the day.
 
 ## The player ranking
 

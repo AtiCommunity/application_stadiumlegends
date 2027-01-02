@@ -42,15 +42,22 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await open(page, "/shop");
     await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
     expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
+    // What goes on fills the scene, and so does the question before it is cancelled.
+    await serveProgress(page, { activity: { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z" } });
+    await open(page, "/jobs");
+    expect.soft(await hidden(page), "a job going on").toEqual([0, 0]);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(page.getByRole("button", { name: "Arrêter quand même" })).toBeVisible();
+    expect.soft(await hidden(page), "the question before leaving").toEqual([0, 0]);
     await open(page, "/club");
-    for (const folder of ["Composition", "Terrain"]) {
-      await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();
-      expect.soft(await hidden(page), folder).toEqual([0, 0]);
-    }
+    await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
+    expect.soft(await hidden(page), "the line-up").toEqual([0, 0]);
+    await page.getByRole("button", { name: "Fermer" }).click();
+    await expect(page.locator(".ground")).toBeVisible();
   });
 }
 
-test("a phone shows one folder of the club at a time, a computer puts the members next to the ground", async ({ page }) => {
+test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {
   await serveAll(page, true);
   await page.setViewportSize(WINDOWS.phone);
   await open(page, "/club");
@@ -64,5 +71,24 @@ test("a phone shows one folder of the club at a time, a computer puts the member
   await expect(page.locator(".ground")).toBeVisible();
   await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
   await expect(page.getByRole("heading", { name: "Composition" })).toBeVisible();
+  // In place of the ground, as in the original game.
+  await expect(page.locator(".ground")).toBeHidden();
+  await expect(members).toBeVisible();
+  await page.setViewportSize(WINDOWS.phone);
   await expect(members).toBeHidden();
+});
+
+test("the posts of the goal stand on both sides of the game on a computer", async ({ page }) => {
+  await serveAll(page, true);
+  await page.setViewportSize(WINDOWS.laptop);
+  await open(page, "/");
+  // Drawn outside of the column, they vanish as soon as it cuts what sticks out.
+  const { left, right, overflow } = await page.evaluate(() => {
+    const root = document.querySelector("#root")!;
+    const { left, right } = getComputedStyle(root, "::after");
+    return { left: Number.parseFloat(left), right: Number.parseFloat(right), overflow: getComputedStyle(root).overflowX };
+  });
+  expect(left).toBeLessThan(0);
+  expect(right).toBeLessThan(0);
+  expect(overflow).toBe("visible");
 });

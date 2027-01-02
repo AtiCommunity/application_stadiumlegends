@@ -14,3 +14,6 @@ export function leagueName(t: Translate, { level, division }: Place): string {
 }
 
 export const leaguePath = ({ level, division }: Place) => `/leagues/${level}/${division}`;
+
+/** Two groups below each one. */
+export const groupsOf = (level: number) => 2 ** (level - 1);
