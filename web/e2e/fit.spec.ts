@@ -97,7 +97,10 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await serveProgress(page, { match: { id: 7, endsAt: "2027-01-04T12:00:00.000Z", settled: true }, nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: card("nap", 7) } });
     await open(page, "/");
     await expect(page.getByRole("link", { name: "Lire le dernier match" })).toBeVisible();
-    if (!phone) expect.soft(await hidden(page), "the notebook").toEqual([0, 0]);
+    if (!phone) {
+      expect.soft(await hidden(page), "the notebook").toEqual([0, 0]);
+      expect.soft(await page.locator(".folio").evaluateAll((leaves) => leaves.map((leaf) => leaf.getBoundingClientRect().bottom <= document.querySelector(".bottom")!.getBoundingClientRect().top)), "both pages above the buttons").toEqual([true, true]);
+    }
     // What goes on fills the scene, and so does the question before it is cancelled.
     await serveProgress(page, { activity: { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z", gains: null } });
     await open(page, "/jobs");

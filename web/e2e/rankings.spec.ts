@@ -33,7 +33,7 @@ for (const width of [320, 390, 768, 1280]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
 
     await page.goto("/");
-    await expect(page.getByText(/Contre/)).toBeVisible();
+    await expect(page.getByText("Prochain match", { exact: true })).toBeVisible();
     await fits("home");
     await page.getByRole("link", { name: "Classements" }).click();
     await page.getByRole("link", { name: "Joueurs", exact: true }).click();
