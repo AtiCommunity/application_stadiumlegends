@@ -98,8 +98,8 @@ test("training takes energy, then gives its points and a few coins, once", () =>
   expect((await collect(zoe)).reward).toBeNull();
   game.wait(MINUTE);
   const after = await collect(zoe);
-  expect(after).toMatchObject({ coins: 108, skills: { shooting: 15, heading: 10 }, talent: 62, reward: { kind: "training", skill: "shooting", points: 5, coins: 8 } });
-  expect(await collect(zoe)).toMatchObject({ coins: 108, skills: { shooting: 15 }, reward: null });
+  expect(after).toMatchObject({ coins: 140, skills: { shooting: 15, heading: 10 }, talent: 62, reward: { kind: "training", skill: "shooting", points: 5, coins: 40 } });
+  expect(await collect(zoe)).toMatchObject({ coins: 140, skills: { shooting: 15 }, reward: null });
   await checkLedger(pool);
 }));
 
@@ -222,7 +222,7 @@ test("nothing new starts before the gains are collected, and nothing else collec
   const { game, zoe } = await guest(pool);
   await train(pool, zoe, "shooting");
   game.wait(10 * MINUTE);
-  const gains = { kind: "training", skill: "shooting", points: 5, coins: 8, stars: 0 };
+  const gains = { kind: "training", skill: "shooting", points: 5, coins: 40, stars: 0 };
   const waiting = { coins: 100, energy: 90, skills: { shooting: 10 }, reward: null, activity: { kind: "training", skill: "shooting", gains } };
   expect(await settle(zoe)).toMatchObject(waiting);
   await pool.query("UPDATE players SET stars = 1");
@@ -233,7 +233,7 @@ test("nothing new starts before the gains are collected, and nothing else collec
   // They never expire, and rest counts from the end.
   game.wait(40);
   expect(await settle(zoe)).toMatchObject({ ...waiting, energy: 100 });
-  expect(await collect(zoe)).toMatchObject({ coins: 108, skills: { shooting: 15 }, reward: gains, activity: null });
+  expect(await collect(zoe)).toMatchObject({ coins: 140, skills: { shooting: 15 }, reward: gains, activity: null });
   expect((await train(pool, zoe, "shooting")).statusCode).toBe(200);
 }));
 

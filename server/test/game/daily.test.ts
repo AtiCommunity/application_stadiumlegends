@@ -34,6 +34,6 @@ test("the wheel stops inside itself, whatever the draw", () => {
 });
 
 test("coins follow the pay of jobs", () => {
-  expect([prizeCoins("coins", 1), prizeCoins("purse", 1)]).toEqual([55, 135]);
-  expect([prizeCoins("coins", 10), prizeCoins("purse", 10)]).toEqual([150, 375]);
+  expect([prizeCoins("coins", 1), prizeCoins("purse", 1)]).toEqual([110, 270]);
+  expect([prizeCoins("coins", 10), prizeCoins("purse", 10)]).toEqual([300, 750]);
 });
