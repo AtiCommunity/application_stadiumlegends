@@ -94,6 +94,10 @@ async function renewShops(client: pg.PoolClient, state: PlayerState, now: Date):
   restockSnacks(state, now);
 }
 
+/** What starting again empties and sets back. The test of this shortcut fails when something new is stored and forgotten here. */
+const MADE_BY_PLAYER = ["activities", "owned_items", "ledger", "match_players", "trophies", "daily_ranks", "club_requests"];
+const CAREER = ["won", "drawn", "lost", "goals", "shots", "saves", "blocks", "clean_sheets", "founded_club", "passing_style", "tackling_style", "words"];
+
 export const SHORTCUTS = {
   /** The reward is then collected as usual. */
   finish: async (client, state, now) => {
@@ -127,17 +131,26 @@ export const SHORTCUTS = {
     const item = Object.keys(ITEMS).find((id) => ITEMS[id]!.rarity === "legendary" && !state.owned.some((own) => own.item === id));
     if (item) await client.query("INSERT INTO owned_items (account_id, item, bought_at) VALUES ($1, $2, $3)", [state.accountId, item, now]);
   },
-  /** The player as on the first day, in the same club. */
+  /**
+   * The player as on the first day, and their club without money nor upgrades. They keep who they are, their club and
+   * what they wrote to others. The other members lose nothing of their own.
+   */
   reset: async (client, state, now) => {
-    await client.query("DELETE FROM activities WHERE account_id = $1", [state.accountId]);
-    await client.query("DELETE FROM owned_items WHERE account_id = $1", [state.accountId]);
-    await setPurse(client, state, "coins", SETTINGS.startingCoins, now);
-    await setPurse(client, state, "stars", 0, now);
+    for (const table of MADE_BY_PLAYER) await client.query(`DELETE FROM ${table} WHERE account_id = $1`, [state.accountId]);
+    await client.query(
+      `UPDATE players SET ${CAREER.map((column) => `${column} = DEFAULT`).join(", ")} WHERE account_id = $1`, [state.accountId]);
+    const { rows: [member] } = await client.query<{ club_id: number }>(
+      "UPDATE club_members SET left_at = NULL WHERE account_id = $1 RETURNING club_id", [state.accountId]);
+    await client.query(
+      `UPDATE clubs SET coins = DEFAULT, stars = DEFAULT, stadium = DEFAULT, coach = DEFAULT, manager = DEFAULT, tactic = DEFAULT, friendly_day = DEFAULT
+       WHERE id = $1`, [member!.club_id]);
+    await client.query("DELETE FROM club_ledger WHERE club_id = $1", [member!.club_id]);
     Object.assign(state, {
-      skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0,
-      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingsToday: 0, trainingLast: null, trainingCombo: 0,
-      visit: { day: dayAfter(gameDay(now), -1), streak: 0 },
+      skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0, coins: 0, stars: 0,
+      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingsToday: 0, trainingLast: null, trainingCombo: 0, trainingDraw: 0, jobDraw: 0,
+      visit: { day: "", streak: 0 }, activity: null, match: null,
     } satisfies Partial<PlayerState>);
+    await move(client, state, { currency: "coins", amount: SETTINGS.startingCoins, reason: "start" }, now);
     await renewShops(client, state, now);
   },
   /** Each upgrade of the player's club, for free. */

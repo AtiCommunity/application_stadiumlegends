@@ -5,6 +5,7 @@ import type { Me, Progress, Shop } from "../src/api.ts";
 import { ITEMS } from "../src/content/items.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { SETTINGS } from "../src/game/settings.ts";
+import { SKILLS } from "../src/game/skills.ts";
 import { checkTestMode } from "../src/test-mode.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame, train } from "./helpers/game.ts";
@@ -215,8 +216,108 @@ test("starting again brings back a new player, and the ledger still adds up", ()
   expect((await use("reset")).statusCode).toBe(204);
   expect(await read()).toMatchObject({ coins: 100, stars: 0, energy: 100, activity: null, skills: { shooting: 10 }, popularity: { level: 1, points: 0 } });
   expect((await shop()).owned).toEqual([]);
-  expect((await pool.query("SELECT currency, sum(amount)::int AS total FROM ledger GROUP BY currency ORDER BY currency")).rows)
-    .toEqual([{ currency: "coins", total: 100 }, { currency: "stars", total: 0 }]);
+  expect((await pool.query("SELECT currency, amount, reason FROM ledger")).rows).toEqual([{ currency: "coins", amount: 100, reason: "start" }]);
+}));
+
+/**
+ * Everything stored about a player and their club. A new column or table fails the test below until it is added here:
+ * either to KEPT, or with a value in MADE or FILL, and then starting again must undo it.
+ */
+const KEPT = {
+  players: ["account_id", "nickname", "nickname_key", "position", "look", "created_at", "nationality"],
+  club_members: ["account_id", "club_id", "role", "hired", "joined_at", "place", "tailor", "number", "read_message"],
+  clubs: ["id", "game", "side", "name", "name_key", "crest", "open", "founded_at", "formation", "shirt", "words"],
+};
+/** The account, what was said to others, and what the whole league shares. */
+const KEPT_TABLES = [
+  "blocked_senders", "club_members", "club_messages", "fictional_players", "league_places", "letters", "players", "reports", "season_results", "sessions", "tokens",
+];
+const LATER = "2030-01-01T00:00:00Z";
+const MADE: Record<keyof typeof KEPT, Record<string, unknown>> = {
+  players: {
+    ...Object.fromEntries(SKILLS.map((skill) => [skill, 77])),
+    won: 7, drawn: 7, lost: 7, goals: 7, shots: 7, saves: 7, blocks: 7, clean_sheets: 7,
+    talent_points: 7777, popularity: 777, coins: 777, stars: 77, energy: 7, energy_at: LATER, energy_day: "2030-01-01", physio_visits: 2, trainings_today: 3,
+    job_draw: 7, training_draw: 7, training_combo: 7, training_last: "shooting", skill_parts: { shooting: 7 },
+    shop_items: ["made"], shop_until: LATER, snacks: ["made"], snacks_until: LATER, free_renewals: { gear: "2030-01-01" },
+    drinks: { match: { id: "made", until: LATER } }, eaten: { shooting: 7 }, visit_day: "2030-01-01", visit_streak: 7,
+    founded_club: true, passing_style: "long", tackling_style: "hard", words: "made",
+  },
+  club_members: { left_at: LATER },
+  clubs: { coins: 777, stars: 77, stadium: 7, coach: 7, manager: 7, tactic: "attacking", friendly_day: "2030-01-01" },
+};
+/** Drawn or dated again: another value than the one made is enough. */
+const DRAWN = ["shop_items", "shop_until", "snacks", "snacks_until", "energy_at"];
+const ME = "(SELECT account_id FROM players)";
+const MY_CLUB = "(SELECT club_id FROM club_members)";
+/** A new player already has a match and a first line in the ledger. */
+const FILL: Record<string, string | null> = {
+  activities: `INSERT INTO activities (account_id, kind, subject, coins, started_at, ends_at) VALUES (${ME}, 'training', 'shooting', 0, now(), now())`,
+  club_ledger: `INSERT INTO club_ledger (club_id, account_id, amount, reason, created_at) VALUES (${MY_CLUB}, ${ME}, 7, 'donation', now())`,
+  club_requests: `INSERT INTO club_requests (club_id, account_id, asked_at) VALUES (${MY_CLUB}, ${ME}, now())`,
+  daily_ranks: `INSERT INTO daily_ranks (account_id, rank) VALUES (${ME}, 7)`,
+  ledger: null,
+  match_players: null,
+  owned_items: `INSERT INTO owned_items (account_id, item, bought_at) VALUES (${ME}, 'made', now())`,
+  trophies: `WITH season AS (INSERT INTO seasons (starts_on) VALUES ('2026-12-07') RETURNING id)
+    INSERT INTO trophies (account_id, season_id, kind, rank, club, stars) SELECT ${ME}, id, 'podium', 1, '{}', 7 FROM season`,
+};
+
+test("starting again undoes everything that the player and their club have made", () => withSchema(async (pool) => {
+  const { zoe, use } = await guest(pool);
+  const tables = Object.keys(KEPT) as (keyof typeof KEPT)[];
+  const row = async (table: string) => (await pool.query<Record<string, unknown>>(
+    `SELECT * FROM ${table}${table === "clubs" ? ` WHERE id = ${MY_CLUB}` : ""}`)).rows[0]!;
+  const count = async (table: string) => (await pool.query(`SELECT 1 FROM ${table}`)).rows.length;
+
+  const { rows: about } = await pool.query<{ name: string }>(
+    `SELECT DISTINCT table_name AS name FROM information_schema.columns
+     WHERE table_schema = current_schema() AND column_name ~ '^(account|club|sender|recipient|reporter|author)_id$'`);
+  expect(about.map(({ name }) => name).toSorted()).toEqual([...KEPT_TABLES, ...Object.keys(FILL)].toSorted());
+  for (const [table, fill] of Object.entries(FILL)) {
+    if (fill) await pool.query(fill);
+    expect(await count(table), table).toBeGreaterThan(0);
+  }
+
+  const fresh = new Map<string, Record<string, unknown>>();
+  for (const table of tables) {
+    const before = await row(table);
+    fresh.set(table, before);
+    expect([...KEPT[table], ...Object.keys(MADE[table])].toSorted(), table).toEqual(Object.keys(before).toSorted());
+    await pool.query(
+      `UPDATE ${table} SET ${Object.keys(MADE[table]).map((column, index) => `${column} = $${index + 1}`).join(", ")}${table === "clubs" ? ` WHERE id = ${MY_CLUB}` : ""}`,
+      Object.values(MADE[table]));
+  }
+
+  expect((await use("reset")).statusCode).toBe(204);
+
+  for (const table of Object.keys(FILL)) expect(await count(table), table).toBe(table === "ledger" ? 1 : 0);
+  for (const table of tables) {
+    const after = await row(table);
+    for (const column of Object.keys(after)) {
+      if (DRAWN.includes(column)) expect(JSON.stringify(after[column]), column).not.toMatch(/made|2030/);
+      else expect(after[column], column).toEqual(fresh.get(table)![column]);
+    }
+  }
+  expect((await zoe.send("GET", "/api/matches/latest")).json()).toBeNull();
+}));
+
+test("starting again leaves the other members of the club alone", () => withSchema(async (pool) => {
+  const game = await startGame(pool, { testMode: true });
+  const [zoe, max] = [game.browser(), game.browser()];
+  await zoe.send("POST", "/api/player", player("Zoé"));
+  await max.send("POST", "/api/player", player("Max"));
+  await max.send("POST", "/api/test/gain", { gain: "coins", amount: 1000 });
+  await max.send("POST", "/api/test", { action: "legendary" });
+  await pool.query("UPDATE club_members SET club_id = (SELECT min(club_id) FROM club_members)");
+  const his = async () => {
+    const answers = [];
+    for (const path of ["/api/progress", "/api/shop", "/api/matches/latest"]) answers.push((await max.send("GET", path)).json());
+    return answers;
+  };
+  const before = await his();
+  await zoe.send("POST", "/api/test", { action: "reset" });
+  expect(await his()).toEqual(before);
 }));
 
 test("an unknown shortcut and a visitor without a player are refused", () => withSchema(async (pool) => {

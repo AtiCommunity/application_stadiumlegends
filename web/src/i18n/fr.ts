@@ -960,7 +960,7 @@ export const fr: Record<MessageKey, string> = {
   "test.shops": "Autres articles",
   "test.legendary": "Objet légendaire",
   "test.club": "Club +10 niveaux",
-  "test.reset": "Repartir de zéro",
+  "test.reset": "Joueur et club à zéro",
   "test.match": "Jouer un match",
   "test.round": "Jouer une journée",
   "test.season": "Finir la saison",
