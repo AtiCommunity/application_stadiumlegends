@@ -128,6 +128,12 @@ test("requests: seen by those who may answer, accepted while there is room, and 
   await zoe.send("PATCH", "/api/club", { open: false, crest: { ...CREST, shape: 0 } });
   expect(await clubOf(zoe)).toMatchObject({ open: false, crest: { shape: 0 } });
   expect((await zoe.send("PATCH", "/api/club", { crest: { shape: 9 } })).statusCode).toBe(400);
+  await zoe.send("PATCH", "/api/club", { words: " We run,  sometimes. " });
+  expect((await zoe.send("PATCH", "/api/club", { words: "what a b1tch" })).json()).toEqual({ error: "message_refused" });
+  await zoe.send("PATCH", "/api/club", { open: false });
+  expect(await clubOf(zoe)).toMatchObject({ words: "We run, sometimes." });
+  await zoe.send("PATCH", "/api/club", { words: "" });
+  expect(await clubOf(zoe)).not.toHaveProperty("words");
   const [max, eve] = [await member(game, pool, "Max"), await member(game, pool, "Eve")];
   for (const browser of [max, eve]) await join(browser, id);
   const { requests } = (await clubOf(zoe)).inside!;

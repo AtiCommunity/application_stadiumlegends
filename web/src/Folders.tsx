@@ -5,13 +5,15 @@ interface FoldersProps<Name extends string> {
   /** `narrow`: only there when the window has no room for that part next to the first one. */
   folders: [name: Name, text: string, narrow?: "narrow"][];
   onOpen(name: Name): void;
+  /** The part where something happened. */
+  news?: Name | undefined;
 }
 
-export function Folders<Name extends string>({ label, current, folders, onOpen }: FoldersProps<Name>) {
+export function Folders<Name extends string>({ label, current, folders, onOpen, news }: FoldersProps<Name>) {
   return (
     <div className="folders" role="group" aria-label={label}>
       {folders.map(([name, text, narrow]) => (
-        <button key={name} type="button" className={narrow} aria-pressed={name === current} onClick={() => onOpen(name)}>{text}</button>
+        <button key={name} type="button" className={[narrow, name === news && "news"].filter(Boolean).join(" ") || undefined} aria-pressed={name === current} onClick={() => onOpen(name)}>{text}</button>
       ))}
     </div>
   );

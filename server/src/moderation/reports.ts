@@ -16,7 +16,7 @@ interface Target {
   /** Only for a message. */
   author?: number;
   text?: string;
-  /** Only for a player: what they say about themselves. */
+  /** Not for a message: what the player or the club says about itself. */
   words?: string | null;
 }
 
@@ -33,7 +33,7 @@ async function findTarget(client: pg.PoolClient, accountId: number, report: NewR
     ? await client.query<Target>(
       "SELECT account_id AS id, nickname AS name, words, account_id = $1 AS excluded FROM players WHERE nickname_key = $2", [accountId, keyOf(report.name)])
     : await client.query<Target>(
-      `SELECT id, coalesce(name, '') AS name,
+      `SELECT id, coalesce(name, '') AS name, words,
          game IS NOT NULL OR EXISTS (SELECT 1 FROM club_members WHERE club_id = id AND account_id = $1) AS excluded
        FROM clubs WHERE id = $2`, [accountId, report.id]);
   return target;

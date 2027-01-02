@@ -11,3 +11,10 @@ export function checkMessage(raw: string): { text: string } | "empty" | "length"
   if ([...text].length > SETTINGS.club.chat.length) return "length";
   return isRude(text) ? "refused" : { text };
 }
+
+/** The same for what a player or a club says about itself, where nothing is a choice. Otherwise, what to answer. */
+export function checkWords(raw: string): string | { error: string } {
+  const checked = checkMessage(raw);
+  if (checked === "empty") return "";
+  return typeof checked === "string" ? { error: `message_${checked}` } : checked.text;
+}

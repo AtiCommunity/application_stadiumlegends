@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { checkMessage } from "../accounts/message.ts";
+import { checkMessage, checkWords } from "../accounts/message.ts";
 import { checkNickname } from "../accounts/nickname.ts";
 import type { AskedMatch, Chat } from "../api.ts";
 import type { Deps } from "../app.ts";
@@ -149,11 +149,13 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     },
   );
 
-  app.patch<{ Body: { crest?: object; open?: boolean } }>(
-    "/api/club", { ...options, schema: body({ crest: { type: "object" }, open: { type: "boolean" } }, { minProperties: 1 }) }, async (request, reply) => {
+  app.patch<{ Body: { crest?: object; open?: boolean; words?: string } }>(
+    "/api/club", { ...options, schema: body({ crest: { type: "object" }, open: { type: "boolean" }, words: { type: "string", maxLength: 1000 } }, { minProperties: 1 }) }, async (request, reply) => {
       const { crest, open } = request.body;
+      const words = request.body.words === undefined ? undefined : checkWords(request.body.words);
+      if (typeof words === "object") return reply.code(400).send(words);
       if (crest !== undefined && !isCrest(crest)) return reply.code(400).send({ error: "invalid_request" });
-      return show(reply, request.accountId!, await editClub(pool, request.accountId!, { ...(crest && { crest }), ...(open !== undefined && { open }) }), deps.now());
+      return show(reply, request.accountId!, await editClub(pool, request.accountId!, { ...(crest && { crest }), ...(open !== undefined && { open }), ...(words !== undefined && { words }) }), deps.now());
     },
   );
 }

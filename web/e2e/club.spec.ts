@@ -46,6 +46,7 @@ for (const width of [320, 390, 768, 1280]) {
       : route.fulfill({ json: { clubs: [LONG, { ...LONG, id: 51, open: true }], gameRun } })));
     await page.route("**/api/clubs/1", (route) => route.fulfill({ json: visited(card("odd-socks"), { you: { role: "member", hired: true } }) }));
     await page.route("**/api/clubs/50", (route) => route.fulfill({ json: DESK }));
+    await page.route("**/api/clubs/*/messages", (route) => route.fulfill({ json: { messages: [] } }));
     const fits = async (state: string) =>
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), state).toBeLessThanOrEqual(0);
 
@@ -67,6 +68,7 @@ for (const width of [320, 390, 768, 1280]) {
     for (const [spot, name] of [[/^Le stade/, "the stadium"], [/^Le directeur/, "the director"], [/tirelire/, "the piggy bank"], [/Bocal/, "the jar of stars"]] as const) {
       await page.locator(".ground").getByRole("button", { name: spot }).click();
       await fits(name);
+      if (name === "the piggy bank") await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
       await page.keyboard.press("Escape");
     }
     await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
@@ -78,14 +80,11 @@ for (const width of [320, 390, 768, 1280]) {
     for (let press = 0; press < 4; press++) await page.getByRole("button", { name: "Suivant : Motif" }).click();
     await fits("the shirt");
     await page.getByRole("button", { name: "Fermer" }).click();
-    await expect(page.getByRole("region", { name: "Journal du club" })).toContainText(WIDE);
     if (width < 768) await folder(/^Effectif/);
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
     await fits("the members");
-    if (width < 768) await folder(/^Actions/);
-    await fits("the actions");
-    await page.getByRole("button", { name: "Écusson et porte du vestiaire" }).click();
+    await page.getByRole("button", { name: "Écusson, mot et vestiaire" }).click();
     await fits("the crest");
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Quitter le club" }).click();

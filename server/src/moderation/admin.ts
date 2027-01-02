@@ -83,7 +83,7 @@ async function listReports(pool: pg.Pool): Promise<string> {
       return `${id}  ${kind}${message === null ? "" : " by"} "${name}"${today}: ${Object.entries(reasons).map(([reason, times]) => `${reason} ${times}`).join(", ")}. First on ${day(since)}${message === null ? "" : `\n     ${message}`}${words === null ? "" : `\n     Says: ${words}`}`;
     }),
     "",
-    "Then: rename-player, clear-words, rename-club, suspend, delete-guest, or delete-message and dismiss with the number in front.",
+    "Then: rename-player, clear-words, rename-club, clear-club-words, suspend, delete-guest, or delete-message and dismiss with the number in front.",
   ].join("\n");
 }
 
@@ -149,6 +149,14 @@ const renameClub = (pool: pg.Pool, from: string, to: string, now: Date) => unles
   return `The club "${club.name}" is now called "${name}".`;
 }));
 
+const clearClubWords = (pool: pg.Pool, name: string, now: Date) => transaction(pool, async (client) => {
+  const { rows: [club] } = await client.query<{ id: number; name: string }>("UPDATE clubs SET words = NULL WHERE name_key = $1 RETURNING id, name", [keyOf(name)]);
+  if (!club) throw new Mistake(`No club run by players is called "${name}".`);
+  await closeReports(client, "club", club.id, now);
+  await note(client, now, "clear-club-words", club.name);
+  return `What "${club.name}" said about itself is gone.`;
+});
+
 const suspend = (pool: pg.Pool, nickname: string, days: string, now: Date) => transaction(pool, async (client) => {
   if (!/^\d{1,4}$/.test(days) || Number(days) < 1 || Number(days) > LONGEST) throw new Mistake(`The number of days goes from 1 to ${LONGEST}.`);
   const player = await findPlayer(client, nickname, now);
@@ -189,6 +197,7 @@ const COMMANDS: Record<string, Command> = {
   "rename-player": { args: "<nickname> <new nickname>", about: "also in past matches", run: (pool, [from, to], now) => renamePlayer(pool, from!, to!, now) },
   "clear-words": { args: "<nickname>", about: "removes what a player says about themselves", run: (pool, [nickname], now) => clearWords(pool, nickname!, now) },
   "rename-club": { args: "<name> <new name>", about: "a club run by players, also in past matches", run: (pool, [from, to], now) => renameClub(pool, from!, to!, now) },
+  "clear-club-words": { args: "<name>", about: "removes what a club says about itself", run: (pool, [name], now) => clearClubWords(pool, name!, now) },
   suspend: { args: "<nickname> <days>", about: "a player with an account can no longer play", run: (pool, [nickname, days], now) => suspend(pool, nickname!, days!, now) },
   restore: { args: "<nickname>", about: "ends a suspension", run: (pool, [nickname], now) => restore(pool, nickname!, now) },
   "delete-guest": { args: "<nickname>", about: "a player without an account, for good", run: (pool, [nickname], now) => deleteGuest(pool, nickname!, now) },

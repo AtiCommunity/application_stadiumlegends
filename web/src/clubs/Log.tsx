@@ -2,7 +2,7 @@ import type { Club } from "../../../server/src/api.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { useWhen } from "../useWhen.ts";
 
-/** What happened in the club, below its ground: who paid for what. */
+/** What happened to the money of the club: who paid for what. */
 export function Log({ club, movements }: { club: Club; movements: NonNullable<Club["inside"]>["movements"] }) {
   const { t } = useLocale();
   const when = useWhen();

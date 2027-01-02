@@ -350,6 +350,8 @@ export interface ClubList {
 }
 
 export interface Club extends ClubCard {
+  /** What it says about itself. Absent: nothing. */
+  words?: string;
   /** The place of the reader, if they belong to it. `hired`: the game put them there, and they may join another at once. */
   you: { role: Role; hired: boolean } | null;
   /** The reader asked to join. */

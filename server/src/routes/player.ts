@@ -3,7 +3,7 @@ import type { Me, NewPlayer, PlayerChanges } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { createGuest, nicknameIsFree, readPlayer, updatePlayer } from "../accounts/accounts.ts";
 import { findById } from "../accounts/permanent.ts";
-import { checkMessage } from "../accounts/message.ts";
+import { checkWords } from "../accounts/message.ts";
 import { checkNickname } from "../accounts/nickname.ts";
 import { COUNTRIES } from "../content/countries.ts";
 import { PASSING_STYLES, TACKLING_STYLES } from "../game/styles.ts";
@@ -65,10 +65,9 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
     async (request, reply) => {
       const { body } = request;
       if (body.look !== undefined && !isLook(body.look)) return reply.code(400).send({ error: "invalid_request" });
-      const words = body.words === undefined ? undefined : checkMessage(body.words);
-      // Nothing left to say: what was written goes away.
-      if (typeof words === "string" && words !== "empty") return reply.code(400).send({ error: `message_${words}` });
-      const changes = words === undefined ? body : { ...body, words: words === "empty" ? "" : words.text };
+      const words = body.words === undefined ? undefined : checkWords(body.words);
+      if (typeof words === "object") return reply.code(400).send(words);
+      const changes = words === undefined ? body : { ...body, words };
       const player = await updatePlayer(pool, request.accountId!, changes, now());
       return player ?? reply.code(404).send({ error: "not_found" });
     },

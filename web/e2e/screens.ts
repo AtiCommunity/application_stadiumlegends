@@ -37,7 +37,7 @@ export async function serveAll(page: Page, known: boolean, testMode = false) {
     [/\/api\/clubs(\?.*)?$/, { clubs: [SQUIRRELS], gameRun: [card("nap", 7), card("mud", 8)] }],
     [/\/api\/clubs\/1$/, { ...president, inside: { ...president.inside!, requests: [{ id: 90, nickname: "Bo", position: "goalkeeper", talent: 99 }] } }],
     [/\/api\/clubs\/1\/messages$/, { messages: CHAT }],
-    [/\/api\/clubs\/50$/, visited(SQUIRRELS)],
+    [/\/api\/clubs\/50$/, visited(SQUIRRELS, { words: "We seldom run, we sometimes win, but the snack bar is always full. Looking for a goalkeeper with their own gloves." })],
     [/\/api\/matches\/7$/, OVER],
     [/\/api\/rankings\/players\?/, PLAYERS],
     [/\/api\/rankings\/nation/, { ...PLAYERS, nation: { country: "FR", countries: [{ code: "FR", players: 120 }] } }],

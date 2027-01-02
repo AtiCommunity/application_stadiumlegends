@@ -67,10 +67,11 @@ export async function exclude(pool: pg.Pool, accountId: number, other: number, n
   });
 }
 
-export async function editClub(pool: pg.Pool, accountId: number, { crest, open }: { crest?: CrestDesign; open?: boolean }): Promise<number> {
+/** Without words, an empty text: the club says nothing any more. */
+export async function editClub(pool: pg.Pool, accountId: number, { crest, open, words }: { crest?: CrestDesign; open?: boolean; words?: string }): Promise<number> {
   return transaction(pool, async (client) => {
     const { id } = await lockOwnClub(client, accountId, "edit");
-    await client.query("UPDATE clubs SET crest = coalesce($2, crest), open = coalesce($3, open) WHERE id = $1", [id, crest ?? null, open ?? null]);
+    await client.query("UPDATE clubs SET crest = coalesce($2, crest), open = coalesce($3, open), words = nullif(coalesce($4, words), '') WHERE id = $1", [id, crest ?? null, open ?? null, words ?? null]);
     return id;
   });
 }

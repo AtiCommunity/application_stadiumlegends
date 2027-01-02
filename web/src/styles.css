@@ -580,6 +580,11 @@ button.quiet {
   .home .slots {
     grid-column: 2;
   }
+
+  /* Nearly square, as in the original game: what is worn must be seen. */
+  .slots :is(button, .worn-slot, .empty-slot) {
+    height: clamp(2.75rem, 11dvh, 5.6rem);
+  }
 }
 
 .slots svg {
@@ -667,8 +672,7 @@ button.quiet {
   min-width: 0;
 }
 
-.who .words,
-.words > button {
+.who .words {
   display: flex;
   flex: 1 1 2rem;
   gap: 0.25rem;
@@ -2307,26 +2311,22 @@ button.quiet {
   font-size: 0.9rem;
 }
 
-/* On a phone, the shop keeps its room for the shelves. */
 @media (width < 768px) {
-  .closet.shop :is(.tagline, .slots li:not(:last-child)) {
+  .closet.shop .tagline {
     display: none;
   }
 
-  /* Only the way to the locker is left, in a corner of the picture. */
-  .closet.shop :is(.scene, .slots) {
-    grid-area: 1 / 1;
-  }
-
-  .closet.shop .bars {
-    grid-area: 1 / 2;
-  }
-
   .closet.shop .slots {
-    position: relative;
-    grid-template-columns: 2.75rem;
-    place-self: start;
-    margin: 0.35rem;
+    gap: 0.15rem;
+  }
+
+  .closet.shop .slots button {
+    height: 2.75rem;
+    border-width: 2px;
+  }
+
+  .closet.shop .slots svg {
+    padding: 0.05rem;
   }
 
   /* The bar at the bottom already names the place. */
@@ -2354,8 +2354,8 @@ button.quiet {
   }
 
   .closet.shop .player-sheet {
-    grid-template-rows: minmax(0, 1fr);
-    flex: 0 0 7.5rem;
+    gap: 0.25rem;
+    flex: 0 0 10.5rem;
   }
 }
 
@@ -2443,10 +2443,10 @@ button.quiet {
   .closet.shop .player-sheet {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
     grid-template-rows: minmax(0, 1fr) auto;
-    flex: 0 0 clamp(10.5rem, 24dvh, 16rem);
+    flex: 0 0 clamp(11.5rem, 36dvh, 20rem);
     align-self: stretch;
     height: auto;
-    min-height: 10.5rem;
+    min-height: 11.5rem;
     max-height: 20rem;
   }
 
@@ -2459,11 +2459,20 @@ button.quiet {
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 
+  .closet.shop .slots button {
+    height: clamp(2.75rem, 11dvh, 5.6rem);
+  }
+
+  /* Nearly square places, which an item fills. */
+  .closet.shop .with-seller {
+    --shelf: clamp(6rem, 18dvh, 10rem);
+  }
+
   .closet.shop .with-seller ul {
     grid-auto-flow: row;
     grid-template-rows: none;
     grid-auto-rows: minmax(3.75rem, 1fr);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: var(--shelf) var(--shelf) minmax(0, 1fr) var(--shelf) var(--shelf);
   }
 
   .closet.shop .with-seller li:nth-child(4n + 3) {
@@ -2589,22 +2598,13 @@ button.quiet {
   text-align: center;
 }
 
-/* As high as it can be: the messages scroll in the middle, the field stays below. */
-.popup.small:has(.chat) {
-  width: min(100% - 1rem, 34rem);
-  height: min(100dvh - 1rem, 38rem);
-}
-
-.popup.small .popup-content:has(> .chat) {
-  grid-template-rows: auto minmax(0, 1fr);
-  height: 100%;
-}
-
-.chat {
+/* Below the ground of the club: the messages scroll, the field stays. */
+.clubs .chat {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: 0.5rem;
-  min-height: 0;
+  min-height: 10.5rem;
 }
 
 .chat > :is(.failure, .hint) {
@@ -2622,6 +2622,11 @@ button.quiet {
   border: 3px solid var(--ink);
   border-radius: 0.75rem;
   background: rgb(0 0 0 / 30%);
+}
+
+/* Brought into sight with some room around. */
+.messages :is(.actions, .thanks) {
+  scroll-margin: 0.25rem;
 }
 
 .messages > .hint {
@@ -2651,7 +2656,16 @@ button.quiet {
   font-size: 0.85rem;
 }
 
+.messages article header > :not(.about) {
+  margin-right: 0.5rem;
+}
+
+/* Lines this thin are pressed on a larger box than they show. */
 .messages article a {
+  display: inline-block;
+  min-width: 2.75rem;
+  margin-block: -0.75rem;
+  padding-block: 0.75rem;
   color: inherit;
 }
 
@@ -2674,8 +2688,9 @@ button.quiet {
 }
 
 .messages .about button {
-  min-width: 2rem;
-  min-height: 1.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin-block: -0.6rem;
   border: 0;
   background: none;
   color: inherit;
@@ -3035,13 +3050,12 @@ html:has(.bottom) {
 
 /* Something happened there. It calls for a while, then stays lit. */
 .tabs .news,
-.club-actions .news {
+.folders .news {
   background: #d8402a;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tabs .news,
-  .club-actions .news {
+  .tabs .news {
     animation: call 0.8s ease-in-out 12 alternate;
   }
 }
@@ -3233,8 +3247,8 @@ html:has(.bottom) {
 }
 
 /* One folder at a time. */
-.one-club[data-page="lineup"] :is(.ground, .log, .club-actions),
-.one-club[data-page="shirt"] :is(.ground, .log, .club-actions),
+.one-club[data-page="lineup"] :is(.ground, .chat, .club-actions),
+.one-club[data-page="shirt"] :is(.ground, .chat, .club-actions),
 .one-club:not([data-page="lineup"]) .tactics {
   display: none;
 }
@@ -3397,8 +3411,11 @@ html:has(.bottom) {
   text-shadow: none;
 }
 
+/* One line: each takes its share. */
 .club-actions ul {
   display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 0.35rem;
   margin: 0;
   padding: 0;
@@ -3409,19 +3426,19 @@ html:has(.bottom) {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+  justify-content: center;
   width: 100%;
   height: 100%;
   min-height: 2.75rem;
-  padding: 0.25rem 0.6rem;
+  padding: 0.25rem 0.4rem;
   border: 0;
   border-radius: 0.5rem;
   background: rgb(0 0 0 / 30%);
   color: inherit;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
   font-weight: 700;
   line-height: 1.15;
-  text-align: left;
   text-decoration: none;
   cursor: pointer;
 }
@@ -3434,6 +3451,18 @@ html:has(.bottom) {
   flex: none;
   width: 1.5rem;
   height: 1.5rem;
+}
+
+/* Three names side by side: a narrow screen has no room for the drawings. */
+@media (width < 768px) {
+  .club-actions svg {
+    display: none;
+  }
+
+  .club-actions :is(a, button) {
+    font-size: 0.8rem;
+    text-align: center;
+  }
 }
 
 .club-actions span {
@@ -3450,6 +3479,27 @@ html:has(.bottom) {
 
 .office > .button b {
   margin-left: 0.4em;
+}
+
+/* On a phone: what joins the club on its own line, the rest below by two. */
+@media (width < 768px) {
+  .office > .button {
+    flex: 1 1 0;
+    padding-inline: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.15;
+    text-align: center;
+  }
+
+  .office > .quiet {
+    padding-inline: 0.25rem;
+    font-size: 0.85rem;
+  }
+
+  .office > .button.big {
+    flex: 1 0 100%;
+    font-size: 1.1rem;
+  }
 }
 
 .office > :is(p, .report) {
@@ -3526,6 +3576,29 @@ html:has(.bottom) {
   height: clamp(3.5rem, 18vw, 6rem);
 }
 
+/* What the club says about itself, on a dark panel beside its crest. */
+.ground .words {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  left: calc(clamp(3.5rem, 18vw, 6rem) + 1rem);
+  width: fit-content;
+  max-width: 24rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.5rem;
+  background: rgb(10 25 30 / 75%);
+}
+
+.ground .words q {
+  display: -webkit-box;
+  font-size: 0.85rem;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .spots {
   position: absolute;
   inset: auto 0.4rem 0.4rem;
@@ -3551,7 +3624,7 @@ html:has(.bottom) {
 }
 
 /* The board speaks for itself where there is no room for words. */
-@media (width < 768px) {
+@media (width < 1024px) {
   .spots .label {
     position: absolute;
     overflow: hidden;
@@ -3604,9 +3677,60 @@ html:has(.bottom) {
 @media (width < 768px) {
   .one-club:not([data-page="members"], :not([data-page])) .people,
   .one-club:is([data-page="lineup"], [data-page="shirt"]) > .folders,
-  .one-club:is([data-page="members"], [data-page="actions"]) .plot,
-  .one-club[data-page]:not([data-page="actions"]) .club-actions {
+  .one-club[data-page="members"] .plot,
+  .one-club:not([data-page="chat"]) .chat,
+  .one-club[data-page="chat"] .ground,
+  .one-club[data-page]:not([data-page="members"]) .club-actions {
     display: none;
+  }
+}
+
+/* On a computer it shares the height with the ground: a message a line, like in a log. */
+@media (min-width: 1024px) {
+  .messages {
+    gap: 0.1rem;
+  }
+
+  .messages :is(article, .yours) {
+    display: flow-root;
+    align-self: stretch;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1.35;
+  }
+
+  .messages article :is(header, p:not(.thanks)) {
+    display: inline;
+  }
+
+  .messages article time {
+    color: var(--card);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .messages article a {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    font-weight: 700;
+  }
+
+  .messages .about button {
+    min-width: 2rem;
+    min-height: 1.5rem;
+    margin: 0;
+  }
+
+  .messages .yours a {
+    color: var(--card);
+  }
+
+  .messages .about {
+    float: right;
+    margin: 0;
   }
 }
 
@@ -3616,28 +3740,9 @@ html:has(.bottom) {
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
   }
 
-  /* A bar below the ground and the members: a drawing, and its name under it. */
+  /* A bar below the ground and the members. */
   .club-actions {
     grid-column: 1 / -1;
-  }
-
-  .club-actions h2 {
-    font-size: 0.85rem;
-    line-height: 1.1;
-  }
-
-  .club-actions ul {
-    grid-template-columns: none;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-  }
-
-  .club-actions :is(a, button) {
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.25rem;
-    font-size: 0.75rem;
-    text-align: center;
   }
 
   :is(.people, .club-actions) {
@@ -3648,7 +3753,7 @@ html:has(.bottom) {
   }
 
   .club-actions {
-    padding: 0.35rem 0.6rem;
+    padding: 0.35rem;
   }
 
   .one-club ol.members {
@@ -6520,6 +6625,10 @@ html:has(.bottom) {
   #root:has(.bottom) .club-house > * {
     flex: 1 1 0;
     min-height: 0;
+  }
+
+  #root:has(.bottom) .club-house > .club-actions {
+    flex: none;
   }
 
   #root:has(.bottom) .ground {

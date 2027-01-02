@@ -27,7 +27,7 @@ const me = async (browser: Browser) => (await browser.send("GET", "/api/me")).js
 test("without a command, or with a wrong one, it says what it can do", () => withSchema(async (pool) => {
   const { run } = await ready(pool);
   const usage = await run();
-  for (const command of ["reports", "dismiss", "delete-message", "rename-player", "clear-words", "rename-club", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
+  for (const command of ["reports", "dismiss", "delete-message", "rename-player", "clear-words", "rename-club", "clear-club-words", "suspend", "restore", "delete-guest"]) expect(usage).toContain(command);
   await expect(run("rename")).rejects.toThrow("suspend");
   await expect(run("suspend", "Zoé")).rejects.toThrow("suspend <nickname> <days>");
   await expect(run("restore", "Zoé", "please")).rejects.toThrow("restore <nickname>");
@@ -63,6 +63,19 @@ test("what a reported player says about themselves is listed, then removed", () 
   expect((await me(zoe)).player).not.toHaveProperty("words");
   expect(await open(pool)).toEqual([]);
   expect(await logged(pool)).toEqual([{ command: "clear-words", target: "Zoé", detail: null }]);
+}));
+
+test("what a reported club says about itself is listed, then removed", () => withSchema(async (pool) => {
+  const { game, run, zoe } = await ready(pool);
+  await pool.query("UPDATE players SET coins = 5000");
+  await found(zoe, "Squirrel Rovers");
+  await zoe.send("PATCH", "/api/club", { words: "We bite" });
+  await addReport(pool, await idOf(pool, "Ana"), { kind: "club", id: (await clubOf(zoe)).id, reason: "offensive" }, game.clock.now);
+  expect((await run("reports")).split("\n")[1]).toBe("     Says: We bite");
+  await run("clear-club-words", "squirrel rovers");
+  expect(await clubOf(zoe)).not.toHaveProperty("words");
+  expect(await open(pool)).toEqual([]);
+  await expect(run("clear-club-words", "Nobody FC")).rejects.toThrow("No club");
 }));
 
 test("dismissing closes every report about the same name", () => withSchema(async (pool) => {
