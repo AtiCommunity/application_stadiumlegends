@@ -3048,6 +3048,28 @@ html:has(.bottom) {
   text-align: center;
 }
 
+/* Something happened there. It calls for a while, then stays lit. */
+.tabs .news,
+.folders .news {
+  background: #d8402a;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tabs .news {
+    animation: call 0.8s ease-in-out 12 alternate;
+  }
+}
+
+@keyframes call {
+  from {
+    background: #2f6fb5;
+  }
+
+  to {
+    background: var(--card);
+  }
+}
+
 /* Above the name of the screen. */
 .tabs a[aria-current] .left {
   bottom: 30%;

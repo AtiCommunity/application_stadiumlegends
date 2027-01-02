@@ -86,6 +86,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { t } = useLocale();
   const { refresh } = usePlayer();
   const { known: progress } = useProgress();
+  const unread = typeof progress === "object" && progress.progress.news.chat;
   const { club, load, act, sending, failure } = useClub(id ?? player.club.id);
   const [page, setPage] = useState<Page>("ground");
   const [spot, setSpot] = useState<Above | null>(null);
@@ -125,9 +126,10 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           label={clubName(t, known)}
           current={page === "lineup" || page === "shirt" ? "ground" : page}
           onOpen={setPage}
+          news={unread ? "chat" : undefined}
           folders={[
             ["ground", t("club.ground"), "narrow"],
-            ["chat", t("chat.open"), "narrow"],
+            ["chat", t(unread ? "chat.unread" : "chat.open"), "narrow"],
             ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
           ]}
         />

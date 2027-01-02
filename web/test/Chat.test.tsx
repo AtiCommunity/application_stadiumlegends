@@ -5,6 +5,7 @@ import type { Chat, Me } from "../../server/src/api.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
 import { joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
+import { PROGRESS } from "./helpers/progress.ts";
 import { serve, ZOE } from "./helpers/server.ts";
 
 beforeEach(() => {
@@ -103,4 +104,17 @@ test("visitors have no chat", async () => {
   render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Squirrel Rovers" });
   expect(screen.queryByRole("region", { name: en["chat.title"] })).toBeNull();
+});
+
+test("the mark of a new message goes once it is read", async () => {
+  const server = serve({
+    "GET /api/me": ok(ME), "GET /api/clubs/50": ok(joined(SQUIRRELS)), [`GET ${PATH}`]: chat(message(1, "Ada", "Boo")),
+    "GET /api/progress": [ok({ ...PROGRESS, news: { chat: true, requests: false } }), ok(PROGRESS)],
+  });
+  history.replaceState(null, "", "/club");
+  render(<App />);
+  await screen.findByText("Boo");
+  expect(await screen.findByRole("button", { name: en["chat.open"] })).toBeTruthy();
+  expect(screen.queryByRole("button", { name: en["chat.unread"] })).toBeNull();
+  expect(server.sent("GET /api/progress").length).toBe(2);
 });

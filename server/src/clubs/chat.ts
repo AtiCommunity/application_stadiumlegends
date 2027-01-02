@@ -1,6 +1,6 @@
 /** What the members of a club write to each other. Each answer is the chat to show next, or null for those who are not members. */
 import type pg from "pg";
-import type { Chat } from "../api.ts";
+import type { Chat, Progress } from "../api.ts";
 import { transaction } from "../db/pool.ts";
 import { may, type Role } from "../game/club.ts";
 import { SETTINGS } from "../game/settings.ts";
@@ -21,7 +21,18 @@ export async function readChat(pool: pg.Pool, accountId: number, clubId: number)
   const { rows } = await pool.query<{ id: number; at: Date; nickname: string; text: string; yours: boolean }>(
     `SELECT m.id, m.created_at AS at, nickname, text, account_id = $2 AS yours FROM club_messages m JOIN players USING (account_id)
      WHERE club_id = $1 ORDER BY m.id DESC LIMIT $3`, [clubId, accountId, shown]);
+  // The latest first. Asked for every few seconds: only a new one is written down.
+  if (rows[0]) await pool.query("UPDATE club_members SET read_message = $3 WHERE account_id = $1 AND club_id = $2 AND read_message < $3", [accountId, clubId, rows[0].id]);
   return { messages: rows.reverse().map((message) => ({ ...message, at: message.at.toISOString(), removable: message.yours || may(role, "moderate") })) };
+}
+
+/** What a member has not seen yet. */
+export async function readNews(pool: pg.Pool, accountId: number): Promise<Progress["news"]> {
+  const { rows: [news] } = await pool.query<{ role: Role; chat: boolean; requests: boolean }>(
+    `SELECT role, EXISTS (SELECT 1 FROM club_messages c WHERE c.club_id = m.club_id AND c.id > read_message AND c.account_id <> m.account_id) AS chat,
+       EXISTS (SELECT 1 FROM club_requests r WHERE r.club_id = m.club_id) AS requests
+     FROM club_members m WHERE account_id = $1`, [accountId]);
+  return { chat: news?.chat ?? false, requests: news !== undefined && news.requests && may(news.role, "accept") };
 }
 
 export async function writeMessage(pool: pg.Pool, accountId: number, clubId: number, text: string, now: Date): Promise<Chat | null> {

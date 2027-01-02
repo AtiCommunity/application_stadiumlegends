@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Chat } from "../src/api.ts";
+import type { Chat, Progress } from "../src/api.ts";
 import { deleteOldMessages } from "../src/clubs/chat.ts";
 import { type Browser, clubOf, code, found, guest, join, leave, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
@@ -125,4 +125,22 @@ test("messages go with the account of their author", () => withSchema(async (poo
   await pool.query("UPDATE accounts SET email = NULL, password_hash = NULL WHERE id = (SELECT account_id FROM players WHERE nickname = 'Zoé')");
   expect((await zoe.send("DELETE", "/api/account", {})).statusCode).toBe(204);
   expect(await read(ana)).toEqual([]);
+}));
+
+test("the progress says when a message waits, until the chat is read", () => withSchema(async (pool) => {
+  const { ana, zoe, say, read } = await ready(pool);
+  const news = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().news;
+  expect(await news(ana)).toEqual({ chat: false, requests: false });
+  await say(zoe, "Anyone?");
+  expect([await news(ana), await news(zoe)]).toEqual([{ chat: true, requests: false }, { chat: false, requests: false }]);
+  await read(ana);
+  expect(await news(ana)).toEqual({ chat: false, requests: false });
+}));
+
+test("the progress says when someone asks to come in, to those who may answer", () => withSchema(async (pool) => {
+  const { ana, zoe, bob, id } = await ready(pool);
+  await ana.send("PATCH", "/api/club", { open: false });
+  await join(bob, id);
+  const waits = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().news.requests;
+  expect([await waits(ana), await waits(zoe)]).toEqual([true, false]);
 }));
