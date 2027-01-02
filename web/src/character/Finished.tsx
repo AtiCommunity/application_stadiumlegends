@@ -180,42 +180,60 @@ const Fly = () => (
   </>
 );
 
-/** An item or a food in its finish. What a strong one wears is added to what the one before wore. */
-export function Finished({ finish, slot, children }: { finish: FoodFinish; slot: Slot | "food"; children: ReactNode }) {
+/** Where the two halves of a pair go, as SVG transforms. */
+export type Pair = readonly [left: string, right: string];
+
+/** An item or a food in its finish. What a strong one wears is added to what the one before wore. With `pair`, the right half stands before the left one. */
+export function Finished({ finish, slot, pair, children }: { finish: FoodFinish; slot: Slot | "food"; pair?: Pair | undefined; children: ReactNode }) {
   const id = useId();
-  if (finish === "plain") return children;
   const { middle, rivets, gems, crowns, wings, sparks, flies } = PLACES[slot];
-  if (finish === "grimy") {
-    return (
-      <>
-        <defs><DirtFilter id={id} /></defs>
-        <g filter={`url(#${id})`}>{children}</g>
-        {at(flies, Fly)}
-      </>
-    );
-  }
-  if (finish === "shiny") {
-    return (
-      <>
-        {at([middle], GoldenRays)}
-        {children}
-        {at(sparks, Spark)}
-      </>
-    );
-  }
-  const rank = Object.keys(RAMPS).indexOf(finish);
+  const rank = finish in RAMPS ? Object.keys(RAMPS).indexOf(finish) : -1;
+  const metal = rank >= 0 ? finish as Metal : null;
+  const Wing = metal && rank >= 3 ? wingOf(metal) : null;
   const [x, y, scale] = wings;
-  const Wing = wingOf(finish);
+  const Behind = { shiny: GoldenRays, gold: GoldenRays, diamond: IcyRays, space: Sky }[finish as string];
+  const item = finish === "grimy" || metal ? <g filter={`url(#${id})`}>{children}</g> : children;
+
+  /** What is drawn on one side: -1 on the left, 1 on the right, 0 in the middle. Everything without a side. */
+  const added = (side?: number) => {
+    const here = (places: readonly Place[]) => (side === undefined ? places : places.filter(([x]) => Math.sign(x) === side));
+    return (
+      <>
+        {metal && at(here(rivets), rivetOf(metal))}
+        {metal && rank >= 1 && at(here(gems), gemOf(metal))}
+        {metal && rank >= 2 && at(here(crowns), crownOf(metal))}
+        {finish === "grimy" && at(here(flies), Fly)}
+        {finish === "shiny" ? at(here(sparks), Spark) : rank >= 1 && at(here(sparks.slice(0, rank)), Spark)}
+      </>
+    );
+  };
+  const wing = (side: number) => Wing && <Group key={side} x={side * x} y={y} scale={scale} flip={side < 0}><Wing /></Group>;
   return (
     <>
-      <defs><MetalFilter id={id} metal={finish} /></defs>
-      {finish === "space" ? at([middle], Sky) : rank >= 2 && at([middle], finish === "gold" ? GoldenRays : IcyRays)}
-      {rank >= 3 && [false, true].map((flip) => <Group key={String(flip)} x={flip ? -x : x} y={y} scale={scale} flip={flip}><Wing /></Group>)}
-      <g filter={`url(#${id})`}>{children}</g>
-      {at(rivets, rivetOf(finish))}
-      {rank >= 1 && at(gems, gemOf(finish))}
-      {rank >= 2 && at(crowns, crownOf(finish))}
-      {rank >= 1 && at(sparks.slice(0, rank), Spark)}
+      <defs>
+        {finish === "grimy" && <DirtFilter id={id} />}
+        {metal && <MetalFilter id={id} metal={metal} />}
+        {pair && [-1, 1].map((side) => <clipPath key={side} id={`${id}${side}`}><rect x={side < 0 ? -400 : 0} y="-400" width="400" height="800" /></clipPath>)}
+      </defs>
+      {Behind && at([middle], Behind)}
+      {pair ? (
+        <>
+          {[-1, 1].map((side) => (
+            <g key={side} transform={pair[side < 0 ? 0 : 1]}>
+              {wing(side)}
+              <g clipPath={`url(#${id}${side})`}>{item}</g>
+              {added(side)}
+            </g>
+          ))}
+          {added(0)}
+        </>
+      ) : (
+        <>
+          {[1, -1].map(wing)}
+          {item}
+          {added()}
+        </>
+      )}
     </>
   );
 }
