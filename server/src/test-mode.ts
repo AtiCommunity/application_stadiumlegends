@@ -103,9 +103,9 @@ const CAREER = ["won", "drawn", "lost", "goals", "shots", "saves", "blocks", "cl
 const CLUB = "coins = DEFAULT, stars = DEFAULT, stadium = DEFAULT, coach = DEFAULT, manager = DEFAULT, tactic = DEFAULT, friendly_day = DEFAULT";
 
 export const SHORTCUTS = {
-  /** The reward is then collected as usual. */
+  /** Its gains are then collected as usual. */
   finish: async (client, state, now) => {
-    await client.query("UPDATE activities SET ends_at = $2 WHERE account_id = $1", [state.accountId, now]);
+    await client.query("UPDATE activities SET ends_at = $2 WHERE account_id = $1 AND ends_at > $2", [state.accountId, now]);
   },
   /** What a new day brings, without moving the clock. */
   day: async (client, state, now) => {
@@ -150,7 +150,7 @@ export const SHORTCUTS = {
     await client.query("DELETE FROM club_ledger WHERE club_id = $1", [member!.club_id]);
     Object.assign(state, {
       skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0, coins: 0, stars: 0,
-      energy: SETTINGS.energyPerDay, physioVisits: 0, trainingsToday: 0, trainingLast: null, trainingCombo: 0, trainingDraw: 0, jobDraw: 0,
+      energy: SETTINGS.energyPerDay, physioVisits: 0, physioWaiting: 0, trainingsToday: 0, trainingLast: null, trainingCombo: 0, trainingDraw: 0, jobDraw: 0,
       visit: { day: "", streak: 0 }, activity: null, match: null,
     } satisfies Partial<PlayerState>);
     await move(client, state, { currency: "coins", amount: SETTINGS.startingCoins, reason: "start" }, now);

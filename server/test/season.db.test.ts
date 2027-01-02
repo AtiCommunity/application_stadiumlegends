@@ -15,7 +15,7 @@ const MONDAY = "2027-01-04T12:00:00Z";
 const AFTER = new Date("2027-02-01T03:00:00Z");
 const minutesLater = (time: string | Date, minutes: number) => new Date(new Date(time).getTime() + minutes * 60_000);
 const league = async (browser: Browser, level: number, division: number) => (await browser.send("GET", `/api/leagues/${level}/${division}`)).json<League>();
-const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
+const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/settle")).json<Progress>();
 const matches = async (pool: pg.Pool) => (await pool.query("SELECT kind, round, level, division, home_slot, away_slot FROM matches WHERE kind <> 'welcome' ORDER BY id")).rows;
 const rounds = async (pool: pg.Pool) => (await pool.query("SELECT starts_on::text, rounds, ended_at IS NOT NULL AS ended FROM seasons ORDER BY id")).rows;
 const totals = async (pool: pg.Pool) => (await pool.query(

@@ -11,7 +11,7 @@ import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { SETTINGS } from "../game/settings.ts";
 import { drawShop, renewalAfter } from "../game/shop.ts";
-import { move, type PlayerState } from "./player.ts";
+import { belongings, move, type PlayerState } from "./player.ts";
 import { Refusal } from "./refusal.ts";
 
 const HOUR = 3_600_000;
@@ -83,7 +83,7 @@ export async function renew(client: pg.PoolClient, state: PlayerState, counter: 
 /** Draws other items than the present ones, from now on. */
 export function restock(state: PlayerState, now: Date): void {
   const items = drawShop(createRandom(randomUUID()), {
-    level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item), seen: left(state.shop.items),
+    level: popularityLevel(state.popularity), owned: belongings(state), seen: left(state.shop.items),
   });
   state.shop = { items, until: renewalAfter(now, now) };
 }

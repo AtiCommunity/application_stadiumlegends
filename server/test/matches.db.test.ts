@@ -27,7 +27,7 @@ async function hired(pool: pg.Pool) {
 
 const latest = async (browser: Browser) => (await browser.send("GET", "/api/matches/latest")).json<Match>();
 const progressOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>();
-const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
+const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/settle")).json<Progress>();
 const stored = async (pool: pg.Pool) =>
   (await pool.query<{ home: Lineup; result: PlayedMatch }>("SELECT home, result FROM matches ORDER BY id")).rows[0]!;
 const count = async (pool: pg.Pool, table: string) => Number((await pool.query(`SELECT count(*) FROM ${table}`)).rows[0].count);
