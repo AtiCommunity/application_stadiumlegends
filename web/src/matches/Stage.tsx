@@ -39,12 +39,19 @@ interface OnStage {
   shirt: Kit;
 }
 
+function drawnOf(match: Match, { side, place }: Who, shirt: Kit) {
+  const player = match[side].players[place]!;
+  return { look: lookOf(player), shirt: { ...shirt, number: player.number } };
+}
+
 /** Not the name of the side: `home` is also a page. */
 const edgeOf = ({ side }: Who) => (side === "home" ? "left" : "right");
 
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
   const yours = match.you?.side === who.side && match.you.place === who.place;
-  return <span className={`stage-name ${edgeOf(who)}${yours ? " me" : ""}`}>{match[who.side].players[who.place]!.name}</span>;
+  // A long name hides the number on the shirt.
+  const { name, number } = match[who.side].players[who.place]!;
+  return <span className={`stage-name ${edgeOf(who)}${yours ? " me" : ""}`}><b>{number}</b> {name}</span>;
 }
 
 /** Up close. */
@@ -52,7 +59,7 @@ function Fighter({ match, who, role, shirt }: OnStage) {
   return (
     <div className={`fighter ${edgeOf(who)} ${role}`}>
       <div className="leaving">
-        <div className="lunging"><Bust look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
+        <div className="lunging"><Bust {...drawnOf(match, who, shirt)} /></div>
         <Name match={match} who={who} />
       </div>
     </div>
@@ -63,7 +70,7 @@ function Fighter({ match, who, role, shirt }: OnStage) {
 function Runner({ match, who, role, shirt }: Omit<OnStage, "role"> & { role: "carrier" | "rival" | "waller" }) {
   return (
     <div className={`runner ${role}`}>
-      <div className="posing"><Figure look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
+      <div className="posing"><Figure {...drawnOf(match, who, shirt)} /></div>
     </div>
   );
 }

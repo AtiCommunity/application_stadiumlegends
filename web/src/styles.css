@@ -3932,6 +3932,14 @@ html:has(.bottom) {
   right: 0;
 }
 
+.stage-name b {
+  color: var(--card);
+}
+
+.stage-name.me b {
+  color: inherit;
+}
+
 .stage-name.me {
   background: var(--card);
   color: var(--ink);

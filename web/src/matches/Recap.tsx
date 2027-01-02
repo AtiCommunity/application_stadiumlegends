@@ -46,7 +46,7 @@ export function Recap({ match, end, onAgain }: { match: Match; end: NonNullable<
         </section>
       )}
       <section className="recap-best" aria-labelledby="best">
-        <Bust look={star.drawn?.look ?? randomLook(createRandom(star.name))} shirt={colours[best.side]} />
+        <Bust look={star.drawn?.look ?? randomLook(createRandom(star.name))} shirt={{ ...colours[best.side], number: star.number }} />
         <div>
           <h2 id="best">{t("match.best")}</h2>
           <p><b>{star.name}</b> <span className="hint">{clubName(t, match[best.side].club)}</span></p>

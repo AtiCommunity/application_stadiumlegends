@@ -9,7 +9,7 @@ export const card = (game: string, id = 1): ClubCard => ({ ...badge(game), id, m
 export const SQUIRRELS: ClubCard = { id: 50, game: null, side: 1, name: "Squirrel Rovers", crest: { shape: 1, colours: 2, symbol: "anchor" }, members: 3, open: true, league: { level: 2, division: 1, rank: 5 } };
 
 const person = (id: number, nickname: string, role: Club["people"][number]["role"] = "member"): Club["people"][number] =>
-  ({ id, nickname, position: "defender", talent: 60 + id, role, active: true });
+  ({ id, number: id, nickname, position: "defender", talent: 60 + id, role, active: true });
 
 /** As seen by someone who does not belong to it. */
 export const visited = (club: ClubCard, changes: Partial<Club> = {}): Club => ({

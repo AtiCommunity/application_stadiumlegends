@@ -4,7 +4,7 @@ import { Scene } from "../character/Scene.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubLine, clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
-import { shirtOf } from "../matches/shirts.ts";
+import { shirtOn } from "../matches/shirts.ts";
 import { Link } from "../navigation.tsx";
 import { useTitle } from "../useTitle.ts";
 
@@ -19,7 +19,7 @@ export function Hired({ player }: { player: Player }) {
         <h1>{title}</h1>
       </div>
       <Scene>
-        <Character look={player.look} shirt={shirtOf(player.club)} label={player.nickname} />
+        <Character look={player.look} shirt={shirtOn(player)} label={player.nickname} />
         <Crest design={player.club.crest} />
       </Scene>
       <section className="invitation">

@@ -73,7 +73,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
   const [{ rows: [card] }, { rows: people }, { rows: [reader] }] = await Promise.all([
     pool.query<ClubCard>(`SELECT ${CARD} FROM clubs c WHERE c.id = $1`, [id]),
     pool.query<Club["people"][number]>(
-      `SELECT p.account_id AS id, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
+      `SELECT p.account_id AS id, number, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
        ORDER BY array_position(ARRAY['president', 'captain', 'member'], role), joined_at, p.account_id`, [id, activeSince(now)]),
     pool.query<{ club_id: number; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(

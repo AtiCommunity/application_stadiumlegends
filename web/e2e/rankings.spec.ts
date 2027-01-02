@@ -19,7 +19,7 @@ for (const width of [320, 390, 768, 1280]) {
     });
     page.on("pageerror", (error) => errors.push(error.message));
     await page.setViewportSize({ width, height: 700 });
-    await page.route("**/api/me", (route) => route.fulfill({ json: { player: { nickname: WIDE, position: "forward", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap") }, account: "guest" } }));
+    await page.route("**/api/me", (route) => route.fulfill({ json: { player: { nickname: WIDE, position: "forward", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap") }, account: "guest" } }));
     await serveProgress(page, { ...PROGRESS, standing: { rank: 123_456, change: -12_345, rival, guest: false }, nextMatch: { ...PROGRESS.nextMatch, opponent: long } });
     const players = Array.from({ length: 50 }, (_, index) => ({
       ...PLAYERS.players[index % 3]!, rank: 100_001 + index, nickname: WIDE, talent: 12_345, position: "goalkeeper" as const, you: index === 40, club: long,

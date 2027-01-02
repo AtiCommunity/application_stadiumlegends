@@ -204,7 +204,10 @@ test("5,000 players: a page, and the rank on the home screen, in less than 100 m
   await pool.query(
     `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at, talent_points, coins, energy, energy_day, shooting, passing, tackling, reflexes, stamina)
      SELECT id, 'Fan ' || id, 'fan' || id, 'defender', '{}', created_at, 1000 + id * 7 % 3000, 0, 100, '2027-01-04', 10, 10, 10, 10, 10 FROM accounts WHERE email LIKE 'x%'`);
-  await pool.query(`INSERT INTO club_members (account_id, club_id, hired, joined_at) SELECT account_id, 1 + account_id % 48, true, created_at FROM players WHERE nickname LIKE 'Fan %'`);
+  await pool.query("INSERT INTO clubs (game, side) SELECT 'nap', 100 + n FROM generate_series(1, 452) n");
+  await pool.query(
+    `INSERT INTO club_members (account_id, club_id, hired, joined_at)
+     SELECT account_id, (ARRAY(SELECT id FROM clubs ORDER BY id))[1 + account_id % 500], true, created_at FROM players WHERE nickname LIKE 'Fan %'`);
   await pool.query("ANALYZE");
   await startDay(pool, game.clock.now);
   const spent = async (action: () => Promise<unknown>) => {
