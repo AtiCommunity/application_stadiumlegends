@@ -8,8 +8,6 @@ import { coachFor, knownTactics, TACTICS } from "../../../server/src/game/tactic
 import { useLocale } from "../i18n/useLocale.tsx";
 import type { Acting } from "./useClub.tsx";
 
-type Inside = NonNullable<Club["inside"]>;
-
 const NAMES = Object.keys(FORMATIONS) as Formation[];
 
 const LINES: readonly Position[] = ["goalkeeper", "defender", "midfielder", "forward"];
@@ -24,8 +22,12 @@ const Lines = () => (
 );
 
 /** Who would play now, on the pitch, in place of the ground. The president and the captains may open a list per place: the places they leave are for the assistant. */
-export function Lineup({ club, inside: { formation: savedFormation, tactic: savedTactic, levels, lineup }, act, sending, onClose }: Acting & { club: Club; inside: Pick<Inside, "formation" | "tactic" | "levels" | "lineup">; onClose(): void }) {
+export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; onClose(): void }) {
   const { t, locale } = useLocale();
+  const { formation: savedFormation, levels, inside } = club;
+  // Neither its tactic nor its strength are told to visitors: they may be the next opponents.
+  const savedTactic = inside?.tactic ?? "balanced";
+  const lineup = inside?.lineup ?? club.eleven.map((id) => ({ id, wished: false, strength: null }));
   const saved = lineup.map(({ id, wished }) => (wished ? id : null));
   const [editing, setEditing] = useState(false);
   const [wishes, setWishes] = useState(saved);
@@ -61,6 +63,7 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
     const position = FORMATIONS[formation][place]!;
     const kept = formation === savedFormation && wishes[place] === saved[place];
     // A new wish has not been measured yet: only who and where can be said of it.
+    const { strength } = lineup[place]!;
     const same = kept && lineup[place]!.id !== null;
     const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
     const substitute = kept && !person ? club.substitutes.find((one) => one.place === place) : undefined;
@@ -80,7 +83,7 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
         ) : <strong>{person?.nickname ?? substitute?.name ?? t("lineup.auto")}</strong>}
         {substitute && !editing && <small><em>{t("club.substitute")}</em></small>}
         {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
-        {kept && !editing && <small>{t("lineup.strength", { strength: lineup[place]!.strength })}</small>}
+        {kept && !editing && strength !== null && <small>{t("lineup.strength", { strength })}</small>}
       </li>
     );
   };
@@ -104,7 +107,7 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
           </>
         ) : <button type="button" className="button plain" aria-label={t("popup.close")} title={t("popup.close")} onClick={onClose}>✕</button>}
       </header>
-      <p className="plan">
+      {inside && <p className="plan">
         {editing && known.length > 1 ? (
           <span className="turn" role="group" aria-label={t("tactic.title")}>
             <button type="button" className="arrow" aria-label={t("tactic.previous")} onClick={() => setTactic(known.at(known.indexOf(tactic) - 1)!)}>◀</button>
@@ -113,12 +116,12 @@ export function Lineup({ club, inside: { formation: savedFormation, tactic: save
           </span>
         ) : <span>{t("tactic.title")} <b>{t(`tactic.${tactic}`)}</b></span>}
         <small>{effects.join(", ") || t("tactic.nothing")}</small>
-      </p>
+      </p>}
       <div className="field-board">
         <Lines />
         {LINES.map((line) => <ol key={line} className={line}>{FORMATIONS[formation].flatMap((position, place) => (position === line ? [spot(place)] : []))}</ol>)}
       </div>
-      <p className="hint">{next && `${t("tactic.learn", { tactic: t(`tactic.${next}`), level: coachFor(next) })} `}{t("lineup.text")}</p>
+      {inside && <p className="hint">{next && `${t("tactic.learn", { tactic: t(`tactic.${next}`), level: coachFor(next) })} `}{t("lineup.text")}</p>}
     </section>
   );
 }

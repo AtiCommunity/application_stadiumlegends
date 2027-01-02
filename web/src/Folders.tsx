@@ -3,7 +3,7 @@ interface FoldersProps<Name extends string> {
   label: string;
   current: Name;
   /** `narrow`: only there when the window has no room for that part next to the first one. */
-  folders: [name: Name, text: string, narrow?: "narrow"][];
+  folders: (readonly [name: Name, text: string, narrow?: "narrow"])[];
   onOpen(name: Name): void;
   /** The part where something happened. */
   news?: Name | undefined;

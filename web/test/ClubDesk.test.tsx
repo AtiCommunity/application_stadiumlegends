@@ -27,10 +27,10 @@ const LINEUP = Array.from({ length: 11 }, (_, place) =>
   (place === 0 ? { id: 1, wished: false, strength: 12 } : place === 9 ? { id: 2, wished: true, strength: 5 } : place === 10 ? { id: 9, wished: false, strength: 14 } : NOBODY));
 const ASKERS = [{ id: 30, nickname: "Dora", position: "midfielder" as const, talent: 55 }];
 
-function desk(role: Role, inside: Partial<Club["inside"]> = {}): Club {
+function desk(role: Role, { levels, formation, ...inside }: Partial<Club["inside"]> & Partial<Pick<Club, "levels" | "formation">> = {}): Club {
   const club = joined(SQUIRRELS, role);
   const people = PEOPLE.map((person) => (person.id === 9 ? { ...person, role } : person));
-  return { ...club, people, inside: { ...club.inside!, lineup: LINEUP, requests: role === "member" ? null : ASKERS, ...inside } };
+  return { ...club, ...levels && { levels }, ...formation && { formation }, people, inside: { ...club.inside!, lineup: LINEUP, requests: role === "member" ? null : ASKERS, ...inside } };
 }
 
 async function open(club: Club, routes: Parameters<typeof serve>[0] = {}) {

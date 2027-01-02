@@ -10,6 +10,7 @@ import { Lineup } from "../clubs/Lineup.tsx";
 import { Manage } from "../clubs/Manage.tsx";
 import { Members } from "../clubs/Members.tsx";
 import { Donate, UpgradeSheet } from "../clubs/Money.tsx";
+import { Results } from "../clubs/Results.tsx";
 import { Requests } from "../clubs/Requests.tsx";
 import { mayDress, ShirtMaker } from "../clubs/ShirtMaker.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
@@ -76,7 +77,7 @@ function Leave({ club, act, sending }: PartProps) {
   );
 }
 
-type Page = "ground" | "chat" | "members" | "lineup" | "shirt";
+type Page = "ground" | "chat" | "results" | "members" | "lineup" | "shirt";
 /** What opens above the screen. */
 type Above = Exclude<Spot, "lineup" | "shirt"> | "leave";
 const TITLES = { donation: "money.title", stars: "money.stars", edit: "edit.open", leave: "club.leave.title", coach: "upgrade.coach", manager: "upgrade.manager", stadium: "upgrade.stadium" } as const satisfies Record<Above, MessageKey>;
@@ -106,7 +107,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
   const { inside } = known;
   const requests = inside?.requests ?? [];
   return (
-    <main className="clubs one-club" data-page={inside ? page : undefined}>
+    <main className="clubs one-club" data-page={page}>
       <div className="intro">
         <div className="standing">
           {known.league && <Link href={leaguePath(known.league)}>{t("home.place", { rank: known.league.rank, name: leagueName(t, known.league) })}</Link>}
@@ -121,19 +122,17 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
         )}
       </div>
       {!spot && <Refusal failure={failure} />}
-      {inside && (
-        <Folders<"ground" | "chat" | "members">
-          label={clubName(t, known)}
-          current={page === "lineup" || page === "shirt" ? "ground" : page}
-          onOpen={setPage}
-          news={unread ? "chat" : undefined}
-          folders={[
-            ["ground", t("club.ground"), "narrow"],
-            ["chat", t(unread ? "chat.unread" : "chat.open"), "narrow"],
-            ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
-          ]}
-        />
-      )}
+      <Folders<"ground" | "chat" | "results" | "members">
+        label={clubName(t, known)}
+        current={page === "lineup" || page === "shirt" ? "ground" : page}
+        onOpen={setPage}
+        news={inside && unread ? "chat" : undefined}
+        folders={[
+          ["ground", t("club.ground"), "narrow"],
+          ...(inside ? [["chat", t(unread ? "chat.unread" : "chat.open"), "narrow"] as const] : known.season ? [["results", t("club.results"), "narrow"] as const] : []),
+          ["members", t("club.people", { count: requests.length > 0 ? ` (+${requests.length})` : "" }), "narrow"],
+        ]}
+      />
       <div className="club-house">
         <div className="plot">
           <Ground club={known} dresses={mayDress(known, player.nickname)} onOpen={open} />
@@ -141,9 +140,10 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
             <>
               <Chat club={known.id} page={page} onGone={() => void load()} />
               {page === "shirt" && <ShirtMaker club={known} player={player} act={act} sending={sending} onClose={() => setPage("ground")} />}
-              <Lineup key={JSON.stringify([inside.formation, inside.tactic, inside.lineup])} club={known} inside={inside} act={act} sending={sending} onClose={() => setPage("ground")} />
             </>
           )}
+          {known.season && <Results season={known.season} />}
+          <Lineup key={JSON.stringify([known.formation, inside?.tactic, inside?.lineup ?? known.eleven])} club={known} act={act} sending={sending} onClose={() => setPage("ground")} />
         </div>
         <div className="people">
           {requests.length > 0 && <Requests requests={requests} act={act} sending={sending} />}
@@ -160,8 +160,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           <Refusal failure={failure} />
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
             : spot === "leave" ? <Leave club={known} act={act} sending={sending} />
-            : !inside ? null
-            : spot === "donation" || spot === "stars" ? <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
+            : spot === "donation" || spot === "stars" ? inside && <Donate currency={spot === "stars" ? "stars" : "coins"} club={known} inside={inside} act={act} sending={sending} />
             : <UpgradeSheet club={known} inside={inside} act={act} sending={sending} upgrade={spot} />}
         </Popup>
       )}

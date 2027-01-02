@@ -39,7 +39,7 @@ test("one's club is a tab, the settings are next to the language", async () => {
   screen.getByText(en["club.hired"]);
   expect(within(screen.getByRole("navigation")).getByRole("link", { name: "Club" }).getAttribute("aria-current")).toBe("page");
   expect(within(screen.getByRole("navigation")).queryByRole("link", { name: "Settings" })).toBeNull();
-  await userEvent.click(within(screen.getByRole("banner")).getByRole("link", { name: "Settings" }));
+  await userEvent.click(within(screen.getAllByRole("banner")[0]!).getByRole("link", { name: "Settings" }));
   await title("Settings");
 });
 
@@ -57,6 +57,27 @@ test("a club shows its crest, its members, their roles and who is away", async (
   expect(rows[2]).toMatch(/^3Cy/);
   expect(rows[3]).toBe("15 places left");
   screen.getByRole("heading", { name: "Members (3 / 18)" });
+});
+
+test("a visitor looks at the line-up, the staff and the last matches, and changes nothing", async () => {
+  const substitutes = [{ place: 0, number: 20, name: "Gigi Ketchup", position: "goalkeeper" as const, talent: 16 }];
+  await open("/clubs/50", { "GET /api/clubs/50": ok(visited(SQUIRRELS, { substitutes, eleven: [null, 1, 2, ...Array.from({ length: 8 }, () => null)] })) });
+  await title("Squirrel Rovers");
+  const results = within(screen.getByRole("region", { name: en["club.results"] }));
+  expect(results.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/match/71", "/match/70"]);
+  expect(results.getAllByRole("link")[1]!.textContent).toMatch(/^L.*Away0 - 3/);
+  const ground = within(document.querySelector<HTMLElement>(".ground")!);
+  await userEvent.click(ground.getByRole("button", { name: /^The stadium/ }));
+  const sheet = within(screen.getByRole("dialog"));
+  sheet.getByText("Level 1 / 100");
+  expect(sheet.queryByRole("button", { name: en["upgrade.buy"] })).toBeNull();
+  await userEvent.click(sheet.getByRole("button", { name: en["popup.close"] }));
+  await userEvent.click(ground.getByRole("button", { name: en["lineup.title"] }));
+  const board = within(screen.getByRole("region", { name: /^Line-up/ }));
+  expect(board.getAllByRole("listitem").filter((place) => /Ada|Bo|Gigi/.test(place.textContent!))).toHaveLength(3);
+  expect(board.queryByText(/Strength/)).toBeNull();
+  expect(board.queryByText(en["tactic.title"])).toBeNull();
+  expect(board.queryByRole("button", { name: en["lineup.edit"] })).toBeNull();
 });
 
 test("joining an open club makes it one's own", async () => {

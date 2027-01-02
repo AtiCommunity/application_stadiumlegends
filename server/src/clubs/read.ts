@@ -14,6 +14,7 @@ import { sharedLevel, substituteLevel } from "../game/substitutes.ts";
 import type { Tactic } from "../game/tactics.ts";
 import type { Position } from "../look.ts";
 import { bestOf, readSquads, type Squad } from "./lineup.ts";
+import { readResults } from "./results.ts";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -74,7 +75,8 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
 /** A club and its members, for this reader. Null when it does not exist. */
 export async function readClub(pool: pg.Pool, accountId: number, id: number, now: Date): Promise<Club | null> {
   const [{ rows: [card] }, { rows: people }, { rows: [reader] }, { rows: fictional }, squads] = await Promise.all([
-    pool.query<ClubCard & { words: string | null; formation: Formation }>(`SELECT ${CARD}, words, formation FROM clubs c WHERE c.id = $1`, [id]),
+    pool.query<ClubCard & { words: string | null; formation: Formation; levels: Levels }>(
+      `SELECT ${CARD}, words, formation, jsonb_build_object('stadium', stadium, 'coach', coach, 'manager', manager) AS levels FROM clubs c WHERE c.id = $1`, [id]),
     pool.query<Club["people"][number]>(
       `SELECT p.account_id AS id, number, nickname, position, talent_points AS talent, role, last_seen_at >= $2 AS active
        FROM club_members m JOIN players p USING (account_id) JOIN accounts a ON a.id = p.account_id WHERE club_id = $1
@@ -87,7 +89,7 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
     readSquads(pool, [id], now),
   ]);
   if (!card || !reader) return null;
-  const { words, formation, ...club } = card;
+  const { words, formation, levels, ...club } = card;
   const squad = squads.get(id) ?? { candidates: [], wishes: [] };
   const lineup = pickLineup(squad.candidates, squad.wishes, FORMATIONS[formation]);
   const best = bestOf(squad.candidates);
@@ -99,6 +101,10 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
   return {
     ...withCrest(club),
     ...words && { words },
+    levels,
+    formation,
+    eleven: lineup,
+    season: reader.club_id === id ? null : await readResults(pool, id, now),
     inside: reader.club_id === id ? await readInside(pool, id, reader.role, { ...squad, lineup, substitutes }) : null,
     you: reader.club_id === id ? { role: reader.role, hired: reader.hired } : null,
     asked: reader.asked,
@@ -132,10 +138,8 @@ async function readInside(pool: pg.Pool, id: number, role: Role, { candidates, w
   return {
     coins,
     stars,
-    levels,
     prices: { stadium: upgradePrice(levels.stadium), coach: upgradePrice(levels.coach), manager: upgradePrice(levels.manager) },
     movements: movements.map((movement) => ({ ...movement, at: movement.at.toISOString() })),
-    formation,
     tactic,
     lineup: lineup.map((member, place) => {
       const player = candidates.find(({ accountId }) => accountId === member);
