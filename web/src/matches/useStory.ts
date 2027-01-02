@@ -1,8 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 import type { Match } from "../../../server/src/api.ts";
 import { BEATS, beatOf, passageAt, passageOf, type Passage, type Who } from "./passages.ts";
 
+export const SPEEDS = [1, 2, 4] as const;
+/** Made-up passages before each moment of a replay. */
+const BETWEEN = 2;
+
 export interface Story {
+  /** `live`: as it happens. `replay`: behind the real match, or after it. `over`: the result. */
+  mode: "live" | "replay" | "over";
+  paused: boolean;
+  /** Of a replay. Nothing goes faster than a live match. */
+  speed: number;
   /** The match as the rest of the screen may tell it: a moment stays out of it until its duel is over. */
   shown: Match;
   passage: Passage;
@@ -20,16 +29,32 @@ interface State extends Story {
   moment: boolean;
   /** Which made-up passage it is, or comes next. */
   step: number;
+  /** In a replay: how many made-up passages since the last moment. */
+  between: number;
 }
+
+export type Order = "pause" | "resume" | "restart" | "faster" | "skip";
+type Event = Order | "reveal" | "next" | Match;
 
 const same = (one: Who | null, other: Who) => one !== null && one.side === other.side && one.place === other.place;
 
 function start(match: Match): State {
   const step = Math.max(0, Math.floor((Date.parse(match.now) - Date.parse(match.kickOff)) / beatOf(match) / BEATS.passage));
-  return { latest: match, shown: match, passage: passageAt(match, step), count: 0, held: false, revealed: false, moment: false, step };
+  return {
+    mode: match.end ? "over" : "live", paused: false, speed: 1, latest: match, shown: match,
+    passage: passageAt(match, step), count: 0, held: false, revealed: false, moment: false, step, between: 0,
+  };
 }
 
-function next(before: State, passage: Passage): Pick<State, "passage" | "count" | "held" | "revealed"> {
+/** The match as it was after that many moments. */
+function upTo(match: Match, told: number): Match {
+  const moments = match.moments.slice(0, told);
+  const goals = (side: "home" | "away") => moments.filter((moment) => moment.side === side && moment.action === "goal").length;
+  const second = told === match.moments.length || moments.some(({ minute }) => minute > 45);
+  return { ...match, moments, score: [goals("home"), goals("away")], halfTime: second ? match.halfTime : null, end: null };
+}
+
+function play(before: State, passage: Passage): Pick<State, "passage" | "count" | "held" | "revealed"> {
   const held = before.passage.result === "lost" && same(before.passage.rival, passage.carrier);
   return { passage, count: before.count + 1, held, revealed: false };
 }
@@ -37,31 +62,77 @@ function next(before: State, passage: Passage): Pick<State, "passage" | "count" 
 /** What the server has just said. */
 function hear(before: State, match: Match): State {
   if (match.id !== before.latest.id) return { ...start(match), count: before.count + 1 };
+  // Whoever watches the past goes on: the news wait for their turn.
+  if (before.mode === "replay") return { ...before, latest: match };
   // After a long sleep, or once the match is over, there is nothing left to wait for.
   const live = match.moments.length === before.latest.moments.length + 1 && !match.end;
-  if (!live) return { ...before, latest: match, shown: match, revealed: before.moment };
-  return { ...before, ...next(before, passageOf(match.moments.at(-1)!)), latest: match, shown: before.latest, moment: true };
+  if (!live) return { ...before, mode: match.end ? "over" : "live", latest: match, shown: match, revealed: before.moment };
+  return { ...before, ...play(before, passageOf(match.moments.at(-1)!)), latest: match, shown: before.latest, moment: true };
 }
 
 function goOn(before: State): State {
+  const { mode, latest, shown, between } = before;
   const step = before.step + 1;
-  return { ...before, ...next(before, passageAt(before.latest, step)), shown: before.latest, moment: false, step };
+  const madeUp = { ...before, ...play(before, passageAt(latest, step)), moment: false, step };
+  if (mode === "live") return { ...madeUp, shown: latest };
+  const next = latest.moments[shown.moments.length];
+  // The replay has caught up with the real match.
+  if (!next && !latest.end) return { ...madeUp, mode: "live", shown: latest };
+  if (between < BETWEEN) return { ...madeUp, between: between + 1 };
+  if (!next) return { ...before, mode: "over", shown: latest };
+  return { ...before, ...play(before, passageOf(next)), moment: true, between: 0 };
 }
 
-/** Plays a live match, one passage after another. */
-export function useStory(match: Match): Story {
-  const [state, setState] = useState(() => start(match));
-  if (state.latest !== match) setState(hear(state, match));
+function reveal(before: State): State {
+  const { mode, latest, shown } = before;
+  return { ...before, shown: mode === "replay" ? upTo(latest, shown.moments.length + 1) : latest, revealed: true };
+}
 
-  const { count, moment } = state;
+function tell(before: State, event: Event): State {
+  if (typeof event === "object") return hear(before, event);
+  const { latest } = before;
+  switch (event) {
+    case "next": return goOn(before);
+    case "reveal": return reveal(before);
+    // From a live match, whatever happens meanwhile is told after the break.
+    case "pause": return { ...before, mode: "replay", paused: true, between: before.mode === "live" ? BETWEEN : before.between };
+    case "resume": return { ...before, paused: false };
+    case "restart": return {
+      ...before, mode: "replay", paused: false, shown: upTo(latest, 0), passage: passageAt(latest, 0),
+      count: before.count + 1, held: false, revealed: false, moment: false, step: 0, between: 1,
+    };
+    case "faster": return { ...before, speed: SPEEDS[(SPEEDS.findIndex((speed) => speed === before.speed) + 1) % SPEEDS.length]! };
+    case "skip": return { ...goOn({ ...before, mode: "live", paused: false }), mode: latest.end ? "over" : "live" };
+  }
+}
+
+/** How fast the passages go: 0 during a break. */
+export const rateOf = ({ mode, paused, speed }: Story): number => (paused ? 0 : mode === "replay" ? speed : 1);
+
+/** Plays a match, live or again, one passage after another. */
+export function useStory(match: Match): [Story, (order: Order) => void] {
+  const [state, dispatch] = useReducer(tell, match, start);
+  if (state.latest !== match) dispatch(match);
+
+  const { count, moment, mode, revealed } = state;
   const beat = beatOf(match);
-  const over = match.end !== null;
+  const over = mode === "over";
+  const rate = rateOf(state);
+  /** How much of the passage has been played, in beats: breaks and changes of speed keep it. */
+  const played = useRef({ count: -1, beats: 0 });
   useEffect(() => {
-    if (over) return;
-    const timers = [window.setTimeout(() => setState(goOn), beat * (moment ? BEATS.moment : BEATS.passage))];
-    if (moment) timers.push(window.setTimeout(() => setState((before) => ({ ...before, shown: before.latest, revealed: true })), beat * BEATS.result));
-    return () => timers.forEach(clearTimeout);
-  }, [count, moment, beat, over]);
+    if (played.current.count !== count) played.current = { count, beats: 0 };
+    if (over || rate === 0) return;
+    const { beats } = played.current;
+    const since = Date.now();
+    const at = (due: number, event: Event) => window.setTimeout(() => dispatch(event), Math.max(0, due - beats) * beat / rate);
+    const timers = [at(moment ? BEATS.moment : BEATS.passage, "next")];
+    if (moment && !revealed) timers.push(at(BEATS.result, "reveal"));
+    return () => {
+      timers.forEach(clearTimeout);
+      played.current.beats = beats + (Date.now() - since) * rate / beat;
+    };
+  }, [count, moment, beat, over, rate, revealed]);
 
-  return state;
+  return [state, dispatch];
 }

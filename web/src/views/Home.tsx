@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { flushSync } from "react-dom";
 import type { Player } from "../../../server/src/api.ts";
 import { Invitation } from "../account/Invitation.tsx";
+import { Nationality } from "../character/Nationality.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
@@ -42,6 +43,7 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
             <div><dt>{t("position.label")}</dt><dd>{t(`position.${player.position}`)}</dd></div>
+            <div><dt>{t("nationality.label")}</dt><dd>{player.nationality ? <Nationality country={player.nationality} /> : <Link href="/look">{t("nationality.choose")}</Link>}</dd></div>
             {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}
             {standing && (
               <div>
@@ -55,7 +57,12 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
           </dl>
         </div>
         <div className="leaflet">
-          {standing && <dl><div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div></dl>}
+          {progress && (
+            <dl>
+              {standing && <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>}
+              <div><dt>{t("home.record")}</dt><dd><Link href={`/players/${encodeURIComponent(player.nickname)}`}>{t("home.record.line", { won: progress.record.won, drawn: progress.record.drawn, lost: progress.record.lost })}</Link></dd></div>
+            </dl>
+          )}
           <div className="next">
             {typeof known === "object" && match?.settled !== false && (
               <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>

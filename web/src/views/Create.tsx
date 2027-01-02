@@ -1,7 +1,9 @@
 import { useRef, useState, type SyntheticEvent } from "react";
 import { randomLook, type Position } from "../../../server/src/look.ts";
 import { Character } from "../character/Character.tsx";
+import { guessCountry } from "../character/countries.ts";
 import { Editor } from "../character/Editor.tsx";
+import { NationalityChoice } from "../character/Nationality.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -16,6 +18,7 @@ export function Create() {
   const { create } = usePlayer();
   const [look, setLook] = useState(() => randomLook(Math.random));
   const [position, setPosition] = useState<Position>("forward");
+  const [nationality, setNationality] = useState(() => guessCountry(navigator.languages));
   const [nickname, setNickname] = useState("");
   const { send, sending, failure } = useSend();
   const input = useRef<HTMLInputElement>(null);
@@ -25,7 +28,7 @@ export function Create() {
     event.preventDefault();
     await send(async () => {
       try {
-        await create({ nickname, position, look });
+        await create({ nickname, position, look, nationality });
       } catch (error) {
         input.current?.focus();
         throw error;
@@ -65,6 +68,7 @@ export function Create() {
             {failure ? <p className="failure" role="alert">{t(failure)}</p> : <p className="hint">{t("create.nickname.hint")}</p>}
           </div>
         </div>
+        <NationalityChoice country={nationality} onChange={setNationality} />
         <div className="last">
           <button type="submit" className="button big" aria-disabled={sending}>{t("create.submit")}</button>
           <Link className="quiet" href="/login">{t("create.login")}</Link>
