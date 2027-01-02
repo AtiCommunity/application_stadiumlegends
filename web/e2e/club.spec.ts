@@ -80,13 +80,13 @@ for (const width of [320, 390, 768, 1280]) {
     for (let press = 0; press < 4; press++) await page.getByRole("button", { name: "Suivant : Motif" }).click();
     await fits("the shirt");
     await page.getByRole("button", { name: "Fermer" }).click();
+    await page.getByRole("button", { name: "Écusson, mot et vestiaire" }).click();
+    await fits("the crest");
+    await page.keyboard.press("Escape");
     if (width < 768) await folder(/^Effectif/);
     await page.getByRole("button", { name: "Gérer" }).nth(8).click();
     await page.getByRole("button", { name: "Céder le club" }).click();
     await fits("the members");
-    await page.getByRole("button", { name: "Écusson, mot et vestiaire" }).click();
-    await fits("the crest");
-    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Quitter le club" }).click();
     await expect(page.getByRole("dialog", { name: "Vider ton casier ?" })).toBeVisible();
     await fits("a full club");
