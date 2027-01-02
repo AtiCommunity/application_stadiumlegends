@@ -502,6 +502,7 @@ export const en = {
   "match.figure.saves": "Saves",
   "match.figure.tackles": "Tackles",
   "match.missing": "This match was never played. Or nobody remembers it.",
+  "match.shout.foul": "Foul!",
   "match.shout.goal": "GOAL!!!",
   "match.shout.save": "Saved!",
   "match.shout.miss": "Missed!",

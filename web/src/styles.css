@@ -3247,14 +3247,15 @@ html:has(.bottom) {
   gap: 0.25rem;
 }
 
-/* Above the heads of the crowd, between the two players. */
+/* Beside the small pitch, where they hide nobody. */
 .match-controls {
   position: absolute;
-  top: 0.35rem;
-  left: 50%;
+  right: 0;
+  bottom: 0;
   display: flex;
   gap: 0.2rem;
-  transform: translateX(-50%);
+  align-items: center;
+  height: 2.25rem;
 }
 
 .match-controls button {
@@ -3288,14 +3289,25 @@ html:has(.bottom) {
 
 .stage-view {
   container-type: size;
-  height: clamp(5rem, 60dvh - 18.5rem, 10.5rem);
+  height: clamp(5rem, 60dvh - 19.25rem, 10.5rem);
+  /* Up close: what separates a player from the middle, and the ball at their feet. */
+  --gap: calc(49cqw - 101cqh);
+  --feet: calc(49cqw - 92cqh);
+  /* From a distance: in front of the goal. */
+  --post: calc(50cqw - 38cqh);
+}
+
+@media (min-width: 768px) {
+  .stage-view {
+    height: clamp(5rem, 100dvh - 32rem, 14rem);
+  }
 }
 
 .stage-crowd {
   position: absolute;
   inset: 0 auto 0 0;
   /* From one goal to the other. */
-  transform: translateX(calc((100cqw - 100%) * var(--ball) / 100));
+  transform: translateX(calc((100cqw - 100%) * var(--view) / 100));
 }
 
 .stage-crowd svg {
@@ -3309,8 +3321,9 @@ html:has(.bottom) {
   position: absolute;
   top: 4%;
   bottom: 0;
-  --out: -130%;
+  --out: translateX(-130%);
   --lunge: 18%;
+  --step: var(--gap);
 }
 
 .fighter.home {
@@ -3319,8 +3332,9 @@ html:has(.bottom) {
 
 .fighter.away {
   right: 1%;
-  --out: 130%;
+  --out: translateX(130%);
   --lunge: -18%;
+  --step: calc(-1 * var(--gap));
 }
 
 .fighter svg {
@@ -3329,10 +3343,9 @@ html:has(.bottom) {
   height: 96cqh;
 }
 
-.fighter span {
+.stage-name {
   position: absolute;
   bottom: 0;
-  left: 50%;
   max-width: 44cqw;
   overflow: hidden;
   padding: 0 0.4rem;
@@ -3347,16 +3360,15 @@ html:has(.bottom) {
 }
 
 /* Long names grow towards the middle. */
-.fighter.home span {
+.stage-name.left {
   left: 0;
 }
 
-.fighter.away span {
+.stage-name.right {
   right: 0;
-  left: auto;
 }
 
-.fighter .me {
+.stage-name.me {
   background: var(--card);
   color: var(--ink);
 }
@@ -3364,7 +3376,7 @@ html:has(.bottom) {
 .stage-ball {
   position: absolute;
   inset: 0;
-  transform: translateX(calc(var(--way) * -14cqw));
+  transform: translateX(calc(var(--way) * -1 * var(--feet)));
 }
 
 .stage-ball svg {
@@ -3372,6 +3384,90 @@ html:has(.bottom) {
   bottom: 6%;
   left: calc(50% - 15cqh);
   height: 30cqh;
+}
+
+.stage-wide {
+  position: absolute;
+  inset: 0;
+}
+
+.runner {
+  position: absolute;
+  bottom: 5%;
+  left: calc(50% - 19cqh);
+  width: 38cqh;
+}
+
+.runner svg {
+  display: block;
+  width: 100%;
+  height: 62cqh;
+}
+
+/* They fall around their feet. */
+.posing {
+  transform-origin: 50% 92%;
+}
+
+.tackle .carrier {
+  transform: translateX(calc(var(--way) * -24cqh));
+}
+
+.tackle .rival {
+  transform: translateX(calc(var(--way) * 34cqh));
+}
+
+.tackle .rival .posing {
+  transform: rotate(calc(var(--way) * 68deg));
+}
+
+.stage-turf {
+  position: absolute;
+  bottom: 2%;
+  left: calc(50% - 30cqh);
+  width: 60cqh;
+  opacity: 0;
+}
+
+.freeKick .carrier {
+  transform: translateX(calc(var(--way) * -35cqw));
+}
+
+.freeKick .rival {
+  transform: translateX(calc(var(--way) * var(--post)));
+}
+
+/* Shoulder to shoulder. */
+.wall {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(var(--way) * 8cqw));
+}
+
+.wall .runner:nth-child(1) {
+  margin-left: -36cqh;
+}
+
+.wall .runner:nth-child(2) {
+  margin-left: -12cqh;
+}
+
+.wall .runner:nth-child(3) {
+  margin-left: 12cqh;
+}
+
+.wall .runner:nth-child(4) {
+  margin-left: 36cqh;
+}
+
+.freeKick .stage-ball {
+  --spot: calc(var(--way) * (-35cqw + 22cqh));
+  transform: translateX(var(--spot));
+}
+
+:is(.tackle, .freeKick) .stage-ball svg {
+  left: calc(50% - 9cqh);
+  height: 18cqh;
 }
 
 .stage-shout {
@@ -3389,9 +3485,38 @@ html:has(.bottom) {
   paint-order: stroke fill;
 }
 
+/* The whistle, on a burst of red. */
+.stage-foul {
+  position: absolute;
+  inset: 2% 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  opacity: 0;
+  color: var(--card);
+  font-size: min(34cqh, 11cqw);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+}
+
+.stage-foul > * {
+  grid-area: 1 / 1;
+}
+
+.stage-foul svg {
+  height: 92cqh;
+}
+
 .match-stage:not(.goal) .stage-shout {
   color: #fff;
   font-size: min(34cqh, 11cqw);
+}
+
+.match-scene .stage-field {
+  margin: 0.45rem 9.9rem 0.45rem 0;
 }
 
 .stage-field svg {
@@ -3416,15 +3541,43 @@ html:has(.bottom) {
 @media (prefers-reduced-motion: no-preference) {
   .stage-crowd,
   .stage-field i {
-    transition: transform var(--beat) ease-in-out;
+    transition: transform calc(var(--beat) * 3) ease-out;
   }
 
+  /* Players come in, then move with the action: forward with the ball, a step back to avoid the other one. */
   .fighter {
-    animation: fighter-in calc(var(--beat) * 0.6) ease-out backwards;
+    --in: fighter-in calc(var(--beat) * 0.6) ease-out backwards;
+    animation: var(--in), walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
+  /* Opponents jump into sight, and whoever is beaten falls out of it. */
   .fighter.rival {
-    animation-delay: var(--beat);
+    --out: translateY(125%);
+    --in: fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
+  }
+
+  .kept .fighter.carrier {
+    animation: var(--in), walk-past calc(var(--beat) * 4) ease-in-out both;
+  }
+
+  .kept .fighter.rival {
+    animation: var(--in), walk-beaten calc(var(--beat) * 4) ease-in-out both;
+  }
+
+  :is(.lost, .block) .fighter.carrier {
+    animation: var(--in), walk-robbed calc(var(--beat) * 4) ease-in-out both;
+  }
+
+  :is(.lost, .block) .fighter.rival {
+    animation: var(--in), walk-charge calc(var(--beat) * 4) ease-in-out both;
+  }
+
+  :is(.goal, .save, .miss, .woodwork) .fighter.carrier {
+    animation: var(--in), walk-shoot calc(var(--beat) * 5) ease-in-out both;
+  }
+
+  :is(.goal, .save, .miss, .woodwork) .fighter.rival {
+    animation: var(--in), walk-keep calc(var(--beat) * 5) ease-in-out both;
   }
 
   /* The loser leaves as soon as the duel is over, the others make room for the next ones. */
@@ -3451,42 +3604,128 @@ html:has(.bottom) {
   }
 
   .stage-ball {
-    --start: 0cqw;
-    --own: calc(var(--way) * -14cqw);
-    --other: calc(var(--way) * 14cqw);
-    animation: ball-pass calc(var(--beat) * 4) ease-in-out both;
+    /* A pass comes from above. */
+    --start: 0cqw, -45cqh;
+    --own: calc(var(--way) * -1 * var(--feet));
+    --other: calc(var(--way) * var(--feet));
+    --step: calc(var(--way) * var(--gap));
+    animation: ball-pass calc(var(--beat) * 4) ease-in-out both, walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
   .held .stage-ball {
-    --start: var(--own);
+    --start: var(--own), 0;
   }
 
-  .lost .stage-ball {
-    animation-name: ball-lost;
+  .kept .stage-ball {
+    animation-name: ball-pass, walk-past;
   }
 
-  :is(.goal, .save, .miss, .woodwork, .block) .stage-ball {
+  :is(.lost, .block) .stage-ball {
+    animation-name: ball-lost, walk-stolen;
+  }
+
+  :is(.goal, .save, .miss, .woodwork) .stage-ball {
     animation-duration: calc(var(--beat) * 5);
   }
 
   .goal .stage-ball {
-    animation-name: ball-goal;
+    animation-name: ball-goal, walk-shot;
   }
 
   .save .stage-ball {
-    animation-name: ball-save;
+    animation-name: ball-save, walk-shot;
   }
 
   .miss .stage-ball {
-    animation-name: ball-miss;
+    animation-name: ball-miss, walk-shot;
   }
 
   .woodwork .stage-ball {
-    animation-name: ball-woodwork;
+    animation-name: ball-woodwork, walk-shot;
   }
 
-  .block .stage-ball {
-    animation-name: ball-block;
+  /* A sliding tackle, in four beats, or five when the commentary tells it. */
+  .tackle {
+    --long: calc(var(--beat) * 4);
+  }
+
+  .tackle.block {
+    --long: calc(var(--beat) * 5);
+  }
+
+  .tackle .carrier {
+    animation: run-into var(--long) linear both;
+  }
+
+  .tackle .carrier .posing {
+    animation: tumble var(--long) linear both;
+  }
+
+  .tackle .rival {
+    animation: run-slide var(--long) linear both;
+  }
+
+  .tackle .rival .posing {
+    animation: slide var(--long) linear both;
+  }
+
+  .tackle .stage-ball {
+    animation: ball-tackled var(--long) linear both;
+  }
+
+  .stage-turf {
+    animation: turf var(--long) ease-out both;
+  }
+
+  /* A free kick: the wall lines up, the shooter steps back and runs, the wall jumps, the goalkeeper dives. */
+  .freeKick .carrier {
+    animation: run-up calc(var(--beat) * 5) linear both;
+  }
+
+  .freeKick .carrier .posing {
+    animation: kick calc(var(--beat) * 5) linear both;
+  }
+
+  .wall {
+    animation: line-up calc(var(--beat) * 5) ease-out both;
+  }
+
+  .waller {
+    animation: jump calc(var(--beat) * 0.6) ease-in-out calc(var(--beat) * 2.6) both;
+  }
+
+  .waller:nth-child(even) {
+    animation-delay: calc(var(--beat) * 2.7);
+  }
+
+  .freeKick .rival .posing {
+    --dive: 0deg;
+    animation: sway calc(var(--beat) * 0.6) ease-in-out 4 alternate both, dive calc(var(--beat) * 2.2) ease-out calc(var(--beat) * 2.75) forwards;
+  }
+
+  /* Not where the ball goes. */
+  .freeKick.goal .rival .posing {
+    --dive: 62deg;
+  }
+
+  .freeKick.save .rival .posing {
+    --dive: -50deg;
+  }
+
+  .freeKick .stage-ball {
+    animation: kick-goal calc(var(--beat) * 5) linear both;
+  }
+
+  .freeKick.save .stage-ball {
+    animation-name: kick-save;
+  }
+
+  .freeKick.miss .stage-ball {
+    animation-name: kick-miss;
+  }
+
+  .freeKick.woodwork .stage-ball {
+    animation-name: kick-woodwork;
   }
 
   .stage-ball svg {
@@ -3494,7 +3733,11 @@ html:has(.bottom) {
   }
 
   .stage-shout {
-    animation: shout calc(var(--beat) * 0.35) ease-out;
+    animation: shout calc(var(--beat) * 2) ease-out forwards;
+  }
+
+  .stage-foul {
+    animation: shout calc(var(--beat) * 1.6) ease-out both;
   }
 
   .goal.revealed .fans {
@@ -3507,13 +3750,594 @@ html:has(.bottom) {
 
   @keyframes fighter-in {
     from {
-      transform: translateX(var(--out));
+      transform: var(--out);
     }
   }
 
   @keyframes fighter-out {
+    25% {
+      transform: translateY(-6%);
+    }
+
     to {
-      transform: translateX(var(--out));
+      transform: translateY(125%);
+    }
+  }
+
+  @keyframes walk-pass {
+    0%,
+    15% {
+      translate: 0;
+    }
+
+    45% {
+      translate: calc(var(--step) * 0.8);
+    }
+
+    62% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    85% {
+      translate: calc(var(--step) * 0.7);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-past {
+    0%,
+    15% {
+      translate: 0;
+    }
+
+    40% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    52% {
+      translate: calc(var(--step) * 0.15);
+    }
+
+    62% {
+      translate: calc(var(--step) * 0.3);
+    }
+
+    78% {
+      translate: calc(var(--step) * 0.8);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-beaten {
+    0%,
+    38% {
+      translate: 0;
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    62% {
+      translate: calc(var(--step) * 0.4);
+    }
+
+    75% {
+      translate: calc(var(--step) * 0.1);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-robbed {
+    0%,
+    15% {
+      translate: 0;
+    }
+
+    40% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.25);
+    }
+
+    58% {
+      translate: calc(var(--step) * 0.42);
+    }
+
+    68% {
+      translate: calc(var(--step) * 0.1);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-charge {
+    0%,
+    38% {
+      translate: 0;
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.25);
+    }
+
+    60% {
+      translate: calc(var(--step) * 0.5);
+    }
+
+    74% {
+      translate: calc(var(--step) * 0.35);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-stolen {
+    0%,
+    15% {
+      translate: 0;
+    }
+
+    40% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.25);
+    }
+
+    58% {
+      translate: calc(var(--step) * 0.42);
+    }
+
+    66% {
+      translate: 0;
+    }
+
+    76% {
+      translate: calc(var(--step) * -0.35);
+    }
+
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-shoot {
+    0%,
+    12% {
+      translate: 0;
+    }
+
+    32% {
+      translate: calc(var(--step) * 0.5);
+    }
+
+    41% {
+      translate: calc(var(--step) * 0.3);
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.65);
+    }
+
+    62% {
+      translate: calc(var(--step) * 0.45);
+    }
+
+    100% {
+      translate: calc(var(--step) * 0.35);
+    }
+  }
+
+  @keyframes walk-shot {
+    0%,
+    12% {
+      translate: 0;
+    }
+
+    32% {
+      translate: calc(var(--step) * 0.5);
+    }
+
+    41% {
+      translate: calc(var(--step) * 0.3);
+    }
+
+    50% {
+      translate: calc(var(--step) * 0.65);
+    }
+
+    58%,
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes walk-keep {
+    0%,
+    32% {
+      translate: 0;
+    }
+
+    45% {
+      translate: calc(var(--step) * 0.3);
+    }
+
+    60%,
+    100% {
+      translate: 0;
+    }
+  }
+
+  @keyframes run-into {
+    0% {
+      transform: translateX(calc(var(--way) * -62cqw));
+    }
+
+    26% {
+      transform: translateX(calc(var(--way) * -22cqw));
+    }
+
+    40% {
+      transform: translateX(calc(var(--way) * -28cqw));
+    }
+
+    54% {
+      transform: translateX(calc(var(--way) * -20cqh));
+    }
+
+    70%,
+    100% {
+      transform: translateX(calc(var(--way) * 26cqh));
+    }
+  }
+
+  @keyframes tumble {
+    0%,
+    10%,
+    20%,
+    30%,
+    40%,
+    50% {
+      transform: rotate(calc(var(--way) * 5deg));
+    }
+
+    5%,
+    15%,
+    25%,
+    35%,
+    45% {
+      transform: rotate(calc(var(--way) * -3deg));
+    }
+
+    54% {
+      transform: none;
+    }
+
+    62% {
+      transform: translateY(-22cqh) rotate(calc(var(--way) * 50deg));
+    }
+
+    70% {
+      transform: rotate(calc(var(--way) * 84deg));
+    }
+
+    74% {
+      transform: translateY(-3cqh) rotate(calc(var(--way) * 84deg));
+    }
+
+    78%,
+    100% {
+      transform: rotate(calc(var(--way) * 84deg));
+    }
+  }
+
+  @keyframes run-slide {
+    0%,
+    16% {
+      transform: translateX(calc(var(--way) * 62cqw));
+    }
+
+    40% {
+      transform: translateX(calc(var(--way) * calc(16cqw + 30cqh)));
+    }
+
+    54% {
+      transform: translateX(calc(var(--way) * 18cqh));
+    }
+
+    74%,
+    100% {
+      transform: translateX(calc(var(--way) * -46cqh));
+    }
+  }
+
+  @keyframes slide {
+    16%,
+    24%,
+    32% {
+      transform: rotate(calc(var(--way) * -5deg));
+    }
+
+    20%,
+    28%,
+    36% {
+      transform: rotate(calc(var(--way) * 3deg));
+    }
+
+    40% {
+      transform: none;
+    }
+
+    48%,
+    84% {
+      transform: rotate(calc(var(--way) * 70deg));
+    }
+
+    96%,
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes ball-tackled {
+    0% {
+      transform: translateX(calc(var(--way) * calc(-62cqw + 20cqh)));
+    }
+
+    26% {
+      transform: translateX(calc(var(--way) * calc(-22cqw + 20cqh)));
+    }
+
+    40% {
+      transform: translateX(calc(var(--way) * calc(-28cqw + 20cqh)));
+    }
+
+    54% {
+      transform: none;
+    }
+
+    62% {
+      transform: translate(calc(var(--way) * 12cqw), -50cqh);
+    }
+
+    72% {
+      transform: translate(calc(var(--way) * 24cqw), 0);
+    }
+
+    78% {
+      transform: translate(calc(var(--way) * 28cqw), -10cqh);
+    }
+
+    84% {
+      transform: translate(calc(var(--way) * 31cqw), 0);
+    }
+
+    100% {
+      transform: translateX(calc(var(--way) * var(--feet)));
+    }
+  }
+
+  @keyframes turf {
+    0%,
+    48% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+
+    58% {
+      opacity: 1;
+      transform: none;
+    }
+
+    78%,
+    100% {
+      opacity: 0;
+      transform: translateY(-14cqh) scale(1.25);
+    }
+  }
+
+  @keyframes run-up {
+    0% {
+      transform: translateX(calc(var(--way) * -62cqw));
+    }
+
+    14%,
+    24% {
+      transform: translateX(calc(var(--way) * -35cqw));
+    }
+
+    36%,
+    44% {
+      transform: translateX(calc(var(--way) * -43cqw));
+    }
+
+    54% {
+      transform: translateX(calc(var(--way) * -34cqw));
+    }
+
+    66%,
+    100% {
+      transform: translateX(calc(var(--way) * -31cqw));
+    }
+  }
+
+  @keyframes kick {
+    0%,
+    8%,
+    24%,
+    34%,
+    44%,
+    48%,
+    54% {
+      transform: none;
+    }
+
+    4%,
+    12%,
+    29%,
+    39%,
+    46% {
+      transform: rotate(calc(var(--way) * 5deg));
+    }
+
+    57% {
+      transform: rotate(calc(var(--way) * -16deg));
+    }
+
+    70%,
+    100% {
+      transform: none;
+    }
+  }
+
+  @keyframes line-up {
+    0% {
+      transform: translateX(calc(var(--way) * 62cqw));
+    }
+
+    18% {
+      transform: translateX(calc(var(--way) * 8cqw));
+    }
+
+    28% {
+      transform: translateX(calc(var(--way) * 11cqw));
+    }
+
+    38% {
+      transform: translateX(calc(var(--way) * 6cqw));
+    }
+
+    46%,
+    100% {
+      transform: translateX(calc(var(--way) * 8cqw));
+    }
+  }
+
+  @keyframes jump {
+    50% {
+      transform: translateY(-16cqh);
+    }
+  }
+
+  @keyframes sway {
+    0% {
+      transform: translateX(-6cqh);
+    }
+
+    100% {
+      transform: translateX(6cqh);
+    }
+  }
+
+  @keyframes dive {
+    16% {
+      transform: translateY(-14cqh) rotate(calc(var(--way) * var(--dive)));
+    }
+
+    30%,
+    100% {
+      transform: rotate(calc(var(--way) * var(--dive)));
+    }
+  }
+
+  @keyframes kick-goal {
+    0%,
+    54% {
+      transform: translateX(var(--spot));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+    }
+
+    63% {
+      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), -38cqh);
+    }
+
+    72%,
+    100% {
+      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), 0);
+    }
+  }
+
+  @keyframes kick-save {
+    0%,
+    54% {
+      transform: translateX(var(--spot));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+    }
+
+    62% {
+      transform: translate(calc(var(--way) * calc(var(--post) - 14cqh)), -26cqh);
+    }
+
+    70%,
+    100% {
+      transform: translate(calc(var(--way) * calc(var(--post) - 20cqh)), 0);
+    }
+  }
+
+  @keyframes kick-miss {
+    0%,
+    54% {
+      transform: translateX(var(--spot));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+    }
+
+    66%,
+    100% {
+      transform: translate(calc(var(--way) * 70cqw), -130cqh);
+    }
+  }
+
+  @keyframes kick-woodwork {
+    0%,
+    54% {
+      transform: translateX(var(--spot));
+    }
+
+    58% {
+      transform: translate(calc(var(--way) * 4cqw), -62cqh);
+    }
+
+    63% {
+      transform: translate(calc(var(--way) * calc(50cqw - 12cqh)), -54cqh);
+    }
+
+    76% {
+      transform: translate(calc(var(--way) * 18cqw), 0);
+    }
+
+    82% {
+      transform: translate(calc(var(--way) * 8cqw), -12cqh);
+    }
+
+    90%,
+    100% {
+      transform: translate(calc(var(--way) * -4cqw), 0);
     }
   }
 
@@ -3531,7 +4355,7 @@ html:has(.bottom) {
 
   @keyframes ball-pass {
     0% {
-      transform: translateX(var(--start));
+      transform: translate(var(--start));
     }
 
     15%,
@@ -3549,13 +4373,13 @@ html:has(.bottom) {
     }
 
     100% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
   }
 
   @keyframes ball-lost {
     0% {
-      transform: translateX(var(--start));
+      transform: translate(var(--start));
     }
 
     15%,
@@ -3573,29 +4397,9 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-block {
-    0% {
-      transform: none;
-    }
-
-    12%,
-    48% {
-      transform: translateX(var(--own));
-    }
-
-    54% {
-      transform: translateY(-34cqh);
-    }
-
-    60%,
-    100% {
-      transform: translateX(var(--other));
-    }
-  }
-
   @keyframes ball-goal {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -3611,7 +4415,7 @@ html:has(.bottom) {
 
   @keyframes ball-save {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -3631,7 +4435,7 @@ html:has(.bottom) {
 
   @keyframes ball-miss {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -3647,7 +4451,7 @@ html:has(.bottom) {
 
   @keyframes ball-woodwork {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -3665,13 +4469,30 @@ html:has(.bottom) {
     }
   }
 
+  /* From far away to too close. */
   @keyframes shout {
-    from {
-      transform: scale(0.2) rotate(-12deg);
+    0% {
+      opacity: 0;
+      transform: scale(0.1) rotate(-10deg);
     }
 
-    70% {
-      transform: scale(1.15) rotate(3deg);
+    14% {
+      opacity: 1;
+    }
+
+    22% {
+      transform: scale(1.12) rotate(3deg);
+    }
+
+    30%,
+    78% {
+      opacity: 1;
+      transform: none;
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.35);
     }
   }
 

@@ -504,6 +504,7 @@ export const fr: Record<MessageKey, string> = {
   "match.figure.saves": "Arrêts",
   "match.figure.tackles": "Tacles",
   "match.missing": "Ce match n'a jamais été joué. Ou personne ne s'en souvient.",
+  "match.shout.foul": "Faute !",
   "match.shout.goal": "BUUUT !!!",
   "match.shout.save": "Arrêté !",
   "match.shout.miss": "Raté !",
