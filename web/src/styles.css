@@ -7946,9 +7946,15 @@ html:has(.bottom) {
   }
 }
 
-/* Beside the forms of the account, on a computer: the same goal as on the first screen. */
+/* Beside the forms of the account, on a computer: the same goal as on the first screen. Phones: see phone.css and bar.css. */
 :is(.company, .company-logo) {
   display: none;
+}
+
+.company-logo img {
+  display: block;
+  width: auto;
+  height: 2.75rem;
 }
 
 @media (--wide) {
@@ -7982,8 +7988,15 @@ html:has(.bottom) {
     display: block;
     grid-row: 1;
     grid-column: 2;
-    width: auto;
+  }
+
+  .company-logo img {
     height: clamp(4.25rem, 15dvh, 10rem);
+  }
+
+  /* The frame of a player has its own setting. */
+  .account > .company {
+    display: none;
   }
 
   #root:has(> .company) > main {
