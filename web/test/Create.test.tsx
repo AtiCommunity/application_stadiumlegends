@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { LOOK_OPTIONS } from "../../server/src/look.ts";
@@ -26,6 +26,18 @@ test("a visitor draws a player, names it and signs with a club", async () => {
   await userEvent.click(button("Walk onto the pitch"));
   expect(await screen.findByRole("heading", { name: /^Zoé/ })).toBeTruthy();
   expect(server.sent(CREATE)).toEqual([{ nickname: "Zoé", position: "goalkeeper", look: { ...ZOE.player!.look, nose: 1 }, nationality: "US" }]);
+});
+
+test("what the chosen position is about comes with its five skills", async () => {
+  serve({ "GET /api/me": { status: 200, body: VISITOR } });
+  render(<App />);
+  await nickname();
+  const about = (name: string) => within(screen.getByRole("region", { name }));
+  expect(about("Forward").getAllByRole("listitem")).toHaveLength(5);
+  expect(about("Forward").getByText(en["skill.heading.use"])).toBeTruthy();
+  await userEvent.click(screen.getByRole("radio", { name: /Goalkeeper/ }));
+  expect(about("Goalkeeper").getByText(en["position.goalkeeper.line"])).toBeTruthy();
+  expect(about("Goalkeeper").getByText(en["skill.reflexes.use"])).toBeTruthy();
 });
 
 test("the country of the browser's language is a first guess, to change", async () => {

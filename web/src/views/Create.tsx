@@ -4,6 +4,7 @@ import { Character } from "../character/Character.tsx";
 import { guessCountry } from "../character/countries.ts";
 import { Editor } from "../character/Editor.tsx";
 import { NationalityChoice } from "../character/Nationality.tsx";
+import { PositionSheet } from "../character/PositionSheet.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -51,6 +52,7 @@ export function Create() {
         <Character look={look} label={t("create.drawing")} />
       </Studio>
       <form className="panel" onSubmit={submit}>
+        <PositionSheet position={position} />
         <Editor look={look} onChange={setLook} />
         <div className="field">
           <label htmlFor="nickname">{t("create.nickname")}</label>
