@@ -39,7 +39,7 @@ function useLines(match: MatchData): Line[] {
       minute: moment.minute,
       text: momentText(t, moment, match),
       goal: moment.action === "goal" ? `${running.home} - ${running.away}` : null,
-      yours: you !== null && you.place === (moment.side === you.side ? moment.actor : moment.rival),
+      yours: you !== null && (moment.side === you.side ? [moment.actor] : [moment.rival, moment.foul?.by]).includes(you.place),
     };
   });
   if (match.halfTime !== null) {

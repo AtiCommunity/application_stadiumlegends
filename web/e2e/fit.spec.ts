@@ -31,12 +31,15 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await open(page, "/match/7");
     await expect(page.locator(".match-stage")).toBeVisible();
     expect.soft(await hidden(page), "live match").toEqual([0, 0]);
+    expect.soft((await page.locator(".stage-view").boundingBox())!.height, "the scene comes first").toBeGreaterThan(125);
 
     await page.route("**/api/matches/8", (route) => route.fulfill({ json: { ...OVER, id: 8 } }));
     await open(page, "/match/8");
     const again = page.getByRole("button", { name: "Revoir le match" });
     await expect(again).toBeVisible();
     expect.soft(await hidden(page), "finished match").toEqual([0, 0]);
+    await expect.soft(page.getByText("Occasions converties"), "the figures of the recap").toBeInViewport({ ratio: 1 });
+    expect.soft(await page.locator(".recap-figures").evaluate((figures) => figures.getBoundingClientRect().bottom <= document.querySelector(".recap-next")!.getBoundingClientRect().top), "no figure behind the buttons").toBe(true);
     await again.click();
     await expect(page.getByRole("button", { name: "Passer au résultat" })).toBeVisible();
     expect.soft(await hidden(page), "replay").toEqual([0, 0]);
@@ -109,6 +112,15 @@ test("low phone: the button that starts something is in sight at once", async ({
     await open(page, path);
     await expect.soft(page.getByRole("button", { name, exact: true }), path).toBeInViewport({ ratio: 1 });
   }
+});
+
+test("small phone: every feature of the looks is in sight, below the player", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await serveAll(page, true);
+  await open(page, "/look");
+  const looks = page.getByRole("dialog", { name: "Apparence" });
+  expect(await looks.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)).toBe(0);
+  for (const row of await looks.locator(".features li").all()) await expect(row).toBeInViewport({ ratio: 1 });
 });
 
 test("a phone shows one folder of the club at a time, a computer keeps the members next to the ground or the line-up", async ({ page }) => {

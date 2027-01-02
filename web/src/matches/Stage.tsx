@@ -39,15 +39,18 @@ interface OnStage {
   shirt: Kit;
 }
 
+/** Not the name of the side: `home` is also a page. */
+const edgeOf = ({ side }: Who) => (side === "home" ? "left" : "right");
+
 function Name({ match, who }: Pick<OnStage, "match" | "who">) {
   const yours = match.you?.side === who.side && match.you.place === who.place;
-  return <span className={`stage-name ${who.side === "home" ? "left" : "right"}${yours ? " me" : ""}`}>{match[who.side].players[who.place]!.name}</span>;
+  return <span className={`stage-name ${edgeOf(who)}${yours ? " me" : ""}`}>{match[who.side].players[who.place]!.name}</span>;
 }
 
 /** Up close. */
 function Fighter({ match, who, role, shirt }: OnStage) {
   return (
-    <div className={`fighter ${who.side} ${role}`}>
+    <div className={`fighter ${edgeOf(who)} ${role}`}>
       <div className="leaving">
         <div className="lunging"><Bust look={lookOf(match[who.side].players[who.place]!)} shirt={shirt} /></div>
         <Name match={match} who={who} />
@@ -112,13 +115,13 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
       }
     }
   }, [count, revealed, rate]);
-  const { carrier, rival, beaten, result, shot, wall, ball } = passage;
+  const { carrier, rival, beaten, foul, result, shot, wall, ball } = passage;
   // A shot is taken in front of the goal, and so is a free kick.
   const atGoal = shot === "freeKick" || ["goal", "save", "miss", "woodwork"].includes(result);
   const colours = shirts(match);
   const style = { "--beat": `${beatOf(match)}ms`, "--ball": ball, "--view": atGoal ? (carrier.side === "home" ? 100 : 0) : ball, "--way": carrier.side === "home" ? 1 : -1 } as CSSProperties;
   return (
-    <div ref={stage} className={`match-stage ${shot} ${result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
+    <div ref={stage} className={`match-stage ${shot} ${result === "foul" ? "lost foul" : result}${held ? " held" : ""}${revealed ? " revealed" : ""}`} style={style} aria-hidden="true">
       <div className="stage-view">
         <div className="stage-crowd"><Crowd home={colours.home.cloth[0]} away={colours.away.cloth[0]} /></div>
         {shot !== "freeKick" ? (
@@ -139,12 +142,12 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
               </div>
             )}
             <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-            <p className="stage-foul"><Burst /><span>{t("match.shout.foul")}</span></p>
             <Name match={match} who={carrier} />
             {rival && <Name match={match} who={rival} />}
           </div>
         )}
         <div className="stage-ball" key={`ball ${count}`}><Ball /></div>
+        {foul && <p className="stage-foul" key={`foul ${count}`}><Burst /><span>{t("match.shout.foul")}</span></p>}
         {revealed && <p className="stage-shout">{t(`match.shout.${result}` as MessageKey)}</p>}
       </div>
       <div className="stage-field"><Field /><i><Ball /></i></div>

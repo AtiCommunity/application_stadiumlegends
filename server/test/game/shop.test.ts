@@ -4,7 +4,7 @@ import { ITEMS } from "../../src/content/items.ts";
 import { dishPoints, drawSnacks, drinkBonus, foodPrice } from "../../src/game/food.ts";
 import { itemPrice, resalePrice } from "../../src/game/gear.ts";
 import { createRandom } from "../../src/game/random.ts";
-import { drawShop, renewalAfter } from "../../src/game/shop.ts";
+import { drawShop, findAtWork, renewalAfter } from "../../src/game/shop.ts";
 
 const draw = (seed: string, level: number, owned: string[] = []) => drawShop(createRandom(seed), { level, owned });
 const beginners = Object.keys(ITEMS).filter((id) => ITEMS[id]!.level === 1);
@@ -112,4 +112,15 @@ test("other items than those just seen, as long as there are enough", () => {
   const again = drawShop(createRandom("third"), { level: 10, owned, seen });
   expect(new Set(again).size).toBe(8);
   expect(again).toEqual(expect.arrayContaining(others.slice(0, 2)));
+});
+
+test("a job leaves something to wear about once in fifty hours, never legendary, owned or too good", () => {
+  const find = (hours: number, level: number, without: string[] = []) => Array.from({ length: 5000 }, (_, index) => findAtWork(createRandom(`work${index}`), { level, hours, without })).filter((item) => item !== null);
+  expect(find(1, 5).length / 5000).toBeCloseTo(0.02, 2);
+  const won = find(10, 5);
+  expect(won.length / 5000).toBeCloseTo(0.2, 1);
+  expect(won.every((id) => ITEMS[id]!.level <= 5 && ITEMS[id]!.rarity !== "legendary")).toBe(true);
+  const all = [...new Set(won)];
+  expect(new Set(find(10, 5, all.slice(1)))).toEqual(new Set(all.slice(0, 1)));
+  expect(find(10, 5, all)).toEqual([]);
 });

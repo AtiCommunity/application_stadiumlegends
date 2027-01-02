@@ -20,15 +20,24 @@ export function pick(
   return [...others, ...draw(ids.filter((id) => seen.includes(id)), count - others.length)];
 }
 
+const allowed = (level: number, without: readonly string[]) => Object.entries(ITEMS).filter(([id, item]) => item.level <= level && !without.includes(id));
+
+/** What a job leaves to the player by chance, among all that is sold for coins at their level. Nothing that they own or that is in their shop. */
+export function findAtWork(random: () => number, { level, hours, without }: { level: number; hours: number; without: readonly string[] }): string | null {
+  if (random() >= SETTINGS.jobs.clothesPerHour * hours) return null;
+  const ids = allowed(level, without).filter(([, item]) => itemPrice(item) !== null).map(([id]) => id);
+  return pick(random, ids, { count: 1, seen: [] })[0] ?? null;
+}
+
 /**
  * What the shop offers for a while: some of the best ones that the player may buy and does not own.
  * Those `seen` a moment ago come back only when there are not enough others. By chance, a legendary one is among them.
  */
 export function drawShop(random: () => number, { level, owned, seen = [] }: { level: number; owned: readonly string[]; seen?: readonly string[] }): string[] {
   const { items, choice } = SETTINGS.shop;
-  const allowed = Object.entries(ITEMS).filter(([id, item]) => item.level <= level && !owned.includes(id));
-  const sold = allowed.filter(([, item]) => itemPrice(item) !== null).toSorted(([, a], [, b]) => b.level - a.level).map(([id]) => id);
-  const rare = allowed.filter(([id, item]) => itemPrice(item) === null && !seen.includes(id)).map(([id]) => id);
+  const there = allowed(level, owned);
+  const sold = there.filter(([, item]) => itemPrice(item) !== null).toSorted(([, a], [, b]) => b.level - a.level).map(([id]) => id);
+  const rare = there.filter(([id, item]) => itemPrice(item) === null && !seen.includes(id)).map(([id]) => id);
   const legendary = random() < SETTINGS.gear.legendaryChance ? pick(random, rare, { count: 1, seen }) : [];
   const drawn = pick(random, sold, { count: items - legendary.length, choice, seen });
   return drawn.toSpliced(Math.floor(random() * (drawn.length + 1)), 0, ...legendary);

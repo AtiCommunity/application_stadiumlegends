@@ -11,6 +11,8 @@ export const SETTINGS = {
     maxHours: 10,
     coinsPerHour: 27,
     popularityPerHour: 1,
+    /** The chance, for each hour worked, to come home with something to wear. */
+    clothesPerHour: 0.02,
     /** The pay varies by this much either way. */
     spread: 0.15,
     /** Each popularity level pays this many times the one before, up to `steady`. Each one above adds as much as that last one did: coins do not run away. */
@@ -64,8 +66,8 @@ export const SETTINGS = {
     dishes: { price: 60, priceGrowth: 1.15, points: { 1: 1, 4: 2 } },
     /** What they add: to a skill during matches, to the pay of jobs, and off the time of jobs and trainings. */
     drinks: {
-      hours: 24,
-      byLevel: { 1: { price: 60, match: 0.1, pay: 0.3, speed: 0.15 }, 4: { price: 120, match: 0.15, pay: 0.5, speed: 0.3 } },
+      days: 7,
+      byLevel: { 1: { price: 100, match: 0.1, pay: 0.3, speed: 0.15 }, 4: { price: 200, match: 0.15, pay: 0.5, speed: 0.3 } },
     },
   },
   /** For coming back every day: coins first, a food on the fifth day, then stars. */
@@ -111,11 +113,15 @@ export const SETTINGS = {
       normal: { block: 0, goal: 0 },
       hard: { block: 0.05, goal: 0.03 },
     },
+    /** How often a chance is a free kick, by the way the defender tackles. Some lines of commentary rule it out. */
+    fouls: { soft: 0.15, normal: 0.3, hard: 0.5 },
     /** The least time to read a line, as a share of the match. */
     readingTime: 1 / 24,
     welcomeSeconds: 60,
     /** Leagues and friendlies. */
     clubSeconds: 300,
+    /** What a friendly against a chosen club costs to the member who asks for it. One a day for each club. */
+    friendlyStars: 1,
     /** Fictional players are worth this much more or less than the usual player. */
     fictionalSpread: 0.2,
     daysKept: 14,

@@ -214,19 +214,21 @@ test("a dish gives its points for good, and the next one of its skill costs more
   await ledger();
 }));
 
-test("a drink lasts 24 hours and replaces the one of its kind, without changing the talent", () => withSchema(async (pool) => {
+test("a drink lasts 7 days and replaces the one of its kind, without changing the talent", () => withSchema(async (pool) => {
   const { game, shop, done, ledger } = await richGuest(pool);
   await pool.query(MENU);
   const drunk = await done("eat", { food: "triple-coffee" });
-  expect(drunk.shop.drinks).toEqual([{ id: "triple-coffee", until: "2027-01-05T12:00:00.000Z" }]);
-  expect(drunk.progress).toMatchObject({ coins: 9_940, talent: 50 });
+  expect(drunk.shop.drinks).toEqual([{ id: "triple-coffee", until: "2027-01-11T12:00:00.000Z" }]);
+  expect(drunk.progress).toMatchObject({ coins: 9_900, talent: 50 });
   game.wait(0.25);
   await done("eat", { food: "turbo-syrup" });
   const { drinks } = (await done("eat", { food: "hose-water" })).shop;
   expect(drinks.toSorted((a, b) => a.id.localeCompare(b.id))).toEqual([
-    { id: "hose-water", until: "2027-01-05T18:00:00.000Z" }, { id: "turbo-syrup", until: "2027-01-05T18:00:00.000Z" },
+    { id: "hose-water", until: "2027-01-11T18:00:00.000Z" }, { id: "turbo-syrup", until: "2027-01-11T18:00:00.000Z" },
   ]);
-  game.wait(1);
+  game.wait(6.9);
+  expect((await shop()).drinks).toHaveLength(2);
+  game.wait(0.1);
   expect((await shop()).drinks).toEqual([]);
   await ledger();
 }));

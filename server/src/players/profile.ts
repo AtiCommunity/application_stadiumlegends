@@ -18,7 +18,7 @@ export async function readProfile(pool: pg.Pool, nickname: string, now: Date): P
   if (!found) return null;
   const [player, standing, record, { rows: trophies }] = await Promise.all([
     readPlayer(pool, found.id),
-    found.ranked ? readStanding(pool, found.id, "all", now) : null,
+    found.ranked ? readStanding(pool, found.id, now) : null,
     readRecord(pool, found.id, now),
     pool.query<Profile["trophies"][number]>(`SELECT season_id AS season, kind, rank, club FROM trophies WHERE account_id = $1 ORDER BY ${NEWEST_FIRST}`, [found.id]),
   ]);

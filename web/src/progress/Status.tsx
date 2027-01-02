@@ -31,6 +31,7 @@ export function News() {
         <div className="reward">
           <p>{reward.kind === "job"
             ? t("reward.job", { subject: subject(reward), coins: reward.coins, popularity: reward.popularity })
+              + (reward.item ? ` ${t("reward.item", { item: t(`item.${reward.item}` as MessageKey) })}` : "")
             : t("reward.training", {
               subject: subject(reward), coins: reward.coins,
               points: new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(reward.points),
