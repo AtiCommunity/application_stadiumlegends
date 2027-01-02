@@ -2,8 +2,7 @@ import { useRef, useState, type SyntheticEvent } from "react";
 import { randomLook, type Position } from "../../../server/src/look.ts";
 import { Character } from "../character/Character.tsx";
 import { Editor } from "../character/Editor.tsx";
-import { PositionChoice } from "../character/PositionChoice.tsx";
-import { Scene } from "../character/Scene.tsx";
+import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
 import { Link } from "../navigation.tsx";
@@ -45,13 +44,11 @@ export function Create() {
         </h1>
         <p className="tagline">{t("home.tagline")}</p>
       </div>
-      <Scene>
+      <Studio position={position} onPosition={setPosition} onLook={setLook}>
         <Character look={look} label={t("create.drawing")} />
-        <button type="button" className="button surprise" onClick={() => setLook(randomLook(Math.random))}>{t("create.surprise")}</button>
-      </Scene>
+      </Studio>
       <form className="panel" onSubmit={submit}>
         <Editor look={look} onChange={setLook} />
-        <PositionChoice position={position} onChange={setPosition} />
         <div className="field">
           <label htmlFor="nickname">{t("create.nickname")}</label>
           <input

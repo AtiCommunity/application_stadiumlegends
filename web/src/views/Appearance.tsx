@@ -1,10 +1,9 @@
 import { useState, type SyntheticEvent } from "react";
 import type { Player } from "../../../server/src/api.ts";
-import { randomLook, repairLook } from "../../../server/src/look.ts";
+import { repairLook } from "../../../server/src/look.ts";
 import { Character } from "../character/Character.tsx";
 import { Editor } from "../character/Editor.tsx";
-import { PositionChoice } from "../character/PositionChoice.tsx";
-import { Scene } from "../character/Scene.tsx";
+import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Link, navigate } from "../navigation.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
@@ -31,13 +30,11 @@ export function Appearance({ player }: { player: Player }) {
         <h1>{t("look.title")}</h1>
         <Sides />
       </div>
-      <Scene>
+      <Studio position={position} onPosition={setPosition} onLook={setLook}>
         <Character look={look} outfit={player.outfit} label={player.nickname} />
-        <button type="button" className="button surprise" onClick={() => setLook(randomLook(Math.random))}>{t("create.surprise")}</button>
-      </Scene>
+      </Studio>
       <form className="panel" onSubmit={submit}>
         <Editor look={look} onChange={setLook} />
-        <PositionChoice position={position} onChange={setPosition} />
         {failure && <p className="failure" role="alert">{t(failure)}</p>}
         <div className="last">
           <button type="submit" className="button" aria-disabled={sending}>{t("look.save")}</button>
