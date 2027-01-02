@@ -5029,7 +5029,7 @@ html:has(.bottom) {
   /* Whoever lost it to nobody in particular makes room. */
   .fighter.leaver {
     visibility: visible;
-    translate: calc(var(--step) * 0.8);
+    translate: var(--step);
     animation: none;
   }
 
@@ -5058,7 +5058,7 @@ html:has(.bottom) {
   }
 
   :is(.after-lost, .after-block) .stage-ball {
-    --start: calc(var(--was) * (var(--feet) - 0.8 * var(--gap))), 0;
+    --start: calc(var(--was) * (var(--feet) - var(--gap))), 0;
   }
 
   .after-goal .stage-ball {
@@ -5093,6 +5093,11 @@ html:has(.bottom) {
     animation: match-ball-size calc(var(--beat) * 0.6) ease-in-out backwards;
   }
 
+  /* High above everybody, while the scenery goes by. */
+  .long .sizing {
+    animation: match-ball-size calc(var(--beat) * 0.6) ease-in-out backwards, match-ball-long var(--beat);
+  }
+
   .after-kick .sizing {
     --size-before: 0.6;
   }
@@ -5103,8 +5108,7 @@ html:has(.bottom) {
   }
 
   .held :is(.carrier, .stage-ball) {
-    --begin: 0.8;
-    --from: 0.8;
+    --begin: 1;
   }
 
   /* The ball waits for the whistle, and so does whoever takes the kick-off. */
@@ -5317,6 +5321,19 @@ html:has(.bottom) {
     }
   }
 
+  @keyframes match-ball-long {
+    0%,
+    100% {
+      translate: 0;
+      animation-timing-function: ease-out;
+    }
+
+    50% {
+      translate: 0 calc(var(--u) * -55);
+      animation-timing-function: ease-in;
+    }
+  }
+
   @keyframes match-ball-size {
     from {
       scale: var(--size-before, 1);
@@ -5457,7 +5474,7 @@ html:has(.bottom) {
     }
 
     100% {
-      translate: calc(var(--step) * 0.8);
+      translate: var(--step);
     }
   }
 
@@ -5492,7 +5509,7 @@ html:has(.bottom) {
     }
 
     100% {
-      translate: calc(var(--step) * -0.8);
+      translate: calc(var(--step) * -1);
     }
   }
 
