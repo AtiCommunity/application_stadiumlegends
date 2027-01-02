@@ -3,17 +3,19 @@ import type pg from "pg";
 import type { TestGain } from "./api.ts";
 import { ConfigError } from "./config.ts";
 import { ITEMS } from "./content/items.ts";
+import { transaction } from "./db/pool.ts";
 import { STREAK } from "./game/daily.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
 import { popularityLevel, popularityNeeded } from "./game/popularity.ts";
 import { SETTINGS } from "./game/settings.ts";
 import { SKILLS_OF, STARTING_SKILLS, talent, talentPoints } from "./game/skills.ts";
+import { openOffice } from "./leagues/places.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
 import type { Mailer } from "./mail/mailer.ts";
 import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
-import { move, type PlayerState } from "./progress/player.ts";
+import { changeStateIn, move, type PlayerState } from "./progress/player.ts";
 import { restock, restockSnacks } from "./progress/shop.ts";
 
 const MARK = "test_mode";
@@ -98,6 +100,8 @@ async function renewShops(client: pg.PoolClient, state: PlayerState, now: Date):
 const MADE_BY_PLAYER = ["activities", "owned_items", "ledger", "match_players", "trophies", "daily_ranks", "club_requests"];
 const CAREER = ["won", "drawn", "lost", "goals", "shots", "saves", "blocks", "clean_sheets", "founded_club", "passing_style", "tackling_style", "words"];
 
+const CLUB = "coins = DEFAULT, stars = DEFAULT, stadium = DEFAULT, coach = DEFAULT, manager = DEFAULT, tactic = DEFAULT, friendly_day = DEFAULT";
+
 export const SHORTCUTS = {
   /** The reward is then collected as usual. */
   finish: async (client, state, now) => {
@@ -142,8 +146,7 @@ export const SHORTCUTS = {
     const { rows: [member] } = await client.query<{ club_id: number }>(
       "UPDATE club_members SET left_at = NULL WHERE account_id = $1 RETURNING club_id", [state.accountId]);
     await client.query(
-      `UPDATE clubs SET coins = DEFAULT, stars = DEFAULT, stadium = DEFAULT, coach = DEFAULT, manager = DEFAULT, tactic = DEFAULT, friendly_day = DEFAULT
-       WHERE id = $1`, [member!.club_id]);
+      `UPDATE clubs SET ${CLUB} WHERE id = $1`, [member!.club_id]);
     await client.query("DELETE FROM club_ledger WHERE club_id = $1", [member!.club_id]);
     Object.assign(state, {
       skills: { ...STARTING_SKILLS }, skillParts: {}, eaten: {}, drinks: {}, owned: [], popularity: 0, coins: 0, stars: 0,
@@ -171,3 +174,33 @@ export const SHORTCUTS = {
   /** Promotions, then a new season from its first round. */
   season: (client, _state, now) => endSeason(client, now),
 } satisfies Record<string, Shortcut>;
+
+/** The leagues of the first day: one above two. */
+const FIRST_LEAGUES = "(VALUES (1, 1), (2, 1), (2, 2)) AS league (level, division)";
+
+/**
+ * The whole instance as on its first day, for everybody. People keep their account, who they are, their club and what
+ * they wrote to others; the players of the game keep their name.
+ */
+export const resetWorld = (pool: pg.Pool, now: Date): Promise<void> => transaction(pool, async (client) => {
+  // Nobody plays, earns or is hired meanwhile. A kick-off takes the season first, then the players.
+  await client.query("LOCK TABLE seasons IN EXCLUSIVE MODE");
+  await client.query("LOCK TABLE players IN EXCLUSIVE MODE");
+  await openOffice(client);
+  // The results and the trophies go with their season.
+  for (const table of ["matches", "seasons", "league_places", "club_ledger"]) await client.query(`DELETE FROM ${table}`);
+  const { rows } = await client.query<{ account_id: number }>("SELECT account_id FROM players ORDER BY account_id");
+  for (const { account_id: accountId } of rows) {
+    await changeStateIn(client, accountId, now, (state) => SHORTCUTS.reset(client, state, now));
+  }
+  await client.query(`UPDATE clubs SET ${CLUB}`);
+  // The reserve sides came with the leagues that opened since.
+  await client.query("DELETE FROM clubs c WHERE game IS NOT NULL AND side > 1 AND NOT EXISTS (SELECT 1 FROM club_members m WHERE m.club_id = c.id)");
+  await client.query(
+    `INSERT INTO league_places (level, division, slot) SELECT level, division, slot FROM ${FIRST_LEAGUES}, generate_series(0, $1::int - 1) slot`,
+    [SETTINGS.league.clubs]);
+  await endSeason(client, now);
+  // Those outside the leagues too: they come back one day.
+  await client.query("UPDATE fictional_players SET talent_points = NULL");
+  await renewRanking(client, now);
+});
