@@ -57,7 +57,12 @@ export function Home({ player, guest }: { player: Player; guest: boolean }) {
           </dl>
         </div>
         <div className="leaflet">
-          {standing && <dl><div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div></dl>}
+          {progress && (
+            <dl>
+              {standing && <div><dt>{t("home.rival")}</dt><dd><Rival rival={standing.rival} /></dd></div>}
+              <div><dt>{t("home.record")}</dt><dd><Link href={`/players/${encodeURIComponent(player.nickname)}`}>{t("home.record.line", { won: progress.record.won, drawn: progress.record.drawn, lost: progress.record.lost })}</Link></dd></div>
+            </dl>
+          )}
           <div className="next">
             {typeof known === "object" && match?.settled !== false && (
               <p className="kick-off"><span>{t("home.kickOff")}</span> <Countdown end={known.progress.nextMatch.at} ahead={known.ahead} /></p>
