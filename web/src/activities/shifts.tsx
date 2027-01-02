@@ -384,7 +384,7 @@ const refereeOptician: Staging = {
     >
       <Moving x={366} y={506} motion="do-shuffle">
         <g transform="scale(.7) translate(-160 -505)">
-          <Drawing look={REFEREE} shirt={["#ffe14d", "#d9a50f"]} />
+          <Drawing look={REFEREE} shirt={{ cloth: ["#ffe14d", "#d9a50f"] }} />
           <path d="M56 194H264" stroke={INK} strokeWidth="12" />
           {[112, 208].map((x) => <g key={x}><circle cx={x} cy="194" r="42" fill="#cfeaff" stroke={INK} strokeWidth="13" /><path d={`M${x} 194m-26 0a13 13 0 0 1 26 0a13 13 0 0 1-26 0a26 26 0 0 1 48-8`} fill="none" stroke="#3f8bff" strokeWidth="6" strokeLinecap="round" /></g>)}
         </g>

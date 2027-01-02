@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import type { Club, Me } from "../../server/src/api.ts";
+import { SHIRT_COLOURS } from "../../server/src/content/clubs.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
 import { card, joined, SQUIRRELS } from "./helpers/clubs.ts";
@@ -45,6 +46,8 @@ async function spot(name: RegExp) {
   await click(within(document.querySelector<HTMLElement>(".ground")!).getByRole("button", { name }));
   return within(screen.getByRole("dialog"));
 }
+/** What opens in place of the ground. */
+const spotButton = (name: string) => click(within(document.querySelector<HTMLElement>(".ground")!).getByRole("button", { name }));
 const click = (button: HTMLElement) => userEvent.click(button);
 
 test.each([
@@ -264,6 +267,50 @@ test("the president changes the crest and the door", async () => {
   const [sent] = server.sent("PATCH /api/club") as { crest: { symbol: string }; open: boolean }[];
   expect(sent!.open).toBe(false);
   expect(sent!.crest.symbol).not.toBe(SQUIRRELS.crest!.symbol);
+});
+
+const pattern = () => document.querySelector(".shirt-maker .character [data-pattern]")?.getAttribute("data-pattern");
+
+test("the president changes the shirt, which everybody wears at once", async () => {
+  const shirt = { pattern: "stripes", colours: 3, trim: 0 } as const;
+  const server = await open(desk("president"), { "PUT /api/club/shirt": ok({ ...desk("president"), shirt }) });
+  await spotButton(en["shirt.title"]);
+  // Until now, the plain colours of the crest.
+  expect(pattern()).toBe("plain");
+  await click(screen.getByRole("button", { name: "Next: Pattern" }));
+  expect(pattern()).toBe("stripes");
+  await click(screen.getByRole("button", { name: "Next: Main colour" }));
+  await click(screen.getByRole("button", { name: en["shirt.save"] }));
+  await waitFor(() => expect(document.querySelector(".shirt-maker")).toBeNull());
+  expect(server.sent("PUT /api/club/shirt")).toEqual([{ shirt: { pattern: "stripes", colours: 3, trim: SHIRT_COLOURS.length - 2 } }]);
+  expect(document.querySelector(".tabs .portrait [data-pattern]")!.getAttribute("data-pattern")).toBe("stripes");
+});
+
+test("a shirt that was not saved is forgotten", async () => {
+  const server = await open(desk("president"));
+  await spotButton(en["shirt.title"]);
+  await click(screen.getByRole("button", { name: "Next: Pattern" }));
+  await click(within(document.querySelector<HTMLElement>(".shirt-maker")!).getByRole("button", { name: en["popup.close"] }));
+  await spotButton(en["shirt.title"]);
+  expect(pattern()).toBe("plain");
+  expect(server.sent("PUT /api/club/shirt")).toEqual([]);
+});
+
+test.each([["member", [], false], ["captain", [], false], ["member", [9], true], ["president", [], true]] as const)(
+  "a %s, when the president chose %j, changes the shirt: %s", async (role, tailors, allowed) => {
+    await open(desk(role, { tailors: [...tailors] }));
+    expect(screen.queryByRole("button", { name: en["shirt.title"] }) !== null).toBe(allowed);
+  });
+
+test("the president lets a member change the shirt, and takes it back", async () => {
+  const allowed = desk("president", { tailors: [2] });
+  const server = await open(desk("president"), { "POST /api/club/members/2/shirt": [ok(allowed), ok(desk("president"))] });
+  const bo = () => within(region(/Members/).getByText("Bo").closest("li")!);
+  await click(bo().getByRole("button", { name: en["manage.open"] }));
+  await click(bo().getByRole("button", { name: en["manage.shirt"] }));
+  await click(await waitFor(() => bo().getByRole("button", { name: en["manage.shirt.back"] })));
+  await waitFor(() => bo().getByRole("button", { name: en["manage.shirt"] }));
+  expect(server.sent("POST /api/club/members/2/shirt")).toEqual([{ allowed: true }, { allowed: false }]);
 });
 
 test.each(["not_allowed", "no_club_coins", "no_club_stars", "unknown_tactic", "last_level", "request_gone", "not_a_member"] as const)("the refusal %s is explained", async (code) => {

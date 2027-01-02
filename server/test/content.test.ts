@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { CLUBS, COLOURS, isCrest } from "../src/content/clubs.ts";
+import { CLUBS, COLOURS, isCrest, isShirt, SHIRT_COLOURS } from "../src/content/clubs.ts";
 import { FIRST_NAMES, LAST_NAMES, fictionalName } from "../src/content/names.ts";
 import { createRandom } from "../src/game/random.ts";
 
@@ -34,4 +34,15 @@ test("1600 possible names, none twice, all short enough for a phone", () => {
   const drawn = Array.from({ length: 500 }, () => fictionalName(random));
   expect(drawn.every((name) => names.includes(name))).toBe(true);
   expect(new Set(drawn).size).toBeGreaterThan(300);
+});
+
+test("a shirt has a known pattern and two known colours, and nothing more", () => {
+  const shirt = { pattern: "hoops", colours: 0, trim: SHIRT_COLOURS.length - 1 };
+  expect(isShirt(shirt)).toBe(true);
+  const wrong = [null, "hoops", {}, { ...shirt, pattern: "invisible" }, { ...shirt, colours: -1 }, { ...shirt, colours: 0.5 }, { ...shirt, trim: SHIRT_COLOURS.length }, { ...shirt, sponsor: "x" }];
+  for (const value of wrong) expect(isShirt(value), JSON.stringify(value)).toBe(false);
+});
+
+test("the colours of a crest are the first ones of a shirt", () => {
+  expect(SHIRT_COLOURS.slice(0, COLOURS.length)).toEqual(COLOURS);
 });
