@@ -109,6 +109,14 @@ const GAINS = { kind: "training", skill: "shooting", points: 3, coins: 6, stars:
 const OVER: Progress = { ...TRAINING, trainingsToday: 3, combo: { count: 2, nextPercent: 20 }, activity: { ...TRAINING.activity!, gains: GAINS } };
 const list = () => [...document.querySelectorAll(".spoils li")].map((row) => row.textContent);
 
+test("an offer that brings a star shows it in the list and on its sheet", async () => {
+  const [first, ...others] = PROGRESS.trainings;
+  await open({ "GET /api/progress": answer({ ...PROGRESS, trainings: [{ ...first!, stars: 1 }, ...others] }) });
+  expect(within(screen.getByRole("list")).getAllByRole("button").map((button) => button.querySelector("svg") !== null)).toEqual([true, false, false]);
+  expect((await sheet("Shooting")).textContent).toContain("6 coins and a star");
+  expect((await sheet("Sprint")).textContent).not.toContain("star");
+});
+
 test("when the time is up, the gains wait for the player, who collects them", async () => {
   const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 1275, points: 5 }, ...PROGRESS.trainings.slice(1)], coins: 106, reward: GAINS };
   const server = await open({ "GET /api/progress": [answer(TRAINING), answer(OVER)], "POST /api/progress/settle": answer(OVER), "POST /api/progress/collect": answer(done) });
@@ -117,7 +125,7 @@ test("when the time is up, the gains wait for the player, who collects them", as
   await settle(0.2 * MINUTE);
   expect(server.sent("POST /api/progress/settle")).toHaveLength(1);
   const gains = screen.getByRole("region", { name: en["gains.training"] });
-  expect(list()).toEqual(["+3 Shooting", "+6 Coins", "+1 Third training of the day"]);
+  expect(list()).toEqual(["+3 Shooting", "+6 Coins", "+1 Stars"]);
   expect(gains.textContent).toContain("Combo ×2");
   expect(screen.queryByRole("timer")).toBeNull();
   // However long it takes.

@@ -4,6 +4,7 @@ import type { Activity, Progress } from "../../../server/src/api.ts";
 import { MS_PER_ENERGY } from "../../../server/src/game/energy.ts";
 import { WashedContext } from "../character/body.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { StarIcon } from "../icons.tsx";
 import { Refusal } from "../Refusal.tsx";
 import { tierOf, WASHED_FROM } from "../tiers.ts";
 import { useTitle } from "../useTitle.ts";
@@ -19,6 +20,8 @@ export interface Choice {
   name: string;
   /** Written at the end of its line in the list. */
   note?: string;
+  /** It brings a star. */
+  star?: boolean;
   text: string;
   facts: [name: string, value: string][];
   /** What is left to choose about it. */
@@ -108,10 +111,10 @@ function Choosing({ heading, remarks = [], action, choices, host, blocked = null
             <>
               <h2>{heading}</h2>
               <ul>
-                {choices.map(({ id, name, note }) => (
+                {choices.map(({ id, name, note, star }) => (
                   <li key={id}>
                     <button type="button" aria-pressed={id === chosen?.id} onClick={() => setWanted(id)}>
-                      <span>{name}</span>{note && <> <span>{note}</span></>}
+                      <span>{name}{star && <StarIcon />}</span>{note && <> <span>{note}</span></>}
                     </button>
                   </li>
                 ))}

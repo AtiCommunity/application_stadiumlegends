@@ -37,6 +37,8 @@ export const SETTINGS = {
     combo: { percent: 10, maxPercent: 50 },
     /** Once a day, the training that makes this many brings this. */
     star: { trainings: 3, stars: 1 },
+    /** How often one of the offers brings a star. It waits until a training is finished, so that cancelling draws no other. A star spent at the physio gives the energy of five trainings at most: far from enough to win it back. */
+    starChance: 0.1,
   },
   /** What a visit gives and costs. */
   physio: { energy: 25, stars: 1, perDay: 10 },

@@ -32,15 +32,16 @@ export function Training({ player }: { player: Player }) {
         combo.nextPercent > 0 ? t("combo.next", { count: combo.count, percent: combo.nextPercent }) : t("combo.start"),
         ...trainingsToday < star.trainings ? [t("training.star", { done: trainingsToday, all: star.trainings })] : [],
       ]}
-      choices={(progress) => progress.trainings.map(({ skill, minutes, energy, coins, level, points }) => ({
+      choices={(progress) => progress.trainings.map(({ skill, minutes, energy, coins, level, points, stars }) => ({
         id: skill,
         name: t(`skill.${skill}`),
+        star: stars > 0,
         note: number(level),
         text: `${t(`skill.${skill}.line`)} ${t("training.weight", { points: number(level), percent: WEIGHTS[player.position][skill] ?? 0 })}`,
         facts: [
           [t("sheet.minutes"), t("sheet.time", { minutes: number(minutes * (1 - progress.speed), 1) })],
           [t("sheet.energy"), `−${number(energy)}`],
-          [t("sheet.pay"), t("sheet.coins", { coins })],
+          [t("sheet.pay"), stars > 0 ? t("sheet.coins.star", { coins }) : t("sheet.coins", { coins })],
           [t("sheet.gain"), t("sheet.points", { points: number(points) })],
         ],
         obstacle: progress.energy < energy ? t("obstacle.energy") : null,
