@@ -166,3 +166,29 @@ test("a strange page or scope is refused, and a page after the last one is empty
   for (const query of ["scope=friends", "from=0", "from=-1", "from=x"]) expect((await zoe.send("GET", `/api/rankings/players?${query}`)).statusCode, query).toBe(400);
   expect((await ranking(zoe, "from=900")).players).toEqual([]);
 }));
+
+test("the players of one nationality are ranked between themselves, and another country can be read", () => withSchema(async (pool) => {
+  const { game, zoe, ada } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await ada.send("PATCH", "/api/player", { nationality: "SN" });
+  const nation = async (browser: Browser, query = "") => (await browser.send("GET", `/api/rankings/nation${query}`)).json<PlayerRanking>();
+  const countries = [{ code: "FR", players: 2 }, { code: "SN", players: 1 }];
+
+  const own = await nation(zoe);
+  // Nobody from elsewhere, and no player of the game.
+  expect(names(own)).toEqual(["Bob", "Zoé"]);
+  expect(own).toMatchObject({ total: 2, nation: { country: "FR", countries } });
+  expect(own.you).toEqual({ rank: 2, change: null, rival: { nickname: "Bob", talent: 80, gap: 20 }, guest: false });
+  const other = await nation(zoe, "?country=SN");
+  expect(names(other)).toEqual(["Ada"]);
+  expect(other).toMatchObject({ you: null, nation: { country: "SN", countries } });
+  expect(await nation(zoe, "?country=JP")).toMatchObject({ total: 0, players: [], you: null, nation: { country: "JP" } });
+  expect((await zoe.send("GET", "/api/rankings/nation?country=ZZ")).statusCode).toBe(400);
+
+  await pool.query("UPDATE players SET nationality = NULL WHERE nickname = 'Zoé'");
+  expect(await nation(zoe)).toEqual({ from: 1, total: 0, you: null, players: [], nation: { country: null, countries: [{ code: "FR", players: 1 }, { code: "SN", players: 1 }] } });
+  // Without a nationality, they stay in the ranking of everybody.
+  expect((await standing(zoe)).rank).toBeGreaterThan(0);
+  expect(names(await ranking(zoe))).toContain("Zoé");
+}));

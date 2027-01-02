@@ -89,7 +89,7 @@ export function Snacks({ player }: { player: Player }) {
                 kind={(id) => (FOODS[id]!.kind === "dish" ? "dish" : "drink")}
                 tag={(id) => String(foodPrice(FOODS[id]!, player.position, eaten))}
                 seller={<Cook />}
-                counter={<Renew progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
+                counter={<Renew free={snacks.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "snacks" })} />}
                 onLook={look}
               >
                 {(id) => {

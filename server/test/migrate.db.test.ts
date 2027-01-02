@@ -43,7 +43,7 @@ test("clubs keep their bonus when upgrades go from 20 levels to 100", () =>
 
 test("players keep their talent when each position gets its own skills", () =>
   withSchema(async (pool) => {
-    const name = "031_position_skills.sql";
+    const name = "033_position_skills.sql";
     for (const file of files.filter((other) => other < name)) await pool.query(sql(file));
     const old = { shooting: 11, passing: 22, tackling: 33, reflexes: 44, stamina: 55 };
     const weights = { goalkeeper: [5, 10, 15, 50, 20], defender: [5, 15, 45, 15, 20], midfielder: [15, 40, 15, 5, 25], forward: [50, 15, 5, 10, 20] };

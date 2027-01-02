@@ -11,7 +11,7 @@ import { serveProgress } from "./progress.ts";
 export const VISITOR = ["/", "/login", "/forgot", "/reset", "/confirm", "/legal", "/privacy", "/nowhere"];
 export const PLAYER = [
   "/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired",
-  "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/clubs", "/leagues/2/1", "/players/Ada",
+  "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/nation", "/rankings/clubs", "/leagues/2/1", "/players/Ada",
 ];
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
@@ -34,6 +34,7 @@ export async function serveAll(page: Page, known: boolean) {
     [/\/api\/clubs\/50$/, visited(SQUIRRELS)],
     [/\/api\/matches\/7$/, OVER],
     [/\/api\/rankings\/players\?/, PLAYERS],
+    [/\/api\/rankings\/nation/, { ...PLAYERS, nation: { country: "FR", countries: [{ code: "FR", players: 120 }] } }],
     [/\/api\/rankings\/clubs/, CLUB_RANKING],
     [/\/api\/leagues\/2\/1$/, LEAGUE],
     [/\/api\/players\/Ada$/, ada],

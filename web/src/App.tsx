@@ -45,7 +45,7 @@ const MATCH = /^\/match\/(latest|\d+)$/;
 const CLUB = /^\/clubs\/([1-9]\d{0,14})$/;
 const LEAGUE = /^\/leagues\/([1-9]\d{0,5})\/([1-9]\d{0,5})$/;
 const PROFILE = /^\/players\/([^/]+)$/;
-const RANKINGS: Record<string, RankingKind> = { "/rankings": "players", "/rankings/season": "season", "/rankings/clubs": "clubs" };
+const RANKINGS: Record<string, RankingKind> = { "/rankings": "players", "/rankings/season": "season", "/rankings/nation": "nation", "/rankings/clubs": "clubs" };
 
 /** Null for an address that nobody could have written here. */
 function nicknameIn(path: string): string | null {
