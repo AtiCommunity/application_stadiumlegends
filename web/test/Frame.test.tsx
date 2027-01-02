@@ -103,3 +103,12 @@ test("who comes straight to such a screen goes back to the one that leads to it"
   await userEvent.click(within(purse()).getByRole("button", { name: "Back" }));
   expect(location.pathname).toBe("/club");
 });
+
+test("the buttons call for what happened elsewhere: a message in the club, a match that ended", async () => {
+  await open("/rankings", { news: { chat: true, requests: false }, match: { id: 7, endsAt: PROGRESS.now, settled: true } });
+  const bar = within(screen.getByRole("navigation", { name: "Screens" }));
+  expect(await bar.findByRole("link", { name: "Club: something new" })).toBeTruthy();
+  await userEvent.click(bar.getByRole("link", { name: "Player: something new" }));
+  await userEvent.click(bar.getByRole("link", { name: "Jobs" }));
+  expect(bar.getByRole("link", { name: "Player" })).toBeTruthy();
+});

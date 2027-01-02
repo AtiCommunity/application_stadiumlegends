@@ -11,6 +11,7 @@ import { comboHundredths, nextInCombo } from "../game/training.ts";
 import { collect, offersOf, trainingsOf } from "./activity.ts";
 import { readRecord } from "../matches/record.ts";
 import { settleMatches } from "../matches/settle.ts";
+import { readNews } from "../clubs/chat.ts";
 import { readCard } from "../clubs/read.ts";
 import { readNextMatch } from "../leagues/read.ts";
 import { readStanding } from "../rankings/read.ts";
@@ -28,9 +29,10 @@ export function createActions(deps: Deps) {
   const { pool } = deps;
 
   async function show(state: PlayerState, reward: Reward | null, now: Date, given: Given = { daily: null, trophies: [] }): Promise<Progress> {
-    const [nextMatch, club, standing, trophyWaiting, record] = await Promise.all([
+    const [nextMatch, club, standing, trophyWaiting, record, news] = await Promise.all([
       readNextMatch(pool, state.accountId, now), readCard(pool, state.accountId), readStanding(pool, state.accountId, now),
       isTrophyWaiting(pool, state.accountId), readRecord(pool, state.accountId, now),
+      readNews(pool, state.accountId),
     ]);
     const level = popularityLevel(state.popularity);
     const { activity } = state;
@@ -55,6 +57,7 @@ export function createActions(deps: Deps) {
       waiting: trophyWaiting || isGiftWaiting(state, now),
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
       nextMatch,
+      news,
       league: club?.league ?? null,
       standing,
       record,

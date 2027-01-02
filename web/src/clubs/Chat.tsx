@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import type { Chat as ChatState, NewReport } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { useProgress } from "../progress/useProgress.tsx";
 import { PlayerLink } from "../rankings/PlayerLink.tsx";
 import { ApiError, call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
@@ -60,6 +61,13 @@ export function Chat({ club, onGone }: { club: number; onGone(): void }) {
     if (asking) list.current.querySelector(".actions, .thanks")?.scrollIntoView?.({ block: "nearest" });
     else if (following.current) list.current.scrollTop = list.current.scrollHeight;
   }, [chat, asking]);
+
+  // Opening it reads it: the buttons that called for it can rest.
+  const { known, refresh } = useProgress();
+  const calling = typeof known === "object" && known.progress.news.chat;
+  useEffect(() => {
+    if (calling && typeof chat === "object") void refresh();
+  }, [calling, chat, refresh]);
 
   const change = (method: "POST" | "DELETE", address: string, body?: object) => send(async () => {
     const next = await call<ChatState>(method, address, body);

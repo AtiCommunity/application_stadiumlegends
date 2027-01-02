@@ -165,6 +165,8 @@ export interface Progress {
   /** Paid by this very visit. */
   trophies: Trophy[];
   nextMatch: NextMatch;
+  /** What waits in the club: a message that was not read, or someone who asks to come in, for those who may answer. */
+  news: { chat: boolean; requests: boolean };
   /** Where the club is in its league. */
   league: ClubCard["league"];
   /** In the overall ranking. Null when the account has just been deleted. */

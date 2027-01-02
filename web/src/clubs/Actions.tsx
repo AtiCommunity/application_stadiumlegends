@@ -8,23 +8,26 @@ import { Crest } from "../matches/Crest.tsx";
 import { Hanger } from "../matches/Jersey.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import { Link } from "../navigation.tsx";
+import { useProgress } from "../progress/useProgress.tsx";
 
 /** What opens from the list. The first two take the place of the ground, the others come above the screen. */
 export type ClubAction = "lineup" | "shirt" | "donation" | "stars" | "edit" | "chat" | "leave";
 
 export function Actions({ club, dresses, onOpen }: { club: Club; /** The reader may change the shirt. */ dresses: boolean; onOpen(action: ClubAction): void }) {
   const { t } = useLocale();
+  const { known } = useProgress();
+  const unread = typeof known === "object" && known.progress.news.chat;
   const hired = club.you?.hired ?? false;
   const edits = club.you !== null && club.game === null && club.crest !== null && may(club.you.role, "edit");
-  const entry = (action: ClubAction, icon: ReactNode, name: string) => (
-    <li key={action}><button type="button" onClick={() => onOpen(action)}>{icon}<span>{name}</span></button></li>
+  const entry = (action: ClubAction, icon: ReactNode, name: string, unread = false) => (
+    <li key={action}><button type="button" className={unread ? "news" : undefined} onClick={() => onOpen(action)}>{icon}<span>{name}</span></button></li>
   );
   return (
     <section className="club-actions" aria-labelledby="club-actions">
       <h2 id="club-actions">{t("club.actions")}</h2>
       {hired && <p>{t("club.hired")}</p>}
       <ul>
-        {club.you && entry("chat", <ChatIcon />, t("chat.open"))}
+        {club.you && entry("chat", <ChatIcon />, t(unread ? "chat.unread" : "chat.open"), unread)}
         {club.inside && entry("lineup", <BoardIcon />, t("lineup.title"))}
         {club.inside && dresses && entry("shirt", <Hanger kit={shirtOf(club)} />, t("shirt.title"))}
         {club.inside && entry("donation", <CoinIcon />, t("club.actions.coins"))}

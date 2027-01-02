@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import type { Player } from "../../server/src/api.ts";
 import { SETTINGS } from "../../server/src/game/settings.ts";
+import { useNewMatch } from "./news.ts";
 import { Portrait } from "./character/Character.tsx";
 import { LOCALES, type Locale, type MessageKey } from "./i18n/index.ts";
 import { Help } from "./Help.tsx";
@@ -103,9 +104,17 @@ function Left({ end, ahead }: { end: string; ahead: number }) {
 export function Tabs({ player }: { player: Player }) {
   const { t } = useLocale();
   const path = usePath();
-  const { known } = useProgress();
+  const { known, reward, untold } = useProgress();
+  const progress = typeof known === "object" ? known.progress : null;
+  const played = useNewMatch(progress?.match ?? null, path);
   const activity = typeof known === "object" ? known.progress.activity : null;
   const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
+  /** Where something happened that the player has not seen. */
+  const called = new Set([
+    played && "/",
+    untold && (reward?.kind === "job" ? "/jobs" : "/training"),
+    (progress?.news.chat || progress?.news.requests) && "/club",
+  ]);
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
     ["/", "tab.home", <Portrait look={player.look} shirt={shirtOn(player)} />],
     ["/snacks", "snacks.title", <SnacksIcon />],
@@ -121,7 +130,10 @@ export function Tabs({ player }: { player: Player }) {
       {tabs.map(([href, name, icon]) => {
         const current = tabOf(path) === tabOf(href);
         return (
-          <Link key={href} href={href} aria-label={t(name)} title={t(name)} aria-current={current ? "page" : undefined}>
+          <Link
+            key={href} href={href} title={t(name)} aria-current={current ? "page" : undefined}
+            aria-label={called.has(href) ? t("tab.news", { screen: t(name) }) : t(name)} className={called.has(href) ? "news" : undefined}
+          >
             {icon}
             {activity && doing === href && typeof known === "object" && <Left end={activity.endsAt} ahead={known.ahead} />}
             {current && <span className="here" aria-hidden="true">{t(name)}</span>}

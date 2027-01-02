@@ -1074,6 +1074,8 @@ export const fr: Record<MessageKey, string> = {
   "money.yours": "Tu en as {coins}. Ce qui est donné est donné.",
   "money.gameRun": "Une présidence fictive la dépense dans les travaux les moins chers. Elle n'a jamais perdu un reçu, faute d'en garder.",
   "club.log": "Journal du club",
+  "tab.news": "{screen} : du nouveau",
+  "chat.unread": "Chat : nouveau message",
   "chat.open": "Chat",
   "chat.title": "Chat du club",
   "chat.label": "Ton message",

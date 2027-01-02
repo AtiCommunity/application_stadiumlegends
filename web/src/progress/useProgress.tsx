@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { DailyReward, Progress, Reward, Trophy } from "../../../server/src/api.ts";
 import type { MessageKey } from "../i18n/index.ts";
 import { usePath } from "../navigation.tsx";
@@ -27,6 +27,8 @@ interface ProgressValue {
   /** Told on this screen: the others will not repeat it. */
   seeReward(path: string): void;
   closeReward(): void;
+  /** No screen has told it yet. */
+  untold: boolean;
   /** The gift of the day, until the player has seen it. */
   daily: DailyReward | null;
   closeDaily(): void;
@@ -40,6 +42,9 @@ const ProgressContext = createContext<ProgressValue | null>(null);
 
 /** The server needs a moment to have every match kicked off. */
 const KICK_OFF_MS = 5000;
+
+/** How old what we know may be when the screen changes. */
+const STALE_MS = 30_000;
 
 const receive = (progress: Progress): Known => ({ progress, ahead: Date.parse(progress.now) - Date.now() });
 
@@ -87,6 +92,15 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
+  // What the others do is only known by asking: another screen is a good time to, not each time.
+  const asked = useRef(0);
+  useEffect(() => {
+    asked.current = Date.now();
+  }, [known]);
+  useEffect(() => {
+    if (asked.current > 0 && Date.now() - asked.current > STALE_MS) void refresh();
+  }, [path, refresh]);
+
   // Wakes up at once for what is waiting, then at the next thing to happen: the end of the activity or of the match, otherwise the next kick-off, the next point of energy or the new day.
   const progress = typeof known === "object" ? known.progress : null;
   const ends = [progress?.activity?.endsAt, progress?.match?.settled === false ? progress.match.endsAt : undefined].filter((end) => end !== undefined);
@@ -114,6 +128,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       reward,
       seeReward: (screen) => setToldOn((before) => before ?? screen),
       closeReward: () => setReward(null),
+      untold: reward !== null && toldOn === null,
       daily,
       closeDaily: () => setDaily(null),
       trophies,
@@ -124,7 +139,7 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       cancel: () => start("/api/progress/cancel"),
       seePhysio: () => start("/api/physio"),
     };
-  }, [known, refresh, receiveNews, reward, daily, trophies, failure, send, ask]);
+  }, [known, refresh, receiveNews, reward, toldOn, daily, trophies, failure, send, ask]);
 
   return <ProgressContext value={value}>{children}</ProgressContext>;
 }
