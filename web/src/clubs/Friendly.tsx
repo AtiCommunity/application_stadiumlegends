@@ -4,6 +4,7 @@ import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { navigate } from "../navigation.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
+import { Refusal } from "../Refusal.tsx";
 import { call } from "../session/api.ts";
 import { useSend } from "../useSend.ts";
 
@@ -21,7 +22,7 @@ export function Friendly({ club }: { club: Club }) {
   });
   return (
     <>
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <Refusal failure={failure} />
       <button type="button" className="button" aria-label={t("friendly.price")} title={t("friendly.hint")} aria-disabled={sending || poor} onClick={() => !poor && void ask()}>
         {t("friendly.ask")} <b>{friendlyStars} ★</b>
       </button>

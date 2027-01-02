@@ -3,6 +3,7 @@ import type { Player } from "../../../server/src/api.ts";
 import { PASSING_STYLES, TACKLING_STYLES } from "../../../server/src/game/styles.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Popup } from "../Popup.tsx";
+import { Refusal } from "../Refusal.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 
@@ -35,7 +36,7 @@ export function PlayingStyle({ player }: { player: Player }) {
                   {TACKLING_STYLES.map((style) => <option key={style} value={style}>{t(`style.tackling.${style}`)}</option>)}
                 </select>
               </label>
-              {failure && <p className="failure" role="alert">{t(failure)}</p>}
+              <Refusal failure={failure} />
             </div>
           </Popup>
         )}

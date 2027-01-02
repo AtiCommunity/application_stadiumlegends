@@ -10,6 +10,7 @@ import { ShopGate } from "../progress/ShopGate.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
 import { Looks } from "./Looks.tsx";
+import { Refusal } from "../Refusal.tsx";
 
 export type Side = "gear" | "looks";
 
@@ -45,7 +46,7 @@ export function Wardrobe({ player, first = "gear", onClose, store: { shop, load,
     <Popup title={t("look.title")} onClose={onClose}>
       <Sheet player={player} slots={false} onLooks={() => setSide("looks")} />
       <div className="panel">
-        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        <Refusal failure={failure} />
         <ShopGate shop={shop} known={known} onRetry={load}>
           {({ owned }, progress) => (
             <Locker

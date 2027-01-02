@@ -12,6 +12,7 @@ import { ShopGate } from "../progress/ShopGate.tsx";
 import { PlayerSheet } from "../progress/PlayerSheet.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { useShop } from "../progress/useShop.ts";
+import { Refusal } from "../Refusal.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Wardrobe } from "./Wardrobe.tsx";
 import { itemName } from "../progress/names.ts";
@@ -87,7 +88,7 @@ export function Shop({ player }: { player: Player }) {
       </div>
       <PlayerSheet player={player} outfit={{ ...player.outfit, ...tried }} looked={looked} onLocker={() => setOpen(true)} />
       <div className="panel">
-        {!open && failure && <p className="failure" role="alert">{t(failure)}</p>}
+        {!open && <Refusal failure={failure} />}
         <ShopGate shop={shop} known={known} onRetry={load}>
           {(shop, progress) => (
             <>

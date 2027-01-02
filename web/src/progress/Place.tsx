@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import type { Activity, Progress } from "../../../server/src/api.ts";
 import { MS_PER_ENERGY } from "../../../server/src/game/energy.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
+import { Refusal } from "../Refusal.tsx";
 import { useTitle } from "../useTitle.ts";
 import { Action } from "./Action.tsx";
 import { Countdown, useTimeLeft } from "./Countdown.tsx";
@@ -147,7 +148,7 @@ export function Place({ title, kind, backdrop, busy, choices, remarks, ...choosi
       <h1>{title}</h1>
       {known === "unreachable" && <OutOfReach />}
       <News />
-      {failure && <p className="failure" role="alert">{t(failure)}</p>}
+      <Refusal failure={failure} />
       {kind === "training" && typeof known === "object" && <Tired progress={known.progress} />}
       <div className={activity ? "stage under-way" : "stage"} aria-busy={known === "loading"}>
         {backdrop}

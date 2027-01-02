@@ -7,6 +7,7 @@ import { NationalityChoice } from "../character/Nationality.tsx";
 import { Studio } from "../character/Studio.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { shirtOn } from "../matches/shirts.ts";
+import { Refusal } from "../Refusal.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useSend } from "../useSend.ts";
 
@@ -32,7 +33,7 @@ export function Looks({ player, onDone }: { player: Player; onDone(): void }) {
       <form className="panel" onSubmit={submit}>
         <Editor look={look} onChange={setLook} />
         <NationalityChoice country={nationality} onChange={setNationality} />
-        {failure && <p className="failure" role="alert">{t(failure)}</p>}
+        <Refusal failure={failure} />
         <div className="last">
           <button type="submit" className="button" aria-disabled={sending}>{t("look.save")}</button>
           <button type="button" className="quiet" onClick={onDone}>{t("look.cancel")}</button>

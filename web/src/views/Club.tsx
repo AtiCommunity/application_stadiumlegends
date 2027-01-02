@@ -26,6 +26,7 @@ import { Link, navigate } from "../navigation.tsx";
 import { Countdown } from "../progress/Countdown.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
+import { Refusal } from "../Refusal.tsx";
 import { usePlayer } from "../session/usePlayer.tsx";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
@@ -119,7 +120,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
           <p className="soon">{t("home.kickOff")} <Countdown end={progress.progress.nextMatch.at} ahead={progress.ahead} /></p>
         )}
       </div>
-      {failure && !spot && <p className="failure" role="alert">{t(failure)}</p>}
+      {!spot && <Refusal failure={failure} />}
       {inside && (
         <Folders<"ground" | "members" | "actions">
           label={clubName(t, known)}
@@ -155,7 +156,7 @@ export function Club({ player, guest, id }: { player: Player; guest: boolean; id
       </div>
       {spot && (
         <Popup small title={t(TITLES[spot])} onClose={() => setSpot(null)}>
-          {failure && <p className="failure" role="alert">{t(failure)}</p>}
+          <Refusal failure={failure} />
           {spot === "edit" ? known.crest && <Edit club={known} crest={known.crest} act={act} sending={sending} onDone={() => setSpot(null)} />
             : spot === "chat" ? <Chat club={known.id} onGone={() => {
               setSpot(null);
