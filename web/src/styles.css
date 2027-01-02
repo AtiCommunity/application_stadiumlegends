@@ -116,13 +116,32 @@ body {
 
 .purse {
   display: grid;
-  gap: 0.1rem;
   grid-column: 3;
   justify-items: end;
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.1;
+}
+
+/* The frame starts right below: everything stands in the middle of what it leaves. */
+@media (width >= 768px) {
+  .top:has(.purse) {
+    align-items: start;
+    padding-top: 0;
+  }
+
+  .top .brand {
+    margin-top: 0.25rem;
+  }
+
+  .top .purse {
+    display: flex;
+    justify-self: end;
+    gap: 1.25rem;
+    align-items: center;
+    height: 2.75rem;
+  }
 }
 
 .purse div {
@@ -2288,30 +2307,88 @@ button.quiet {
 .test-tools {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 0.25rem);
-  left: 3.75rem;
+  left: 3rem;
   z-index: 3;
-  padding: 0 0.5rem;
-  border: 2px dashed var(--card);
   border-radius: 0.75rem;
-  background: var(--board);
+}
+
+/* A visitor has no settings, and so nothing before it. */
+#root:not(:has(.tools)) .test-tools {
+  left: 0.5rem;
+}
+
+/* The button to the screen before comes after it. */
+#root:has(.test-tools) .tools > button {
+  margin-left: 2.75rem;
 }
 
 .test-tools[open] {
   right: 0.5rem;
   max-width: 32rem;
+  padding: 0 0.5rem;
+  outline: 2px dashed var(--card);
+  background: var(--board);
   max-height: calc(100dvh - 1rem);
   overflow-y: auto;
 }
 
 .test-tools summary {
-  width: min-content;
-  min-height: 2.5rem;
-  padding: 0.15rem 0;
-  font-size: 0.8rem;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  line-height: 1.1;
   list-style: none;
   cursor: pointer;
+}
+
+.test-tools summary svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* On a phone, the drawing alone until it is open. */
+@media (width < 768px) {
+  .test-tools:not([open]) summary span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width >= 768px) {
+  .test-tools {
+    top: env(safe-area-inset-top);
+  }
+
+  #root:has(.test-tools) .tools > button {
+    margin-left: 7.5rem;
+  }
+}
+
+/* Three thumbs do not fit beside the name of the game on the smallest phones. */
+@media (width < 360px) {
+  .test-tools {
+    left: 2.5rem;
+  }
+
+  .test-tools:not([open]) summary {
+    min-width: 2.25rem;
+  }
+
+  #root:has(.test-tools) .tools > * {
+    width: 2.25rem;
+  }
+
+  #root:has(.test-tools) .tools > button {
+    margin-left: 2.25rem;
+  }
 }
 
 .test-tools .actions {
