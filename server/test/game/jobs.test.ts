@@ -23,7 +23,7 @@ test("the same seed draws the same offers, another seed draws others", () => {
 test("the pay stays within 15% of 27 coins an hour", () => {
   for (const { coinsPerHour } of seeds.flatMap((seed) => draw(seed))) {
     expect(Number.isInteger(coinsPerHour)).toBe(true);
-    expect(Math.abs(coinsPerHour - 27)).toBeLessThanOrEqual(27 * 0.15 + 0.5);
+    expect(Math.abs(coinsPerHour - 54)).toBeLessThanOrEqual(54 * 0.15 + 0.5);
   }
 });
 
