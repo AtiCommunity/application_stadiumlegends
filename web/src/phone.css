@@ -272,7 +272,7 @@
   }
 
   .folio > dl:not(.career) div:not(.playing-style, .popup div) {
-    min-height: 2.5rem;
+    min-height: 2.9rem;
   }
 
   .notebook :is(dt, dd) {
