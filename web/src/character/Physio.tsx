@@ -1,25 +1,39 @@
 /** The physio's room, and who works there. Like the clerk, always the same face. */
+import type { Player } from "../../../server/src/api.ts";
 import type { Look } from "../../../server/src/look.ts";
-import { Portrait } from "./Character.tsx";
+import { Drawing } from "./Character.tsx";
 import { Group, Ink, INK, Shape } from "./ink.tsx";
 
 const MASSEUR: Look = { skin: 1, head: 2, eyes: 4, nose: 0, mouth: 2, ears: 2, hair: 2, hairColor: 5, facialHair: 1 };
 
-/** Behind the table, the rolling pin at hand. */
-export function Masseur() {
+const Bolt = () => <Shape d="M6-26L-16 4H-2L-8 26L16-6H2Z" fill="#ffcf33" width={4} />;
+
+/** The player lies down, the rolling pin is at hand. `treatments`: how many since the screen opened, each one in its own way. */
+export function Massage({ player, treatments }: { player: Pick<Player, "nickname" | "look" | "outfit">; treatments: number }) {
+  const treatment = treatments === 0 ? "" : treatments % 2 === 1 ? " rolled" : " jumped-on";
   return (
-    <>
-      <Portrait look={MASSEUR} outfit={{ head: "colander", shirt: "bin-bag" }} />
-      <svg className="desk" viewBox="0 0 200 74" aria-hidden="true">
-        <Shape d="M14 24H30V90H14ZM170 24H186V90H170Z" fill="#8a5a30" width={4} />
-        <Shape d="M-10 8H210V32H-10Z" fill="#3fb6a8" shade="M-10 24H210V36H-10Z" width={4} />
-        <Shape d="M-4-6Q-4-14 10-14H44Q56-14 56-4V8H-4Z" fill="#fff" shade="M36-16H60V10H36Z" width={4} />
-        <Group x={142} y={-2} rotate={-8}>
-          <Shape d="M-46-4H46V4H-46Z" fill="#8a5a30" width={3} />
-          <Shape d="M-30-10H30V10H-30Z" fill="#d9a05c" shade="M-30 3H30V12H-30Z" width={4} />
-        </Group>
-      </svg>
-    </>
+    // A new key: the same animation starts again.
+    <svg key={treatments} className={`massage${treatment}`} viewBox="0 0 320 450" preserveAspectRatio="xMidYMax meet" role="img" aria-label={player.nickname}>
+      <g className="masseur">
+        <g transform="translate(168 388) scale(.74) translate(-160 -505)"><Drawing look={MASSEUR} outfit={{ head: "colander", shirt: "bin-bag" }} /></g>
+      </g>
+      <Shape d="M34 360H58V470H34ZM262 360H286V470H262Z" fill="#8a5a30" width={4} />
+      <Shape d="M-4 344H324V410H-4Z" fill="#3fb6a8" shade="M-4 384H324V414H-4Z" width={5} />
+      <g transform="translate(0 346)">
+        <g className="patient">
+          <g transform="translate(304 -46) rotate(-90) scale(.55) translate(-160 -505)"><Drawing look={player.look} outfit={player.outfit} /></g>
+        </g>
+      </g>
+      <g transform="translate(254 332)">
+        <g className="pin">
+          <Group scale={0.8}>
+            <Shape d="M-58-5H58V5H-58Z" fill="#8a5a30" width={3} />
+            <Shape d="M-40-15H40V15H-40Z" fill="#d9a05c" shade="M-40 4H40V17H-40Z" width={4} />
+          </Group>
+        </g>
+      </g>
+      {[[70, 220], [160, 190], [250, 224]].map(([x, y]) => <g key={x} transform={`translate(${x} ${y})`}><g className="bolt"><Bolt /></g></g>)}
+    </svg>
   );
 }
 

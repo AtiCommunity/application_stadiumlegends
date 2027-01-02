@@ -87,7 +87,7 @@ function Screen() {
       case "/jobs": return <Jobs player={player} />;
       case "/shop": return <Shop player={player} />;
       case "/snacks": return <Snacks player={player} />;
-      case "/physio": return <Physio />;
+      case "/physio": return <Physio player={player} />;
       case "/wardrobe": return <Wardrobe player={player} />;
       case "/look": return <Appearance player={player} />;
       case "/sign-up": return <SignUp />;
