@@ -84,7 +84,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     for (;;) {
       const gain = ({ skill, minutes, energy: cost }: Offer) => {
         const bonus = comboHundredths(comboAfter(position, combo, skill)) / 100;
-        return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, minutes, bonus) / cost;
+        return WEIGHTS[position][skill] * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, trainingEnergy(skill, minutes), bonus) / cost;
       };
       const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
       const bargains = shop.map((id) => {
@@ -115,7 +115,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         const { skill, minutes } = best;
         combo = { last: skill, count: comboAfter(position, combo, skill) };
         const level = skills[skill] * 1000 + (parts[skill] ?? 0);
-        const after = level + trainingThousandths(level / 1000, minutes, comboHundredths(combo.count) / 100);
+        const after = level + trainingThousandths(level / 1000, trainingEnergy(skill, minutes), comboHundredths(combo.count) / 100);
         skills[skill] = Math.floor(after / 1000);
         parts[skill] = after % 1000;
         coins += best.coins;
