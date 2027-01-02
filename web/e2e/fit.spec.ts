@@ -57,6 +57,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     // Away from the skills, which would explain themselves and take the key.
     await page.mouse.move(0, 0);
+    await expect(page.getByRole("tooltip")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
     await serveAll(page, true);
