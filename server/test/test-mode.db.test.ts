@@ -19,14 +19,16 @@ async function guest(pool: pg.Pool, testMode = true) {
   const zoe = game.browser();
   await zoe.send("POST", "/api/player", player("Zoé"));
   const use = (action: string) => zoe.send("POST", "/api/test", { action });
+  const gain = (kind: string, amount: number) => zoe.send("POST", "/api/test/gain", { gain: kind, amount });
   const read = async () => (await zoe.send("GET", "/api/progress")).json<Progress>();
   const shop = async () => (await zoe.send("GET", "/api/shop")).json<Shop>();
-  return { zoe, use, read, shop };
+  return { zoe, use, gain, read, shop };
 }
 
 test("outside the test mode, there is no shortcut and nothing mentions it", () => withSchema(async (pool) => {
-  const { zoe, use } = await guest(pool, false);
-  expect((await use("coins")).statusCode).toBe(404);
+  const { zoe, use, gain } = await guest(pool, false);
+  expect((await use("finish")).statusCode).toBe(404);
+  expect((await gain("coins", 1000)).statusCode).toBe(404);
   expect((await zoe.send("GET", "/api/me")).json()).not.toHaveProperty("testMode");
 }));
 
@@ -81,17 +83,17 @@ test("finishing an activity gives its usual reward", () => withSchema(async (poo
 }));
 
 test("coins are added, and the ledger knows", () => withSchema(async (pool) => {
-  const { use, read } = await guest(pool);
-  await use("coins");
+  const { gain, read } = await guest(pool);
+  await gain("coins", 1000);
   expect((await read()).coins).toBe(1100);
   expect((await pool.query("SELECT sum(amount)::int AS total FROM ledger")).rows).toEqual([{ total: 1100 }]);
 }));
 
 test("popularity climbs one level at a time, past the tenth", () => withSchema(async (pool) => {
-  const { use, read } = await guest(pool);
-  await use("popularity");
+  const { gain, read } = await guest(pool);
+  await gain("popularity", 1);
   expect((await read()).popularity).toEqual({ level: 2, points: 20, next: 60 });
-  for (let time = 0; time < 9; time++) await use("popularity");
+  for (let time = 0; time < 9; time++) await gain("popularity", 1);
   expect((await read()).popularity).toEqual({ level: 11, points: 1380, next: 1690 });
 }));
 
@@ -128,19 +130,44 @@ test("the energy is filled or emptied at once", () => withSchema(async (pool) =>
 }));
 
 test("the skills of the position go past 100, with the popularity that usually comes with them", () => withSchema(async (pool) => {
-  const { use, read } = await guest(pool);
-  await use("skills");
-  await use("skills");
+  const { gain, read } = await guest(pool);
+  await gain("form", 50);
+  await gain("form", 50);
   // A talent of 550.
   expect(await read()).toMatchObject({ skills: { shooting: 110, stamina: 110 }, popularity: { level: 7 } });
-  await use("fame");
-  await use("skills");
+  await gain("popularity", 10);
+  await gain("form", 50);
   expect((await read()).popularity.level).toBe(17);
 }));
 
+test("skills can climb alone, without the popularity", () => withSchema(async (pool) => {
+  const { gain, read } = await guest(pool);
+  await gain("skills", 5000);
+  expect(await read()).toMatchObject({ skills: { shooting: 5010, stamina: 5010 }, popularity: { level: 1 } });
+}));
+
+test("repeated gains stop before what the database can hold", () => withSchema(async (pool) => {
+  const { zoe, gain, read } = await guest(pool);
+  for (const kind of ["coins", "stars", "form", "skills", "popularity"]) {
+    for (let time = 0; time < 2; time++) expect((await gain(kind, 10_000_000)).statusCode).toBe(204);
+  }
+  await pool.query("UPDATE players SET coins = 1999999999");
+  expect((await gain("coins", 10_000_000)).statusCode).toBe(204);
+  expect((await gain("coins", 1)).statusCode).toBe(204);
+  expect(await read()).toMatchObject({ coins: 2_000_000_000, skills: { shooting: 10_000_000 }, popularity: { level: 10_000 } });
+  expect((await zoe.send("GET", "/api/shop")).statusCode).toBe(200);
+}));
+
+test("a gain needs a known kind and a whole, positive and reasonable amount", () => withSchema(async (pool) => {
+  const { zoe, gain } = await guest(pool);
+  for (const amount of [0, -5, 1.5, 10_000_001]) expect((await gain("coins", amount)).statusCode).toBe(400);
+  expect((await gain("trophies", 1)).statusCode).toBe(400);
+  expect((await zoe.send("POST", "/api/test/gain", { gain: "coins" })).statusCode).toBe(400);
+}));
+
 test("popularity climbs ten levels at once", () => withSchema(async (pool) => {
-  const { use, read } = await guest(pool);
-  await use("fame");
+  const { gain, read } = await guest(pool);
+  await gain("popularity", 10);
   expect((await read()).popularity).toMatchObject({ level: 11, points: 1380 });
 }));
 
@@ -153,8 +180,8 @@ test("the next visit brings the gift of the seventh day", () => withSchema(async
 }));
 
 test("the shops get other items, and can be renewed for free again", () => withSchema(async (pool) => {
-  const { zoe, use, shop } = await guest(pool);
-  await use("fame");
+  const { zoe, use, gain, shop } = await guest(pool);
+  await gain("popularity", 10);
   await zoe.send("POST", "/api/shop/renew", { counter: "gear" });
   const before = await shop();
   await use("shops");
@@ -180,8 +207,9 @@ test("the upgrades of the club climb by ten and stop at the last level", () => w
 }));
 
 test("starting again brings back a new player, and the ledger still adds up", () => withSchema(async (pool) => {
-  const { zoe, use, read, shop } = await guest(pool);
-  for (const action of ["coins", "stars", "skills", "fame", "legendary"]) expect((await use(action)).statusCode).toBe(204);
+  const { zoe, use, gain, read, shop } = await guest(pool);
+  for (const kind of ["coins", "stars", "form", "popularity"]) expect((await gain(kind, 10)).statusCode).toBe(204);
+  await use("legendary");
   expect((await read()).stars).toBe(10);
   await train(pool, zoe, "shooting");
   expect((await use("reset")).statusCode).toBe(204);
@@ -195,7 +223,7 @@ test("an unknown shortcut and a visitor without a player are refused", () => wit
   const game = await startGame(pool, { testMode: true });
   const visitor = game.browser();
   expect((await visitor.send("POST", "/api/test", { action: "win" })).statusCode).toBe(400);
-  expect((await visitor.send("POST", "/api/test", { action: "coins" })).statusCode).toBe(401);
+  expect((await visitor.send("POST", "/api/test", { action: "finish" })).statusCode).toBe(401);
 }));
 
 test("a database never goes from the real game to the test mode, nor back", () => withSchema(async (pool) => {

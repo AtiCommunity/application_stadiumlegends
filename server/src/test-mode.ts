@@ -1,5 +1,6 @@
 /** The test mode: shortcuts to try the whole game quickly, only for a private test instance. */
 import type pg from "pg";
+import type { TestGain } from "./api.ts";
 import { ConfigError } from "./config.ts";
 import { ITEMS } from "./content/items.ts";
 import { STREAK } from "./game/daily.ts";
@@ -16,13 +17,9 @@ import { move, type PlayerState } from "./progress/player.ts";
 import { restock, restockSnacks } from "./progress/shop.ts";
 
 const MARK = "test_mode";
-const COINS = 1000;
-const STARS = 10;
-const SKILL_POINTS = 50;
 /** Someone who plays every day has about this much talent, times the square of their popularity level. */
 const TALENT_PER_LEVEL = 9;
 const CLUB_LEVELS = 10;
-const FAME_LEVELS = 10;
 
 /** Players who used shortcuts must never meet the others: a database belongs to one mode for ever. */
 export async function checkTestMode(pool: pg.Pool, testMode: boolean): Promise<void> {
@@ -52,6 +49,38 @@ export function createMailbox(): Mailbox {
   };
 }
 
+/** The columns are whole numbers up to 2^31, and the talent adds up a hundred times each skill. */
+const MOST = { coins: 2_000_000_000, stars: 2_000_000_000, skills: 10_000_000, popularity: 10_000 };
+/** The most that one gain can ask for. */
+export const MOST_AT_ONCE = MOST.skills;
+
+async function earn(client: pg.PoolClient, state: PlayerState, currency: "coins" | "stars", amount: number, now: Date): Promise<void> {
+  await setPurse(client, state, currency, Math.min(state[currency] + amount, MOST[currency]), now);
+}
+
+/** In the five skills of the position. */
+function strengthen(state: PlayerState, amount: number): void {
+  for (const skill of SKILLS_OF[state.position]) state.skills[skill] = Math.min(state.skills[skill] + amount, MOST.skills);
+}
+
+type Gain = (client: pg.PoolClient, state: PlayerState, amount: number, now: Date) => Promise<void>;
+
+export const GAINS = {
+  coins: (client, state, amount, now) => earn(client, state, "coins", amount, now),
+  stars: (client, state, amount, now) => earn(client, state, "stars", amount, now),
+  skills: async (_client, state, amount) => strengthen(state, amount),
+  /** With at least the popularity that usually comes with the skills: otherwise the shops have nothing to match. */
+  form: async (_client, state, amount) => {
+    strengthen(state, amount);
+    const usual = Math.floor(Math.sqrt(talent(talentPoints(state.skills, state.position)) / TALENT_PER_LEVEL));
+    state.popularity = Math.max(state.popularity, popularityNeeded(Math.max(1, usual)));
+  },
+  /** In levels. */
+  popularity: async (_client, state, amount) => {
+    state.popularity = popularityNeeded(Math.min(popularityLevel(state.popularity) + amount, MOST.popularity));
+  },
+} satisfies Record<TestGain, Gain>;
+
 type Shortcut = (client: pg.PoolClient, state: PlayerState, now: Date) => Promise<void>;
 
 async function setPurse(client: pg.PoolClient, state: PlayerState, currency: "coins" | "stars", total: number, now: Date): Promise<void> {
@@ -69,10 +98,6 @@ export const SHORTCUTS = {
   /** The reward is then collected as usual. */
   finish: async (client, state, now) => {
     await client.query("UPDATE activities SET ends_at = $2 WHERE account_id = $1", [state.accountId, now]);
-  },
-  coins: (client, state, now) => move(client, state, { currency: "coins", amount: COINS, reason: "test" }, now),
-  popularity: async (_client, state) => {
-    state.popularity = popularityNeeded(popularityLevel(state.popularity) + 1);
   },
   /** What a new day brings, without moving the clock. */
   day: async (client, state, now) => {
@@ -96,16 +121,6 @@ export const SHORTCUTS = {
   tired: async (_client, state) => {
     state.energy = 0;
   },
-  /** In the five skills of the position, with at least the popularity that usually comes with them: otherwise the shops have nothing to match. */
-  skills: async (_client, state) => {
-    for (const skill of SKILLS_OF[state.position]) state.skills[skill] += SKILL_POINTS;
-    const usual = Math.floor(Math.sqrt(talent(talentPoints(state.skills, state.position)) / TALENT_PER_LEVEL));
-    state.popularity = Math.max(state.popularity, popularityNeeded(Math.max(1, usual)));
-  },
-  fame: async (_client, state) => {
-    state.popularity = popularityNeeded(popularityLevel(state.popularity) + FAME_LEVELS);
-  },
-  stars: (client, state, now) => move(client, state, { currency: "stars", amount: STARS, reason: "test" }, now),
   shops: renewShops,
   /** One that the player does not own yet. */
   legendary: async (client, state, now) => {

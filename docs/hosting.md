@@ -175,10 +175,11 @@ Do this on a machine at home only, never on a rented server: port 3001 would be 
 
 ### Shortcuts of the test mode
 
-`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons change the game at once, in three groups:
+`compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons change the game at once, in four groups:
 
-- **Player**: finish the activity under way, start a new day, get the gift of the seventh day, fill or empty the energy, add 50 points to each skill, raise the popularity by one level or ten, or start again as a new player.
-- **Money and shops**: add 1,000 coins or 10 stars, get other items in the shops, or receive a legendary item.
+- **Gains**: coins, stars, skills, skills with the popularity that usually comes with them, or popularity levels, each in three amounts.
+- **Player**: finish the activity under way, start a new day, get the gift of the seventh day, fill or empty the energy, or start again as a new player.
+- **Shops**: get other items in the shops, or receive a legendary item.
 - **Matches and club**: play a match, play a round of every league, end the season, or raise each upgrade of the club by ten levels.
 
 The panel stays open until its title is pressed again. All the other rules are those of the real game.

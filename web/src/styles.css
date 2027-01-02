@@ -3144,6 +3144,29 @@ button.quiet {
   font-size: 0.85rem;
 }
 
+.test-tools .gains > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem 0.5rem;
+  align-items: center;
+  margin: 0.25rem 0 0.5rem;
+  font-size: 0.85rem;
+}
+
+.test-tools .gains span {
+  grid-column: 1 / -1;
+}
+
+@media (width >= 768px) {
+  .test-tools .gains > div {
+    grid-template-columns: 10rem repeat(3, 1fr);
+  }
+
+  .test-tools .gains span {
+    grid-column: auto;
+  }
+}
+
 html:has(.bottom) {
   scroll-padding-bottom: 7rem;
 }

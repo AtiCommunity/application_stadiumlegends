@@ -73,8 +73,9 @@ export interface Me {
 }
 
 /** Shortcuts of a private test instance. */
-export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "skills" | "popularity" | "fame" | "reset"
-  | "coins" | "stars" | "shops" | "legendary" | "match" | "round" | "season" | "club";
+export type TestShortcut = "finish" | "day" | "gift" | "energy" | "tired" | "reset" | "shops" | "legendary" | "match" | "round" | "season" | "club";
+/** What a private test instance gives in the amount asked. `form`: skills, with the popularity that usually comes with them. */
+export type TestGain = "coins" | "stars" | "skills" | "form" | "popularity";
 
 /** Dates are ISO texts. */
 interface Times {
