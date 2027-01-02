@@ -6,7 +6,7 @@ import type { Levels } from "../game/club.ts";
 import { gameDay } from "../game/day.ts";
 import { energyNow } from "../game/energy.ts";
 import { drawSnacks, drinkBonus, foodOf } from "../game/food.ts";
-import { itemOf, outfitOf, totalSkills } from "../game/gear.ts";
+import { grownAt, itemOf, outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
 import { drawShop, renewalAfter } from "../game/shop.ts";
@@ -132,7 +132,8 @@ export function bonusOf({ drinks }: PlayerState, kind: Drink["kind"]): number {
 }
 
 /** The gear worn. */
-export const outfitIn = (state: PlayerState) => outfitOf(state.owned.filter(({ worn }) => worn).map(({ item }) => item));
+export const outfitIn = ({ owned, popularity }: PlayerState) =>
+  outfitOf(owned.filter(({ worn }) => worn).map(({ item }) => grownAt(item, popularityLevel(popularity))));
 
 /** The player as they are now. Null when the account has just been deleted. */
 export const readState = (pool: pg.Pool, accountId: number, now: Date) => read(pool, accountId, now, "");

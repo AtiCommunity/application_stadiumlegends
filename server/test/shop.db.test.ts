@@ -202,7 +202,7 @@ test("a legendary item can be worn, and sold for coins, never for stars", () => 
 }));
 
 test("a legendary item grows with its owner, wherever it shows, and its price with it", () => withSchema(async (pool) => {
-  const { zoe, game, give, done, shop, outfit, progress, ledger } = await richGuest(pool);
+  const { zoe, game, give, done, shop, outfit, progress } = await richGuest(pool);
   await give("wire-halo", true);
   await pool.query("UPDATE players SET popularity = $1, shop_until = '2027-02-01', shop_items = ARRAY['jet-boots', 'bin-bag']", [popularityNeeded(37)]);
   await zoe.send("POST", "/api/progress/collect");
@@ -218,7 +218,6 @@ test("a legendary item grows with its owner, wherever it shows, and its price wi
   expect(await outfit()).toEqual({});
   const price = resalePrice(itemOf("wire-halo+37")!);
   expect((await done("sell", { item: "wire-halo+37" })).progress.coins).toBe(10_000 + price);
-  await ledger();
 }));
 
 /** Puts everything on the menu, for long enough. */

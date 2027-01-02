@@ -9,7 +9,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "traffic-cone": { slot: "head", level: 6, rarity: "plain", traits: ["duel"] },
   "plunger": { slot: "head", level: 8, rarity: "dodgy", traits: ["finishing", "speed"] },
   "horned-helmet": { slot: "head", level: 10, rarity: "plain", traits: ["finishing", "duel"] },
-  "wire-halo": { slot: "head", level: 3, rarity: "legendary", traits: ["vision", "speed"] },
+  "wire-halo": { slot: "head", level: 3, rarity: "legendary", traits: [] },
 
   "bin-bag": { slot: "shirt", level: 1, rarity: "plain", traits: ["stamina"] },
   "pyjama-top": { slot: "shirt", level: 1, rarity: "dodgy", traits: ["speed", "stamina"] },
@@ -18,7 +18,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "printed-tuxedo": { slot: "shirt", level: 6, rarity: "plain", traits: ["vision", "finishing"] },
   "tin-cans": { slot: "shirt", level: 7, rarity: "dodgy", traits: ["speed", "duel"] },
   "chainmail": { slot: "shirt", level: 9, rarity: "plain", traits: ["duel", "stamina"] },
-  "invisible-shirt": { slot: "shirt", level: 5, rarity: "legendary", traits: ["vision", "stamina"] },
+  "invisible-shirt": { slot: "shirt", level: 5, rarity: "legendary", traits: [] },
 
   "curtain-shorts": { slot: "shorts", level: 1, rarity: "plain", traits: ["duel"] },
   "cardboard-shorts": { slot: "shorts", level: 1, rarity: "dodgy", traits: ["duel", "speed"] },
@@ -27,7 +27,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "picnic-kilt": { slot: "shorts", level: 5, rarity: "plain", traits: ["stamina"] },
   "tutu": { slot: "shorts", level: 7, rarity: "dodgy", traits: ["speed", "vision"] },
   "royal-breeches": { slot: "shorts", level: 9, rarity: "plain", traits: ["vision"] },
-  "disco-shorts": { slot: "shorts", level: 6, rarity: "legendary", traits: ["finishing", "stamina"] },
+  "disco-shorts": { slot: "shorts", level: 6, rarity: "legendary", traits: [] },
 
   "odd-socks": { slot: "socks", level: 1, rarity: "plain", traits: ["vision"] },
   "holey-socks": { slot: "socks", level: 1, rarity: "dodgy", traits: ["finishing", "stamina"] },
@@ -36,7 +36,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "leg-warmers": { slot: "socks", level: 6, rarity: "plain", traits: ["stamina", "vision"] },
   "mummy-bandages": { slot: "socks", level: 8, rarity: "dodgy", traits: ["stamina", "speed"] },
   "banker-socks": { slot: "socks", level: 10, rarity: "plain", traits: ["vision"] },
-  "winged-socks": { slot: "socks", level: 4, rarity: "legendary", traits: ["stamina", "finishing"] },
+  "winged-socks": { slot: "socks", level: 4, rarity: "legendary", traits: [] },
 
   "rabbit-slippers": { slot: "boots", level: 1, rarity: "plain", traits: ["finishing"] },
   "flippers": { slot: "boots", level: 1, rarity: "dodgy", traits: ["stamina", "finishing"] },
@@ -45,7 +45,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "clown-shoes": { slot: "boots", level: 6, rarity: "plain", traits: ["finishing", "vision"] },
   "roller-skates": { slot: "boots", level: 8, rarity: "dodgy", traits: ["stamina", "vision"] },
   "spring-shoes": { slot: "boots", level: 9, rarity: "plain", traits: ["finishing", "speed"] },
-  "jet-boots": { slot: "boots", level: 7, rarity: "legendary", traits: ["finishing", "stamina"] },
+  "jet-boots": { slot: "boots", level: 7, rarity: "legendary", traits: [] },
 
   "washing-up-gloves": { slot: "gloves", level: 1, rarity: "plain", traits: ["speed"] },
   "oven-mitts": { slot: "gloves", level: 1, rarity: "dodgy", traits: ["speed", "duel"] },
@@ -54,7 +54,7 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "boxing-gloves": { slot: "gloves", level: 6, rarity: "plain", traits: ["duel"] },
   "lobster-claws": { slot: "gloves", level: 8, rarity: "dodgy", traits: ["duel", "speed"] },
   "frying-pans": { slot: "gloves", level: 10, rarity: "plain", traits: ["speed"] },
-  "ball-magnets": { slot: "gloves", level: 6, rarity: "legendary", traits: ["speed", "vision"] },
+  "ball-magnets": { slot: "gloves", level: 6, rarity: "legendary", traits: [] },
 
   "fan-scarf": { slot: "accessory", level: 1, rarity: "plain", traits: ["stamina"] },
   "chocolate-medal": { slot: "accessory", level: 1, rarity: "dodgy", traits: ["finishing", "vision"] },
@@ -63,5 +63,5 @@ export const ITEMS: Readonly<Record<string, Item>> = {
   "sausage-necklace": { slot: "accessory", level: 5, rarity: "plain", traits: ["stamina", "duel"] },
   "alarm-clock": { slot: "accessory", level: 7, rarity: "dodgy", traits: ["speed", "stamina"] },
   "duck-ring": { slot: "accessory", level: 9, rarity: "plain", traits: ["stamina"] },
-  "pocket-referee": { slot: "accessory", level: 5, rarity: "legendary", traits: ["duel", "finishing"] },
+  "pocket-referee": { slot: "accessory", level: 5, rarity: "legendary", traits: [] },
 };

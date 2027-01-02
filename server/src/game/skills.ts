@@ -38,8 +38,8 @@ export const SKILL_OF: Record<Position, Record<Trait, Skill>> = {
 };
 
 /** The exact score that the rankings compare: a whole number, 20 times the displayed talent. */
-export const talentPoints = (skills: Skills, position: Position): number =>
-  SKILLS_OF[position].reduce((sum, skill) => sum + skills[skill] * WEIGHTS[position][skill]!, 0);
+export const talentPoints = (skills: Partial<Skills>, position: Position): number =>
+  SKILLS_OF[position].reduce((sum, skill) => sum + (skills[skill] ?? 0) * WEIGHTS[position][skill]!, 0);
 
 /** The talent as players see it: five equal skills give their plain sum. */
 export const talent = (points: number): number => Math.floor(points / 20);

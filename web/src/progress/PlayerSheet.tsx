@@ -1,7 +1,7 @@
 /** The player at a glance: portrait, skills, and what is worn. At the top of every screen about the player. */
 import type { ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
-import { itemBonus, itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
+import { itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, type Skills, WEIGHTS } from "../../../server/src/game/skills.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { Likeness } from "../character/Character.tsx";
@@ -13,7 +13,7 @@ import { shirtOn } from "../matches/shirts.ts";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
 import { useProgress } from "./useProgress.tsx";
-import { itemName } from "./names.ts";
+import { bonusText, itemName } from "./names.ts";
 
 /** What the item tried on would change. */
 function Arrow({ change }: { change: number }) {
@@ -25,12 +25,11 @@ function Worn({ name, item, position, children }: { name: string; item: string |
   const { t } = useLocale();
   const known = item ? itemOf(item) : null;
   if (!item || !known) return <span className="empty-slot" role="img" aria-label={name}>{children}</span>;
-  const bonus = itemBonus(known, position);
   return (
     <Help
       name={name}
       className="worn-slot"
-      text={<><p><b>{itemName(t, item)}</b></p><p>{SKILLS_OF[position].filter((skill) => bonus[skill]).map((skill) => `+${bonus[skill]} ${t(`skill.${skill}`)}`).join(", ")}</p></>}
+      text={<><p><b>{itemName(t, item)}</b></p><p>{bonusText(t, known, position).join(", ")}</p></>}
     >
       <ItemDrawing item={item} />
     </Help>

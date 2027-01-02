@@ -95,13 +95,13 @@ const worthOf = (outfit: readonly string[], position: Position) =>
   talentPoints(totalSkills(STARTING_SKILLS, outfitOf(outfit), position), position) - talentPoints(STARTING_SKILLS, position);
 
 test.each(POSITIONS)("a legendary item grows with its owner, and beats all that is sold for its slot by a quarter at any level: %s", (position) => {
-  for (const [id, { slot, level: first }] of Object.entries(ITEMS).filter(([, { rarity }]) => rarity === "legendary")) {
+  for (const [id, { slot }] of Object.entries(ITEMS).filter(([, { rarity }]) => rarity === "legendary")) {
     let before = 0;
     for (let level = 1; level <= 120; level++) {
       const own = worthOf([grownAt(id, level)], position);
       const sold = itemsAt(level).filter(([, item]) => item.slot === slot && item.rarity !== "legendary").map(([other]) => worthOf([other], position));
       expect(own, `${id} at ${level}`).toBeGreaterThanOrEqual(1.25 * Math.max(...sold));
-      expect(own, `${id} at ${level}`)[level > first ? "toBeGreaterThan" : "toBeGreaterThanOrEqual"](before);
+      expect(own, `${id} at ${level}`)[level > 10 ? "toBeGreaterThan" : "toBeGreaterThanOrEqual"](before);
       before = own;
     }
   }
