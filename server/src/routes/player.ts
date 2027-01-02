@@ -1,23 +1,25 @@
 import type { FastifyInstance } from "fastify";
-import type { Me } from "../api.ts";
+import type { Me, NewPlayer, PlayerChanges } from "../api.ts";
 import type { Deps } from "../app.ts";
 import { createGuest, nicknameIsFree, readPlayer, updatePlayer } from "../accounts/accounts.ts";
 import { findById } from "../accounts/permanent.ts";
 import { checkNickname } from "../accounts/nickname.ts";
-import { isLook, POSITIONS, type Look, type Position } from "../look.ts";
+import { COUNTRIES } from "../content/countries.ts";
+import { isLook, POSITIONS } from "../look.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
 const position = { type: "string", enum: POSITIONS };
 // The content of a look is checked by isLook.
 const look = { type: "object" };
+const nationality = { type: "string", enum: COUNTRIES };
 
 const creation = {
   type: "object",
   additionalProperties: false,
-  required: ["nickname", "position", "look"],
-  properties: { nickname: { type: "string", maxLength: 200 }, position, look },
+  required: ["nickname", "position", "look", "nationality"],
+  properties: { nickname: { type: "string", maxLength: 200 }, position, look, nationality },
 };
-const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look } };
+const change = { type: "object", additionalProperties: false, minProperties: 1, properties: { position, look, nationality } };
 
 export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie): void {
   const { pool, now } = deps;
@@ -35,7 +37,7 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
       : { player, account: "guest", ...mode };
   });
 
-  app.post<{ Body: { nickname: string; position: Position; look: Look } }>(
+  app.post<{ Body: NewPlayer }>(
     "/api/player",
     { schema: { body: creation }, config: { rateLimit: { max: 120, timeWindow: "10 minutes" } } },
     async (request, reply) => {
@@ -48,14 +50,14 @@ export function playerRoutes(app: FastifyInstance, deps: Deps, session: SessionC
       const limit = await accountsLeft(request);
       if (!limit.isAllowed && limit.isExceeded) return reply.code(429).send({ error: "too_many_requests" });
 
-      const created = await createGuest(pool, { ...checked, position: body.position, look: body.look }, now());
+      const created = await createGuest(pool, { ...checked, position: body.position, look: body.look, nationality: body.nationality }, now());
       if (typeof created === "string") return reply.code(409).send({ error: created });
       session.write(reply, created.token);
       return reply.code(201).send(created.player);
     },
   );
 
-  app.patch<{ Body: { position?: Position; look?: Look } }>(
+  app.patch<{ Body: PlayerChanges }>(
     "/api/player",
     { schema: { body: change }, preHandler: session.require, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } },
     async (request, reply) => {

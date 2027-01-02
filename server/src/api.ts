@@ -37,13 +37,18 @@ export interface Player {
   nickname: string;
   position: Position;
   look: Look;
+  /** The code of a country. Null for those who arrived before it was asked, and have not said. */
+  nationality: string | null;
   /** The gear worn. */
   outfit: Outfit;
   club: ClubCard;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club">;
+export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality"> & { nationality: string };
+
+/** What can change later. */
+export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality">>;
 
 /** Who this browser plays as. A guest exists on this browser only. */
 export interface Me {

@@ -1,5 +1,5 @@
 import type pg from "pg";
-import type { Player } from "../api.ts";
+import type { Player, PlayerChanges } from "../api.ts";
 import { constraintOf } from "../db/errors.ts";
 import { transaction } from "../db/pool.ts";
 import { gameDay } from "../game/day.ts";
@@ -20,9 +20,10 @@ export interface NewPlayer {
   key: string;
   position: Position;
   look: Look;
+  nationality: string;
 }
 
-const COLUMNS = "nickname, position, look";
+const COLUMNS = "nickname, position, look, nationality";
 
 export async function readPlayer(pool: pg.Pool, accountId: number): Promise<Player | null> {
   const { rows: [row] } = await pool.query<Omit<Player, "outfit" | "club"> & { worn: string[] }>(
@@ -46,10 +47,10 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
         "INSERT INTO accounts (created_at, last_seen_at) VALUES ($1, $1) RETURNING id", [now]);
       const accountId = rows[0]!.id;
       const created = await client.query<Omit<Player, "outfit" | "club">>(
-        `INSERT INTO players (account_id, nickname, nickname_key, position, look, created_at,
+        `INSERT INTO players (account_id, nickname, nickname_key, position, look, nationality, created_at,
            talent_points, coins, energy, energy_day, energy_at, ${SKILLS.join(", ")})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $6, ${SKILLS.map((_, index) => `$${index + 11}`).join(", ")}) RETURNING ${COLUMNS}`,
-        [accountId, player.nickname, player.key, player.position, player.look, now,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $7, ${SKILLS.map((_, index) => `$${index + 12}`).join(", ")}) RETURNING ${COLUMNS}`,
+        [accountId, player.nickname, player.key, player.position, player.look, player.nationality, now,
           talentPoints(STARTING_SKILLS, player.position), startingCoins, energyPerDay, gameDay(now), ...SKILLS.map((skill) => STARTING_SKILLS[skill])],
       );
       await client.query("INSERT INTO ledger (account_id, currency, amount, reason, created_at) VALUES ($1, 'coins', $2, 'start', $3)",
@@ -70,12 +71,13 @@ export async function createGuest(pool: pg.Pool, player: NewPlayer, now: Date): 
 export async function updatePlayer(
   pool: pg.Pool,
   accountId: number,
-  changes: { look?: Look; position?: Position },
+  changes: PlayerChanges,
   now: Date,
 ): Promise<Player | null> {
   const done = await changeState(pool, accountId, now, async (state, client) => {
     state.position = changes.position ?? state.position;
     if (changes.look) await client.query("UPDATE players SET look = $2 WHERE account_id = $1", [accountId, changes.look]);
+    if (changes.nationality) await client.query("UPDATE players SET nationality = $2 WHERE account_id = $1", [accountId, changes.nationality]);
   });
   return done && readPlayer(pool, accountId);
 }
