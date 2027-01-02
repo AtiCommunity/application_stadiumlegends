@@ -7,9 +7,9 @@ export const PLAYERS: PlayerRanking = {
   total: 120,
   you: { rank: 2, change: 3, rival: { nickname: "Toto Patatras", talent: 70, gap: 12 }, guest: false },
   players: [
-    { rank: 1, nickname: "Toto Patatras", position: "goalkeeper", talent: 70, club: badge("mud"), fictional: true, you: false },
-    { rank: 2, nickname: "Zoé", position: "forward", talent: 58, club: badge("nap"), fictional: false, you: true },
-    { rank: 3, nickname: "Ada", position: "defender", talent: 57, club: SQUIRRELS, fictional: false, you: false },
+    { rank: 1, nickname: "Toto Patatras", position: "goalkeeper", talent: 70, club: badge("mud"), fictional: true, seat: { club: 8, place: 0 }, you: false },
+    { rank: 2, nickname: "Zoé", position: "forward", talent: 58, club: badge("nap"), fictional: false, seat: null, you: true },
+    { rank: 3, nickname: "Ada", position: "defender", talent: 57, club: SQUIRRELS, fictional: false, seat: null, you: false },
   ],
 };
 

@@ -12,7 +12,7 @@ import { Crest } from "../matches/Crest.tsx";
 import { Link } from "../navigation.tsx";
 import { Find, findClub } from "../rankings/Find.tsx";
 import { leagueName } from "../rankings/league.ts";
-import { PlayerLink } from "../rankings/PlayerLink.tsx";
+import { CharacterLink, PlayerLink } from "../rankings/PlayerLink.tsx";
 import { Room } from "../rankings/Room.tsx";
 import { Change, Rival } from "../rankings/Standing.tsx";
 import { useLoad } from "../useLoad.ts";
@@ -68,12 +68,12 @@ function PlayerRows({ players, found }: Pick<PlayerRanking, "players" | "found">
   const number = new Intl.NumberFormat(locale);
   return (
     <ol className="ranking long">
-      {players.map(({ rank, nickname, position, talent, club, fictional, you }) => (
+      {players.map(({ rank, nickname, position, talent, club, fictional, seat, you }) => (
         <li key={rank} ref={(found ? rank === found : you) ? own : undefined} className={marks(you, rank === found)}>
           <span className="rank">{number.format(rank)}</span>
           <Crest design={club?.crest ?? null} />
           <span className="name">
-            {fictional ? <strong>{nickname}</strong> : <PlayerLink nickname={nickname} />}
+            {seat ? <CharacterLink name={nickname} {...seat} /> : <PlayerLink nickname={nickname} />}
             <small>
               <PositionName position={position} /> <span>{club ? clubName(t, club) : t("club.none")}</span>
               {you && <b className="role">{t("rankings.you")}</b>}

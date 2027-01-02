@@ -1,6 +1,6 @@
 /** Every screen with its answers, for the tests that go through all of them. */
 import { expect, type Page } from "@playwright/test";
-import type { Chat, Letters, Profile } from "../../server/src/api.ts";
+import type { Character, Chat, Letters, Profile } from "../../server/src/api.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { card, joined, SQUIRRELS, visited } from "../test/helpers/clubs.ts";
 import { OVER } from "../test/helpers/match.ts";
@@ -11,11 +11,11 @@ import { serveProgress } from "./progress.ts";
 export const VISITOR = ["/", "/login", "/forgot", "/reset", "/confirm", "/legal", "/privacy", "/nowhere"];
 export const PLAYER = [
   "/", "/training", "/jobs", "/shop", "/snacks", "/physio", "/wardrobe", "/look", "/sign-up", "/settings", "/hired", "/mail", "/gifts",
-  "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/nation", "/rankings/clubs", "/leagues/2/1", "/players/Ada",
+  "/club", "/clubs", "/clubs/50", "/clubs/new", "/match/7", "/rankings", "/rankings/season", "/rankings/nation", "/rankings/clubs", "/leagues/2/1", "/players/Ada", "/characters/8/2",
 ];
 
 /** Those that scroll on a phone: a scene, then what it is about. */
-export const PAGED = ["/", "/players/Ada", "/shop", "/snacks", "/training", "/jobs", "/physio"];
+export const PAGED = ["/", "/players/Ada", "/characters/8/2", "/shop", "/snacks", "/training", "/jobs", "/physio"];
 
 const look = { skin: 0, head: 0, eyes: 0, nose: 0, mouth: 0, ears: 0, hair: 0, hairColor: 0, facialHair: 0 };
 const outfit = { head: "horned-helmet", boots: "jet-boots" };
@@ -24,6 +24,10 @@ const player = { nickname: "Zoé", position: "forward", look, nationality: "FR",
 const ada: Profile = {
   nickname: "Ada", words: "Born on the bench, raised by goats, and still looking for the other boot since last season.", position: "defender", look, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit, skills: PROGRESS.skills, club: SQUIRRELS, talent: 1234, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
+};
+const invented: Character = {
+  nickname: "Camille Catastrophe", position: "defender", look, nationality: "GB", number: 3, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, skills: PROGRESS.skills, club: card("nap", 8), talent: 1234, rank: 57,
+  season: { played: 105, won: 100, drawn: 2, lost: 3, scored: 210, conceded: 140 },
 };
 const president = joined(own, "president");
 /** More than a window holds, with the widest nickname and a word that nothing cuts. */
@@ -54,6 +58,7 @@ export async function serveAll(page: Page, known: boolean, testMode = false) {
     [/\/api\/rankings\/clubs/, CLUB_RANKING],
     [/\/api\/leagues\/2\/1$/, LEAGUE],
     [/\/api\/players\/Ada$/, ada],
+    [/\/api\/characters\/8\/2$/, invented],
   ];
   for (const [address, json] of answers) await page.route(address, (route) => route.fulfill({ json }));
 }

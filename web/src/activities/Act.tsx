@@ -2,7 +2,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import type { Look } from "../../../server/src/look.ts";
-import { LimbsContext, type Held } from "../character/body.tsx";
+import { LimbsContext, type Held, type Pose } from "../character/body.tsx";
 import { Drawing } from "../character/Character.tsx";
 import { Group, INK, Shape } from "../character/ink.tsx";
 import type { Tier } from "../tiers.ts";
@@ -129,6 +129,32 @@ export function Act({ player, motion, behind, worn, badge = 0, held = {}, childr
           {worn}
         </g>
       </Moving>
+      {children}
+    </svg>
+  );
+}
+
+interface StillProps {
+  player: Actor;
+  pose: Pose;
+  /** The face they make: see `face.tsx`. The rest of the head is theirs. */
+  face: Pick<Look, "eyes" | "mouth">;
+  /** Around the soles, and how far from the usual place. */
+  lean?: number;
+  x?: number;
+  up?: number;
+  behind?: ReactNode;
+  children?: ReactNode;
+}
+
+/** The player caught in the middle of something: nothing moves. Same frame as `Act`. */
+export function Still({ player, pose, face, lean = 0, x = 0, up = 0, behind, children }: StillProps) {
+  return (
+    <svg className="act still" viewBox="-130 -26 580 544" role="img" aria-label={player.nickname}>
+      {behind}
+      <g transform={`translate(${x} ${-up}) rotate(${lean} 160 505)`}>
+        <LimbsContext value={{ pose }}><Drawing look={{ ...player.look, ...face }} shirt={shirtOn(player)} /></LimbsContext>
+      </g>
       {children}
     </svg>
   );

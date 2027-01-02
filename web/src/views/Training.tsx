@@ -1,24 +1,14 @@
-import { useState } from "react";
 import type { Player } from "../../../server/src/api.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
 import { WEIGHTS } from "../../../server/src/game/skills.ts";
 import { drillOf } from "../activities/drills.tsx";
+import { stillOf } from "../activities/stills.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { Place } from "../progress/Place.tsx";
 import { useProgress } from "../progress/useProgress.tsx";
-import { tierOf, type Tier } from "../tiers.ts";
+import { tierOf } from "../tiers.ts";
 
 const { star } = SETTINGS.training;
-
-/** Where the chosen training takes place. The next one appears over the one before. */
-function Preview({ skill, tier }: { skill: string; tier: Tier }) {
-  const [shown, setShown] = useState([skill]);
-  if (shown.at(-1) !== skill) setShown([shown.at(-1)!, skill]);
-  return shown.map((each) => {
-    const { Place: Spot } = drillOf(each);
-    return <div key={each} className="training-ground"><Spot tier={tier} /></div>;
-  });
-}
 
 export function Training({ player }: { player: Player }) {
   const { t, locale } = useLocale();
@@ -33,10 +23,14 @@ export function Training({ player }: { player: Player }) {
       heading={t("training.sessions")}
       action={t("training.train")}
       kind="training"
-      backdrop={(chosen) => (drill ? <drill.Place tier={tier} /> : chosen && <Preview skill={chosen} tier={tier} />)}
+      backdrop={(chosen) => {
+        if (drill) return <drill.Place tier={tier} />;
+        const { Place: Ground } = drillOf(chosen ?? "");
+        return chosen && <div className="training-ground"><Ground tier={tier} /></div>;
+      }}
       host={(chosen) => {
-        const { Scene } = drillOf(chosen ?? "");
-        return <Scene key={chosen} player={player} tier={tier} />;
+        const Picture = stillOf(chosen ?? "");
+        return <Picture player={player} tier={tier} />;
       }}
       busy={drill && <drill.Scene player={player} tier={tier} />}
       remarks={({ combo, trainingsToday }) => [

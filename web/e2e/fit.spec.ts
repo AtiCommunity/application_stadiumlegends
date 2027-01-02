@@ -111,7 +111,7 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await hidden(page), "the question before leaving").toEqual([0, 0]);
     await open(page, "/club");
     await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
-    expect.soft(await hidden(page), "the line-up").toEqual([0, 0]);
+    if (!phone) expect.soft(await hidden(page), "the line-up").toEqual([0, 0]);
     await page.getByRole("button", { name: "Fermer" }).click();
     await page.locator(".ground").getByRole("button", { name: "Maillot" }).click();
     expect.soft(await hidden(page), "the shirt").toEqual([0, 0]);

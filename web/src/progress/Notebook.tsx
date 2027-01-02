@@ -38,9 +38,11 @@ interface NotebookProps {
   /** And after them. */
   last?: ReactNode;
   title?: Ref<HTMLHeadingElement>;
+  /** For a player of the game, who has no career: what the right page says instead. */
+  instead?: { fame: string; title: string; figures: ReactNode };
 }
 
-export function Notebook({ player, clubHref, league, level, record, rank, nationality, children, words, corner, foot, last, title }: NotebookProps) {
+export function Notebook({ player, clubHref, league, level, record, rank, nationality, children, words, corner, foot, last, title, instead }: NotebookProps) {
   const { t } = useLocale();
   const { nickname, club, position } = player;
   return (
@@ -50,7 +52,7 @@ export function Notebook({ player, clubHref, league, level, record, rank, nation
           <span>{t("notebook.player")}</span>
           <h1 ref={title} tabIndex={-1}>{nickname}</h1>
         </div>
-        <p className="fame">{level !== null && <><b>{t("profile.level", { level })}</b> · {t(fameOf(level))}</>}</p>
+        <p className="fame">{instead ? instead.fame : level !== null && <><b>{t("profile.level", { level })}</b> · {t(fameOf(level))}</>}</p>
         <dl>
           <Fact name={t("position.label")}><PositionName position={position} /></Fact>
           <Fact name={t("tab.club")}>{clubHref === null ? t("club.none") : <Link className="club" href={clubHref}>{club ? <>{clubName(t, club)} <Crest design={club.crest} /></> : t("club.none")}</Link>}</Fact>
@@ -62,16 +64,18 @@ export function Notebook({ player, clubHref, league, level, record, rank, nation
       </div>
       <div className="folio">
         <div className="band">
-          <h2>{t("career.title")}</h2>
+          <h2>{instead?.title ?? t("career.title")}</h2>
           {corner}
         </div>
         <div className="own-words">{words}</div>
-        {record && <Career record={record} />}
-        <div className="foot">
-          {foot}
-          <More nickname={nickname} />
-          {last}
-        </div>
+        {instead ? instead.figures : record && <Career record={record} />}
+        {!instead && (
+          <div className="foot">
+            {foot}
+            <More nickname={nickname} />
+            {last}
+          </div>
+        )}
       </div>
     </section>
   );

@@ -12,7 +12,7 @@ const SCENE = ".stage-front, .stage > .cast";
 /** Places with one thing to press, which stays within reach of the thumb. */
 const MAIN: Record<string, true> = { "/training": true, "/jobs": true, "/physio": true };
 /** Those that open on a player, whose skills come next. */
-const SHEET: Record<string, true> = { "/": true, "/players/Ada": true };
+const SHEET: Record<string, true> = { "/": true, "/players/Ada": true, "/characters/8/2": true };
 
 for (const [width, height] of PHONES) {
   test(`${width} px: each page opens on its scene, with nothing over it, and scrolls to its end`, async ({ page }) => {
@@ -134,5 +134,20 @@ for (const [width, height] of PHONES) {
     await open(page, "/match/7");
     await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
     await expect(page.locator(".stage-view")).toBeInViewport({ ratio: 0.97 });
+  });
+}
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: the clerk shows their whole face, and the board of the coach scrolls to its last word`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/jobs");
+    const face = (await page.locator(".cast > .portrait").boundingBox())!;
+    const desk = (await page.locator(".cast .desk").boundingBox())!;
+    expect((desk.y - face.y) / face.height).toBeGreaterThan(0.75);
+    await open(page, "/club");
+    await page.locator(".ground").getByRole("button", { name: "Composition" }).click();
+    await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
+    await expect(page.locator(".tactics > .hint").last()).toBeInViewport({ ratio: 0.99 });
   });
 }

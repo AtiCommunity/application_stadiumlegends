@@ -72,6 +72,20 @@ export async function listClubs(pool: pg.Pool, search: string): Promise<ClubList
   return { clubs: clubs.rows, gameRun: gameRun.rows.map(withCrest) };
 }
 
+/** The players of a club run by the game, `$1`. Those who arrived today have no talent yet. */
+export const FICTIONAL = "SELECT place, name, coalesce(talent_points, 0) AS points, nationality FROM fictional_players WHERE club_id = $1";
+export interface Fictional {
+  place: number;
+  name: string;
+  points: number;
+  nationality: string | null;
+}
+
+/** Who fills the places of a club without enough members, as strong as in its matches. `best`: see bestOf. */
+export const benchOf = ({ id, game }: Pick<ClubCard, "id" | "game">, fictional: Fictional[], best: number | null) =>
+  game === null ? elevenNames(id).map((name, place) => ({ place, name, talent: substituteLevel(best), nationality: null }))
+    : fictional.map(({ place, name, points, nationality }) => ({ place, name, talent: Math.max(talent(points), sharedLevel(best)), nationality }));
+
 /** A club and its members, for this reader. Null when it does not exist. */
 export async function readClub(pool: pg.Pool, accountId: number, id: number, now: Date): Promise<Club | null> {
   const [{ rows: [card] }, { rows: people }, { rows: [reader] }, { rows: fictional }, squads] = await Promise.all([
@@ -84,20 +98,17 @@ export async function readClub(pool: pg.Pool, accountId: number, id: number, now
     pool.query<{ club_id: number | null; role: Role; hired: boolean; left_at: Date | null; asked: boolean }>(
       `SELECT club_id, role, hired, left_at, EXISTS (SELECT 1 FROM club_requests r WHERE r.account_id = $1 AND r.club_id = $2) AS asked
        FROM club_members WHERE account_id = $1`, [accountId, id]),
-    pool.query<{ place: number; name: string; points: number }>(
-      "SELECT place, name, coalesce(talent_points, 0) AS points FROM fictional_players WHERE club_id = $1", [id]),
+    pool.query<Fictional>(FICTIONAL, [id]),
     readSquads(pool, [id], now),
   ]);
   if (!card || !reader) return null;
   const { words, formation, levels, ...club } = card;
   const squad = squads.get(id) ?? { candidates: [], wishes: [] };
   const lineup = pickLineup(squad.candidates, squad.wishes, FORMATIONS[formation]);
-  const best = bestOf(squad.candidates);
-  const bench = club.game === null ? elevenNames(id).map((name, place) => ({ place, name, talent: substituteLevel(best) }))
-    : fictional.map(({ place, name, points }) => ({ place, name, talent: Math.max(talent(points), sharedLevel(best)) }));
+  const bench = benchOf(club, fictional, bestOf(squad.candidates));
   const numbers = numberSide(lineup.map((member) => people.find((person) => person.id === member)?.number ?? null), people.map(({ number }) => number));
   const substitutes = bench.filter(({ place }) => lineup[place] === null).toSorted((a, b) => a.place - b.place)
-    .map((one) => ({ ...one, number: numbers[one.place]!, position: FORMATIONS[formation][one.place]! }));
+    .map(({ place, name, talent: worth }) => ({ place, name, talent: worth, number: numbers[place]!, position: FORMATIONS[formation][place]! }));
   return {
     ...withCrest(club),
     ...words && { words },
