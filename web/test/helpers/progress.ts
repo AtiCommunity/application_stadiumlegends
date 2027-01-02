@@ -1,7 +1,7 @@
 import type { CareerRecord, Progress, Shop } from "../../../server/src/api.ts";
 import { STARTING_SKILLS } from "../../../server/src/game/skills.ts";
 
-export const RECORD: CareerRecord = { won: 5, drawn: 3, lost: 4, goals: 2, shots: 9, saves: 31, blocks: 17, cleanSheets: 6 };
+export const RECORD: CareerRecord = { won: 5, drawn: 3, lost: 4, goals: 2, shots: 9, saves: 31, blocks: 17, cleanSheets: 6, duelsWon: 24, passes: 7, dribbles: 8 };
 
 /** A new player, at noon on the server's clock. */
 export const PROGRESS: Progress = {

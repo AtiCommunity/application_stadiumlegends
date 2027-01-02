@@ -96,7 +96,7 @@ async function renewShops(client: pg.PoolClient, state: PlayerState, now: Date):
 
 /** What starting again empties and sets back. The test of this shortcut fails when something new is stored and forgotten here. */
 const MADE_BY_PLAYER = ["activities", "owned_items", "ledger", "match_players", "trophies", "daily_ranks", "club_requests"];
-const CAREER = ["won", "drawn", "lost", "goals", "shots", "saves", "blocks", "clean_sheets", "founded_club", "passing_style", "tackling_style", "words"];
+const CAREER = ["won", "drawn", "lost", "goals", "shots", "saves", "blocks", "clean_sheets", "duels_won", "passes", "dribbles", "founded_club", "passing_style", "tackling_style", "words"];
 
 export const SHORTCUTS = {
   /** The reward is then collected as usual. */
