@@ -268,7 +268,7 @@ test("players run by the game are as strong in a match as they are shown, howeve
   const shown = (await zoe.send("GET", `/api/clubs/${other!.club_id}`)).json<Club>().substitutes.map(({ talent }) => talent);
   expect(Math.max(...shown)).toBeLessThan(100);
 
-  expect((await ask(zoe, other!.club_id)).statusCode).toBe(201);
+  expect((await ask(zoe, other!.club_id)).statusCode).toBe(200);
   await transaction(pool, (client) => playNow(client, id, game.clock.now));
   const [asked, tried] = await friendlies(pool);
   expect(asked!.away.players.map(({ strength }) => Math.floor(strength))).toEqual(shown);
