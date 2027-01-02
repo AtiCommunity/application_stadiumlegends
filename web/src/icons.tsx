@@ -25,6 +25,71 @@ export const FlaskIcon = () => (
   </Icon>
 );
 
+/** What the test mode does to the player and to the club. */
+export const SunIcon = () => (
+  <Icon>
+    <path d="M0-30V-22M0 22V30M-30 0H-22M22 0H30M-21-21L-16-16M16 16L21 21M21-21L16-16M-16 16L-21 21" stroke={INK} strokeWidth="9" strokeLinecap="round" />
+    <path d="M0-30V-22M0 22V30M-30 0H-22M22 0H30M-21-21L-16-16M16 16L21 21M21-21L16-16M-16 16L-21 21" stroke="#ffcf33" strokeWidth="3.5" strokeLinecap="round" />
+    <Shape d="M0-15A15 15 0 1 1 0 15A15 15 0 1 1 0-15Z" fill="#ffcf33" shade="M5-18H18V18H-6Q12 6 5-18Z" />
+  </Icon>
+);
+
+export const BoltIcon = () => <Icon><Shape d="M6-30L-19 5H-3L-8 30L19-8H3Z" fill="#ffcf33" shade="M8-10H24L-8 34L0 6Z" /></Icon>;
+
+/** A battery with nothing left in it. */
+export const EmptyIcon = () => (
+  <Icon>
+    <Shape d="M-28-14H21V14H-28Z" fill="#dfe5ee" shade="M-30 4H24V18H-30Z" />
+    <Shape d="M21-6H28V6H21Z" fill="#dfe5ee" width={4} />
+    <path d="M-21-7H-15V7H-21Z" fill="#ff5a4d" />
+  </Icon>
+);
+
+export const GiftIcon = () => (
+  <Icon>
+    <path d="M0-14Q-18-32-17-18Q-15-12 0-14Q18-32 17-18Q15-12 0-14Z" fill="#ffcf33" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+    <Shape d="M-23-2H23V27H-23Z" fill="#ff5a4d" shade="M8-4H26V30H2Z"><path d="M-5-4H5V30H-5Z" fill="#ffcf33" /></Shape>
+    <Shape d="M-27-13H27V0H-27Z" fill="#ff5a4d" width={4}><path d="M-5-15H5V2H-5Z" fill="#ffcf33" /></Shape>
+  </Icon>
+);
+
+export const MegaphoneIcon = () => <Icon>{KIT["megaphone"]}</Icon>;
+
+export const PitchIcon = () => (
+  <Icon>
+    <Shape d="M-29-20H29V20H-29Z" fill="#3f9a28" shade="M-10-22H10V22H-10Z" />
+    <path d="M0-19V19M-28-9H-19V9H-28M28-9H19V9H28M0-7A7 7 0 1 1 0 7A7 7 0 1 1 0-7Z" fill="none" stroke="#fff" strokeWidth="3" />
+  </Icon>
+);
+
+/** A day of matches. */
+export const RoundIcon = () => (
+  <Icon>
+    <Shape d="M-25-21H25V27H-25Z" fill="#fff" />
+    <Shape d="M-25-21H25V-8H-25Z" fill="#ff5a4d" width={4} />
+    <path d="M-13-28V-17M13-28V-17" stroke={INK} strokeWidth="5" strokeLinecap="round" />
+    <Group y={10} scale={0.85}><Ball /></Group>
+  </Icon>
+);
+
+export const StadiumIcon = () => (
+  <Icon>
+    <path d="M-20-10V-28M20-10V-28" stroke={INK} strokeWidth="4" />
+    <path d="M-20-28L-9-24L-20-20ZM20-28L9-24L20-20Z" fill="#ffcf33" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
+    <Shape d="M-29-10Q0 0 29-10L24 22Q0 30-24 22Z" fill="#9fb4cc" shade="M8-10L32-14V28H2Z" />
+    <path d="M-15 3Q0 8 15 3L13 15Q0 19-13 15Z" fill="#3f9a28" stroke={INK} strokeWidth="4" strokeLinejoin="round" />
+  </Icon>
+);
+
+/** From the start. */
+export const AgainIcon = () => (
+  <Icon>
+    <path d="M-17-9A19 19 0 1 1-18 9" fill="none" stroke={INK} strokeWidth="12" strokeLinecap="round" />
+    <path d="M-17-9A19 19 0 1 1-18 9" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" />
+    <Shape d="M-28-23L-25 1L-4-9Z" fill="#fff" width={4} />
+  </Icon>
+);
+
 /** To the screen before. */
 export const BackIcon = () => (
   <Icon>
