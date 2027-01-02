@@ -4043,6 +4043,13 @@ html:has(.bottom) {
   }
 }
 
+/* Where the page scrolls, a long list of members does not stretch the ground. */
+@media (min-width: 768px) and (max-height: 479.98px) {
+  .plot {
+    align-self: start;
+  }
+}
+
 @media (min-width: 768px) {
   .club-house {
     display: grid;
