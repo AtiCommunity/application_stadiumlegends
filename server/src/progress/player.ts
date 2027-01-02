@@ -9,7 +9,7 @@ import { energyNow } from "../game/energy.ts";
 import { outfitOf, totalSkills } from "../game/gear.ts";
 import { popularityLevel } from "../game/popularity.ts";
 import { createRandom } from "../game/random.ts";
-import { drawShop } from "../game/shop.ts";
+import { drawShop, renewalAfter } from "../game/shop.ts";
 import { SKILLS, talentPoints, type Skill, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
 import { oldestKept } from "../matches/clean.ts";
@@ -41,8 +41,8 @@ export interface PlayerState {
     | null;
   /** The wardrobe, oldest first. */
   owned: { item: string; worn: boolean }[];
-  /** The items of the day. */
-  shopItems: string[];
+  /** What is offered, until it changes. */
+  shop: { items: string[]; until: Date };
   food: { id: string; until: Date } | null;
   /** The last day whose gift was given, and how many days in a row it made. */
   visit: { day: string; streak: number };
@@ -53,13 +53,13 @@ export interface PlayerState {
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
   energy: number; energy_at: Date; energy_day: string; physio_visits: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
-  shop_day: string; shop_items: string[]; food: string | null; food_until: Date | null; visit_day: string; visit_streak: number;
+  shop_until: Date; shop_items: string[]; food: string | null; food_until: Date | null; visit_day: string; visit_streak: number;
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
     `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, job_draw, training_draw, training_last, training_combo, skill_parts,
-       shop_day, shop_items, food, food_until, visit_day, visit_streak
+       shop_until, shop_items, food, food_until, visit_day, visit_streak
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
@@ -74,6 +74,10 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
   const owned = wardrobe.filter(({ item }) => Object.hasOwn(ITEMS, item));
   const today = gameDay(now);
   const level = popularityLevel(row.popularity);
+  const newShop = () => {
+    const until = renewalAfter(row.shop_until, now);
+    return { items: drawShop(createRandom(`${accountId}:${until.toISOString()}`), { level, owned: owned.map(({ item }) => item) }), until };
+  };
   return {
     accountId,
     position: row.position,
@@ -92,10 +96,8 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     levels: levels!,
     activity: activity ?? null,
     owned,
-    // Drawn on the first visit of the day, then kept: see changeState.
-    shopItems: row.shop_day === today
-      ? row.shop_items.filter((item) => Object.hasOwn(ITEMS, item))
-      : drawShop(createRandom(`${accountId}:${today}`), { level, owned: owned.map(({ item }) => item) }),
+    // Drawn once the time of the former ones is over, then kept: see changeState.
+    shop: row.shop_until > now ? { items: row.shop_items.filter((item) => Object.hasOwn(ITEMS, item)), until: row.shop_until } : newShop(),
     food: row.food !== null && Object.hasOwn(FOODS, row.food) && row.food_until! > now ? { id: row.food, until: row.food_until! } : null,
     visit: { day: row.visit_day, streak: row.visit_streak },
     match: match ?? null,
@@ -124,13 +126,13 @@ export async function changeState<T>(
     const result = await change(state, client);
     state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state)), state.position);
     await client.query(
-      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 21}`).join(", ")},
+      `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 22}`).join(", ")},
          position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
-         shop_day = $8, shop_items = $10, food = $11, food_until = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19
+         shop_until = $21, shop_items = $10, food = $11, food_until = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19
        WHERE account_id = $1`,
       [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
-        state.shopItems, state.food?.id ?? null, state.food?.until ?? null, state.skillParts, state.visit.day, state.visit.streak,
-        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now,
+        state.shop.items, state.food?.id ?? null, state.food?.until ?? null, state.skillParts, state.visit.day, state.visit.streak,
+        state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until,
         ...SKILLS.map((skill) => state.skills[skill])],
     );
     return { state, result };

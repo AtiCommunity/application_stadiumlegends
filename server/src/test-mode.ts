@@ -1,17 +1,15 @@
 /** The test mode: shortcuts to try the whole game quickly, only for a private test instance. */
-import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { ConfigError } from "./config.ts";
 import { dayAfter, gameDay } from "./game/day.ts";
 import { popularityLevel } from "./game/popularity.ts";
-import { createRandom } from "./game/random.ts";
 import { SETTINGS } from "./game/settings.ts";
-import { drawShop } from "./game/shop.ts";
 import { endSeason } from "./leagues/seasons.ts";
 import { playNow } from "./matches/friendlies.ts";
 import { renewRanking } from "./rankings/daily.ts";
 import { playAll } from "./matches/kickoff.ts";
 import { move, type PlayerState } from "./progress/player.ts";
+import { restock } from "./progress/shop.ts";
 
 const MARK = "test_mode";
 const COINS = 1000;
@@ -46,9 +44,7 @@ export const SHORTCUTS = {
     state.physioVisits = 0;
     state.visit.day = dayAfter(gameDay(now), -1);
     state.food = null;
-    state.shopItems = drawShop(createRandom(randomUUID()), {
-      level: popularityLevel(state.popularity), owned: state.owned.map(({ item }) => item),
-    });
+    restock(state, now);
   },
   /** A match of the player's club, in a minute. */
   match: async (client, state, now) => {

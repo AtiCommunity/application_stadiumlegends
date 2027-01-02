@@ -3,7 +3,7 @@ import type { ShopAnswer } from "../api.ts";
 import type { Deps } from "../app.ts";
 import type { Actions } from "../progress/actions.ts";
 import { readState } from "../progress/player.ts";
-import { buy, eat, sell, showShop, wear } from "../progress/shop.ts";
+import { buy, eat, renew, sell, showShop, wear } from "../progress/shop.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
 const id = { type: "string", maxLength: 100 };
@@ -27,6 +27,9 @@ export function shopRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
   app.post<{ Body: { item: string } }>("/api/shop/buy", { ...options, schema: body({ item: id }) }, async (request, reply) =>
     await shopping(request.accountId!, (client, state, now) => buy(client, state, request.body.item, now))
       ?? reply.code(401).send({ error: "no_session" }));
+
+  app.post("/api/shop/renew", options, async (request, reply) =>
+    await shopping(request.accountId!, renew) ?? reply.code(401).send({ error: "no_session" }));
 
   app.post<{ Body: { item: string } }>("/api/shop/sell", { ...options, schema: body({ item: id }) }, async (request, reply) =>
     await shopping(request.accountId!, (client, state, now) => sell(client, state, request.body.item, now))

@@ -150,8 +150,9 @@ export interface NextMatch {
 }
 
 export interface Shop {
-  /** The items of the day, including those bought since. */
+  /** What is offered until `renewsAt`, including what was bought since. */
   items: string[];
+  renewsAt: string;
   /** The one of the week, paid in stars. */
   legendary: { item: string; until: string };
   owned: { item: string; worn: boolean }[];

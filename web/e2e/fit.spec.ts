@@ -42,6 +42,13 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await open(page, "/shop");
     await expect(page.getByText("Il manque 145 pièces")).toBeVisible();
     expect.soft(await hidden(page), "an item too expensive").toEqual([0, 0]);
+    // What goes on fills the scene, and so does the question before it is cancelled.
+    await serveProgress(page, { activity: { kind: "job", job: "pie-taster", coins: 69, startedAt: "2027-01-04T11:00:00.000Z", endsAt: "2027-01-04T14:00:00.000Z" } });
+    await open(page, "/jobs");
+    expect.soft(await hidden(page), "a job going on").toEqual([0, 0]);
+    await page.getByRole("button", { name: "Annuler" }).click();
+    await expect(page.getByRole("button", { name: "Arrêter quand même" })).toBeVisible();
+    expect.soft(await hidden(page), "the question before leaving").toEqual([0, 0]);
     await open(page, "/club");
     for (const folder of ["Composition", "Terrain"]) {
       await page.getByRole("group", { name: "Squirrel Rovers" }).getByRole("button", { name: folder }).click();

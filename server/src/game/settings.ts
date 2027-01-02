@@ -46,7 +46,10 @@ export const SETTINGS = {
     legendaryStars: 8,
   },
   shop: {
-    itemsPerDay: 6,
+    items: 8,
+    /** New ones come this often, or at once for a star. */
+    hours: 10,
+    renewalStars: 1,
     /** They are drawn among this many, the best that the player may buy. */
     choice: 14,
   },

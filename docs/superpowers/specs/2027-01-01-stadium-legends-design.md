@@ -73,10 +73,10 @@ All balance numbers live in one settings file. A test simulates 28 days of a com
 
 - **Seven slots**, all visible on the character: head, shirt, shorts, socks, boots, gloves, accessory.
 - Each item has a name, a funny line, a drawing, a required popularity level, a rarity (plain, dodgy, legendary) and a bonus to one or two skills. Example: "Flipper boots: +6 Stamina. Deadly in the rain, ridiculous the rest of the time."
-- **Shop**: six items a day, specific to each player, paid in coins. Resale at 30% of the price.
+- **Shop**: as in the original, eight items specific to each player, paid in coins. Others come every ten hours, or at once for 1 star: then none of the present ones, as long as enough are left. Resale at 30% of the price.
 - **Food**: a 24-hour bonus to one skill, one at a time.
 - **Starting catalogue**: 56 items (per slot: 7 sold for coins and 1 legendary), 10 foods, 20 odd jobs.
-- **Stars** are never sold. They pay for the physio and for the legendary item of the week (8 stars). The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
+- **Stars** are never sold. They pay for the physio, for another selection in the shop and for the legendary item of the week (8 stars). The 7 legendary items rotate, one a week. They are mostly funny: their bonus never beats a dodgy item of the same level.
 
 | Source of stars | Reward |
 |---|---|
