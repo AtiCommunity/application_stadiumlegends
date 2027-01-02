@@ -1,0 +1,42 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, expect, test, vi } from "vitest";
+import type { Profile } from "../../server/src/api.ts";
+import { COLOURS } from "../../server/src/content/clubs.ts";
+import { ITEMS } from "../../server/src/content/items.ts";
+import { outfitOf, SLOTS } from "../../server/src/game/gear.ts";
+import { App } from "../src/App.tsx";
+import { SQUIRRELS } from "./helpers/clubs.ts";
+import { PROGRESS } from "./helpers/progress.ts";
+import { serve, ZOE } from "./helpers/server.ts";
+
+const ok = (body: unknown) => ({ status: 200, body });
+const DRESSED = { ...ZOE.player!, club: SQUIRRELS, outfit: outfitOf(Object.keys(ITEMS)) };
+const ADA: Profile = { ...DRESSED, nickname: "Ada", talent: 50, rank: 2, level: 1, trophies: [] };
+
+beforeEach(() => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);
+});
+
+/** Nothing bought shows: only the shirt of the first day, in the colours of the club. */
+function expectClubShirt(drawing: Element) {
+  const [light, dark] = COLOURS[SQUIRRELS.crest!.colours]!;
+  const stops = [...drawing.querySelectorAll("linearGradient[id$=shirt] stop")].map((stop) => stop.getAttribute("stop-color"));
+  expect(stops).toEqual([light, dark]);
+  for (const slot of ["head", "accessory", "gloves"]) expect(drawing.querySelector(`[data-layer=${slot}]`)!.childElementCount, slot).toBe(0);
+  expect(drawing.querySelector("[data-layer=shirt] [fill$='shirt)']")).not.toBeNull();
+}
+
+test.each(["/", "/wardrobe", "/shop", "/look", "/hired", "/training", "/players/Ada"])("on %s, gear leaves the looks alone and the player wears the club's shirt", async (path) => {
+  expect(Object.keys(DRESSED.outfit)).toHaveLength(SLOTS.length);
+  const now = Date.parse(PROGRESS.now);
+  const activity = { kind: "training", skill: "passing", startedAt: PROGRESS.now, endsAt: new Date(now + 600_000).toISOString() };
+  serve({
+    "GET /api/me": ok({ ...ZOE, player: DRESSED }),
+    "GET /api/progress": ok({ ...PROGRESS, activity }),
+    "GET /api/players/Ada": ok(ADA),
+  });
+  history.replaceState(null, "", path);
+  render(<App />);
+  expectClubShirt(await screen.findByRole("img", { name: path === "/players/Ada" ? "Ada" : "Zoé" }));
+  expectClubShirt(document.querySelector(".tabs .portrait")!);
+});

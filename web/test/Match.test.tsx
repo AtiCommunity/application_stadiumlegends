@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Match, Progress } from "../../server/src/api.ts";
+import { COLOURS } from "../../server/src/content/clubs.ts";
 import { App } from "../src/App.tsx";
+import { SKIN_TONES } from "../src/character/palette.ts";
 import { en } from "../src/i18n/en.ts";
 import { GOAL, MATCH, OVER } from "./helpers/match.ts";
 import { PROGRESS } from "./helpers/progress.ts";
@@ -122,16 +124,15 @@ test("between two moments the ball goes from one player to another, until the fi
   expect(document.querySelector(".match-stage")).toBeNull();
 });
 
-test("a real player wears their own gear in the scene", async () => {
-  const drawn = { look: ZOE.player!.look, outfit: { head: "horned-helmet" } };
+test("a real player has their own face in the scene, and the shirt of the club", async () => {
+  const drawn = { look: { ...ZOE.player!.look, skin: 5 } };
   const home = { ...MATCH.home, players: MATCH.home.players.map((one) => (one.name === "Zoé" ? { ...one, drawn } : one)) };
-  const head = () => document.querySelector(".match-stage .carrier [data-layer=head]")!;
   await open("/match/7", { "GET /api/matches/7": [ok({ ...MATCH, home }), ok({ ...GOAL, home })] });
-  // Until then, the ball is at the feet of someone made up.
-  expect(head().childElementCount).toBe(0);
   await settle(11 * SECOND);
-  expect(document.querySelector(".match-stage .carrier")!.textContent).toBe("Zoé");
-  expect(head().childElementCount).toBeGreaterThan(0);
+  const carrier = document.querySelector(".match-stage .carrier")!;
+  expect(carrier.textContent).toBe("Zoé");
+  expect(carrier.querySelector("linearGradient[id$=skin] stop")!.getAttribute("stop-color")).toBe(SKIN_TONES[5]!.light);
+  expect(carrier.querySelector("linearGradient[id$=shirt] stop")!.getAttribute("stop-color")).toBe(COLOURS[home.club.crest!.colours]![0]);
 });
 
 test("the final whistle during a duel tells everything at once", async () => {
