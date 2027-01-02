@@ -233,6 +233,7 @@ export const en = {
   "popup.close": "Close",
   "wardrobe.gear": "Gear",
   "wardrobe.looks": "Looks",
+  "wardrobe.change": "Change your looks",
   "wardrobe.empty": "One hanger, one moth, no clothes.",
   "wardrobe.shop": "Go to the shop",
   "wardrobe.undress.title": "Sell it off your back?",
