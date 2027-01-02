@@ -2,6 +2,7 @@ import { useState, type SyntheticEvent } from "react";
 import type { Club } from "../../../server/src/api.ts";
 import { COLOURS, SHAPE_COUNT, SYMBOLS, type CrestDesign } from "../../../server/src/content/clubs.ts";
 import { SETTINGS } from "../../../server/src/game/settings.ts";
+import { SideScene } from "../character/SideScene.tsx";
 import { CrestMaker } from "../clubs/CrestMaker.tsx";
 import { OpenChoice } from "../clubs/OpenChoice.tsx";
 import { SignFirst } from "../clubs/SignFirst.tsx";
@@ -38,6 +39,7 @@ export function NewClub({ guest }: { guest: boolean }) {
 
   return (
     <main className="clubs">
+      <SideScene crests={guest ? [] : [crest]} />
       <div className="intro">
         <h1>{t("found.title")}</h1>
         <p className="tagline">{t("found.text", { coins: SETTINGS.club.price })}</p>

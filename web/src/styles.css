@@ -9646,6 +9646,78 @@ html:has(.bottom) {
   }
 }
 
+/* A screen made of words, and the player on the pitch: beside it where there is room, above it on a phone held upright. */
+.side-scene {
+  flex: none;
+}
+
+.side-scene .scene {
+  height: 100%;
+}
+
+.side-scene .character {
+  position: absolute;
+  inset: 4% 0 2%;
+  width: 100%;
+  height: 94%;
+}
+
+.side-scene .banner {
+  position: absolute;
+  bottom: 5%;
+  left: 2%;
+  width: auto;
+  max-width: 30%;
+  height: 78%;
+}
+
+.side-scene .banner ~ .banner {
+  right: 2%;
+  left: auto;
+}
+
+.banner .crest {
+  width: 100%;
+  height: 100%;
+}
+
+/* Made there, and not a second time beside its arrows. */
+.side-scene[data-banners="1"] ~ .panel .crest-maker {
+  display: block;
+}
+
+.side-scene[data-banners="1"] ~ .panel .crest-maker > .crest {
+  display: none;
+}
+
+/* A single one is the crest being made: it is what there is to see. */
+.side-scene[data-banners="1"] .banner {
+  left: 4%;
+  max-width: 48%;
+  height: 92%;
+}
+
+.side-scene[data-banners="1"] .character {
+  left: 44%;
+  width: 56%;
+}
+
+@media (--wide) {
+  #root > main:has(> .side-scene) {
+    position: relative;
+    max-width: none;
+    padding-left: calc(42% + 1rem);
+  }
+
+  main > .side-scene {
+    position: absolute;
+    top: 0.25rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
+    width: calc(42% - 0.75rem);
+  }
+}
+
 /* For a finger, a name opens from its whole row, and what is small from around it. Nothing changes to the eye. */
 @media (--narrow) or (pointer: coarse) {
   :is(.ranking li, .members li, table.league th[scope="row"], .notebook dl > div, .one-club .standing),

@@ -423,3 +423,21 @@
     --shelf: 3.5rem;
   }
 }
+
+/* A phone on its side: the player stays at the left while the words scroll. */
+@media (width >= 560px) and (height < 480px) {
+  #root:has(.bottom) > main:has(> .side-scene) {
+    --side-scene: 34vw;
+
+    max-width: none;
+    padding-left: calc(var(--side-scene) + 1.25rem);
+  }
+
+  main > .side-scene {
+    position: fixed;
+    top: 0.75rem;
+    bottom: 0.5rem;
+    left: calc(env(safe-area-inset-left) + var(--rail) + 0.75rem);
+    width: var(--side-scene);
+  }
+}

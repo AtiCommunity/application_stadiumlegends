@@ -1,5 +1,6 @@
 import type { Me, Player } from "../../../server/src/api.ts";
 import { LeaveAccount } from "../account/LeaveAccount.tsx";
+import { SideScene } from "../character/SideScene.tsx";
 import { LanguageSwitch } from "../Frame.tsx";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LegalLinks } from "../LegalLinks.tsx";
@@ -11,6 +12,7 @@ export function Settings({ me, player }: { me: Me; player: Player }) {
   useTitle(t("settings.title"));
   return (
     <main className="account">
+      <SideScene />
       <h1>{t("settings.title")}</h1>
       <LanguageSwitch />
       {me.account === "guest" ? (

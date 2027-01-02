@@ -185,3 +185,19 @@ for (const [width, height] of [[360, 640], [390, 664], [430, 800]] as const) {
     }
   });
 }
+
+for (const [width, height] of [[320, 568], [390, 664], [844, 390], [820, 1106], [1366, 650]] as const) {
+  test(`${width}x${height}: the player stands whole beside the clubs, the foundation of one and the settings`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const [path, crests] of [["/clubs", 2], ["/clubs/new", 1], ["/settings", 0]] as const) {
+      await open(page, path);
+      await expect.soft(page.locator(".side-scene .character"), path).toBeInViewport({ ratio: 0.99 });
+      await expect.soft(page.locator(".side-scene .banner"), path).toHaveCount(crests);
+      await expect.soft(page.locator("main h1"), path).toBeInViewport({ ratio: 0.99 });
+      const scene = (await page.locator(".side-scene").boundingBox())!;
+      const title = (await page.locator("main h1").boundingBox())!;
+      expect.soft(scene.y + scene.height <= title.y + 1 || scene.x + scene.width <= title.x + 1, `${path}: nothing over the scene`).toBe(true);
+    }
+  });
+}
