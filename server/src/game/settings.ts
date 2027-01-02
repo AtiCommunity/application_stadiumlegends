@@ -25,12 +25,8 @@ export const SETTINGS = {
     staminaEnergy: 2,
     /** Each energy above ten makes the whole training worth this much more, each one below this much less: a long effort pays. */
     effort: 0.02,
-    /** The points that ten energy give, as long as the skill is below `below`. Training goes no further than the last one. */
-    gains: [
-      { below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 },
-      { below: 34, points: 2 }, { below: 40, points: 1.5 }, { below: 50, points: 1 }, { below: 60, points: 0.5 },
-      { below: 75, points: 0.25 }, { below: 90, points: 0.2 }, { below: 100, points: 0.15 },
-    ],
+    /** The points that ten energy give, as long as the skill is below `below`. From 30 on, always as many: no skill is ever finished, and late players still close the gap. */
+    gains: [{ below: 15, points: 5 }, { below: 19, points: 4 }, { below: 25, points: 3 }, { below: 30, points: 2.5 }, { below: Infinity, points: 2 }],
     /** What each link of a combo adds to the points, from the second on. A wrong choice or a job ends it. */
     combo: { percent: 10, maxPercent: 50 },
   },
