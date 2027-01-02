@@ -4,7 +4,8 @@ import type { Club, ClubList, Progress } from "../src/api.ts";
 import { deleteStaleGuests } from "../src/accounts/accounts.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { CLUBS } from "../src/content/clubs.ts";
-import { SKILLS } from "../src/game/skills.ts";
+import { outfitOf, totalSkills } from "../src/game/gear.ts";
+import { SKILLS, STARTING_SKILLS, talentPoints } from "../src/game/skills.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
 import { playKickOff } from "../src/matches/kickoff.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, give, guest, join, leave, me, member } from "./helpers/clubs.ts";
@@ -257,6 +258,17 @@ test("the substitutes of a club are shown with it, are those of its matches, and
   const after = await clubOf(zoe);
   expect(after.substitutes).toHaveLength(9);
   for (const { name } of after.substitutes) expect(before.substitutes.map((one) => one.name)).toContain(name);
+}));
+
+test("the gear of the best member counts for the substitutes too", () => withSchema(async (pool) => {
+  const zoe = await member(await startGame(pool), pool, "Zoé");
+  await found(zoe, "Les Bidons");
+  await pool.query("INSERT INTO owned_items (account_id, item, worn, bought_at) SELECT account_id, 'bin-bag+100', true, now() FROM players");
+  // Their sheet also counts it.
+  const talent = Math.floor(talentPoints(totalSkills(STARTING_SKILLS, outfitOf(["bin-bag+100"]), "forward"), "forward") / 20);
+  const { people, substitutes } = await clubOf(zoe);
+  expect(people[0]!.position).toBe("forward");
+  for (const one of substitutes) expect(one.talent).toBe(Math.floor(talent / 2));
 }));
 
 test("the fictional players of a club run by the game are shown in the same way", () => withSchema(async (pool) => {
