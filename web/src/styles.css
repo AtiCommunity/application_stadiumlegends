@@ -3139,8 +3139,7 @@ html:has(.bottom) {
   position: absolute;
   top: 4%;
   bottom: 0;
-  --out: -130%;
-  --leave: -55cqw;
+  --out: translateX(-130%);
   --lunge: 18%;
   --step: var(--gap);
 }
@@ -3151,8 +3150,7 @@ html:has(.bottom) {
 
 .fighter.away {
   right: 1%;
-  --out: 130%;
-  --leave: 55cqw;
+  --out: translateX(130%);
   --lunge: -18%;
   --step: calc(-1 * var(--gap));
 }
@@ -3305,6 +3303,31 @@ html:has(.bottom) {
   paint-order: stroke fill;
 }
 
+/* The whistle, on a burst of red. */
+.stage-foul {
+  position: absolute;
+  inset: 2% 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  opacity: 0;
+  color: var(--card);
+  font-size: min(34cqh, 11cqw);
+  font-weight: 900;
+  font-style: italic;
+  line-height: 1;
+  -webkit-text-stroke: 0.16em var(--ink);
+  paint-order: stroke fill;
+}
+
+.stage-foul > * {
+  grid-area: 1 / 1;
+}
+
+.stage-foul svg {
+  height: 92cqh;
+}
+
 .match-stage:not(.goal) .stage-shout {
   color: #fff;
   font-size: min(34cqh, 11cqw);
@@ -3336,7 +3359,7 @@ html:has(.bottom) {
 @media (prefers-reduced-motion: no-preference) {
   .stage-crowd,
   .stage-field i {
-    transition: transform var(--beat) ease-in-out;
+    transition: transform calc(var(--beat) * 3) ease-out;
   }
 
   /* Players come in, then move with the action: forward with the ball, a step back to avoid the other one. */
@@ -3345,7 +3368,9 @@ html:has(.bottom) {
     animation: var(--in), walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
+  /* Opponents jump into sight, and whoever is beaten falls out of it. */
   .fighter.rival {
+    --out: translateY(125%);
     --in: fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
   }
 
@@ -3397,7 +3422,8 @@ html:has(.bottom) {
   }
 
   .stage-ball {
-    --start: 0cqw;
+    /* A pass comes from above. */
+    --start: 0cqw, -45cqh;
     --own: calc(var(--way) * -1 * var(--feet));
     --other: calc(var(--way) * var(--feet));
     --step: calc(var(--way) * var(--gap));
@@ -3405,7 +3431,7 @@ html:has(.bottom) {
   }
 
   .held .stage-ball {
-    --start: var(--own);
+    --start: var(--own), 0;
   }
 
   .kept .stage-ball {
@@ -3525,7 +3551,11 @@ html:has(.bottom) {
   }
 
   .stage-shout {
-    animation: shout calc(var(--beat) * 0.35) ease-out;
+    animation: shout calc(var(--beat) * 2) ease-out forwards;
+  }
+
+  .stage-foul {
+    animation: shout calc(var(--beat) * 1.6) ease-out both;
   }
 
   .goal.revealed .fans {
@@ -3538,13 +3568,17 @@ html:has(.bottom) {
 
   @keyframes fighter-in {
     from {
-      transform: translateX(var(--out));
+      transform: var(--out);
     }
   }
 
   @keyframes fighter-out {
+    25% {
+      transform: translateY(-6%);
+    }
+
     to {
-      transform: translateX(var(--leave));
+      transform: translateY(125%);
     }
   }
 
@@ -4139,7 +4173,7 @@ html:has(.bottom) {
 
   @keyframes ball-pass {
     0% {
-      transform: translateX(var(--start));
+      transform: translate(var(--start));
     }
 
     15%,
@@ -4157,13 +4191,13 @@ html:has(.bottom) {
     }
 
     100% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
   }
 
   @keyframes ball-lost {
     0% {
-      transform: translateX(var(--start));
+      transform: translate(var(--start));
     }
 
     15%,
@@ -4183,7 +4217,7 @@ html:has(.bottom) {
 
   @keyframes ball-goal {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -4199,7 +4233,7 @@ html:has(.bottom) {
 
   @keyframes ball-save {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -4219,7 +4253,7 @@ html:has(.bottom) {
 
   @keyframes ball-miss {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -4235,7 +4269,7 @@ html:has(.bottom) {
 
   @keyframes ball-woodwork {
     0% {
-      transform: none;
+      transform: translateY(-45cqh);
     }
 
     12%,
@@ -4253,13 +4287,30 @@ html:has(.bottom) {
     }
   }
 
+  /* From far away to too close. */
   @keyframes shout {
-    from {
-      transform: scale(0.2) rotate(-12deg);
+    0% {
+      opacity: 0;
+      transform: scale(0.1) rotate(-10deg);
     }
 
-    70% {
-      transform: scale(1.15) rotate(3deg);
+    14% {
+      opacity: 1;
+    }
+
+    22% {
+      transform: scale(1.12) rotate(3deg);
+    }
+
+    30%,
+    78% {
+      opacity: 1;
+      transform: none;
+    }
+
+    100% {
+      opacity: 0;
+      transform: scale(1.35);
     }
   }
 

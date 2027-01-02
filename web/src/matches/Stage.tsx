@@ -64,6 +64,13 @@ function Runner({ match, who, role, shirt }: Omit<OnStage, "role"> & { role: OnS
   );
 }
 
+/** Behind the whistle of a foul. */
+const Burst = () => (
+  <svg viewBox="-170 -60 340 120" aria-hidden="true">
+    <path d="M-165 8L-112 -6L-138 -38L-76 -26L-62 -56L-22 -32L10 -58L34 -30L84 -54L88 -24L146 -34L116 -4L166 10L112 20L132 48L72 34L50 56L12 36L-26 56L-48 34L-104 50L-102 22Z" fill="#e8413a" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
+  </svg>
+);
+
 /** What a sliding tackle tears from the pitch. */
 const Turf = () => (
   <svg className="stage-turf" viewBox="-60 -50 120 60" aria-hidden="true">
@@ -111,7 +118,7 @@ export function Stage({ match, story }: { match: Match; story: Story }) {
               </div>
             )}
             <Runner match={match} who={carrier} role="carrier" shirt={colours[carrier.side]} />
-            {shot === "tackle" && <Turf />}
+            {shot === "tackle" ? <Turf /> : <p className="stage-foul"><Burst /><span>{t("match.shout.foul")}</span></p>}
             <Name match={match} who={carrier} />
             {rival && <Name match={match} who={rival} />}
           </div>

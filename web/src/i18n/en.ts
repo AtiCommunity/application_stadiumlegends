@@ -461,6 +461,7 @@ export const en = {
   "match.grade": "Grade: {grade}",
   "match.popularity": "Popularity",
   "match.missing": "This match was never played. Or nobody remembers it.",
+  "match.shout.foul": "Foul!",
   "match.shout.goal": "GOAL!!!",
   "match.shout.save": "Saved!",
   "match.shout.miss": "Missed!",
