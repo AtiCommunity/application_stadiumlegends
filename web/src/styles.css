@@ -7702,6 +7702,8 @@ html:has(.bottom) {
   /* One line for what can be done with the club of somebody else. */
   #root .one-club > .office {
     display: flex;
+    flex-wrap: nowrap;
+    font-size: 0.75rem;
     grid-row: 4;
     gap: 0.35rem;
     align-items: center;
@@ -7717,8 +7719,16 @@ html:has(.bottom) {
   .office .button {
     width: 100%;
     min-height: 2.75rem;
-    padding: 0 0.6rem;
-    font-size: 0.9rem;
+    padding: 0 0.4rem;
+    font-size: 0.85rem;
+  }
+
+  /* Small in a low picture, but still as wide as a thumb. */
+  .ground .flip-chart {
+    display: flex;
+    justify-content: end;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 
   #root .one-club > .club-house {
@@ -7984,11 +7994,6 @@ html:has(.bottom) {
 
     #root main.match > .match-scene ~ .folders > * {
       font-size: 0.72rem;
-    }
-
-    #root .one-club > .office {
-      flex-wrap: nowrap;
-      font-size: 0.75rem;
     }
 
     .office .button {
