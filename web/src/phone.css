@@ -673,6 +673,19 @@
     overflow: visible;
   }
 
+  .field-board li {
+    padding: 0;
+  }
+
+  .field-board .pick {
+    padding-inline: 0.1rem;
+  }
+
+  .tactics header .button {
+    padding-inline: 0.6rem;
+    white-space: nowrap;
+  }
+
   #root:has(.bottom) .one-club[data-page="lineup"] .field-board {
     flex: none;
     min-height: min(30rem, 62dvh);

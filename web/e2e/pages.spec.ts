@@ -153,6 +153,23 @@ for (const [width, height] of PHONES) {
   });
 }
 
+for (const [width, height] of [[320, 568], [390, 664], [844, 390], [1366, 650]] as const) {
+  test(`${width}x${height}: who plays where can be read and changed in the line-up`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/club");
+    await page.getByRole("button", { name: /Composition/ }).first().click();
+    await page.getByRole("button", { name: "Changer" }).click();
+    const names = page.locator(".field-board .pick");
+    await expect(names).toHaveCount(11);
+    expect(await names.evaluateAll((all) => all.filter((name) => name.scrollWidth > name.clientWidth + 1).map(({ textContent }) => textContent))).toEqual([]);
+    await page.locator(".field-board select").last().selectOption({ index: 1 });
+    await expect(names.last()).not.toHaveText("Assistant");
+    await page.locator(".field-board select").last().selectOption("");
+    await expect(names.last()).toHaveText("Assistant");
+  });
+}
+
 for (const [width, height] of [[360, 640], [390, 664], [430, 800]] as const) {
   test(`${width} px: what an activity costs is in sight above its button, and so is what keeps it from starting`, async ({ page }) => {
     await page.setViewportSize({ width, height });

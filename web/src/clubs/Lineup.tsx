@@ -72,14 +72,17 @@ export function Lineup({ club, act, sending, onClose }: Acting & { club: Club; o
         <span className="shirt" aria-hidden="true">{place + 1}</span>
         <small className="unseen">{t(`position.${position}`)}</small>
         {editing ? (
-          <select
-            aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
-            value={wishes[place] ?? ""}
-            onChange={(event) => give(place, event.target.value === "" ? null : Number(event.target.value))}
-          >
-            <option value="">{t("lineup.auto")}</option>
-            {club.people.map(({ id, nickname, position }) => <option key={id} value={id}>{`${nickname} · ${t(`position.${position}`)}`}</option>)}
-          </select>
+          <>
+            <strong className="pick" aria-hidden="true">{wishes[place] === null ? t("lineup.free") : club.people.find(({ id }) => id === wishes[place])?.nickname}</strong>
+            <select
+              aria-label={t("lineup.place", { position: t(`position.${position}`), number: place + 1 })}
+              value={wishes[place] ?? ""}
+              onChange={(event) => give(place, event.target.value === "" ? null : Number(event.target.value))}
+            >
+              <option value="">{t("lineup.auto")}</option>
+              {club.people.map(({ id, nickname, position }) => <option key={id} value={id}>{`${nickname} · ${t(`position.${position}`)}`}</option>)}
+            </select>
+          </>
         ) : <strong>{person?.nickname ?? substitute?.name ?? t("lineup.auto")}</strong>}
         {substitute && !editing && <small><em>{t("club.substitute")}</em></small>}
         {person && person.position !== position && <small className="lost">{t("lineup.lost")}</small>}
