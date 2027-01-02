@@ -1,6 +1,8 @@
 /** The game is one picture: on a phone and on a computer, no screen of a player is higher than the window. */
 import { expect, test, type Page } from "@playwright/test";
 import { MATCH, OVER } from "../test/helpers/match.ts";
+import { SHOP } from "../test/helpers/progress.ts";
+import { PLAYERS } from "../test/helpers/rankings.ts";
 import { serveProgress } from "./progress.ts";
 import { open, PLAYER, serveAll } from "./screens.ts";
 
@@ -34,10 +36,13 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     await again.click();
     await expect(page.getByRole("button", { name: "Passer au résultat" })).toBeVisible();
     expect.soft(await hidden(page), "replay").toEqual([0, 0]);
+    await serveProgress(page, { stars: 9 });
+    await page.route("**/api/shop", (route) => route.fulfill({ json: { ...SHOP, items: SHOP.items.with(2, "wire-halo"), owned: [{ item: "flippers", worn: false }] } }));
     await open(page, "/shop");
     await page.getByRole("button", { name: "Auréole sur fil de fer" }).click();
-    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
-    expect.soft((await hidden(page))[0], "item of the week").toBe(0);
+    await page.getByRole("button", { name: "Acheter" }).click();
+    await expect(page.getByRole("button", { name: "Donner 8 étoiles" })).toBeVisible();
+    expect.soft((await hidden(page))[0], "a legendary item").toBe(0);
     // The locker opens above it, and gives it back.
     await page.getByRole("button", { name: "Vestiaire" }).click();
     const locker = page.getByRole("dialog", { name: "Vestiaire" });
@@ -45,7 +50,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     expect.soft(await locker.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), "locker").toBe(0);
     await page.keyboard.press("Escape");
     await expect(locker).toBeHidden();
-    await expect(page.getByRole("region", { name: "L'objet de la semaine" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Auréole sur fil de fer" })).toBeVisible();
+    await serveAll(page, true);
     await open(page, "/club");
     await page.getByRole("button", { name: "Chat", exact: true }).click();
     const chat = page.getByRole("dialog", { name: "Chat du club" });
@@ -119,3 +125,20 @@ test("the posts of the goal stand on both sides of the game on a computer", asyn
   expect(right).toBeLessThan(0);
   expect(overflow).toBe("visible");
 });
+
+for (const [name, viewport] of Object.entries(WINDOWS)) {
+  test(`${name}: a page in the middle of a long ranking stays on its board`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await serveAll(page, true);
+    const players = Array.from({ length: 50 }, (_, index) => ({ ...PLAYERS.players[index % 3]!, rank: 51 + index, you: index === 30 }));
+    const middle = { ...PLAYERS, from: 51, total: 529, players };
+    await page.route("**/api/rankings/players?*", (route) => route.fulfill({ json: middle }));
+    await page.route("**/api/rankings/nation*", (route) => route.fulfill({ json: { ...middle, nation: { country: "FR", countries: [{ code: "FR", players: 529 }] } } }));
+    for (const path of ["/rankings", "/rankings/season", "/rankings/nation"]) {
+      await open(page, path);
+      await expect(page.locator(".ranking .you")).toBeInViewport();
+      expect.soft(await page.locator(".room").evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), path).toBe(0);
+      await expect.soft(page.getByRole("checkbox", { name: "Afficher les personnages du jeu" }), path).toBeInViewport({ ratio: 1 });
+    }
+  });
+}

@@ -22,13 +22,14 @@ export function pick(
 
 /**
  * What the shop offers for a while: some of the best ones that the player may buy and does not own.
- * Those `seen` a moment ago come back only when there are not enough others.
+ * Those `seen` a moment ago come back only when there are not enough others. By chance, a legendary one is among them.
  */
 export function drawShop(random: () => number, { level, owned, seen = [] }: { level: number; owned: readonly string[]; seen?: readonly string[] }): string[] {
   const { items, choice } = SETTINGS.shop;
-  const sold = Object.entries(ITEMS)
-    .filter(([id, item]) => itemPrice(item) !== null && item.level <= level && !owned.includes(id))
-    .toSorted(([, a], [, b]) => b.level - a.level)
-    .map(([id]) => id);
-  return pick(random, sold, { count: items, choice, seen });
+  const allowed = Object.entries(ITEMS).filter(([id, item]) => item.level <= level && !owned.includes(id));
+  const sold = allowed.filter(([, item]) => itemPrice(item) !== null).toSorted(([, a], [, b]) => b.level - a.level).map(([id]) => id);
+  const rare = allowed.filter(([id, item]) => itemPrice(item) === null && !seen.includes(id)).map(([id]) => id);
+  const legendary = random() < SETTINGS.gear.legendaryChance ? pick(random, rare, { count: 1, seen }) : [];
+  const drawn = pick(random, sold, { count: items - legendary.length, choice, seen });
+  return drawn.toSpliced(Math.floor(random() * (drawn.length + 1)), 0, ...legendary);
 }

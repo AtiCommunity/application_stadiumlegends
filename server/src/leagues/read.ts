@@ -31,10 +31,13 @@ export async function readLeague(pool: pg.Pool, level: number, division: number,
   };
 }
 
-/** Every club, by level, then as in the tables. Without `from`, the page where the reader's club is. */
-export async function rankClubs(pool: pg.Pool, accountId: number, from: number | null): Promise<ClubRanking> {
+/**
+ * Every club, by level, then as in the tables. Without `from`, the page where the reader's club is.
+ * Without `fictional`, only those that have a real member, the reader's among them.
+ */
+export async function rankClubs(pool: pg.Pool, accountId: number, from: number | null, fictional: boolean): Promise<ClubRanking> {
   const ranked = `SELECT club_id, points, row_number() OVER (ORDER BY level, points DESC, scored - conceded DESC, scored DESC, division, slot)::int AS rank
-    FROM league_places WHERE club_id IS NOT NULL`;
+    FROM league_places p WHERE club_id IS NOT NULL${fictional ? "" : " AND EXISTS (SELECT 1 FROM club_members m WHERE m.club_id = p.club_id)"}`;
   const { rows: [about] } = await pool.query<{ total: number; yours: number | null }>(
     `WITH ranked AS (${ranked}) SELECT count(*)::int AS total,
        (SELECT rank FROM ranked JOIN club_members USING (club_id) WHERE account_id = $1) AS yours FROM ranked`, [accountId]);

@@ -13,8 +13,9 @@ export const SETTINGS = {
     popularityPerHour: 1,
     /** The pay varies by this much either way. */
     spread: 0.15,
-    /** Each popularity level pays this many times the one before. */
+    /** Each popularity level pays this many times the one before, up to `steady`. Each one above adds as much as that last one did: coins do not run away. */
     payGrowth: 1.12,
+    steady: 10,
   },
   training: {
     /** How many skills are offered at a time. */
@@ -43,6 +44,8 @@ export const SETTINGS = {
     resale: 0.3,
     /** The price of a legendary item. */
     legendaryStars: 8,
+    /** How often a selection of the shop has one among its items. */
+    legendaryChance: 0.15,
   },
   shop: {
     items: 8,
@@ -194,6 +197,6 @@ export const SETTINGS = {
     /** What fictional players are worth, from the last league to the first, as a share of the median of the active players. */
     fiction: { lowest: 0.4, highest: 1.2 },
   },
-  /** Popularity points needed for each level, from level 1. */
-  popularity: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100],
+  /** Popularity points needed for each of the first levels. From there without end, each level takes `step` more points than the one before. */
+  popularity: { first: [0, 20, 60, 120, 210, 320, 460, 630, 850, 1100], step: 30 },
 } as const;

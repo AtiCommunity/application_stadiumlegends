@@ -2,7 +2,9 @@ import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Me, Progress, Shop } from "../src/api.ts";
+import { ITEMS } from "../src/content/items.ts";
 import { migrate } from "../src/db/migrate.ts";
+import { SETTINGS } from "../src/game/settings.ts";
 import { checkTestMode } from "../src/test-mode.ts";
 import { withSchema } from "./helpers/db.ts";
 import { player, startGame, train } from "./helpers/game.ts";
@@ -85,12 +87,12 @@ test("coins are added, and the ledger knows", () => withSchema(async (pool) => {
   expect((await pool.query("SELECT sum(amount)::int AS total FROM ledger")).rows).toEqual([{ total: 1100 }]);
 }));
 
-test("popularity climbs one level at a time and stops at the last", () => withSchema(async (pool) => {
+test("popularity climbs one level at a time, past the tenth", () => withSchema(async (pool) => {
   const { use, read } = await guest(pool);
   await use("popularity");
   expect((await read()).popularity).toEqual({ level: 2, points: 20, next: 60 });
   for (let time = 0; time < 9; time++) await use("popularity");
-  expect((await read()).popularity).toEqual({ level: 10, points: 1100, next: null });
+  expect((await read()).popularity).toEqual({ level: 11, points: 1380, next: 1690 });
 }));
 
 test("a new day gives back the energy and fills the shop again", () => withSchema(async (pool) => {
@@ -115,6 +117,75 @@ test("a match can be played at once, and lasts a minute", () => withSchema(async
   const { match } = await read();
   expect(match).toMatchObject({ endsAt: "2027-01-04T12:01:00.000Z", settled: false });
   expect((await pool.query("SELECT kind FROM matches WHERE id = $1", [match!.id])).rows).toEqual([{ kind: "friendly" }]);
+}));
+
+test("the energy is filled or emptied at once", () => withSchema(async (pool) => {
+  const { use, read } = await guest(pool);
+  await use("tired");
+  expect((await read()).energy).toBe(0);
+  await use("energy");
+  expect((await read()).energy).toBe(100);
+}));
+
+test("the skills of the position go past 100", () => withSchema(async (pool) => {
+  const { use, read } = await guest(pool);
+  await use("skills");
+  await use("skills");
+  const { skills } = await read();
+  expect(skills).toMatchObject({ shooting: 110, stamina: 110 });
+}));
+
+test("popularity climbs ten levels at once", () => withSchema(async (pool) => {
+  const { use, read } = await guest(pool);
+  await use("fame");
+  expect((await read()).popularity).toMatchObject({ level: 11, points: 1380 });
+}));
+
+test("the next visit brings the gift of the seventh day", () => withSchema(async (pool) => {
+  const { zoe, use, read } = await guest(pool);
+  await zoe.send("POST", "/api/progress/visit");
+  await use("gift");
+  expect((await zoe.send("POST", "/api/progress/visit")).statusCode).toBe(200);
+  expect((await read()).stars).toBe(SETTINGS.daily.stars.at(-1));
+}));
+
+test("the shops get other items, and can be renewed for free again", () => withSchema(async (pool) => {
+  const { zoe, use, shop } = await guest(pool);
+  await use("fame");
+  await zoe.send("POST", "/api/shop/renew", { counter: "gear" });
+  const before = await shop();
+  await use("shops");
+  const after = await shop();
+  expect(after.items).not.toEqual(before.items);
+  expect(after.freeRenewal).toBe(true);
+}));
+
+test("legendary items come one after another until the player has them all", () => withSchema(async (pool) => {
+  const { use, shop } = await guest(pool);
+  const all = Object.keys(ITEMS).filter((id) => ITEMS[id]!.rarity === "legendary");
+  for (let time = 0; time <= all.length; time++) expect((await use("legendary")).statusCode).toBe(204);
+  expect((await shop()).owned.map(({ item }) => item).toSorted()).toEqual(all.toSorted());
+}));
+
+test("the upgrades of the club climb by ten and stop at the last level", () => withSchema(async (pool) => {
+  const { use } = await guest(pool);
+  const levels = async () => (await pool.query("SELECT stadium, coach, manager FROM clubs JOIN club_members ON club_id = id")).rows;
+  await use("club");
+  expect(await levels()).toEqual([{ stadium: 10, coach: 10, manager: 10 }]);
+  for (let time = 0; time < 10; time++) await use("club");
+  expect(await levels()).toEqual([{ stadium: 100, coach: 100, manager: 100 }]);
+}));
+
+test("starting again brings back a new player, and the ledger still adds up", () => withSchema(async (pool) => {
+  const { zoe, use, read, shop } = await guest(pool);
+  for (const action of ["coins", "stars", "skills", "fame", "legendary"]) expect((await use(action)).statusCode).toBe(204);
+  expect((await read()).stars).toBe(10);
+  await train(pool, zoe, "shooting");
+  expect((await use("reset")).statusCode).toBe(204);
+  expect(await read()).toMatchObject({ coins: 100, stars: 0, energy: 100, activity: null, skills: { shooting: 10 }, popularity: { level: 1, points: 0 } });
+  expect((await shop()).owned).toEqual([]);
+  expect((await pool.query("SELECT currency, sum(amount)::int AS total FROM ledger GROUP BY currency ORDER BY currency")).rows)
+    .toEqual([{ currency: "coins", total: 100 }, { currency: "stars", total: 0 }]);
 }));
 
 test("an unknown shortcut and a visitor without a player are refused", () => withSchema(async (pool) => {

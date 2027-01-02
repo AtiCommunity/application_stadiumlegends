@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { CLUBS, COLOURS, isCrest, isShirt, SHIRT_COLOURS } from "../src/content/clubs.ts";
-import { FIRST_NAMES, LAST_NAMES, fictionalName } from "../src/content/names.ts";
+import { COUNTRIES } from "../src/content/countries.ts";
+import { FIRST_NAMES, LAST_NAMES, USUAL_COUNTRIES, fictionalCountry, fictionalName } from "../src/content/names.ts";
 import { createRandom } from "../src/game/random.ts";
 
 test("forty-eight clubs, each with its own symbol, and no two with the same outline and colours", () => {
@@ -45,4 +46,10 @@ test("a shirt has a known pattern and two known colours, and nothing more", () =
 
 test("the colours of a crest are the first ones of a shirt", () => {
   expect(SHIRT_COLOURS.slice(0, COLOURS.length)).toEqual(COLOURS);
+});
+
+test("most fictional players come from a few countries, the others from anywhere", () => {
+  expect(USUAL_COUNTRIES.filter((code) => !COUNTRIES.includes(code))).toEqual([]);
+  const draws = (...values: number[]) => fictionalCountry(() => values.shift()!);
+  expect([draws(0, 0), draws(0.74, 0.999), draws(0.75, 0), draws(0.999, 0.999)]).toEqual([USUAL_COUNTRIES[0], USUAL_COUNTRIES.at(-1), COUNTRIES[0], COUNTRIES.at(-1)]);
 });
