@@ -54,7 +54,7 @@ const tabOf = (path: string) => (path.startsWith("/match/") ? "/" : /^\/clubs(\/
 /** Where the back button leads who came straight to a screen that has none in the bar. Null for the others. */
 function parentOf(path: string): string | null {
   if (path === "/settings" || path === "/sign-up" || path === "/gifts") return "/";
-  if (path.startsWith("/players/")) return "/rankings";
+  if (/^\/(players|characters)\//.test(path)) return "/rankings";
   return /^\/(match|clubs)(\/|$)/.test(path) ? tabOf(path) : null;
 }
 

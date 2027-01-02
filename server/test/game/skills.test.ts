@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { popularityLevel } from "../../src/game/popularity.ts";
-import { SKILL_OF, SKILLS, SKILLS_OF, WEIGHTS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
+import { evenSkills, SKILL_OF, SKILLS, SKILLS_OF, WEIGHTS, talent, talentPoints, type Skills } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
 
 const all = (value: number) => Object.fromEntries(SKILLS.map((skill) => [skill, value])) as Skills;
@@ -38,3 +38,12 @@ test.each([[0, 1], [19, 1], [20, 2], [59, 2], [60, 3], [1099, 9], [1100, 10], [1
   "%i popularity points are level %i", (points, level) => {
     expect(popularityLevel(points)).toBe(level);
   });
+
+test.each(POSITIONS)("the skills of a player of the game show their talent, as equal as possible: %s", (position) => {
+  for (let shown = 0; shown < 500; shown++) {
+    const skills = evenSkills(shown, position);
+    expect(talent(talentPoints(skills, position)), `${shown}`).toBe(shown);
+    const five = SKILLS_OF[position].map((skill) => skills[skill]);
+    expect(Math.max(...five) - Math.min(...five)).toBeLessThanOrEqual(1);
+  }
+});

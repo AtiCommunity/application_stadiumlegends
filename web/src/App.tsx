@@ -24,7 +24,7 @@ import { Match } from "./views/Match.tsx";
 import { NewClub } from "./views/NewClub.tsx";
 import { NotFound } from "./views/NotFound.tsx";
 import { Physio } from "./views/Physio.tsx";
-import { Profile } from "./views/Profile.tsx";
+import { GameCharacter, Profile } from "./views/Profile.tsx";
 import { Privacy } from "./views/Privacy.tsx";
 import { Rankings, type RankingKind } from "./views/Rankings.tsx";
 import { Reset } from "./views/Reset.tsx";
@@ -48,6 +48,7 @@ const MATCH = /^\/match\/(latest|\d+)$/;
 const CLUB = /^\/clubs\/([1-9]\d{0,14})$/;
 const LEAGUE = /^\/leagues\/([1-9]\d{0,5})\/([1-9]\d{0,5})$/;
 const PROFILE = /^\/players\/([^/]+)$/;
+const CHARACTER = /^\/characters\/([1-9]\d{0,14})\/(\d|10)$/;
 const RANKINGS: Record<string, RankingKind> = { "/rankings": "players", "/rankings/season": "season", "/rankings/nation": "nation", "/rankings/clubs": "clubs" };
 
 /** Null for an address that nobody could have written here. */
@@ -68,10 +69,11 @@ function Screen() {
   const matchId = MATCH.exec(path)?.[1];
   const clubId = CLUB.exec(path)?.[1];
   const league = LEAGUE.exec(path);
+  const character = CHARACTER.exec(path);
   const nickname = nicknameIn(path);
   const ranking = Object.hasOwn(RANKINGS, path) ? RANKINGS[path] : undefined;
   const alone = (content: ReactNode) => <><Top />{content}</>;
-  if (!Open && !matchId && !clubId && !league && !ranking && nickname === null && !PLAYER_ONLY.includes(path)) return alone(<NotFound />);
+  if (!Open && !matchId && !clubId && !league && !character && !ranking && nickname === null && !PLAYER_ONLY.includes(path)) return alone(<NotFound />);
   if (me === "loading") return alone(<main aria-busy="true" />);
   if (me === "unreachable") return alone(<Unreachable />);
   if (Open) return alone(<>{me.testMode && <TestTools />}{COMPANY.includes(path) && <Company />}<Open /></>);
@@ -84,6 +86,7 @@ function Screen() {
     if (clubId) return <Club key={clubId} id={Number(clubId)} player={player} guest={guest} />;
     if (league) return <League key={path} level={Number(league[1])} division={Number(league[2])} player={player} />;
     if (nickname !== null) return <Profile key={path} nickname={nickname} me={player.nickname} />;
+    if (character) return <GameCharacter key={path} club={Number(character[1])} place={Number(character[2])} />;
     if (ranking) return <Rankings kind={ranking} player={player} />;
     switch (path) {
       case "/training": return <Training player={player} />;

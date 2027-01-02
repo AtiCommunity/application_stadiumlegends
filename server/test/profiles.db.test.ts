@@ -1,8 +1,9 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { Profile } from "../src/api.ts";
+import type { Character, Club, PlayerRanking, Profile } from "../src/api.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
 import { transaction } from "../src/db/pool.ts";
+import { startDay } from "../src/rankings/daily.ts";
 import { type Browser, guest, member } from "./helpers/clubs.ts";
 import { withSchema } from "./helpers/db.ts";
 import { LOOK, startGame } from "./helpers/game.ts";
@@ -54,4 +55,30 @@ test("only players may open a profile, and an unknown one is not found", () => w
   const { game, ana } = await ready(pool);
   for (const nickname of ["Personne", "-", "%", "é".repeat(20)]) expect([nickname, (await open(ana, nickname)).statusCode]).toEqual([nickname, 404]);
   expect((await open(game.browser(), "Ana")).statusCode).toBe(401);
+}));
+
+test("a player of the game has the same profile everywhere, with what the ranking and their club say of them", () => withSchema(async (pool) => {
+  const { game, ana } = await ready(pool);
+  await startDay(pool, game.clock.now);
+  const { players } = (await ana.send("GET", "/api/rankings/players?scope=all&from=1")).json<PlayerRanking>();
+  expect(players.every(({ fictional, seat }) => fictional === (seat !== null))).toBe(true);
+  const { seat, ...row } = players.find(({ fictional }) => fictional)!;
+  const open = async (club: number, place: number) => (await ana.send("GET", `/api/characters/${club}/${place}`)).json<Character>();
+  const seen = await open(seat!.club, seat!.place);
+  expect(seen).toMatchObject({ nickname: row.nickname, position: row.position, talent: row.talent, rank: row.rank, nationality: expect.any(String), outfit: {}, club: { id: seat!.club, game: row.club.game }, season: { played: 0, scored: 0 } });
+  expect(seen.look).toEqual((await open(seat!.club, seat!.place)).look);
+  const { substitutes } = (await ana.send("GET", `/api/clubs/${seat!.club}`)).json<Club>();
+  for (const { place, name, number, position, talent } of substitutes) expect(await open(seat!.club, place)).toMatchObject({ nickname: name, number, position, talent });
+}));
+
+test("the substitutes of a club run by players have a profile too, without a rank", () => withSchema(async (pool) => {
+  const { ana } = await ready(pool);
+  await pool.query("UPDATE clubs SET game = NULL, side = 1, name = 'Les Mouettes', name_key = 'lesmouettes', crest = '{}' WHERE id = (SELECT club_id FROM club_members JOIN players USING (account_id) WHERE nickname = 'Ana')");
+  const club = (await ana.send("GET", "/api/me")).json<{ player: Profile }>().player.club.id;
+  const { substitutes } = (await ana.send("GET", `/api/clubs/${club}`)).json<Club>();
+  expect(substitutes.length).toBeGreaterThan(8);
+  for (const { place, name, number, position, talent } of substitutes) {
+    expect((await ana.send("GET", `/api/characters/${club}/${place}`)).json()).toMatchObject({ nickname: name, number, position, talent, rank: null, nationality: null });
+  }
+  for (const [address, status] of [["999999/3", 404], [`${club}/11`, 400], [`${club}/x`, 400], ["0/1", 400]]) expect((await ana.send("GET", `/api/characters/${address}`)).statusCode, `${address}`).toBe(status);
 }));

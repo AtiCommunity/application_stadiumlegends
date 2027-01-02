@@ -1,7 +1,7 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
-import type { PlayerMatch, Profile } from "../../server/src/api.ts";
+import type { Character, PlayerMatch, Profile } from "../../server/src/api.ts";
 import { POSITIONS } from "../../server/src/look.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
@@ -136,4 +136,20 @@ test("the notebook keeps what the player says about themselves, and a refusal le
   expect(await screen.findByRole("button", { name: "Say something else than: Born on the bench" })).toBeTruthy();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(server.sent("PATCH /api/player")).toEqual([{ words: "Born on the bench" }, { words: "Born on the bench" }]);
+});
+
+const TOTO: Character = {
+  nickname: "Toto Patatras", position: "goalkeeper", look: LOOK, nationality: "SN", number: 1, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("mud", 8),
+  talent: 70, skills: PROGRESS.skills, rank: 1, season: { played: 12, won: 7, drawn: 2, lost: 3, scored: 21, conceded: 14 },
+};
+
+test("a player of the game opens from the ranking, marked as such, without what only a person has", async () => {
+  open("/rankings", { [ALL]: ok(PLAYERS), "GET /api/characters/8/0": ok(TOTO) });
+  await userEvent.click(await screen.findByRole("link", { name: TOTO.nickname }));
+  expect(location.pathname).toBe("/characters/8/0");
+  expect(await screen.findByRole("heading", { level: 1, name: TOTO.nickname })).toBeTruthy();
+  for (const text of ["Game character", "#1", "70", "Goalkeeper", "Senegal", "Goals scored", "21"]) expect(screen.getByText(text)).toBeTruthy();
+  const main = within(screen.getByRole("main"));
+  for (const name of [en["notebook.trophies"], en["notebook.matches"]]) expect(main.queryByRole("button", { name })).toBeNull();
+  expect(main.queryByText(/Popularity/)).toBeNull();
 });
