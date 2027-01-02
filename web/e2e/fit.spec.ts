@@ -23,28 +23,29 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
     for (const path of PLAYER) {
       await open(page, path);
       // On a phone these scroll, and so does the screen behind a window.
-      const scrolls = viewport.width < 560 && [...PAGED, "/wardrobe", "/look"].includes(path);
+      const scrolls = viewport.width < 560 && ([...PAGED, "/wardrobe", "/look", "/match/7"].includes(path) || /^\/(rankings|leagues)/.test(path));
       if (!scrolls) expect.soft(await hidden(page), path).toEqual([0, 0]);
       for (const window_ of await page.getByRole("dialog").all()) {
         if (path !== "/wardrobe" || !scrolls) expect.soft(await window_.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), `window of ${path}`).toBe(0);
       }
     }
+    const scrolls = viewport.width < 560;
     await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
     await open(page, "/match/7");
     await expect(page.locator(".match-stage")).toBeVisible();
-    expect.soft(await hidden(page), "live match").toEqual([0, 0]);
+    if (!scrolls) expect.soft(await hidden(page), "live match").toEqual([0, 0]);
     expect.soft((await page.locator(".stage-view").boundingBox())!.height, "the scene comes first").toBeGreaterThan(125);
 
     await page.route("**/api/matches/8", (route) => route.fulfill({ json: { ...OVER, id: 8 } }));
     await open(page, "/match/8");
     const again = page.getByRole("button", { name: "Revoir le match" });
     await expect(again).toBeVisible();
-    expect.soft(await hidden(page), "finished match").toEqual([0, 0]);
+    if (!scrolls) expect.soft(await hidden(page), "finished match").toEqual([0, 0]);
     await expect.soft(page.getByText("Occasions converties"), "the figures of the recap").toBeInViewport({ ratio: 1 });
-    expect.soft(await page.locator(".recap-figures").evaluate((figures) => figures.getBoundingClientRect().bottom <= document.querySelector(".recap-next")!.getBoundingClientRect().top), "no figure behind the buttons").toBe(true);
+    if (!scrolls) expect.soft(await page.locator(".recap-figures").evaluate((figures) => figures.getBoundingClientRect().bottom <= document.querySelector(".recap-next")!.getBoundingClientRect().top), "no figure behind the buttons").toBe(true);
     await again.click();
     await expect(page.getByRole("button", { name: "Passer au résultat" })).toBeVisible();
-    expect.soft(await hidden(page), "replay").toEqual([0, 0]);
+    if (!scrolls) expect.soft(await hidden(page), "replay").toEqual([0, 0]);
     const phone = viewport.width < 560;
     if (!phone) {
       await serveProgress(page, { stars: 9 });
@@ -247,7 +248,8 @@ for (const [name, viewport] of Object.entries(WINDOWS)) {
       await open(page, path);
       await expect(page.locator(".ranking .you")).toBeInViewport();
       expect.soft(await page.locator(".room").evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight), path).toBe(0);
-      await expect.soft(page.getByRole("checkbox", { name: "Afficher les personnages du jeu" }), path).toBeInViewport({ ratio: 1 });
+      // On a phone the page scrolls, and the other boards stay at hand.
+      await expect.soft(viewport.width < 560 ? page.locator(".folders [aria-current]") : page.getByRole("checkbox", { name: "Afficher les personnages du jeu" }), path).toBeInViewport({ ratio: 1 });
     }
   });
 }

@@ -10,6 +10,7 @@ import { Find, findClub } from "../rankings/Find.tsx";
 import { groupsOf, leagueName, leaguePath } from "../rankings/league.ts";
 import { Room } from "../rankings/Room.tsx";
 import { useLoad } from "../useLoad.ts";
+import { showRow } from "../usePhone.ts";
 import { useTitle } from "../useTitle.ts";
 import { NotFound } from "./NotFound.tsx";
 import { Unreachable } from "./Unreachable.tsx";
@@ -22,7 +23,7 @@ const COLUMNS: [name: "played" | "won" | "drawn" | "lost" | "difference" | "poin
 function Table({ league: { places }, clubId, found }: { league: LeagueData; clubId: number; found: number | null }) {
   const row = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
-    row.current?.scrollIntoView?.({ block: "center" });
+    showRow(row.current);
   }, [found]);
   const { t, locale } = useLocale();
   const signed = new Intl.NumberFormat(locale, { signDisplay: "exceptZero" });

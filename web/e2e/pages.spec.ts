@@ -1,5 +1,6 @@
 /** On a phone held upright, a screen is a page: its scene first, whole and uncovered, then what scrolls below it. */
 import { expect, test } from "@playwright/test";
+import { MATCH } from "../test/helpers/match.ts";
 import { PROGRESS, SHOP } from "../test/helpers/progress.ts";
 import { open, PAGED, serveAll } from "./screens.ts";
 
@@ -115,5 +116,23 @@ for (const [width, height] of PHONES) {
     for (const name of [/^Revendre/, /^(Porter|Enlever)/]) await expect(locker.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
     await locker.getByRole("button", { name: "Fermer" }).tap();
     await expect(locker.locator(".bubble")).toHaveCount(0);
+  });
+}
+
+for (const [width, height] of PHONES) {
+  test(`${width} px: the folder that is open is in sight, and the match stays above what is told`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    for (const path of ["/rankings", "/rankings/season", "/rankings/nation", "/rankings/clubs", "/leagues/2/1"]) {
+      await open(page, path);
+      await expect.soft(page.locator(".folders [aria-current]"), path).toBeInViewport({ ratio: 1 });
+      if (path === "/rankings" && height > 700) expect.soft(await page.locator("main").evaluate((main) => main.scrollTop), "opens on the trophies").toBe(0);
+      await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
+      await expect.soft(page.locator(".folders [aria-current]"), `${path} at its end`).toBeInViewport({ ratio: 1 });
+    }
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...MATCH, nextAt: null } }));
+    await open(page, "/match/7");
+    await page.locator("main").evaluate((main) => main.scrollTo(0, main.scrollHeight));
+    await expect(page.locator(".stage-view")).toBeInViewport({ ratio: 0.97 });
   });
 }

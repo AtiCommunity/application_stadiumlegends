@@ -143,23 +143,6 @@
     display: none;
   }
 
-  /* Always at hand, whatever has scrolled. */
-  .paged .folders {
-    position: sticky;
-    top: -0.2rem;
-    z-index: 1;
-    gap: 0.4rem;
-    margin: 0 -0.5rem;
-    padding: 0.4rem 0.5rem 0;
-    background: #17406f;
-  }
-
-  .paged .folders button {
-    flex: 1;
-    min-height: 2.9rem;
-    font-size: 1rem;
-  }
-
   .cards {
     display: grid;
     gap: 0.75rem;
@@ -458,6 +441,127 @@
   .sorts svg {
     width: 1.75rem;
     height: 1.75rem;
+  }
+
+  /* One row of folders, large, which slides when it is longer than the screen. */
+  #root .folders {
+    position: sticky;
+    top: -0.2rem;
+    z-index: 3;
+    flex: none;
+    justify-content: start;
+    gap: 0.35rem;
+    margin: 0 -0.5rem;
+    padding: 0.4rem 0.5rem 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    background: #17406f;
+    scrollbar-width: none;
+  }
+
+  #root .folders :is(a, button) {
+    flex: 1 0 auto;
+    min-height: 2.9rem;
+    padding: 0.25rem 0.9rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  /* A match and a ranking are pages: they scroll as one, and not in a small frame of their own. */
+  #root:has(.bottom) :is(.match, .rankings) :is(.report-pages, .commentary, .lineups, .recap, .room, .board, .long) {
+    flex: none;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+  }
+
+  .match .commentary {
+    font-size: 1rem;
+  }
+
+  /* The match stays in sight above what is told about it. */
+  .match > .match-scene {
+    position: sticky;
+    top: -0.2rem;
+    z-index: 2;
+    margin: 0 -0.5rem;
+    padding-bottom: 0.25rem;
+    background: #17406f;
+  }
+
+  .match-scene .stage-view {
+    height: 45vw;
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  #root .match > .match-scene ~ .folders {
+    position: static;
+  }
+
+  .recap {
+    gap: 0.6rem;
+    font-size: 1rem;
+  }
+
+  .recap > :is(.recap-best, .recap-goals, .recap-figures, .recap-duels) {
+    padding: 0.6rem 0.9rem;
+  }
+
+  .recap-best > svg {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .recap-figures {
+    border-spacing: 0.25rem 0.3rem;
+  }
+
+  .recap-figures td {
+    font-size: 1.2rem;
+  }
+
+  .recap-bar {
+    height: 0.45rem;
+  }
+
+  /* The trophies stand above the board, and the rows have the width of the screen. */
+  .rankings .room {
+    margin: 0 -0.5rem;
+    padding: 41vw 0.25rem 0.25rem;
+    border-width: 3px 0 0;
+    border-radius: 0;
+    overflow: clip;
+  }
+
+  .rankings .room > .scenery {
+    position: absolute;
+    inset: 0 0 auto;
+    width: 100%;
+    height: 42vw;
+  }
+
+  .rankings .ranking li {
+    min-height: 3.5rem;
+    font-size: 1rem;
+  }
+
+  /* Clear of what stays in sight above and below. */
+  .rankings .board :is(li, tr) {
+    scroll-margin-block: 4rem;
+  }
+
+  .rankings .ranking small {
+    font-size: 0.85rem;
+  }
+
+  .rankings .pages {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    border-radius: 0.5rem;
+    background: #6b4320;
   }
 
   /* A place: its scene, what can be chosen, then the sheet of the choice. */
