@@ -54,7 +54,7 @@ test("the week: what is done, today and what comes next, with the stars of the l
 test("the chances are written, and make 100%", async () => {
   open("/gifts");
   const lines = within(await screen.findByRole("region", { name: en["gifts.chances"] })).getAllByRole("listitem").map((line) => line.textContent!);
-  expect(lines[0]).toContain("55 coins 28%");
+  expect(lines[0]).toContain("110 coins 28%");
   expect(lines.at(-1)).toContain("A legendary item 2%");
   expect(lines.reduce((sum, line) => sum + Number(/(\d+)%/.exec(line)![1]), 0)).toBe(100);
 });

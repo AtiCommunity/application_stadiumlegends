@@ -73,3 +73,16 @@ for (const [width, height] of [[664, 320], [844, 340]] as const) {
     await expect.soft(page.getByRole("link", { name: "Courir sur la pelouse" })).toBeInViewport({ ratio: 0.99 });
   });
 }
+
+for (const [width, height] of [[664, 320], [844, 390]] as const) {
+  test(`${width}x${height}: the country of a ranking can be read, and a letter keeps its button in sight`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await serveAll(page, true);
+    await open(page, "/rankings/nation");
+    expect((await page.locator(".rankings .country select").boundingBox())!.width).toBeGreaterThan(90);
+    await open(page, "/mail");
+    await page.getByRole("button", { name: "Écrire" }).click();
+    await expect(page.getByRole("button", { name: "Envoyer" })).toBeInViewport({ ratio: 1 });
+    expect((await page.getByPlaceholder("Ta lettre").boundingBox())!.height).toBeGreaterThan(60);
+  });
+}

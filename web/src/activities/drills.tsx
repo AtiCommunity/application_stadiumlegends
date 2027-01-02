@@ -163,7 +163,7 @@ const Sweat = () => <Shape d="M0-16Q12 2 8 10Q0 20-8 10Q-12 2 0-16Z" fill="#8ecb
 
 /** It comes from so far that there is time to think about it. */
 const longShots: Staging = {
-  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Place: ({ tier }) => <Ground tier={tier} mood={tier === 0 ? "day" : "night"} goal />,
   Scene: ({ player, tier }) => (
     <Act player={player} motion="waiting" behind={<Moving x={330} y={440} motion="from-afar"><BigBall /></Moving>}>
       <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>
@@ -175,7 +175,7 @@ const longShots: Staging = {
 
 /** There is not much room in there. That is the point. */
 const closeShots: Staging = {
-  Place: hallAfter(() => <ChangingRoom tier={0} />),
+  Place: ({ tier }) => (tier === 0 ? <ChangingRoom tier={0} /> : <Ground tier={tier} mood="dusk" goal />),
   Scene: ({ player, tier }) => (
     <Act player={player} motion="point-blank" behind={<Moving x={364} y={505} motion=""><Coach tier={tier} motion="shooter" /></Moving>}>
       <Moving x={298} y={484} motion="bullet"><BigBall /></Moving>
@@ -248,7 +248,7 @@ const Mate = () => (
 );
 
 const interceptions: Staging = {
-  Place: ({ tier }) => <Ground tier={tier} goal />,
+  Place: ({ tier }) => <Ground tier={tier} mood={tier === 0 ? "day" : "night"} goal />,
   Scene: ({ player, tier }) => (
     <Act
       player={player}
@@ -289,7 +289,7 @@ const Bus = () => (
 );
 
 const sprint: Staging = {
-  Place: ({ tier }) => (tier === 0 ? <Avenue /> : <Lane tier={tier} />),
+  Place: ({ tier }) => (tier === 0 ? <Avenue /> : <Lane tier={tier} sprint />),
   Scene: ({ player, tier }) => (
     <Act player={player} motion="running flat-out" behind={<Moving x={372} y={478} motion="missed">{tier === 0 ? <Bus /> : <Cart tier={tier} />}</Moving>}>
       <Moving x={66} y={150} motion="sweat"><Sweat /></Moving>

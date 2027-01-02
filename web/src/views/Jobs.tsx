@@ -46,8 +46,8 @@ export function Jobs({ player }: { player: Player }) {
       heading={t("jobs.offers")}
       action={t("training.work")}
       kind="job"
-      backdrop={shift ? <shift.Place tier={tier} /> : <Office tier={tier} />}
-      host={<Clerk tier={tier} />}
+      backdrop={() => (shift ? <shift.Place tier={tier} /> : <Office tier={tier} />)}
+      host={() => <Clerk tier={tier} />}
       busy={shift && <shift.Scene player={player} tier={tier} />}
       remarks={({ combo }) => (combo.count > 1 ? [t("combo.end", { count: combo.count })] : [])}
       choices={(progress) => progress.jobs.map(({ job, coinsPerHour }) => {
