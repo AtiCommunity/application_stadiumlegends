@@ -15,7 +15,7 @@ for (const width of [320, 390, 768, 1280]) {
   test(`the shop, the snack bar and the wardrobe fit in ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 700 });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
-    await serveProgress(page, { coins: 5, popularity: { level: 10, points: 9999, next: null } });
+    await serveProgress(page, { coins: 5, popularity: { level: 10, points: 1100, next: 1380 } });
     const shop = { ...SHOP, owned, drinks: ["triple-coffee", "golden-smoothie", "tornado-shake"].map((id) => ({ id, until: "2027-01-05T12:00:00.000Z" })) };
     await page.route("**/api/shop", (route) => route.fulfill({ json: { ...shop, owned: [] } }));
     const fits = async (state: string) =>
@@ -29,7 +29,7 @@ for (const width of [320, 390, 768, 1280]) {
     await fits("snack bar");
     await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
     await page.getByRole("navigation").getByRole("link", { name: "Joueur" }).click();
-    await page.getByRole("link", { name: "Vestiaire" }).click();
+    await page.getByRole("button", { name: "Casier" }).click();
     await page.getByRole("button", { name: "Arbitre de poche" }).click();
     await expect(page.getByRole("heading", { name: "Arbitre de poche" })).toBeVisible();
     await fits("wardrobe");

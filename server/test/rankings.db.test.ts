@@ -1,6 +1,6 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
-import type { PlayerRanking, Progress } from "../src/api.ts";
+import type { ClubRanking, PlayerRanking, Progress } from "../src/api.ts";
 import { transaction } from "../src/db/pool.ts";
 import { arrangePlaces } from "../src/leagues/places.ts";
 import { turnSeason } from "../src/leagues/seasons.ts";
@@ -93,7 +93,7 @@ test("the ranking of the season only holds players who arrived during the same o
   expect(names(await ranking(zoe, "scope=season"))).toEqual(["Zoé"]);
 }));
 
-test("fictional players are marked, follow the median every day, and are not in the ranking of the season", () => withSchema(async (pool) => {
+test("fictional players are marked, follow the median every day, and are in the ranking of the season", () => withSchema(async (pool) => {
   const { game, zoe } = await ready(pool);
   await transaction(pool, arrangePlaces);
   expect((await ranking(zoe)).total).toBe(3);
@@ -107,13 +107,34 @@ test("fictional players are marked, follow the median every day, and are not in 
   expect(high).toBeLessThanOrEqual(96);
   const fictional = (await ranking(zoe, "from=1")).players.find((player) => player.fictional)!;
   expect(fictional).toMatchObject({ you: false, nickname: expect.any(String), position: expect.any(String), club: { name: null, game: expect.any(String) } });
-  expect((await ranking(zoe, "scope=season")).players.some((player) => player.fictional)).toBe(false);
+  expect((await ranking(zoe, "scope=season")).total).toBe(3 + 48 * 11);
 
   await pool.query("UPDATE players SET talent_points = talent_points * 2");
   expect(await range()).toEqual({ low, high });
   game.wait(1);
   await startDay(pool, game.clock.now);
   expect((await range()).high).toBeGreaterThan(high * 1.9);
+}));
+
+test("hiding the players of the game ranks the real ones between themselves, in every ranking", () => withSchema(async (pool) => {
+  const { game, zoe, bob } = await ready(pool);
+  await transaction(pool, arrangePlaces);
+  await startDay(pool, game.clock.now);
+  await worth(pool, "Zoé", 1);
+  expect((await ranking(zoe)).you!.rank).toBe(3 + 48 * 11);
+  for (const query of ["players?scope=all&", "players?scope=season&", "nation?"]) {
+    const page = (await zoe.send("GET", `/api/rankings/${query}fictional=hidden`)).json<PlayerRanking>();
+    expect([names(page), page.total], query).toEqual([["Bob", "Ada", "Zoé"], 3]);
+    expect(page.you, query).toEqual({ rank: 3, change: null, rival: { nickname: "Ada", talent: 80, gap: 79 }, guest: false });
+  }
+  expect((await zoe.send("GET", "/api/rankings/players?fictional=maybe")).statusCode).toBe(400);
+
+  const clubs = async (query: string) => (await bob.send("GET", `/api/rankings/clubs${query}`)).json<ClubRanking>();
+  const { rows: [real] } = await pool.query<{ clubs: number }>("SELECT count(DISTINCT club_id)::int AS clubs FROM club_members");
+  const shown = await clubs("?fictional=hidden");
+  expect([shown.total, shown.clubs.length]).toEqual([real!.clubs, real!.clubs]);
+  expect(shown.clubs[shown.yours! - 1]).toBeDefined();
+  expect((await clubs("")).total).toBe(48);
 }));
 
 test("changing position changes the rank at once", () => withSchema(async (pool) => {
@@ -172,22 +193,27 @@ test("the players of one nationality are ranked between themselves, and another 
   await transaction(pool, arrangePlaces);
   await startDay(pool, game.clock.now);
   await ada.send("PATCH", "/api/player", { nationality: "SN" });
+  const { rows: [origins] } = await pool.query<{ missing: number }>("SELECT count(*)::int AS missing FROM fictional_players WHERE nationality IS NULL");
+  expect(origins!.missing).toBe(0);
+  await pool.query("UPDATE fictional_players SET nationality = 'JP'");
+  await pool.query("UPDATE fictional_players SET nationality = 'FR', talent_points = 1400 WHERE (club_id, place) = (SELECT min(club_id), 0 FROM fictional_players)");
   const nation = async (browser: Browser, query = "") => (await browser.send("GET", `/api/rankings/nation${query}`)).json<PlayerRanking>();
-  const countries = [{ code: "FR", players: 2 }, { code: "SN", players: 1 }];
+  const countries = [{ code: "FR", players: 3 }, { code: "JP", players: 48 * 11 - 1 }, { code: "SN", players: 1 }];
 
   const own = await nation(zoe);
-  // Nobody from elsewhere, and no player of the game.
-  expect(names(own)).toEqual(["Bob", "Zoé"]);
-  expect(own).toMatchObject({ total: 2, nation: { country: "FR", countries } });
-  expect(own.you).toEqual({ rank: 2, change: null, rival: { nickname: "Bob", talent: 80, gap: 20 }, guest: false });
+  // Nobody from elsewhere. The player of the game has 70 of talent.
+  expect(own.players.map(({ nickname, fictional }) => (fictional ? "game" : nickname))).toEqual(["Bob", "game", "Zoé"]);
+  expect(own).toMatchObject({ total: 3, nation: { country: "FR", countries } });
+  expect(own.you).toEqual({ rank: 3, change: null, rival: { nickname: own.players[1]!.nickname, talent: 70, gap: 10 }, guest: false });
+  expect((await nation(zoe, "?fictional=hidden")).nation!.countries).toEqual([{ code: "FR", players: 2 }, { code: "SN", players: 1 }]);
   const other = await nation(zoe, "?country=SN");
   expect(names(other)).toEqual(["Ada"]);
   expect(other).toMatchObject({ you: null, nation: { country: "SN", countries } });
-  expect(await nation(zoe, "?country=JP")).toMatchObject({ total: 0, players: [], you: null, nation: { country: "JP" } });
+  expect(await nation(zoe, "?country=IT")).toMatchObject({ total: 0, players: [], you: null, nation: { country: "IT" } });
   expect((await zoe.send("GET", "/api/rankings/nation?country=ZZ")).statusCode).toBe(400);
 
   await pool.query("UPDATE players SET nationality = NULL WHERE nickname = 'Zoé'");
-  expect(await nation(zoe)).toEqual({ from: 1, total: 0, you: null, players: [], nation: { country: null, countries: [{ code: "FR", players: 1 }, { code: "SN", players: 1 }] } });
+  expect(await nation(zoe)).toEqual({ from: 1, total: 0, you: null, players: [], nation: { country: null, countries: [{ ...countries[0]!, players: 2 }, ...countries.slice(1)] } });
   // Without a nationality, they stay in the ranking of everybody.
   expect((await standing(zoe)).rank).toBeGreaterThan(0);
   expect(names(await ranking(zoe))).toContain("Zoé");

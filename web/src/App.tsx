@@ -6,7 +6,6 @@ import { usePath } from "./navigation.tsx";
 import { ProgressProvider } from "./progress/useProgress.tsx";
 import { PlayerProvider, usePlayer } from "./session/usePlayer.tsx";
 import { TestTools } from "./TestTools.tsx";
-import { Appearance } from "./views/Appearance.tsx";
 import { Club } from "./views/Club.tsx";
 import { Clubs } from "./views/Clubs.tsx";
 import { Confirm } from "./views/Confirm.tsx";
@@ -33,7 +32,6 @@ import { Snacks } from "./views/Snacks.tsx";
 import { Suspended } from "./views/Suspended.tsx";
 import { Training } from "./views/Training.tsx";
 import { Unreachable } from "./views/Unreachable.tsx";
-import { Wardrobe } from "./views/Wardrobe.tsx";
 
 /** Screens that also work without a player. */
 const OPEN: Record<string, ComponentType> = { "/login": Login, "/forgot": Forgot, "/reset": Reset, "/confirm": Confirm, "/legal": Legal, "/privacy": Privacy };
@@ -59,7 +57,7 @@ function nicknameIn(path: string): string | null {
 
 function Screen() {
   const path = usePath();
-  const { me } = usePlayer();
+  const { me, refresh } = usePlayer();
   const [shortcuts, setShortcuts] = useState(0);
   const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
   const matchId = MATCH.exec(path)?.[1];
@@ -88,8 +86,8 @@ function Screen() {
       case "/shop": return <Shop player={player} />;
       case "/snacks": return <Snacks player={player} />;
       case "/physio": return <Physio player={player} />;
-      case "/wardrobe": return <Wardrobe player={player} />;
-      case "/look": return <Appearance player={player} />;
+      case "/wardrobe": return <Home player={player} guest={guest} side="gear" />;
+      case "/look": return <Home player={player} guest={guest} side="looks" />;
       case "/sign-up": return <SignUp />;
       case "/hired": return <Hired player={player} />;
       case "/club": return <Club key={player.club.id} player={player} guest={guest} />;
@@ -102,9 +100,13 @@ function Screen() {
   // Another player starts from another progress, and a shortcut changes it behind the back of the screen.
   return (
     <>
+      {/* Outside the progress, which starts again after each shortcut: the menu stays open. */}
+      {me.testMode && <TestTools onDone={() => {
+        setShortcuts((count) => count + 1);
+        void refresh();
+      }} />}
       <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
         <Top purse />
-        {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
         {screen()}
         {path !== "/hired" && <footer className="bottom">{SPENDS_ENERGY.includes(path) && <Energy />}<Tabs player={player} /></footer>}
       </ProgressProvider>

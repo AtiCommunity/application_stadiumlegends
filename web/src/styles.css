@@ -116,13 +116,32 @@ body {
 
 .purse {
   display: grid;
-  gap: 0.1rem;
   grid-column: 3;
   justify-items: end;
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  line-height: 1.1;
+}
+
+/* The frame starts right below: everything stands in the middle of what it leaves. */
+@media (width >= 768px) {
+  .top:has(.purse) {
+    align-items: start;
+    padding-top: 0;
+  }
+
+  .top .brand {
+    margin-top: 0.25rem;
+  }
+
+  .top .purse {
+    display: flex;
+    justify-self: end;
+    gap: 1.25rem;
+    align-items: center;
+    height: 2.75rem;
+  }
 }
 
 .purse div {
@@ -356,7 +375,10 @@ button.quiet {
 .change-looks {
   position: absolute;
   inset: 0;
+  border: 0;
   border-radius: inherit;
+  background: none;
+  cursor: pointer;
   outline-offset: -3px;
 }
 
@@ -424,7 +446,7 @@ button.quiet {
   gap: 0.25rem;
 }
 
-.slots :is(a, button) {
+.slots button {
   display: grid;
   place-items: center;
   width: 100%;
@@ -496,7 +518,7 @@ button.quiet {
   background:
     linear-gradient(90deg, transparent calc(50% - 1px), rgb(120 92 40 / 60%) 0 calc(50% + 1px), transparent 0),
     linear-gradient(90deg, transparent calc(50% - 1rem), rgb(120 92 40 / 35%) 50%, transparent calc(50% + 1rem)),
-    repeating-linear-gradient(180deg, #f3e7b4 0 1.9rem, #d9cb92 1.9rem 2rem);
+    #f3e7b4;
 }
 
 .open-book::after {
@@ -508,11 +530,25 @@ button.quiet {
 }
 
 .leaflet {
-  display: grid;
-  gap: 0.25rem;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
   padding: 0.25rem 0;
   min-width: 0;
+}
+
+/* One thing a line. The lines share the height of the page. */
+.open-book .leaflet dl {
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
+}
+
+.open-book .leaflet dl div {
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 0 0.75rem;
+  align-items: center;
+  min-height: 2rem;
+  border-bottom: 2px solid #d9cb92;
 }
 
 .leaflet h1 {
@@ -532,7 +568,6 @@ button.quiet {
 .notebook dl div {
   display: grid;
   align-content: center;
-  min-height: 2.9rem;
   line-height: 1.2;
 }
 
@@ -557,12 +592,13 @@ button.quiet {
   height: 1.4rem;
 }
 
-/* The next match on the left, the last one on the right. */
+/* At the foot of the page: the next match, and the last one. */
 .notebook .next {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 0 0.75rem;
   align-items: center;
+  padding-top: 0.35rem;
   font-size: 0.9rem;
   line-height: 1.3;
 }
@@ -634,13 +670,19 @@ button.quiet {
     grid-column: 1 / -1;
   }
 
-  .leaflet dl,
-  .leaflet .next {
-    grid-template-columns: minmax(0, 1fr);
+  /* Without the same height for all: the longest would push the others out of the page. */
+  .open-book .leaflet dl {
+    grid-auto-rows: auto;
   }
 
-  .leaflet dl div {
-    min-height: 2.5rem;
+  .open-book .leaflet dl div {
+    align-content: center;
+    min-height: 2.35rem;
+  }
+
+  .open-book .leaflet dl div,
+  .leaflet .next {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .leaflet .next .button {
@@ -1229,7 +1271,8 @@ button.quiet {
   font-weight: 700;
 }
 
-.field .check {
+.field .check,
+.board > .check {
   display: flex;
   gap: 0.75rem;
   align-items: center;
@@ -1869,23 +1912,6 @@ button.quiet {
   cursor: default;
 }
 
-.legendary-week {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-  padding: 0.4rem;
-  border: 3px solid var(--card);
-  border-radius: 1rem;
-  background: #4d3c07;
-}
-
-.legendary-week > :is(h2, p) {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.3;
-  text-align: center;
-}
-
 .shelves button[aria-pressed="true"] {
   border-color: var(--card);
   background: #8ecbff;
@@ -1994,15 +2020,6 @@ button.quiet {
   line-height: 1.2;
 }
 
-.closet .legendary-week > h2 {
-  margin: 0;
-}
-
-/* Its frame says it already. */
-.legendary-week .rarity {
-  display: none;
-}
-
 /* On a computer, the player stands next to the shelves. */
 @media (min-width: 768px) {
   .closet {
@@ -2029,7 +2046,7 @@ button.quiet {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
-  .closet .slots :is(a, button) {
+  .closet .slots button {
     height: 2.75rem;
   }
 }
@@ -2086,13 +2103,7 @@ button.quiet {
   }
 
   .closet.shop .counter {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     width: 24%;
-    align-items: end;
-  }
-
-  .closet.shop .counter .item-drawing {
-    height: 2.75rem;
   }
 
   /* The text on the left, the buttons on the right. */
@@ -2238,6 +2249,7 @@ button.quiet {
 }
 
 .popup header {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2285,29 +2297,6 @@ button.quiet {
   outline: 3px solid var(--card);
 }
 
-.sides {
-  display: flex;
-  gap: 0.5rem;
-  justify-content: center;
-}
-
-.sides a {
-  display: grid;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border-radius: 0.75rem;
-  background: rgb(0 0 0 / 30%);
-  color: inherit;
-  text-decoration: none;
-}
-
-.sides a[aria-current] {
-  background: var(--chalk);
-  color: var(--ink);
-  font-weight: 700;
-}
-
 .panel h2 {
   margin: 0 0 0.5rem;
 }
@@ -2333,32 +2322,110 @@ button.quiet {
 .test-tools {
   position: absolute;
   top: calc(env(safe-area-inset-top) + 0.25rem);
-  left: 3.75rem;
+  left: 3rem;
   z-index: 3;
-  padding: 0 0.5rem;
-  border: 2px dashed var(--card);
   border-radius: 0.75rem;
-  background: var(--board);
+}
+
+/* A visitor has no settings, and so nothing before it. */
+#root:not(:has(.tools)) .test-tools {
+  left: 0.5rem;
+}
+
+/* The button to the screen before comes after it. */
+#root:has(.test-tools) .tools > button {
+  margin-left: 2.75rem;
 }
 
 .test-tools[open] {
   right: 0.5rem;
   max-width: 32rem;
+  padding: 0 0.5rem;
+  outline: 2px dashed var(--card);
+  background: var(--board);
+  max-height: calc(100dvh - 1rem);
+  overflow-y: auto;
 }
 
 .test-tools summary {
-  width: min-content;
-  min-height: 2.5rem;
-  padding: 0.15rem 0;
-  font-size: 0.8rem;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 0.9rem;
   font-weight: 700;
-  line-height: 1.1;
   list-style: none;
   cursor: pointer;
 }
 
+.test-tools summary svg {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* On a phone, the drawing alone until it is open. */
+@media (width < 768px) {
+  .test-tools:not([open]) summary span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width >= 768px) {
+  .test-tools {
+    top: env(safe-area-inset-top);
+  }
+
+  #root:has(.test-tools) .tools > button {
+    margin-left: 7.5rem;
+  }
+}
+
+/* Three thumbs do not fit beside the name of the game on the smallest phones. */
+@media (width < 360px) {
+  .test-tools {
+    left: 2.5rem;
+  }
+
+  .test-tools:not([open]) summary {
+    min-width: 2.25rem;
+  }
+
+  #root:has(.test-tools) .tools > * {
+    width: 2.25rem;
+  }
+
+  #root:has(.test-tools) .tools > button {
+    margin-left: 2.25rem;
+  }
+}
+
 .test-tools .actions {
-  margin: 0.25rem 0 0.75rem;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.test-tools fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.test-tools legend {
+  padding: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.test-tools .button {
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
 }
 
 html:has(.bottom) {
@@ -3208,17 +3275,6 @@ html:has(.bottom) {
   }
 }
 
-/* On a phone, the two sides of the changing room are its title. */
-@media (width < 768px) {
-  .intro:has(.sides) h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-
 /* In a small window, what the screen already tells is left to them too. */
 @media (width < 768px) or (height < 704px) {
   .offers h2,
@@ -3370,7 +3426,7 @@ html:has(.bottom) {
   --gap: calc(49cqw - 101cqh);
   --feet: calc(49cqw - 92cqh);
   /* From a distance: in front of the goal. */
-  --post: calc(50cqw - 38cqh);
+  --post: calc(50cqw - 42cqh);
 }
 
 @media (min-width: 768px) {
@@ -3470,14 +3526,14 @@ html:has(.bottom) {
 .runner {
   position: absolute;
   bottom: 5%;
-  left: calc(50% - 19cqh);
-  width: 38cqh;
+  left: calc(50% - 23cqh);
+  width: 46cqh;
 }
 
 .runner svg {
   display: block;
   width: 100%;
-  height: 62cqh;
+  height: 75cqh;
 }
 
 /* They fall around their feet. */
@@ -3521,19 +3577,19 @@ html:has(.bottom) {
 }
 
 .wall .runner:nth-child(1) {
-  margin-left: -36cqh;
+  margin-left: -43cqh;
 }
 
 .wall .runner:nth-child(2) {
-  margin-left: -12cqh;
+  margin-left: -14cqh;
 }
 
 .wall .runner:nth-child(3) {
-  margin-left: 12cqh;
+  margin-left: 14cqh;
 }
 
 .wall .runner:nth-child(4) {
-  margin-left: 36cqh;
+  margin-left: 43cqh;
 }
 
 .freeKick .stage-ball {
@@ -3622,43 +3678,43 @@ html:has(.bottom) {
 
   /* Players come in, then move with the action: forward with the ball, a step back to avoid the other one. */
   .fighter {
-    --in: fighter-in calc(var(--beat) * 0.6) ease-out backwards;
-    animation: var(--in), walk-pass calc(var(--beat) * 4) ease-in-out both;
+    --in: match-fighter-in calc(var(--beat) * 0.6) ease-out backwards;
+    animation: var(--in), match-walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
   /* Opponents jump into sight, and whoever is beaten falls out of it. */
   .fighter.rival {
     --out: translateY(125%);
-    --in: fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
+    --in: match-fighter-in calc(var(--beat) * 0.6) ease-out var(--beat) backwards;
   }
 
   .kept .fighter.carrier {
-    animation: var(--in), walk-past calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-past calc(var(--beat) * 4) ease-in-out both;
   }
 
   .kept .fighter.rival {
-    animation: var(--in), walk-beaten calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-beaten calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.lost, .block) .fighter.carrier {
-    animation: var(--in), walk-robbed calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-robbed calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.lost, .block) .fighter.rival {
-    animation: var(--in), walk-charge calc(var(--beat) * 4) ease-in-out both;
+    animation: var(--in), match-walk-charge calc(var(--beat) * 4) ease-in-out both;
   }
 
   :is(.goal, .save, .miss, .woodwork) .fighter.carrier {
-    animation: var(--in), walk-shoot calc(var(--beat) * 5) ease-in-out both;
+    animation: var(--in), match-walk-shoot calc(var(--beat) * 5) ease-in-out both;
   }
 
   :is(.goal, .save, .miss, .woodwork) .fighter.rival {
-    animation: var(--in), walk-keep calc(var(--beat) * 5) ease-in-out both;
+    animation: var(--in), match-walk-keep calc(var(--beat) * 5) ease-in-out both;
   }
 
   /* The loser leaves as soon as the duel is over, the others make room for the next ones. */
   .leaving {
-    animation: fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.5) forwards;
+    animation: match-fighter-out calc(var(--beat) * 0.5) ease-in calc(var(--beat) * 3.5) forwards;
   }
 
   .lost .rival .leaving {
@@ -3676,7 +3732,7 @@ html:has(.bottom) {
   }
 
   .match-stage:not(.pass) .lunging {
-    animation: lunge calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 2) 2;
+    animation: match-lunge calc(var(--beat) * 0.5) ease-in-out calc(var(--beat) * 2) 2;
   }
 
   .stage-ball {
@@ -3685,7 +3741,7 @@ html:has(.bottom) {
     --own: calc(var(--way) * -1 * var(--feet));
     --other: calc(var(--way) * var(--feet));
     --step: calc(var(--way) * var(--gap));
-    animation: ball-pass calc(var(--beat) * 4) ease-in-out both, walk-pass calc(var(--beat) * 4) ease-in-out both;
+    animation: match-ball-pass calc(var(--beat) * 4) ease-in-out both, match-walk-pass calc(var(--beat) * 4) ease-in-out both;
   }
 
   .held .stage-ball {
@@ -3693,11 +3749,11 @@ html:has(.bottom) {
   }
 
   .kept .stage-ball {
-    animation-name: ball-pass, walk-past;
+    animation-name: match-ball-pass, match-walk-past;
   }
 
   :is(.lost, .block) .stage-ball {
-    animation-name: ball-lost, walk-stolen;
+    animation-name: match-ball-lost, match-walk-stolen;
   }
 
   :is(.goal, .save, .miss, .woodwork) .stage-ball {
@@ -3705,19 +3761,19 @@ html:has(.bottom) {
   }
 
   .goal .stage-ball {
-    animation-name: ball-goal, walk-shot;
+    animation-name: match-ball-goal, match-walk-shot;
   }
 
   .save .stage-ball {
-    animation-name: ball-save, walk-shot;
+    animation-name: match-ball-save, match-walk-shot;
   }
 
   .miss .stage-ball {
-    animation-name: ball-miss, walk-shot;
+    animation-name: match-ball-miss, match-walk-shot;
   }
 
   .woodwork .stage-ball {
-    animation-name: ball-woodwork, walk-shot;
+    animation-name: match-ball-woodwork, match-walk-shot;
   }
 
   /* A sliding tackle, in four beats, or five when the commentary tells it. */
@@ -3730,44 +3786,44 @@ html:has(.bottom) {
   }
 
   .tackle .carrier {
-    animation: run-into var(--long) linear both;
+    animation: match-run-into var(--long) linear both;
   }
 
   .tackle .carrier .posing {
-    animation: tumble var(--long) linear both;
+    animation: match-tumble var(--long) linear both;
   }
 
   .tackle .rival {
-    animation: run-slide var(--long) linear both;
+    animation: match-run-slide var(--long) linear both;
   }
 
   .tackle .rival .posing {
-    animation: slide var(--long) linear both;
+    animation: match-slide var(--long) linear both;
   }
 
   .tackle .stage-ball {
-    animation: ball-tackled var(--long) linear both;
+    animation: match-ball-tackled var(--long) linear both;
   }
 
   .stage-turf {
-    animation: turf var(--long) ease-out both;
+    animation: match-turf var(--long) ease-out both;
   }
 
   /* A free kick: the wall lines up, the shooter steps back and runs, the wall jumps, the goalkeeper dives. */
   .freeKick .carrier {
-    animation: run-up calc(var(--beat) * 5) linear both;
+    animation: match-run-up calc(var(--beat) * 5) linear both;
   }
 
   .freeKick .carrier .posing {
-    animation: kick calc(var(--beat) * 5) linear both;
+    animation: match-kick calc(var(--beat) * 5) linear both;
   }
 
   .wall {
-    animation: line-up calc(var(--beat) * 5) ease-out both;
+    animation: match-line-up calc(var(--beat) * 5) ease-out both;
   }
 
   .waller {
-    animation: jump calc(var(--beat) * 0.6) ease-in-out calc(var(--beat) * 2.6) both;
+    animation: match-jump calc(var(--beat) * 0.6) ease-in-out calc(var(--beat) * 2.6) both;
   }
 
   .waller:nth-child(even) {
@@ -3776,7 +3832,7 @@ html:has(.bottom) {
 
   .freeKick .rival .posing {
     --dive: 0deg;
-    animation: sway calc(var(--beat) * 0.6) ease-in-out 4 alternate both, dive calc(var(--beat) * 2.2) ease-out calc(var(--beat) * 2.75) forwards;
+    animation: match-sway calc(var(--beat) * 0.6) ease-in-out 4 alternate both, match-dive calc(var(--beat) * 2.2) ease-out calc(var(--beat) * 2.75) forwards;
   }
 
   /* Not where the ball goes. */
@@ -3789,48 +3845,48 @@ html:has(.bottom) {
   }
 
   .freeKick .stage-ball {
-    animation: kick-goal calc(var(--beat) * 5) linear both;
+    animation: match-kick-goal calc(var(--beat) * 5) linear both;
   }
 
   .freeKick.save .stage-ball {
-    animation-name: kick-save;
+    animation-name: match-kick-save;
   }
 
   .freeKick.miss .stage-ball {
-    animation-name: kick-miss;
+    animation-name: match-kick-miss;
   }
 
   .freeKick.woodwork .stage-ball {
-    animation-name: kick-woodwork;
+    animation-name: match-kick-woodwork;
   }
 
   .stage-ball svg {
-    animation: ball-roll calc(var(--beat) * 1.5) linear infinite;
+    animation: match-ball-roll calc(var(--beat) * 1.5) linear infinite;
   }
 
   .stage-shout {
-    animation: shout calc(var(--beat) * 2) ease-out forwards;
+    animation: match-shout calc(var(--beat) * 2) ease-out forwards;
   }
 
   .stage-foul {
-    animation: shout calc(var(--beat) * 1.6) ease-out both;
+    animation: match-shout calc(var(--beat) * 1.6) ease-out both;
   }
 
   .goal.revealed .fans {
-    animation: cheer calc(var(--beat) * 0.2) ease-in-out 8 alternate;
+    animation: match-cheer calc(var(--beat) * 0.2) ease-in-out 8 alternate;
   }
 
   .goal.revealed .fans + .fans {
     animation-delay: calc(var(--beat) * 0.1);
   }
 
-  @keyframes fighter-in {
+  @keyframes match-fighter-in {
     from {
       transform: var(--out);
     }
   }
 
-  @keyframes fighter-out {
+  @keyframes match-fighter-out {
     25% {
       transform: translateY(-6%);
     }
@@ -3840,7 +3896,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-pass {
+  @keyframes match-walk-pass {
     0%,
     15% {
       translate: 0;
@@ -3863,7 +3919,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-past {
+  @keyframes match-walk-past {
     0%,
     15% {
       translate: 0;
@@ -3890,7 +3946,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-beaten {
+  @keyframes match-walk-beaten {
     0%,
     38% {
       translate: 0;
@@ -3913,7 +3969,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-robbed {
+  @keyframes match-walk-robbed {
     0%,
     15% {
       translate: 0;
@@ -3940,7 +3996,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-charge {
+  @keyframes match-walk-charge {
     0%,
     38% {
       translate: 0;
@@ -3963,7 +4019,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-stolen {
+  @keyframes match-walk-stolen {
     0%,
     15% {
       translate: 0;
@@ -3994,7 +4050,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-shoot {
+  @keyframes match-walk-shoot {
     0%,
     12% {
       translate: 0;
@@ -4021,7 +4077,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-shot {
+  @keyframes match-walk-shot {
     0%,
     12% {
       translate: 0;
@@ -4045,7 +4101,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes walk-keep {
+  @keyframes match-walk-keep {
     0%,
     32% {
       translate: 0;
@@ -4061,7 +4117,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes run-into {
+  @keyframes match-run-into {
     0% {
       transform: translateX(calc(var(--way) * -62cqw));
     }
@@ -4084,7 +4140,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes tumble {
+  @keyframes match-tumble {
     0%,
     10%,
     20%,
@@ -4118,13 +4174,19 @@ html:has(.bottom) {
       transform: translateY(-3cqh) rotate(calc(var(--way) * 84deg));
     }
 
+    /* The beaten one drops out of sight. */
     78%,
-    100% {
+    84% {
       transform: rotate(calc(var(--way) * 84deg));
+    }
+
+    96%,
+    100% {
+      transform: translateY(60cqh) rotate(calc(var(--way) * 84deg));
     }
   }
 
-  @keyframes run-slide {
+  @keyframes match-run-slide {
     0%,
     16% {
       transform: translateX(calc(var(--way) * 62cqw));
@@ -4144,7 +4206,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes slide {
+  @keyframes match-slide {
     16%,
     24%,
     32% {
@@ -4162,17 +4224,17 @@ html:has(.bottom) {
     }
 
     48%,
-    84% {
+    74% {
       transform: rotate(calc(var(--way) * 70deg));
     }
 
-    96%,
+    84%,
     100% {
       transform: none;
     }
   }
 
-  @keyframes ball-tackled {
+  @keyframes match-ball-tackled {
     0% {
       transform: translateX(calc(var(--way) * calc(-62cqw + 20cqh)));
     }
@@ -4210,7 +4272,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes turf {
+  @keyframes match-turf {
     0%,
     48% {
       opacity: 0;
@@ -4229,7 +4291,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes run-up {
+  @keyframes match-run-up {
     0% {
       transform: translateX(calc(var(--way) * -62cqw));
     }
@@ -4254,7 +4316,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick {
+  @keyframes match-kick {
     0%,
     8%,
     24%,
@@ -4283,7 +4345,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes line-up {
+  @keyframes match-line-up {
     0% {
       transform: translateX(calc(var(--way) * 62cqw));
     }
@@ -4306,13 +4368,13 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes jump {
+  @keyframes match-jump {
     50% {
       transform: translateY(-16cqh);
     }
   }
 
-  @keyframes sway {
+  @keyframes match-sway {
     0% {
       transform: translateX(-6cqh);
     }
@@ -4322,7 +4384,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes dive {
+  @keyframes match-dive {
     16% {
       transform: translateY(-14cqh) rotate(calc(var(--way) * var(--dive)));
     }
@@ -4333,7 +4395,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-goal {
+  @keyframes match-kick-goal {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4353,7 +4415,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-save {
+  @keyframes match-kick-save {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4373,7 +4435,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-miss {
+  @keyframes match-kick-miss {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4389,7 +4451,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes kick-woodwork {
+  @keyframes match-kick-woodwork {
     0%,
     54% {
       transform: translateX(var(--spot));
@@ -4417,19 +4479,19 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes lunge {
+  @keyframes match-lunge {
     50% {
       transform: translateX(var(--lunge)) rotate(4deg);
     }
   }
 
-  @keyframes ball-roll {
+  @keyframes match-ball-roll {
     to {
       transform: rotate(calc(var(--way) * 360deg));
     }
   }
 
-  @keyframes ball-pass {
+  @keyframes match-ball-pass {
     0% {
       transform: translate(var(--start));
     }
@@ -4453,7 +4515,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-lost {
+  @keyframes match-ball-lost {
     0% {
       transform: translate(var(--start));
     }
@@ -4473,7 +4535,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-goal {
+  @keyframes match-ball-goal {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4489,7 +4551,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-save {
+  @keyframes match-ball-save {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4509,7 +4571,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-miss {
+  @keyframes match-ball-miss {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4525,7 +4587,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes ball-woodwork {
+  @keyframes match-ball-woodwork {
     0% {
       transform: translateY(-45cqh);
     }
@@ -4546,7 +4608,7 @@ html:has(.bottom) {
   }
 
   /* From far away to too close. */
-  @keyframes shout {
+  @keyframes match-shout {
     0% {
       opacity: 0;
       transform: scale(0.1) rotate(-10deg);
@@ -4572,7 +4634,7 @@ html:has(.bottom) {
     }
   }
 
-  @keyframes cheer {
+  @keyframes match-cheer {
     to {
       transform: translateY(-14px);
     }
@@ -5116,6 +5178,12 @@ html:has(.bottom) {
   text-align: center;
 }
 
+/* Large enough for a finger, and as far from the first row. */
+.board > .check {
+  align-self: center;
+  margin-top: -0.4rem;
+}
+
 .board > .invitation {
   align-self: center;
 }
@@ -5221,7 +5289,15 @@ html:has(.bottom) {
 }
 
 .pages .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
   justify-content: center;
+}
+
+.pages .button {
+  padding: 0 0.6rem;
+  font-size: 0.9rem;
 }
 
 .league {
@@ -5276,8 +5352,32 @@ html:has(.bottom) {
   outline-offset: -2px;
 }
 
+/* A computer is wide and low: the checkbox stands next to what comes first, and the rank is told on one line. */
+@media (width >= 768px) {
+  .board > .check:has(+ :is(.field, .standing)) {
+    z-index: 1;
+    align-self: flex-end;
+    margin: 0 0 -3.15rem;
+  }
+
+  .board > .check + :is(.field, .standing) {
+    min-height: 2.75rem;
+    margin-right: 18rem;
+  }
+
+  .board > .field + .standing {
+    display: flex;
+    gap: 0 1.5rem;
+    justify-content: center;
+  }
+}
+
 /* A phone has no room for the trophies, and every line counts. */
 @media (width < 768px) {
+  .pages p {
+    flex-basis: 100%;
+  }
+
   .room {
     padding: 0;
     border: 0;
@@ -5289,7 +5389,7 @@ html:has(.bottom) {
 
   .turns {
     gap: 0 0.5rem;
-    margin: -0.4rem 0;
+    margin-top: -0.4rem;
   }
 
   .turn {
@@ -5406,6 +5506,13 @@ html:has(.bottom) {
   #root:has(.bottom) :is(.long, .tactics) {
     flex: 1 1 0;
     min-height: 11rem;
+  }
+
+  /* The rows give way first: the board never leaves the room, which would hide it. */
+  #root:has(.bottom) .board .long {
+    min-height: 4.5rem;
+    /* What is only read aloud scrolls with its row, not outside the board. */
+    position: relative;
   }
 
   #root:has(.bottom) .room {

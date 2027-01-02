@@ -74,7 +74,7 @@ test("a visitor has no purse, and the language at the top", async () => {
   expect(within(purse()).queryByText("Coins")).toBeNull();
 });
 
-test("the player's sheet shows the skills with the gear, what is worn, and leads to the dressing room", async () => {
+test("the player's sheet shows the skills with the gear, what is worn, and opens the locker", async () => {
   serve({ "GET /api/me": ok({ ...ZOE, player: { ...ZOE.player!, outfit: { shirt: "bin-bag" } } }) });
   history.replaceState(null, "", "/");
   render(<App />);
@@ -82,17 +82,17 @@ test("the player's sheet shows the skills with the gear, what is worn, and leads
   // The bin bag gives two points of stamina.
   await vi.waitFor(() => expect(within(sheet).getByText("Stamina").closest("li")!.textContent).toBe("Stamina 12"));
   expect(within(sheet).getByText("Shooting").closest("li")!.textContent).toBe("Shooting 10");
-  expect(within(sheet).getByRole("link", { name: "Head: nothing" })).toBeTruthy();
-  await userEvent.click(within(sheet).getByRole("link", { name: "Shirt: Bin bag" }));
-  expect(location.pathname).toBe("/wardrobe");
+  expect(within(sheet).getByRole("button", { name: "Head: nothing" })).toBeTruthy();
+  await userEvent.click(within(sheet).getByRole("button", { name: "Shirt: Bin bag" }));
+  expect(screen.getByRole("dialog", { name: "Locker" })).toBeTruthy();
 });
 
 test("a screen outside the bar has a button to the one before", async () => {
   const back = () => within(purse()).queryByRole("button", { name: "Back" });
   await open("/snacks");
   expect(back()).toBeNull();
-  await userEvent.click(await screen.findByRole("link", { name: "Dressing room" }));
-  expect(location.pathname).toBe("/wardrobe");
+  await userEvent.click(screen.getByRole("link", { name: "Settings" }));
+  expect(location.pathname).toBe("/settings");
   await userEvent.click(back()!);
   await vi.waitFor(() => expect(location.pathname).toBe("/snacks"));
   expect(back()).toBeNull();

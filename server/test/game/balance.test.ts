@@ -87,7 +87,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
         return WEIGHTS[position][skill]! * trainingThousandths(skills[skill] + (parts[skill] ?? 0) / 1000, trainingEnergy(skill, minutes), bonus) / cost;
       };
       const best = comes(day) ? trainings.filter((offer) => offer.energy <= energy).toSorted((a, b) => gain(b) - gain(a))[0] : undefined;
-      const bargains = shop.map((id) => {
+      const bargains = shop.filter((id) => itemPrice(ITEMS[id]!) !== null).map((id) => {
         const replaced = worn.find((other) => ITEMS[other]!.slot === ITEMS[id]!.slot);
         const outfit = [...worn.filter((other) => other !== replaced), id];
         const cost = itemPrice(ITEMS[id]!)!;
