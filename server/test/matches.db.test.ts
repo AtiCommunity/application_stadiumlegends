@@ -5,6 +5,7 @@ import type { Match, Me, Profile, Progress } from "../src/api.ts";
 import { CLUBS } from "../src/content/clubs.ts";
 import { FORMATION } from "../src/game/formation.ts";
 import { ACTIONS, type Lineup, type PlayedMatch } from "../src/game/match.ts";
+import { schedule } from "../src/game/schedule.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { readPlayer } from "../src/accounts/accounts.ts";
 import { deleteOldMatches } from "../src/matches/clean.ts";
