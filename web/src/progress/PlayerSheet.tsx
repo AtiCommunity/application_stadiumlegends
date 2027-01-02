@@ -1,17 +1,16 @@
 /** The player at a glance: portrait, skills, and what is worn. At the top of every screen about the player. */
 import type { Player } from "../../../server/src/api.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
-import { SLOTS, totalSkills, type Outfit } from "../../../server/src/game/gear.ts";
+import { itemOf, type Outfit, SLOTS, totalSkills } from "../../../server/src/game/gear.ts";
 import { SKILLS_OF, type Skills } from "../../../server/src/game/skills.ts";
 import { Likeness } from "../character/Character.tsx";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { LockerIcon, PencilIcon, SLOT_ICONS } from "../icons.tsx";
 import { shirtOf } from "../matches/shirts.ts";
 import { SkillBar } from "./SkillBar.tsx";
 import { News, OutOfReach } from "./Status.tsx";
 import { useProgress } from "./useProgress.tsx";
+import { itemName } from "./names.ts";
 
 /** What the item tried on would change. */
 function Arrow({ change }: { change: number }) {
@@ -48,7 +47,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
   const { t } = useLocale();
   const { known } = useProgress();
   const progress = typeof known === "object" ? known.progress : null;
-  const place = looked === null ? null : ITEMS[looked]?.slot ?? null;
+  const place = looked === null ? null : itemOf(looked)?.slot ?? null;
   const total = progress && totalSkills(progress.skills, place ? { ...outfit, [place]: looked! } : outfit, player.position);
   const skills = SKILLS_OF[player.position];
   if (total) for (const skill of skills) total[skill] += gain[skill] ?? 0;
@@ -72,7 +71,7 @@ export function Sheet({ player, outfit = player.outfit, looked = null, gain = {}
         <ul className="slots">
           {SLOTS.map((slot) => {
             const item = outfit[slot];
-            const name = `${t(`slot.${slot}`)}${t("sheet.colon")} ${item ? t(`item.${item}` as MessageKey) : t("sheet.empty")}`;
+            const name = `${t(`slot.${slot}`)}${t("sheet.colon")} ${item ? itemName(t, item) : t("sheet.empty")}`;
             return (
               <li key={slot} className={slot === place ? "looked" : undefined}>
                 <button type="button" aria-label={name} title={name} className={item ? "worn-slot" : undefined} onClick={onLocker}>

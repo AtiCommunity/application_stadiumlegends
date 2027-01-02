@@ -1,7 +1,8 @@
 import { expect, test } from "vitest";
 import { FOODS } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
-import { itemBonus, itemPrice, SLOTS, totalSkills, type Item } from "../../src/game/gear.ts";
+import { itemBonus, itemOf, itemPrice, itemsAt, outfitOf, SLOTS, totalSkills, type Item } from "../../src/game/gear.ts";
+import { payAt } from "../../src/game/jobs.ts";
 import { POSITIONS } from "../../src/look.ts";
 import { SKILL_OF, SKILLS, SKILLS_OF, STARTING_SKILLS } from "../../src/game/skills.ts";
 
@@ -60,4 +61,26 @@ test("two dishes and a drink for every skill of each position, and two drinks fo
     expect(own.toSorted()).toEqual(["dish 1", "dish 4", "match 1"]);
   }
   for (const kind of ["pay", "speed"]) expect(foods.filter((food) => food.kind === kind).map(({ level }) => level)).toEqual([1, 4]);
+});
+
+test("above level 10 every item comes back better, ten levels later, and there is always a next time", () => {
+  for (const id of ["bin-bag+0", "bin-bag+x", "gone+1", "wire-halo+1", "bin-bag+99999"]) expect(itemOf(id), id).toBeNull();
+  expect(itemOf("bin-bag+2")).toEqual({ ...ITEMS["bin-bag"], level: 21 });
+  expect(outfitOf(["bin-bag+2"])).toEqual({ shirt: "bin-bag+2" });
+  expect(totalSkills(STARTING_SKILLS, { shirt: "bin-bag+2" }, "forward").stamina).toBe(10 + 42);
+  expect(itemsAt(10)).toEqual(Object.entries(ITEMS));
+  for (const level of [11, 20, 35, 100]) {
+    const there = itemsAt(level);
+    expect(there).toHaveLength(items.length);
+    for (const [id, item] of there) {
+      expect(itemOf(id)).toEqual(item);
+      if (item.rarity !== "legendary") expect(level - item.level, id).toBeLessThan(10);
+      expect(item.level).toBeLessThanOrEqual(level);
+    }
+  }
+});
+
+test("above level 10 an item always costs as many hours of work", () => {
+  const hours = (level: number) => itemPrice({ slot: "head", level, rarity: "plain", traits: ["finishing"] })! / payAt(level);
+  for (const level of [11, 15, 30, 100]) expect(hours(level) / hours(10)).toBeCloseTo(1, 2);
 });

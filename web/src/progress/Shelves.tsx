@@ -1,12 +1,12 @@
 /** What is worn, on the shelves of the shop or of the locker. */
 import type { ReactNode } from "react";
 import type { Player, Progress } from "../../../server/src/api.ts";
-import { ITEMS } from "../../../server/src/content/items.ts";
+import { itemOf } from "../../../server/src/game/gear.ts";
 import { ItemDrawing } from "../character/ItemDrawing.tsx";
-import type { MessageKey } from "../i18n/index.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { ItemCard } from "./ItemCard.tsx";
 import { Stand, type StandProps } from "./Stand.tsx";
+import { itemName } from "./names.ts";
 
 interface ShelvesProps extends Omit<StandProps, "name" | "drawing" | "kind" | "children"> {
   player: Player;
@@ -22,9 +22,9 @@ export function Shelves({ player, progress, facts, children, ...stand }: Shelves
   return (
     <Stand
       {...stand}
-      name={(item) => t(`item.${item}` as MessageKey)}
+      name={(item) => itemName(t, item)}
       drawing={(item) => <ItemDrawing item={item} />}
-      kind={(item) => ITEMS[item]!.rarity}
+      kind={(item) => itemOf(item)!.rarity}
     >
       {(item) => (
         <ItemCard key={item} item={item} player={player} progress={progress} facts={facts?.(item) ?? []}>

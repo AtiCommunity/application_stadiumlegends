@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { FOODS, type Dish, type Drink } from "../../src/content/foods.ts";
 import { ITEMS } from "../../src/content/items.ts";
 import { dishPoints, drawSnacks, drinkBonus, foodPrice } from "../../src/game/food.ts";
-import { itemPrice, resalePrice } from "../../src/game/gear.ts";
+import { itemOf, itemPrice, resalePrice } from "../../src/game/gear.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { drawShop, findAtWork, renewalAfter } from "../../src/game/shop.ts";
 
@@ -123,4 +123,11 @@ test("a job leaves something to wear about once in fifty hours, never legendary,
   const all = [...new Set(won)];
   expect(new Set(find(10, 5, all.slice(1)))).toEqual(new Set(all.slice(0, 1)));
   expect(find(10, 5, all)).toEqual([]);
+});
+
+test("the shop keeps getting better with popularity", () => {
+  for (const level of [12, 25, 60]) for (let day = 1; day <= 10; day++) {
+    const levels = draw(`${day}`, level).map((id) => itemOf(id)!).filter(({ rarity }) => rarity !== "legendary").map((item) => item.level);
+    expect(Math.min(...levels), `level ${level}`).toBeGreaterThan(level - 6);
+  }
 });

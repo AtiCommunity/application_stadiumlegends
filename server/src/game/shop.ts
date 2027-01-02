@@ -1,5 +1,4 @@
-import { ITEMS } from "../content/items.ts";
-import { itemPrice } from "./gear.ts";
+import { itemPrice, itemsAt } from "./gear.ts";
 import { SETTINGS } from "./settings.ts";
 
 const SPAN = SETTINGS.shop.hours * 3_600_000;
@@ -20,7 +19,7 @@ export function pick(
   return [...others, ...draw(ids.filter((id) => seen.includes(id)), count - others.length)];
 }
 
-const allowed = (level: number, without: readonly string[]) => Object.entries(ITEMS).filter(([id, item]) => item.level <= level && !without.includes(id));
+const allowed = (level: number, without: readonly string[]) => itemsAt(level).filter(([id]) => !without.includes(id));
 
 /** What a job leaves to the player by chance, among all that is sold for coins at their level. Nothing that they own or that is in their shop. */
 export function findAtWork(random: () => number, { level, hours, without }: { level: number; hours: number; without: readonly string[] }): string | null {
