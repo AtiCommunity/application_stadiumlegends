@@ -11,7 +11,7 @@ import type { SessionCookie } from "../security/guard.ts";
 const body = (properties: Record<string, object>) =>
   ({ body: { type: "object", additionalProperties: false, required: Object.keys(properties), properties } });
 
-export function progressRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie, { show, act, visit }: Actions): void {
+export function progressRoutes(app: FastifyInstance, deps: Deps, session: SessionCookie, { show, act, visit, spinDaily }: Actions): void {
   const { pool } = deps;
   const options = { preHandler: session.require, config: { rateLimit: { max: 120, timeWindow: "1 minute" } } };
 
@@ -26,6 +26,9 @@ export function progressRoutes(app: FastifyInstance, deps: Deps, session: Sessio
 
   app.post("/api/progress/visit", options, async (request, reply) =>
     await visit(request.accountId!) ?? reply.code(401).send({ error: "no_session" }));
+
+  app.post("/api/daily/spin", options, async (request, reply) =>
+    await spinDaily(request.accountId!) ?? reply.code(401).send({ error: "no_session" }));
 
   app.post("/api/progress/cancel", options, async (request, reply) =>
     (await act(request.accountId!, async (client, state) => {

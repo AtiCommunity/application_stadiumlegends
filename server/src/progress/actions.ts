@@ -16,12 +16,12 @@ import { countUnread } from "../letters/letters.ts";
 import { readCard } from "../clubs/read.ts";
 import { readNextMatch } from "../leagues/read.ts";
 import { readStanding } from "../rankings/read.ts";
-import { giveDaily, isGiftWaiting } from "./daily.ts";
+import { showSpin, spin } from "./daily.ts";
 import { bonusOf, changeState, type PlayerState } from "./player.ts";
 import { restock, restockSnacks } from "./shop.ts";
 import { isTrophyWaiting, payTrophies } from "./trophies.ts";
 
-/** What only a visit gives. */
+/** What only a visit or a spin gives. */
 type Given = Pick<Progress, "daily" | "trophies">;
 
 export type Actions = ReturnType<typeof createActions>;
@@ -55,7 +55,8 @@ export function createActions(deps: Deps) {
         : { kind: "training", skill: activity.subject, ...times }),
       reward,
       ...given,
-      waiting: trophyWaiting || isGiftWaiting(state, now),
+      waiting: trophyWaiting,
+      spin: showSpin(state, now),
       match: state.match && { ...state.match, endsAt: state.match.endsAt.toISOString() },
       nextMatch,
       news: { ...news, letters },
@@ -97,11 +98,17 @@ export function createActions(deps: Deps) {
   /** Gives what was waiting for the player, and answers the new progress. */
   async function visit(accountId: number): Promise<Progress | null> {
     const done = await run(accountId, async (client, state, now): Promise<Given> => ({
-      daily: await giveDaily(client, state, now),
+      daily: null,
       trophies: await payTrophies(client, state, now),
     }));
     return done && show(done.state, done.reward, done.now, done.result);
   }
 
-  return { show, act, visit };
+  /** Spins the wheel of the day. */
+  async function spinDaily(accountId: number): Promise<Progress | null> {
+    const done = await run(accountId, spin);
+    return done && show(done.state, done.reward, done.now, { daily: done.result, trophies: [] });
+  }
+
+  return { show, act, visit, spinDaily };
 }

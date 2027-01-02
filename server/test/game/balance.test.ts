@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { dayAfter } from "../../src/game/day.ts";
 import { clubBonus, UPGRADES, upgradePrice, type Levels } from "../../src/game/club.ts";
-import { dailyGift, nextStreak } from "../../src/game/daily.ts";
+import { nextStreak, prizeCoins, spinWheel, WHEEL } from "../../src/game/daily.ts";
 import { dishPoints, drawSnacks, foodOf, foodPrice } from "../../src/game/food.ts";
 import { itemOf, itemPrice, outfitOf, resalePrice, totalSkills } from "../../src/game/gear.ts";
 import { drawJobs } from "../../src/game/jobs.ts";
@@ -30,7 +30,7 @@ const NIGHT = 10;
 const DONATED = 0.2;
 
 /**
- * The talent at the end of each day. Every visit brings the gift of the day. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its energy until none is left, then works `hours`.
+ * The talent at the end of each day. Every visit brings a spin of the wheel. Of the three trainings offered, the player, who knows the combo of the position, takes the one that helps most for its energy until none is left, then works `hours`.
  * With a `club`, they also play four matches a day from their arrival on, present or not, among players worth 80% to
  * 120% of them. They buy the items and the dishes that help most for their price, and sell what they replace. With `members`, they all do the same, give a part of what they earn,
  * and their club buys the cheapest upgrade. Each `career` has its own luck.
@@ -68,8 +68,9 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
     if (comes(day)) {
       streak = nextStreak(lastVisit, streak, dayAfter(MONDAY, day))!;
       lastVisit = dayAfter(MONDAY, day);
-      const gift = dailyGift(streak);
-      if (gift.kind === "coins") coins += gift.amount;
+      const { prize } = WHEEL[spinWheel(random)]!;
+      if (prize === "coins" || prize === "purse") coins += prizeCoins(prize, popularityLevel(popularity));
+      if (prize === "popularity") popularity += SETTINGS.daily.popularity;
     }
     const level = popularityLevel(popularity);
     // The shop changes every ten hours: two of its selections are seen in a day.

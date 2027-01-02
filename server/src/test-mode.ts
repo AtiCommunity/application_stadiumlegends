@@ -114,7 +114,7 @@ export const SHORTCUTS = {
     state.drinks = {};
     await renewShops(client, state, now);
   },
-  /** The next visit counts as the last day of a whole week. */
+  /** The next spin counts as the last day of a whole week. */
   gift: async (_client, state, now) => {
     state.visit = { day: dayAfter(gameDay(now), -1), streak: STREAK - 1 };
   },

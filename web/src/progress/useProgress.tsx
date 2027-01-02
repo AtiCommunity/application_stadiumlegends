@@ -29,9 +29,8 @@ interface ProgressValue {
   closeReward(): void;
   /** No screen has told it yet. */
   untold: boolean;
-  /** The gift of the day, until the player has seen it. */
+  /** What the wheel gave, as long as the game stays open. */
   daily: DailyReward | null;
-  closeDaily(): void;
   /** What the last seasons brought, until the player has seen it. */
   trophies: Trophy[];
   closeTrophies(): void;
@@ -130,7 +129,6 @@ export function ProgressProvider({ children }: { children: ReactNode }) {
       closeReward: () => setReward(null),
       untold: reward !== null && toldOn === null,
       daily,
-      closeDaily: () => setDaily(null),
       trophies,
       closeTrophies: () => setTrophies([]),
       failure,

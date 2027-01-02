@@ -172,12 +172,12 @@ test("popularity climbs ten levels at once", () => withSchema(async (pool) => {
   expect((await read()).popularity).toMatchObject({ level: 11, points: 1380 });
 }));
 
-test("the next visit brings the gift of the seventh day", () => withSchema(async (pool) => {
+test("the next spin is the one of the seventh day", () => withSchema(async (pool) => {
   const { zoe, use, read } = await guest(pool);
-  await zoe.send("POST", "/api/progress/visit");
+  await zoe.send("POST", "/api/daily/spin");
   await use("gift");
-  expect((await zoe.send("POST", "/api/progress/visit")).statusCode).toBe(200);
-  expect((await read()).stars).toBe(SETTINGS.daily.stars.at(-1));
+  expect((await read()).spin).toEqual({ day: 7, ready: true });
+  expect((await zoe.send("POST", "/api/daily/spin")).json()).toMatchObject({ daily: { day: 7, bonus: SETTINGS.daily.stars.at(-1) } });
 }));
 
 test("the shops get other items, and can be renewed for free again", () => withSchema(async (pool) => {
