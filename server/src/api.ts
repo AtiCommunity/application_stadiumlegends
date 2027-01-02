@@ -83,10 +83,14 @@ interface Times {
   endsAt: string;
 }
 
-export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times;
+/** What a job or a training gave. `item`: found at work, for the locker. */
+export type Gains = { kind: "job"; job: string; coins: number; popularity: number; item: string | null } | { kind: "training"; skill: Skill; points: number; coins: number; stars: number };
 
-/** What a finished activity gave. `item`: found at work, now in the locker. */
-export type Reward = { kind: "job"; job: string; coins: number; popularity: number; item: string | null } | { kind: "training"; skill: Skill; points: number; coins: number; stars: number };
+/** `gains`: fixed when it ends, they wait for the player to collect them. Null before. */
+export type Activity = ({ kind: "job"; job: string; coins: number } | { kind: "training"; skill: Skill }) & Times & { gains: Gains | null };
+
+/** What the player has just collected. */
+export type Reward = Gains | { kind: "physio"; energy: number };
 
 /** What a season brought to a player. */
 export interface Trophy {
@@ -170,10 +174,12 @@ export interface Progress {
   coins: number;
   stars: number;
   energy: number;
-  /** When the next point comes back. Null when busy, or with all of them. */
+  /** When the next point comes back. Null while something is under way, or with all of them. */
   nextEnergyAt: string | null;
   /** How many today. */
   physioVisits: number;
+  /** The energy of the last visit, until it is collected. */
+  physioWaiting: number;
   /** Finished today: a given one brings a star. */
   trainingsToday: number;
   skills: Skills;
@@ -199,7 +205,7 @@ export interface Progress {
   /** In the overall ranking. Null when the account has just been deleted. */
   standing: PlayerStanding | null;
   record: CareerRecord;
-  /** The latest match. Once over, collecting credits its reward, which settles it. */
+  /** The latest match. Once over, its reward is credited without asking, which settles it. */
   match: { id: number; endsAt: string; settled: boolean } | null;
   jobs: JobOffer[];
   trainings: TrainingOffer[];

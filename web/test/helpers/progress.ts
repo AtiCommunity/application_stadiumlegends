@@ -12,6 +12,7 @@ export const PROGRESS: Progress = {
   energy: 100,
   nextEnergyAt: null,
   physioVisits: 0,
+  physioWaiting: 0,
   trainingsToday: 0,
   skills: STARTING_SKILLS,
   talent: 50,
@@ -44,7 +45,7 @@ export const PROGRESS: Progress = {
 export const TRAINING: Progress = {
   ...PROGRESS,
   energy: 90,
-  activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z" },
+  activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:59:00.000Z", endsAt: "2027-01-04T12:04:00.000Z", gains: null },
 };
 
 /** Eight items of a beginner, and an empty wardrobe. */

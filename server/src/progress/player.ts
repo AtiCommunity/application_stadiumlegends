@@ -1,5 +1,6 @@
 /** The player's progress in the database. */
 import type pg from "pg";
+import type { Gains } from "../api.ts";
 import type { Drink } from "../content/foods.ts";
 import { transaction } from "../db/pool.ts";
 import type { Levels } from "../game/club.ts";
@@ -13,6 +14,17 @@ import { drawShop, renewalAfter } from "../game/shop.ts";
 import { SKILLS, talentPoints, type Skill, type Skills } from "../game/skills.ts";
 import type { Position } from "../look.ts";
 import { oldestKept } from "../matches/clean.ts";
+
+interface Times {
+  coins: number;
+  /** Of a skill, in thousandths. */
+  points: number;
+  popularity: number;
+  startedAt: Date;
+  endsAt: Date;
+  /** Fixed once it is over, until the player collects them. */
+  gains: Gains | null;
+}
 
 /** The drink under way of each kind. */
 export type Drinks = Partial<Record<Drink["kind"], { id: string; until: Date }>>;
@@ -31,8 +43,12 @@ export interface PlayerState {
   energy: number;
   /** Today. */
   physioVisits: number;
+  /** The energy of the last visit, until the player collects it. */
+  physioWaiting: number;
   /** Trainings finished today. */
   trainingsToday: number;
+  /** The last day something was saved, and the trainings finished on that day. */
+  saved: { day: string; trainings: number };
   jobDraw: number;
   trainingDraw: number;
   /** The last skill trained since the last job. */
@@ -41,9 +57,7 @@ export interface PlayerState {
   trainingCombo: number;
   /** The upgrades of the club. */
   levels: Levels;
-  activity: { kind: "job"; subject: string; coins: number; points: number; popularity: number; startedAt: Date; endsAt: Date }
-    | { kind: "training"; subject: Skill; coins: number; points: number; popularity: number; startedAt: Date; endsAt: Date }
-    | null;
+  activity: ({ kind: "job"; subject: string } | { kind: "training"; subject: Skill }) & Times | null;
   /** The wardrobe, oldest first. */
   owned: { item: string; worn: boolean }[];
   /** What is offered, until it changes. Null: sold to the player. */
@@ -63,18 +77,18 @@ export interface PlayerState {
 
 type Row = Skills & {
   position: Position; talent_points: number; popularity: number; coins: number; stars: number;
-  energy: number; energy_at: Date; energy_day: string; physio_visits: number; trainings_today: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
+  energy: number; energy_at: Date; energy_day: string; physio_visits: number; physio_waiting: number; trainings_today: number; job_draw: number; training_draw: number; training_last: Skill | null; training_combo: number; skill_parts: Partial<Skills>;
   shop_until: Date; shop_items: (string | null)[]; snacks_until: Date; snacks: (string | null)[]; drinks: Partial<Record<string, { id: string; until: string }>>; eaten: Partial<Skills>; visit_day: string; visit_streak: number; free_renewals: PlayerState["freeRenewals"];
 };
 
 async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, lock: "" | "FOR UPDATE"): Promise<PlayerState | null> {
   const { rows: [row] } = await db.query<Row>(
-    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, trainings_today, job_draw, training_draw, training_last, training_combo, skill_parts,
+    `SELECT position, ${SKILLS.join(", ")}, talent_points, popularity, coins, stars, energy, energy_at, energy_day, physio_visits, physio_waiting, trainings_today, job_draw, training_draw, training_last, training_combo, skill_parts,
        shop_until, shop_items, snacks_until, snacks, drinks, eaten, visit_day, visit_streak, free_renewals
      FROM players WHERE account_id = $1 ${lock}`, [accountId]);
   if (!row) return null;
   const { rows: [activity] } = await db.query<NonNullable<PlayerState["activity"]>>(
-    `SELECT kind, subject, coins, points, popularity, started_at AS "startedAt", ends_at AS "endsAt" FROM activities WHERE account_id = $1`, [accountId]);
+    `SELECT kind, subject, coins, points, popularity, started_at AS "startedAt", ends_at AS "endsAt", gains FROM activities WHERE account_id = $1`, [accountId]);
   const { rows: wardrobe } = await db.query<PlayerState["owned"][number]>(
     "SELECT item, worn FROM owned_items WHERE account_id = $1 ORDER BY bought_at, item", [accountId]);
   const { rows: [levels] } = await db.query<Levels>(
@@ -85,9 +99,10 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
   const owned = wardrobe.filter(({ item }) => itemOf(item) !== null);
   const today = gameDay(now);
   const level = popularityLevel(row.popularity);
+  const found = itemIn(activity?.gains);
   const newShop = () => {
     const until = renewalAfter(row.shop_until, now);
-    return { items: drawShop(createRandom(`${accountId}:${until.toISOString()}`), { level, owned: owned.map(({ item }) => item) }), until };
+    return { items: drawShop(createRandom(`${accountId}:${until.toISOString()}`), { level, owned: [...owned.map(({ item }) => item), ...found] }), until };
   };
   const newSnacks = () => {
     const until = renewalAfter(row.snacks_until, now);
@@ -104,7 +119,9 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     stars: row.stars,
     energy: energyNow({ energy: row.energy, at: row.energy_at }, activity?.endsAt ?? null, now),
     physioVisits: row.energy_day === today ? row.physio_visits : 0,
+    physioWaiting: row.physio_waiting,
     trainingsToday: row.energy_day === today ? row.trainings_today : 0,
+    saved: { day: row.energy_day, trainings: row.trainings_today },
     jobDraw: row.job_draw,
     trainingDraw: row.training_draw,
     trainingLast: row.training_last,
@@ -124,6 +141,11 @@ async function read(db: pg.Pool | pg.PoolClient, accountId: number, now: Date, l
     match: match ?? null,
   };
 }
+
+const itemIn = (gains: Gains | null | undefined): string[] => (gains?.kind === "job" && gains.item !== null ? [gains.item] : []);
+
+/** What the player has, with what waits to be collected: neither the shop nor chance may bring it a second time. */
+export const belongings = ({ owned, activity }: PlayerState): string[] => [...owned.map(({ item }) => item), ...itemIn(activity?.gains)];
 
 /** What the drink of this kind adds, 0 without one. */
 export function bonusOf({ drinks }: PlayerState, kind: Drink["kind"]): number {
@@ -154,13 +176,13 @@ export async function changeStateIn<T>(client: pg.PoolClient, accountId: number,
   const result = await change(state, client);
   state.talentPoints = talentPoints(totalSkills(state.skills, outfitIn(state), state.position), state.position);
   await client.query(
-    `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 25}`).join(", ")},
+    `UPDATE players SET ${SKILLS.map((skill, index) => `${skill} = $${index + 26}`).join(", ")},
        position = $2, talent_points = $3, popularity = $4, coins = $5, stars = $6, energy = $7, energy_at = $20, energy_day = $8, job_draw = $9,
-       shop_until = $21, snacks = $22, snacks_until = $23, shop_items = $10, drinks = $11, eaten = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19, trainings_today = $24
+       shop_until = $21, snacks = $22, snacks_until = $23, shop_items = $10, drinks = $11, eaten = $12, skill_parts = $13, visit_day = $14, visit_streak = $15, physio_visits = $16, training_draw = $17, training_combo = $18, training_last = $19, trainings_today = $24, physio_waiting = $25
      WHERE account_id = $1`,
     [accountId, state.position, state.talentPoints, state.popularity, state.coins, state.stars, state.energy, gameDay(now), state.jobDraw,
       state.shop.items, state.drinks, state.eaten, state.skillParts, state.visit.day, state.visit.streak,
-      state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until, state.snacks.items, state.snacks.until, state.trainingsToday,
+      state.physioVisits, state.trainingDraw, state.trainingCombo, state.trainingLast, now, state.shop.until, state.snacks.items, state.snacks.until, state.trainingsToday, state.physioWaiting,
       ...SKILLS.map((skill) => state.skills[skill])],
   );
   return { state, result };

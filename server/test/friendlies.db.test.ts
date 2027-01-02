@@ -19,7 +19,7 @@ import { startGame } from "./helpers/game.ts";
 interface Stored { id: number; kick_off: Date; ends_at: Date; home_club: { game: string | null; name: string | null }; away_club: Stored["home_club"]; home: Lineup; away: Lineup }
 const friendlies = async (pool: pg.Pool) => (await pool.query<Stored>("SELECT * FROM matches WHERE kind = 'friendly' ORDER BY id")).rows;
 const latest = async (browser: Browser) => (await browser.send("GET", "/api/matches/latest")).json<Match>();
-const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/collect")).json<Progress>();
+const collect = async (browser: Browser) => (await browser.send("POST", "/api/progress/settle")).json<Progress>();
 const at = (game: Game, time: string) => {
   game.clock.now = new Date(time);
   return game.clock.now;

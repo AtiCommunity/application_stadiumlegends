@@ -190,9 +190,9 @@ test("a league that does not exist is not found", async () => {
 
 test("the home screen shows the rank, the league and the next opponent, and follows a training", async () => {
   const before = { ...PROGRESS, standing: { rank: 12, change: -2, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false }, nextMatch: { ...PROGRESS.nextMatch, opponent: badge("mud") } };
-  const training = { ...before, activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:54:00.000Z", endsAt: "2027-01-04T12:00:00.000Z" } };
+  const training = { ...before, activity: { kind: "training", skill: "shooting", startedAt: "2027-01-04T11:54:00.000Z", endsAt: "2027-01-04T12:00:00.000Z", gains: null } };
   const after = { ...before, standing: { rank: 11, change: -1, rival: null, guest: false } };
-  open("/", { "GET /api/progress": ok(training), "POST /api/progress/collect": ok(after) });
+  open("/", { "GET /api/progress": ok(training), "POST /api/progress/settle": ok(after) });
   expect((await screen.findByRole("link", { name: "#11" })).getAttribute("href")).toBe("/rankings");
   expect(screen.getByText("down 1 today")).toBeTruthy();
   expect(screen.getByRole("link", { name: "#5 in the Sunday Morning League, group 1" }).getAttribute("href")).toBe("/leagues/2/1");
