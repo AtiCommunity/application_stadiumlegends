@@ -32,7 +32,10 @@ function open(path: string, routes: Parameters<typeof serve>[0] = {}) {
 
 test("the ranking of the players marks the reader, in sight, and the players of the game", async () => {
   open("/");
+  // The cup opens the league of the club first.
   await userEvent.click(await screen.findByRole("link", { name: "Rankings" }));
+  expect(await screen.findByRole("heading", { level: 1, name: "Sunday Morning League, group 1" })).toBeTruthy();
+  await userEvent.click(screen.getByRole("link", { name: "Players" }));
   const row = async (name: string) => (await screen.findByText(name, { selector: "strong" })).closest("li")!;
   const own = await row("Zoé");
   expect(within(own).getByText("You")).toBeTruthy();
@@ -72,7 +75,7 @@ test("the ranking of the season may be empty, and a server out of reach is asked
 test("the ranking of the clubs leads to the league of the reader, whose zones are written", async () => {
   open("/rankings/clubs");
   expect((await screen.findByText("Your club")).closest("li")!.textContent).toContain("34 pts");
-  await userEvent.click(screen.getByRole("link", { name: "My league" }));
+  await userEvent.click(screen.getByRole("link", { name: "League" }));
   expect(await screen.findByRole("heading", { level: 1, name: "Sunday Morning League, group 1" })).toBeTruthy();
   expect(screen.getByText("Round 12 of 105. Final whistle on February 1.")).toBeTruthy();
   const rows = screen.getAllByRole("row").slice(1);
@@ -81,7 +84,7 @@ test("the ranking of the clubs leads to the league of the reader, whose zones ar
     .toBe("up up - - - - - - - - - - down down down down");
   expect(within(rows[1]!).getByText("Your club")).toBeTruthy();
   const around = within(screen.getByRole("navigation", { name: "Other leagues" }));
-  expect(around.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/leagues/1/1", "/leagues/3/1", "/leagues/3/2", "/rankings/clubs"]);
+  expect(around.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/leagues/1/1", "/leagues/3/1", "/leagues/2/2"]);
 });
 
 test("a league that does not exist is not found", async () => {
