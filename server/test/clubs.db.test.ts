@@ -259,6 +259,16 @@ test("the substitutes of a club are shown with it, are those of its matches, and
   for (const { name } of after.substitutes) expect(before.substitutes.map((one) => one.name)).toContain(name);
 }));
 
+test("the gear of the best member counts for the substitutes too", () => withSchema(async (pool) => {
+  const zoe = await member(await startGame(pool), pool, "Zoé");
+  await found(zoe, "Les Bidons");
+  await pool.query("INSERT INTO owned_items (account_id, item, worn, bought_at) SELECT account_id, 'bin-bag+100', true, now() FROM players");
+  const { inside, substitutes } = await clubOf(zoe);
+  const best = Math.max(...inside!.lineup.map(({ strength }) => strength!));
+  expect(best).toBeGreaterThan(10_000);
+  for (const { talent } of substitutes) expect(talent).toBe(Math.floor(best / 2));
+}));
+
 test("the fictional players of a club run by the game are shown in the same way", () => withSchema(async (pool) => {
   const game = await startGame(pool);
   const ada = await guest(game, "Ada");
