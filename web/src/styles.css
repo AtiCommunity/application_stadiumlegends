@@ -1,3 +1,7 @@
+/* A computer, or a tablet or a phone on its side: wide enough for two columns. Upright, a tablet is a large phone. */
+@custom-media --wide (width >= 768px) and (orientation: landscape);
+@custom-media --narrow (width < 768px) or (orientation: portrait);
+
 :root {
   --sky: #1767d8;
   --board: #123f70;
@@ -17,6 +21,19 @@
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+}
+
+/* A tablet is held as far as a phone, or a little further: the same picture, as large as it allows. */
+@media (orientation: portrait) {
+  :root {
+    font-size: clamp(16px, min(100vw / 32, 100dvh / 42), 36px);
+  }
+}
+
+@media (--wide) and (height >= 480px) and (pointer: coarse) {
+  :root {
+    font-size: clamp(16px, min(100vw / 62, 100dvh / 40.5), 32px);
+  }
 }
 
 * {
@@ -194,14 +211,14 @@ body {
   overflow-y: auto;
 }
 
-@media (width < 768px) {
+@media (--narrow) {
   .letter-box[data-open] > section,
   .letter-box:not([data-open]) > .letter-page {
     display: none;
   }
 }
 
-@media (width >= 768px) {
+@media (--wide) {
   .letter-box {
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   }
@@ -327,7 +344,7 @@ body {
 }
 
 /* The frame starts right below: everything stands in the middle of what it leaves. */
-@media (width >= 768px) {
+@media (--wide) {
   .top:has(.purse) {
     align-items: start;
     padding-top: 0;
@@ -772,7 +789,7 @@ button.quiet {
 }
 
 /* On a computer there is room for the gear under the skills. */
-@media (width >= 768px) {
+@media (--wide) {
   .home .player-sheet {
     grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
   }
@@ -1017,7 +1034,7 @@ button.quiet {
 }
 
 /* On a phone, the long names have the wide column. */
-@media (width < 768px) {
+@media (--narrow) {
   .notebook dl {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
@@ -1331,7 +1348,7 @@ button.quiet {
 }
 
 /* On a larger one, the logo starts next to the languages, without covering them. */
-@media (width >= 768px) {
+@media (--wide) {
   #root:not(:has(.bottom)) .studio > .intro {
     width: calc(100% - 24rem);
     margin: -3rem auto 0;
@@ -1339,7 +1356,7 @@ button.quiet {
 }
 
 /* On the first screen of a phone, the name of the game stands next to the languages. */
-@media (width < 768px) {
+@media (--narrow) {
   #root:not(:has(.bottom)) .studio > .intro {
     display: flex;
     align-items: center;
@@ -1379,7 +1396,7 @@ button.quiet {
 }
 
 /* Two by two on every phone but the narrowest, even in a window above the screen. */
-@media (340px <= width < 480px) {
+@media (--narrow) and (width >= 340px) {
   .features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2196,7 +2213,7 @@ button.quiet {
   }
 }
 
-@media (min-width: 640px) {
+@media (width >= 640px) and (orientation: landscape) {
   .stage:not(.under-way) {
     grid-template-rows: auto minmax(0, 1fr);
   }
@@ -2505,7 +2522,7 @@ button.quiet {
   font-size: 0.9rem;
 }
 
-@media (width < 768px) {
+@media (--narrow) {
   :is(.closet.shop, .changing-room) .tagline {
     display: none;
   }
@@ -2565,7 +2582,7 @@ button.quiet {
   flex-basis: 11rem;
 }
 
-@media (width < 768px) {
+@media (--narrow) {
   .closet.shop .panel {
     gap: 0.25rem;
   }
@@ -2586,7 +2603,7 @@ button.quiet {
 }
 
 /* On a computer, the player stands next to the shelves. */
-@media (min-width: 768px) {
+@media (--wide) {
   .closet {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
@@ -2617,7 +2634,7 @@ button.quiet {
 }
 
 /* As in the original game: the player above, and below the seller between two shelves of four. */
-@media (min-width: 768px) {
+@media (--wide) {
   :is(.closet.shop, .changing-room) {
     display: flex;
     gap: 0.4rem;
@@ -2937,7 +2954,7 @@ button.quiet {
   }
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .popup-content {
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0.5rem 0.75rem;
@@ -3072,7 +3089,7 @@ button.quiet {
 }
 
 /* On a phone, the drawing alone until it is open. */
-@media (width < 768px) {
+@media (--narrow) {
   .test-tools:not([open]) summary span {
     position: absolute;
     width: 1px;
@@ -3082,7 +3099,7 @@ button.quiet {
   }
 }
 
-@media (width >= 768px) {
+@media (--wide) {
   .test-tools {
     top: env(safe-area-inset-top);
   }
@@ -3112,7 +3129,7 @@ button.quiet {
 }
 
 /* On a phone, the button to the screen before takes the place of the letters. */
-@media (width < 768px) or (height < 480px) {
+@media (--narrow) or (height < 480px) {
   .tools .letters:has(+ button) {
     display: none;
   }
@@ -3157,7 +3174,7 @@ button.quiet {
   grid-column: 1 / -1;
 }
 
-@media (width >= 768px) {
+@media (--wide) {
   .test-tools .gains > div {
     grid-template-columns: 10rem repeat(3, 1fr);
   }
@@ -3257,7 +3274,7 @@ html:has(.bottom) {
 }
 
 /* The last name would leave a narrow phone. */
-@media (max-width: 480px) {
+@media (--narrow) {
   .tabs a:last-child .here {
     right: -0.4rem;
     left: auto;
@@ -3435,7 +3452,7 @@ html:has(.bottom) {
   text-align: end;
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .one-club > .intro {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     font-size: 0.95rem;
@@ -3694,7 +3711,7 @@ html:has(.bottom) {
 }
 
 /* Three names side by side: a narrow screen has no room for the drawings. */
-@media (width < 768px) {
+@media (--narrow) {
   .club-actions svg {
     display: none;
   }
@@ -3722,7 +3739,7 @@ html:has(.bottom) {
 }
 
 /* On a phone: what joins the club on its own line, the rest below by two. */
-@media (width < 768px) {
+@media (--narrow) {
   .office > .button {
     flex: 1 1 0;
     padding-inline: 0.5rem;
@@ -4028,7 +4045,7 @@ html:has(.bottom) {
   font-size: inherit;
 }
 
-@media (width < 768px) {
+@media (--narrow) {
   .one-club:not([data-page="members"], :not([data-page])) .people,
   .one-club:is([data-page="lineup"], [data-page="shirt"]) > .folders,
   .one-club[data-page="members"] .plot,
@@ -4089,13 +4106,13 @@ html:has(.bottom) {
 }
 
 /* Where the page scrolls, a long list of members does not stretch the ground. */
-@media (min-width: 768px) and (max-height: 479.98px) {
+@media (--wide) and (max-height: 479.98px) {
   .plot {
     align-self: start;
   }
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .club-house {
     display: grid;
     grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
@@ -4339,7 +4356,7 @@ html:has(.bottom) {
 }
 
 /* On a laptop, where a mouse needs less room than a thumb. */
-@media (min-width: 1024px) and (height < 704px) {
+@media (min-width: 1024px) and (height < 704px) and (pointer: fine) {
   .offers button {
     min-height: 2.3rem;
   }
@@ -4358,7 +4375,7 @@ html:has(.bottom) {
 }
 
 /* In a small window, what the screen already tells is left to them too. */
-@media (width < 768px) or (height < 704px) {
+@media (--narrow) or (height < 704px) {
   .offers h2,
   .positions legend,
   .place > .hint {
@@ -4513,7 +4530,7 @@ html:has(.bottom) {
   --post: calc(50cqw - 42cqh);
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .stage-view {
     height: clamp(5rem, 100dvh - 32rem, 14rem);
   }
@@ -6020,7 +6037,7 @@ html:has(.bottom) {
 }
 
 /* On a phone, everything up to the duels in one sight. */
-@media (width < 768px) {
+@media (--narrow) {
   .recap {
     gap: 0.3rem;
     font-size: 0.9rem;
@@ -6077,7 +6094,7 @@ html:has(.bottom) {
   }
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .recap {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6100,14 +6117,14 @@ html:has(.bottom) {
 }
 
 /* Side by side on a computer, behind folders on a phone. */
-@media (width < 768px) {
+@media (--narrow) {
   .match[data-page="told"] .lineups,
   .match[data-page="lineups"] .commentary {
     display: none;
   }
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   .report-pages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6327,7 +6344,7 @@ html:has(.bottom) {
   color: inherit;
 }
 
-@media (min-width: 768px) {
+@media (--wide) {
   #root {
     width: min(100% - 4rem, 64rem);
     margin: 0 auto;
@@ -6408,7 +6425,7 @@ html:has(.bottom) {
   }
 }
 
-@media (min-width: 768px) and (min-height: 480px) {
+@media (--wide) and (min-height: 480px) {
   .popup-content.studio {
     grid-template-rows: auto minmax(0, 1fr);
     align-items: stretch;
@@ -6494,7 +6511,7 @@ html:has(.bottom) {
 }
 
 /* There is room for those parts next to the first one. */
-@media (min-width: 768px) {
+@media (--wide) {
   .folders .narrow,
   .match > .folders:not(:has(> :not(.narrow))),
   .one-club > .folders {
@@ -6823,7 +6840,7 @@ html:has(.bottom) {
 }
 
 /* A phone has no room for the trophies, and every line counts. */
-@media (width < 768px) {
+@media (--narrow) {
   .pages {
     gap: 0 0.2rem;
     font-size: 0.85rem;
@@ -6919,7 +6936,7 @@ html:has(.bottom) {
   color: inherit;
 }
 
-@media (max-width: 639.84px) {
+@media (--narrow) {
   .league .wide {
     display: none;
   }
@@ -7007,7 +7024,7 @@ html:has(.bottom) {
 }
 
 /* On a computer, the posts of the goal stand outside of the column: nothing is cut on the sides. */
-@media (min-width: 768px) and (min-height: 480px) {
+@media (--wide) and (min-height: 480px) {
   #root:has(.bottom) {
     overflow: visible clip;
   }

@@ -4,6 +4,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   server: { proxy: { "/api": "http://localhost:3000" } },
+  // Names for the sizes of screens: see the top of styles.css.
+  css: { transformer: "lightningcss", lightningcss: { drafts: { customMedia: true } } },
   // No "data:" file: the content policy would refuse it.
   build: { assetsInlineLimit: 0 },
   test: {
