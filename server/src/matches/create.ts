@@ -42,7 +42,8 @@ export async function saveMatch(
     return name;
   };
   const { rows: members } = await client.query<{ account_id: number; club_id: number; number: number }>(
-    "SELECT account_id, club_id, number FROM club_members WHERE club_id IN (SELECT club_id FROM club_members WHERE account_id = ANY ($1))",
+    // The clubs are found first: joined to its own members, this table may be read once for each of them while its statistics are late.
+    "SELECT account_id, club_id, number FROM club_members WHERE club_id = ANY (ARRAY(SELECT club_id FROM club_members WHERE account_id = ANY ($1)))",
     [teams.flatMap(({ players }) => players.flatMap((player) => player?.accountId ?? []))]);
   const numbersOf = ({ formation, players }: Team): number[] => {
     const own = FORMATIONS[formation].map((_, place) => members.find((member) => member.account_id === players[place]?.accountId));
