@@ -59,7 +59,7 @@ function nicknameIn(path: string): string | null {
 
 function Screen() {
   const path = usePath();
-  const { me } = usePlayer();
+  const { me, refresh } = usePlayer();
   const [shortcuts, setShortcuts] = useState(0);
   const Open = Object.hasOwn(OPEN, path) ? OPEN[path] : undefined;
   const matchId = MATCH.exec(path)?.[1];
@@ -103,7 +103,10 @@ function Screen() {
   return (
     <>
       {/* Outside the progress, which starts again after each shortcut: the menu stays open. */}
-      {me.testMode && <TestTools onDone={() => setShortcuts((count) => count + 1)} />}
+      {me.testMode && <TestTools onDone={() => {
+        setShortcuts((count) => count + 1);
+        void refresh();
+      }} />}
       <ProgressProvider key={`${player.nickname}:${shortcuts}`}>
         <Top purse />
         {screen()}
