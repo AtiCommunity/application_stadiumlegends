@@ -45,12 +45,14 @@ export interface Player extends Styles {
   /** The gear worn. */
   outfit: Outfit;
   club: ClubCard;
+  /** On the shirt, from 1 to 99. Nobody else has it in the club; it changes with the club. */
+  number: number;
   /** What they say about themselves. Absent: nothing. */
   words?: string;
 }
 
 /** What someone chooses to start playing. */
-export type NewPlayer = Omit<Player, "outfit" | "club" | "nationality" | "words" | keyof Styles> & { nationality: string };
+export type NewPlayer = Omit<Player, "outfit" | "club" | "number" | "nationality" | "words" | keyof Styles> & { nationality: string };
 
 /** What can change later. */
 export type PlayerChanges = Partial<Pick<NewPlayer, "position" | "look" | "nationality"> & Styles> & {
@@ -115,6 +117,8 @@ export interface CareerRecord {
 /** A player as everybody sees them. */
 export interface Profile extends Player {
   talent: number;
+  /** Without what the gear adds. */
+  skills: Skills;
   /** Null for guests and for those who have not been seen lately. */
   rank: number | null;
   /** Of popularity. */
@@ -214,6 +218,8 @@ export interface MatchSide {
 
 export interface MatchPlayer {
   name: string;
+  /** On the shirt. */
+  number: number;
   position: Position;
   /** What a real player looks like today. */
   drawn?: Pick<Player, "look">;
@@ -306,6 +312,8 @@ export interface League {
 export interface ClubRanking {
   from: number;
   total: number;
+  /** The rank of the club that was asked for. Null: it is not in this ranking. */
+  found?: number | null;
   yours: number | null;
   clubs: (ClubCard & { rank: number; points: number })[];
 }
@@ -324,6 +332,8 @@ export interface PlayerStanding {
 export interface PlayerRanking {
   from: number;
   total: number;
+  /** The rank of the name that was searched. Null: nobody here has one like it. */
+  found?: number | null;
   you: PlayerStanding | null;
   /** `fictional`: a player of the game, who wins nothing. */
   players: { rank: number; nickname: string; position: Position; talent: number; club: ClubBadge; fictional: boolean; you: boolean }[];
@@ -345,7 +355,7 @@ export interface Club extends ClubCard {
   /** When the reader may choose a club again. Null: now. */
   waitUntil: string | null;
   /** The president, then the captains, then the oldest members. */
-  people: { id: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
+  people: { id: number; number: number; nickname: string; position: Position; talent: number; role: Role; active: boolean }[];
   /** For members only. */
   inside: {
     coins: number;

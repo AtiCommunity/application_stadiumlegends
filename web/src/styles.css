@@ -420,6 +420,7 @@ button.quiet {
   background: #0b2117;
   font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
@@ -434,6 +435,13 @@ button.quiet {
 .bars :is(span, b) {
   position: relative;
   text-shadow: 0 1px 2px #000, 0 0 3px #000, 0 0 3px #000;
+}
+
+/* Next to a large gain, the name of the skill gives way. */
+.bars li > span {
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bars i {
@@ -514,7 +522,7 @@ button.quiet {
   gap: 0.25rem;
 }
 
-.slots button {
+.slots :is(button, .worn-slot, .empty-slot) {
   display: grid;
   place-items: center;
   width: 100%;
@@ -558,6 +566,13 @@ button.quiet {
   height: 100%;
   min-height: 0;
   padding: 0.15rem;
+}
+
+/* The button of an item that explains itself lies over its drawing. */
+.slots .help > button {
+  height: 100%;
+  border: 0;
+  background: none;
 }
 
 .energy.popularity {
@@ -620,18 +635,19 @@ button.quiet {
 }
 
 /* The name, and what the player says about themselves. */
-.leaflet header {
+.who {
   display: flex;
   gap: 0.5rem;
   align-items: center;
 }
 
-.leaflet header h1 {
+.who h1 {
   flex: 0 1 auto;
   min-width: 0;
 }
 
-.leaflet .words {
+.who .words,
+.words > button {
   display: flex;
   flex: 1 1 2rem;
   gap: 0.25rem;
@@ -782,19 +798,6 @@ button.quiet {
     grid-column: 1 / -1;
   }
 
-  /* What is short goes by two, so that the record below stays in sight. */
-  .profile .notebook dl {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .profile .notebook dl div {
-    min-height: 2.4rem;
-  }
-
-  .profile .notebook .wide {
-    grid-column: 1 / -1;
-  }
-
   /* Without the same height for all: the longest would push the others out of the page. */
   .open-book .leaflet dl {
     grid-auto-rows: auto;
@@ -856,46 +859,72 @@ button.quiet {
   background: #3f2612;
 }
 
-.identity {
-  display: grid;
-  flex: 1 0 12rem;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-  gap: 0.5rem;
-  min-width: 0;
+/* What a player has done, on the right page of their notebook. */
+.profile .leaflet:last-child {
+  gap: 0.35rem;
 }
 
-.career {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
+.profile .leaflet p {
   margin: 0;
+}
+
+/* Without the locker, which is nobody else's business. */
+.profile .slots {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.open-book .leaflet .career {
+  flex: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem 0.1rem;
   text-align: center;
 }
 
-.career div {
+.open-book .leaflet .career div {
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end;
-  padding: 0.2rem 0.25rem;
-  border-radius: 0.5rem;
-  background: rgb(0 0 0 / 30%);
-  line-height: 1.2;
+  min-height: 0;
+  border: 0;
+  line-height: 1.15;
 }
 
 .career dt {
-  font-size: 0.75rem;
+  font-size: clamp(0.6rem, 2.7vw, 0.7rem);
 }
 
 .career dd {
-  margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   font-weight: 700;
 }
 
-@media (width >= 768px) {
-  .career {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
+/* What was won scrolls in what is left of the page. */
+.profile .won {
+  flex: 1 1 5rem;
+  min-height: 5rem;
+  overflow-y: auto;
+}
+
+.profile .won h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.profile .trophies li {
+  grid-template-columns: 1.6rem minmax(0, 1fr);
+  gap: 0 0.35rem;
+  padding: 0.2rem 0.4rem;
+  color: var(--chalk);
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.profile .trophies b {
+  grid-column: 2;
+}
+
+.profile .quiet {
+  color: inherit;
 }
 
 .season-end {
@@ -1068,10 +1097,6 @@ button.quiet {
 }
 
 /* Their record and their trophies are below. */
-.profile .character {
-  height: clamp(12rem, 34dvh, 32rem);
-}
-
 .studio .character {
   height: clamp(8rem, 20dvh, 32rem);
   margin-left: 6rem;
@@ -1138,6 +1163,11 @@ button.quiet {
 @media (340px <= width < 480px) {
   .features {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* The last one is alone: it takes the whole row. */
+  .features li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
 }
 
@@ -2270,6 +2300,8 @@ button.quiet {
   }
 
   .closet.shop .bars li {
+    gap: 0.25rem;
+    padding: 0 0.4rem;
     min-height: 1.15rem;
     border-width: 2px;
   }
@@ -3977,6 +4009,14 @@ html:has(.bottom) {
 
 .stage-name.right {
   right: 0;
+}
+
+.stage-name b {
+  color: var(--card);
+}
+
+.stage-name.me b {
+  color: inherit;
 }
 
 .stage-name.me {
@@ -5751,7 +5791,8 @@ html:has(.bottom) {
 
   .studio .character {
     height: clamp(16rem, 62dvh, 36rem);
-    margin-left: 0;
+    /* Beside the positions, between two arrows that touch neither. */
+    margin-left: 5rem;
   }
 
   .roles {
@@ -5761,15 +5802,87 @@ html:has(.bottom) {
   }
 
   .surprise {
-    width: 4.5rem;
+    width: 3.5rem;
   }
 
   .surprise.before {
-    left: calc(50% - 10.5rem);
+    left: 5rem;
   }
 
   .surprise.after {
-    left: calc(50% + 6rem);
+    right: 0.25rem;
+    left: auto;
+  }
+}
+
+/* The looks fill their window: the player grows first on a phone, the features on a computer. */
+@media (min-height: 480px) {
+  .popup-content.studio {
+    grid-template-rows: auto minmax(min-content, 1fr) auto;
+    align-content: stretch;
+  }
+
+  .popup-content.studio .scene {
+    height: 100%;
+    /* Two rows of positions, above what the chosen one is about. */
+    min-height: 9rem;
+  }
+
+  .popup-content.studio .character {
+    position: absolute;
+    inset: 0 0 0 6rem;
+    width: calc(100% - 6rem);
+    height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+@media (min-width: 768px) and (min-height: 480px) {
+  .popup-content.studio {
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .popup-content.studio .character {
+    inset: 0 0 0 5rem;
+    width: calc(100% - 5rem);
+    padding-top: 0.5rem;
+  }
+
+  .popup-content.studio .panel {
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 0.75rem;
+  }
+
+  .popup-content.studio .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(2.75rem, 1fr);
+    gap: 0.5rem;
+  }
+
+  .popup-content.studio .features li:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .popup-content.studio .features li {
+    font-size: 1.1rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .popup-content.studio .features output {
+    font-size: 0.95rem;
+    font-weight: 400;
+    line-height: 1.2;
+  }
+
+  /* As large as its row: easier to press, and to see. */
+  .popup-content.studio .arrow {
+    width: 3.5rem;
+    height: 100%;
+    font-size: 1.75rem;
   }
 }
 
@@ -6000,6 +6113,59 @@ html:has(.bottom) {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* The pages, or the field that takes their place. */
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.find > p {
+  flex: 1 0 100%;
+  margin: 0;
+  text-align: center;
+}
+
+/* One row with the magnifier, which phones may need to cut in two. */
+.find .pages {
+  display: contents;
+}
+
+.find input {
+  flex: 1 1 8rem;
+  min-width: 0;
+  max-width: 18rem;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 3px solid var(--ink);
+  border-radius: 0.6rem;
+  background: var(--chalk);
+  color: var(--ink);
+  font: inherit;
+}
+
+.find .button {
+  padding: 0 0.9rem;
+}
+
+.find .lens {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.2rem;
+  border: 0;
+  background: none;
+  color: var(--card);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+:is(.ranking, .league tbody) .found {
+  background: #6b6413;
 }
 
 .pages {

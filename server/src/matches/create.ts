@@ -6,6 +6,7 @@ import { copyOf } from "../clubs/read.ts";
 import { fictionalName } from "../content/names.ts";
 import { clubBonus } from "../game/club.ts";
 import { matchReward } from "../game/grades.ts";
+import { numberSide } from "../game/numbers.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { playMatch } from "../game/match.ts";
 import { createRandom } from "../game/random.ts";
@@ -39,14 +40,24 @@ export async function saveMatch(
     names.add(name);
     return name;
   };
-  const lineup = ({ formation, tactic, players, substitute }: Team, advantage: number) => ({
-    tactic,
-    players: FORMATIONS[formation].map((position, place) => {
+  const { rows: members } = await client.query<{ account_id: number; club_id: number; number: number }>(
+    "SELECT account_id, club_id, number FROM club_members WHERE club_id IN (SELECT club_id FROM club_members WHERE account_id = ANY ($1))",
+    [teams.flatMap(({ players }) => players.flatMap((player) => player?.accountId ?? []))]);
+  const numbersOf = ({ formation, players }: Team): number[] => {
+    const own = FORMATIONS[formation].map((_, place) => members.find((member) => member.account_id === players[place]?.accountId));
+    const club = own.find((member) => member)?.club_id;
+    return numberSide(own.map((member) => member?.number ?? null), members.flatMap((member) => (member.club_id === club ? [member.number] : [])));
+  };
+  const lineup = (team: Team, advantage: number) => {
+    const { formation, tactic, players, substitute } = team;
+    const numbers = numbersOf(team);
+    const shown = FORMATIONS[formation].map((position, place) => {
       const player = players[place];
       const { name, strength, styles } = player ?? { name: newName(), strength: Math.round(substitute(random)), styles: undefined };
-      return { name, position, strength: strength * (1 + advantage), ...styles };
-    }),
-  });
+      return { name, number: numbers[place]!, position, strength: strength * (1 + advantage), ...styles };
+    });
+    return { tactic, players: shown };
+  };
   const [home, away] = [lineup(teams[0], clubBonus("stadium", teams[0].stadium ?? 0)), lineup(teams[1], 0)];
   const result = playMatch(home, away, randomUUID());
 

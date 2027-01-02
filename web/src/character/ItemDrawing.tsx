@@ -1,5 +1,7 @@
 import { itemOf } from "../../../server/src/game/gear.ts";
 import type { Slot } from "../../../server/src/game/gear.ts";
+import { finishOf } from "./finish.ts";
+import { Finished } from "./Finished.tsx";
 import { Gear } from "./gear/Gear.tsx";
 import { Palette } from "./ink.tsx";
 
@@ -21,7 +23,9 @@ export function ItemDrawing({ item }: { item: string }) {
   return (
     <svg className="item-drawing" viewBox={FRAMES[known.slot]} aria-hidden="true">
       <Palette skin={0} hairColor={0}>
-        <Gear slot={known.slot} item={item} />
+        <Finished finish={finishOf(item)} slot={known.slot}>
+          <Gear slot={known.slot} item={item} />
+        </Finished>
       </Palette>
     </svg>
   );

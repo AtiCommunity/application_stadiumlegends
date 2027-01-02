@@ -48,10 +48,10 @@ export function Home({ player, guest, side }: { player: Player; guest: boolean; 
       <section className="notebook open-book" aria-label={t("home.notebook")}>
         {/* Who the player is, then how it goes. */}
         <div className="leaflet">
-          <header>
+          <div className="who">
             <h1 ref={title} tabIndex={-1}>{player.nickname}</h1>
             <OwnWords player={player} />
-          </header>
+          </div>
           <dl>
             <div><dt>{t("tab.club")}</dt><dd><Link className="club" href="/club"><Crest design={player.club.crest} /> {clubName(t, player.club)}</Link></dd></div>
             {league && <div><dt>{t("home.league")}</dt><dd><Link href={leaguePath(league)}>{t("home.place", { rank: league.rank, name: leagueName(t, league) })}</Link></dd></div>}

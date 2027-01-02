@@ -11,7 +11,7 @@ import { card } from "./helpers/clubs.ts";
 import { PROGRESS, TRAINING } from "./helpers/progress.ts";
 import { LOOK, serve, ZOE } from "./helpers/server.ts";
 
-const PLAYER = { nickname: "Zoé", look: LOOK, club: card("nap") };
+const PLAYER = { nickname: "Zoé", look: LOOK, number: 9, club: card("nap") };
 
 /** The place and the scene, without the identifiers, which change on every drawing. */
 function draw({ Place, Scene }: Staging) {

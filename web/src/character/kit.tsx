@@ -10,6 +10,8 @@ export interface Kit {
   /** The collar and the pattern. */
   trim?: Colours;
   pattern?: ShirtPattern;
+  /** That of the player. */
+  number?: number;
 }
 
 const grid = (columns: number, rows: number, draw: (column: number, row: number) => ReactNode) =>

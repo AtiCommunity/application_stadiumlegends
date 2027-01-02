@@ -100,6 +100,37 @@ test("each position has its own ranking, kept from one board to the next", async
   expect(screen.queryByRole("button", { name: "Defence" })).toBeNull();
 });
 
+test("a player is searched by name, and the page where they are opens", async () => {
+  const far = { ...PLAYERS, from: 51, found: 52, players: PLAYERS.players.map((player, index) => ({ ...player, rank: 51 + index, nickname: `Far ${index}`, you: false })) };
+  open("/rankings", { [`${ALL}&name=far`]: ok(far), [`${ALL}&name=nobody`]: ok({ ...PLAYERS, found: null }) });
+  const search = async (name: string) => {
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Find a player" }), `${name}{Enter}`);
+  };
+  await userEvent.click(await screen.findByRole("button", { name: "Find a player" }));
+  await search("nobody");
+  expect((await screen.findByRole("alert")).textContent).toBe("Nobody here has a name like that.");
+  await search("far");
+  const row = (await screen.findByText("Far 1")).closest("li")!;
+  expect(row.className).toBe("found");
+  expect(scrolled).toHaveBeenLastCalledWith(row.textContent);
+  await userEvent.click(screen.getByRole("button", { name: "Back to me" }));
+  expect(await screen.findByText("Zoé", { selector: "strong" })).toBeTruthy();
+});
+
+test("a club is searched by the name it has in the language of the reader, and its table opens", async () => {
+  const list = { clubs: [], gameRun: LEAGUE.places.map((place) => place.club!) };
+  open("/leagues/3/1", { "GET /api/leagues/3/1": ok({ ...LEAGUE, level: 3, places: LEAGUE.places.slice(0, 2) }), "GET /api/clubs?search=KITE": ok(list), "GET /api/clubs?search=zzz": ok(list) });
+  await userEvent.click(await screen.findByRole("button", { name: "Find a club" }));
+  const field = await screen.findByRole("searchbox", { name: "Find a club" });
+  await userEvent.type(field, "zzz{Enter}");
+  expect(await screen.findByRole("alert")).toBeTruthy();
+  await userEvent.clear(field);
+  await userEvent.type(field, "KITE{Enter}");
+  expect(await screen.findByRole("heading", { level: 1, name: "Sunday Morning League, group 1" })).toBeTruthy();
+  const found = screen.getAllByRole("row").filter((row) => row.className.includes("found"));
+  expect(found.map((row) => row.textContent)).toEqual([expect.stringMatching(/kite/i)]);
+});
+
 test("a guest sees the rank they would have, and is invited to sign", async () => {
   open("/rankings", { [ALL]: ok({ ...PLAYERS, you: { rank: 3, change: null, rival: null, guest: true }, players: PLAYERS.players.filter(({ you }) => !you) }) });
   expect(await screen.findByText(/#3, if you sign up/)).toBeTruthy();

@@ -4,12 +4,16 @@ import { FOODS } from "../../server/src/content/foods.ts";
 import { ITEMS } from "../../server/src/content/items.ts";
 import { SLOTS, type Outfit } from "../../server/src/game/gear.ts";
 import { Character } from "../src/character/Character.tsx";
+import { finishOf, FINISHES } from "../src/character/finish.ts";
 import { FoodDrawing } from "../src/character/Food.tsx";
 import { ItemDrawing } from "../src/character/ItemDrawing.tsx";
 import { en } from "../src/i18n/en.ts";
 import { LOOK } from "./helpers/server.ts";
 
 const items = Object.entries(ITEMS);
+
+/** An item of each slot, sold from level 1. */
+const FIRST = Object.fromEntries(SLOTS.map((slot) => [slot, items.find(([, item]) => item.slot === slot)![0]]));
 
 /** What each layer shows, without the identifiers, which change on every drawing. */
 function draw(outfit: Outfit) {
@@ -56,6 +60,7 @@ test("the content policy allows every item, and references find their target", (
   const { container } = render(
     <>
       {items.map(([id]) => <ItemDrawing key={id} item={id} />)}
+      {[1, 2, 3, 4, 7].flatMap((version) => SLOTS.map((slot) => <ItemDrawing key={`${slot}${version}`} item={`${FIRST[slot]}+${version}`} />))}
       {Object.keys(FOODS).map((id) => <FoodDrawing key={id} food={id} />)}
       <Character look={LOOK} outfit={Object.fromEntries(items.map(([id, item]) => [item.slot, id]))} label="Player" />
     </>,
@@ -74,4 +79,20 @@ test("every item and food has a name and a line", () => {
 
 test("an item that came back better keeps its drawing", () => {
   expect(draw({ shirt: "bin-bag+2" })).toEqual(draw({ shirt: "bin-bag" }));
+});
+
+test("the more points an item gives, the stronger it looks, without end", () => {
+  const ranks = ["bin-bag", "itchy-jumper", ...[1, 2, 3, 4, 6, 7, 1000].map((version) => `bin-bag+${version}`)].map((id) => FINISHES.indexOf(finishOf(id)));
+  expect(ranks).toEqual([0, 1, 2, 3, 4, 5, 5, 6, 6]);
+  for (const [id, { rarity }] of items) if (rarity === "legendary") expect(finishOf(id), id).toBe("plain");
+});
+
+test.each(SLOTS)("every finish of the %s has its own look", (slot) => {
+  const looks = ["", "+1", "+2", "+3", "+4", "+7"].map((version) => {
+    const { container, unmount } = render(<ItemDrawing item={FIRST[slot] + version} />);
+    const look = container.innerHTML;
+    unmount();
+    return look.replace(/id="[^"]*"/g, "").replace(/url\(#[^)]*\)/g, "url()");
+  });
+  expect(new Set(looks).size).toBe(looks.length);
 });

@@ -4,6 +4,7 @@ import type { DailyReward } from "../../../server/src/api.ts";
 import { dailyGift, STREAK, type DailyGift } from "../../../server/src/game/daily.ts";
 import { Ink, INK, Shape } from "../character/ink.tsx";
 import type { MessageKey } from "../i18n/index.ts";
+import { foodName } from "./names.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import { CoinIcon, StarIcon } from "../icons.tsx";
 
@@ -40,7 +41,7 @@ export function Daily({ daily, onClose }: { daily: DailyReward; onClose(): void 
           );
         })}
       </ol>
-      <p role="status">{daily.food ? t("daily.eaten", { food: t(`food.${daily.food}` as MessageKey) }) : t("daily.yours", { gift: amount(WEEK[daily.day - 1]!) })}</p>
+      <p role="status">{daily.food ? t("daily.eaten", { food: foodName(t, daily.food) }) : t("daily.yours", { gift: amount(WEEK[daily.day - 1]!) })}</p>
       <button type="button" className="button" onClick={onClose}>{t("daily.close")}</button>
     </section>
   );

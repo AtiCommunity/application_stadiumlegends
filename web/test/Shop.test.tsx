@@ -376,7 +376,15 @@ test("a legendary item can be tried on without the stars, and says what is missi
 
 test("an item that came back better says so, with its new bonus", async () => {
   await open("/shop", { "GET /api/shop": ok({ ...SHOP, items: SHOP.items.with(0, "bin-bag+1") }) });
-  const bag = await card(`${en["item.bin-bag"]} +1`);
-  expect(bag.textContent).toContain(en["item.bin-bag.line"]);
+  const bag = await card("Bin bag in bronze +1");
+  expect(bag.textContent).toContain(en["finish.bronze.shirt"]);
   expect(bag.textContent).toContain("+25 Stamina");
+});
+
+test("a dish that came back better says so, with its points", async () => {
+  await open("/snacks", { "GET /api/shop": ok({ ...SHOP, snacks: { ...SHOP.snacks, items: ["volcano-curry+2"] } }) });
+  const curry = await card(`${en["food.volcano-curry"]} +2`);
+  expect(curry.textContent).toContain(en["food.volcano-curry.line"]);
+  expect(curry.textContent).toContain("+14 ");
+  expect(document.querySelector(".shelves .item-drawing")).toBeTruthy();
 });

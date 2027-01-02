@@ -5,7 +5,7 @@ import type { Profile } from "../../server/src/api.ts";
 import { App } from "../src/App.tsx";
 import { en } from "../src/i18n/en.ts";
 import { card, joined, SQUIRRELS, visited } from "./helpers/clubs.ts";
-import { RECORD } from "./helpers/progress.ts";
+import { PROGRESS, RECORD } from "./helpers/progress.ts";
 import { LOOK, serve, ZOE } from "./helpers/server.ts";
 
 beforeEach(() => {
@@ -15,7 +15,7 @@ beforeEach(() => {
 
 const ok = (body: unknown) => ({ status: 200, body });
 const profile = (nickname: string): Profile =>
-  ({ nickname, position: "defender", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), talent: 50, rank: 2, level: 1, record: RECORD, trophies: [] });
+  ({ nickname, position: "defender", look: LOOK, nationality: "FR", number: 9, passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), skills: PROGRESS.skills, talent: 50, rank: 2, level: 1, record: RECORD, trophies: [] });
 const SENT = "POST /api/reports";
 
 async function open(path: string, routes: Parameters<typeof serve>[0]) {

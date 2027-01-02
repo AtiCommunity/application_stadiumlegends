@@ -8,7 +8,8 @@ type Level = 1 | 4;
 export interface Dish {
   kind: "dish";
   trait: Trait;
-  level: Level;
+  /** 1 or 4 at first, then ten more each time it comes back. */
+  level: number;
 }
 
 /** Raises a skill of the position played, in the matches of the day. */

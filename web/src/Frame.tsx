@@ -8,7 +8,7 @@ import { Help } from "./Help.tsx";
 import { useLocale } from "./i18n/useLocale.tsx";
 import { BackIcon, CoinIcon, CupIcon, JobsIcon, PhysioIcon, ShopIcon, SnacksIcon, StarIcon, TrainingIcon, WrenchIcon } from "./icons.tsx";
 import { Crest } from "./matches/Crest.tsx";
-import { shirtOf } from "./matches/shirts.ts";
+import { shirtOn } from "./matches/shirts.ts";
 import { goBack, Link, usePath } from "./navigation.tsx";
 import { useTimeLeft } from "./progress/Countdown.tsx";
 import { useProgress } from "./progress/useProgress.tsx";
@@ -107,7 +107,7 @@ export function Tabs({ player }: { player: Player }) {
   const activity = typeof known === "object" ? known.progress.activity : null;
   const doing = activity && (activity.kind === "job" ? "/jobs" : "/training");
   const tabs: [href: string, name: MessageKey, icon: ReactNode][] = [
-    ["/", "tab.home", <Portrait look={player.look} shirt={shirtOf(player.club)} />],
+    ["/", "tab.home", <Portrait look={player.look} shirt={shirtOn(player)} />],
     ["/snacks", "snacks.title", <SnacksIcon />],
     ["/shop", "shop.title", <ShopIcon />],
     ["/club", "tab.club", <Crest design={player.club.crest} />],

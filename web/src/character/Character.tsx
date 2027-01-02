@@ -38,9 +38,9 @@ export function Portrait(drawn: Omit<CharacterProps, "label">) {
   return <svg className="portrait" viewBox="20 0 280 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><Drawing {...drawn} /></svg>;
 }
 
-/** From the hat to the shirt. Decorative. */
+/** From the hat to the number on the shirt. Decorative. */
 export function Bust(drawn: Omit<CharacterProps, "label">) {
-  return <svg viewBox="0 -16 320 380" aria-hidden="true"><Drawing {...drawn} /></svg>;
+  return <svg viewBox="0 -16 320 405" aria-hidden="true"><Drawing {...drawn} /></svg>;
 }
 
 /** From the hat to the shoes. Decorative. */
