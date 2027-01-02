@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import type { Match } from "../../../server/src/api.ts";
-import { BEATS, beatOf, foulOf, passageAt, passageOf, type Passage, type Who } from "./passages.ts";
+import { BEATS, beatOf, foulOf, passageAfter, passageAt, passageOf, type Passage, type Who } from "./passages.ts";
 
 export const SPEEDS = [1, 2, 4] as const;
 /** Made-up passages before each moment of a replay. */
@@ -55,7 +55,7 @@ function upTo(match: Match, told: number): Match {
 }
 
 function play(before: State, passage: Passage): Pick<State, "passage" | "count" | "held" | "revealed"> {
-  const held = before.passage.result === "lost" && same(before.passage.rival, passage.carrier);
+  const held = ["lost", "block"].includes(before.passage.result) && same(before.passage.rival, passage.carrier);
   return { passage, count: before.count + 1, held, revealed: false };
 }
 
@@ -67,22 +67,22 @@ function hear(before: State, match: Match): State {
   // After a long sleep, or once the match is over, there is nothing left to wait for.
   const live = match.moments.length === before.latest.moments.length + 1 && !match.end;
   if (!live) return { ...before, mode: match.end ? "over" : "live", latest: match, shown: match, revealed: before.moment };
-  return { ...before, ...play(before, passageOf(match.moments.at(-1)!)), latest: match, shown: before.latest, moment: true };
+  return { ...before, ...play(before, passageOf(match.moments.at(-1)!, before.passage)), latest: match, shown: before.latest, moment: true };
 }
 
 function goOn(before: State): State {
   const { mode, latest, shown, between } = before;
   const step = before.step + 1;
-  const madeUp = { ...before, ...play(before, passageAt(latest, step)), moment: false, step };
+  const madeUp = { ...before, ...play(before, passageAfter(latest, step, before.passage)), moment: false, step };
   if (mode === "live") return { ...madeUp, shown: latest };
   const next = latest.moments[shown.moments.length];
   // The replay has caught up with the real match.
   if (!next && !latest.end) return { ...madeUp, mode: "live", shown: latest };
   // Here the free kick is known in time to see the foul first.
-  const foul = next && foulOf(next);
+  const foul = next && foulOf(next, before.passage);
   if (between < BETWEEN) return { ...madeUp, ...(foul && between === BETWEEN - 1 && play(before, foul)), between: between + 1 };
   if (!next) return { ...before, mode: "over", shown: latest };
-  return { ...before, ...play(before, { ...passageOf(next), foul: before.passage.result !== "foul" && foul !== null }), moment: true, between: 0 };
+  return { ...before, ...play(before, { ...passageOf(next, before.passage), foul: before.passage.result !== "foul" && foul !== null }), moment: true, between: 0 };
 }
 
 function reveal(before: State): State {

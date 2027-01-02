@@ -3,7 +3,10 @@ import { memo, useId } from "react";
 import { HAIR_COLORS, SKIN_TONES } from "../character/palette.ts";
 import { INK } from "../character/ink.tsx";
 
-const WIDTH = 1800;
+/** Much wider than any scene, which is low on a laptop: the scenery has to go by. */
+const WIDTH = 3600;
+const SEATS = 67;
+const BOARD = 200;
 
 /** Each fan: skin, hair, mouth, and arms when they are up. Shirts take the colour of the club. */
 const FANS = [
@@ -57,17 +60,17 @@ export const Crowd = memo(function Crowd({ home, away }: { home: string; away: s
       <rect width={WIDTH} height="260" fill="#3a3550" />
       {[0, 1].map((row) => (
         <g key={row} className="fans">
-          {Array.from({ length: 34 }, (_, seat) => {
-            const side = seat + ((seat * 7 + row * 5) % 9) - 4 < 17 ? home : away;
+          {Array.from({ length: SEATS }, (_, seat) => {
+            const side = seat + ((seat * 7 + row * 5) % 9) - 4 < SEATS / 2 ? home : away;
             return <use key={seat} href={`#${id}${(seat * 5 + row * 2 + (seat >> 2)) % FANS.length}`} x={seat * 54 + 8 + row * 27} y={30 + row * 46 + ((seat * 3) % 4) * 3} color={side} />;
           })}
         </g>
       ))}
       <rect y="136" width={WIDTH} height="42" fill="#c3cad8" />
-      <path d={`M0 136H${WIDTH}M0 178H${WIDTH}${Array.from({ length: 9 }, (_, board) => `M${board * 200 + 100} 136V178`).join("")}`} stroke={INK} strokeWidth="4" />
+      <path d={`M0 136H${WIDTH}M0 178H${WIDTH}${Array.from({ length: WIDTH / BOARD }, (_, board) => `M${board * BOARD + 100} 136V178`).join("")}`} stroke={INK} strokeWidth="4" />
       <rect y="178" width={WIDTH} height="82" fill="#3f9a28" />
-      {Array.from({ length: 8 }, (_, band) => <path key={band} d={`M${band * 240} 180h120l-20 80h-120Z`} fill="#378a22" />)}
-      <path d={`M0 196H${WIDTH}M900 196L890 260M330 196L270 260M1470 196L1530 260`} stroke="#fff" strokeWidth="5" opacity=".85" />
+      {Array.from({ length: WIDTH / 240 }, (_, band) => <path key={band} d={`M${band * 240} 180h120l-20 80h-120Z`} fill="#378a22" />)}
+      <path d={`M0 196H${WIDTH}M${WIDTH / 2} 196L${WIDTH / 2 - 10} 260M330 196L270 260M${WIDTH - 330} 196L${WIDTH - 270} 260`} stroke="#fff" strokeWidth="5" opacity=".85" />
       <Goal />
       <Goal flip />
     </svg>
