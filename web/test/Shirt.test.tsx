@@ -11,7 +11,7 @@ import { serve, ZOE } from "./helpers/server.ts";
 
 const ok = (body: unknown) => ({ status: 200, body });
 const DRESSED = { ...ZOE.player!, club: SQUIRRELS, outfit: outfitOf(Object.keys(ITEMS)) };
-const ADA: Profile = { ...DRESSED, nickname: "Ada", talent: 50, rank: 2, level: 1, record: RECORD, trophies: [] };
+const ADA: Profile = { ...DRESSED, nickname: "Ada", skills: PROGRESS.skills, talent: 50, rank: 2, level: 1, record: RECORD, trophies: [] };
 
 beforeEach(() => {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-US"]);

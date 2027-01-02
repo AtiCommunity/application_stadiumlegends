@@ -20,7 +20,7 @@ for (const locale of ["fr-FR", "en-GB"]) {
       });
       await page.route(`**/api/players/${encodeURIComponent(WIDE)}`, (route) => route.fulfill({
         json: {
-          nickname: WIDE, position: "goalkeeper", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: long, talent: 123_456, rank: 123_456, level: 10, record: { ...RECORD, won: 12_345 },
+          nickname: WIDE, position: "goalkeeper", look, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, skills: PROGRESS.skills, club: long, talent: 123_456, rank: 123_456, level: 10, record: { ...RECORD, won: 12_345 },
           trophies: [{ season: 1234, kind: "podium", rank: 3, club: null }, { season: 12, kind: "champion", rank: null, club: long }],
         },
       }));

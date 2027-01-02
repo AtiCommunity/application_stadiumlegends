@@ -110,6 +110,8 @@ export interface CareerRecord {
 /** A player as everybody sees them. */
 export interface Profile extends Player {
   talent: number;
+  /** Without what the gear adds. */
+  skills: Skills;
   /** Null for guests and for those who have not been seen lately. */
   rank: number | null;
   /** Of popularity. */

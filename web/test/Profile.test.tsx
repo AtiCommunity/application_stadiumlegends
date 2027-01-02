@@ -17,7 +17,7 @@ beforeEach(() => {
 const ok = (body: unknown) => ({ status: 200, body });
 const ALL = "GET /api/rankings/players?scope=all";
 const ADA: Profile = {
-  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: {}, club: card("nap"), talent: 1234, rank: 57, level: 4, record: RECORD,
+  nickname: "Ada d'Été", position: "defender", look: LOOK, nationality: "FR", passingStyle: "mixed", tacklingStyle: "normal", outfit: { head: "colander" }, club: card("nap"), talent: 1234, skills: PROGRESS.skills, rank: 57, level: 4, record: RECORD,
   trophies: [{ season: 3, kind: "podium", rank: 2, club: null }, { season: 1, kind: "promoted", rank: null, club: card("nap") }],
 };
 const ADDRESS = `/players/${encodeURIComponent(ADA.nickname)}`;
@@ -33,7 +33,12 @@ test("a profile shows the player, their club and their trophies", async () => {
   open(ADDRESS, { [`GET /api${ADDRESS}`]: ok(ADA) });
   expect(await screen.findByRole("heading", { level: 1, name: ADA.nickname })).toBeTruthy();
   expect(screen.getByRole("img", { name: ADA.nickname })).toBeTruthy();
-  for (const text of ["Level 4", "#57", "1,234", "Defender", "France", "mixed, normal"]) expect(screen.getByText(text)).toBeTruthy();
+  for (const text of ["Popularity: level 4", "#57", "1234", "Defender", "France", "mixed, normal"]) expect(screen.getByText(text)).toBeTruthy();
+  // The same sheet as the reader's own, with what each item gives.
+  expect(screen.getByText("Tackling").closest("li")!.textContent).toMatch(/\d/);
+  expect(screen.queryByRole("button", { name: en["look.title"] })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: new RegExp(en["item.colander"]) }));
+  expect(screen.getByRole("tooltip").textContent).toMatch(/\+\d+ /);
   const lines = within(screen.getByRole("region", { name: en["profile.trophies"] })).getAllByRole("listitem").map((line) => line.textContent);
   expect(lines).toEqual([expect.stringMatching(/No\. 2 .*Season 3/), expect.stringMatching(/up one league.*Season 1/)]);
 });
