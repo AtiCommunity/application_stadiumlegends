@@ -61,20 +61,19 @@ test("each link of a combo adds 10%, up to 50%", () => {
   expect([0, 1, 2, 3, 4, 5, 6, 7, 100].map(comboHundredths)).toEqual([0, 0, 10, 20, 30, 40, 50, 50, 50]);
 });
 
-test("ten energy give fewer and fewer points as the skill grows, and none from 100 on", () => {
-  const gains = [[10, 5], [15, 4], [19, 3], [25, 2.5], [30, 2], [34, 1.5], [40, 1], [50, 0.5], [60, 0.25], [75, 0.2], [90, 0.15], [100, 0], [140, 0]] as const;
+test("ten energy give fewer and fewer points up to 30, then always two", () => {
+  const gains = [[10, 5], [15, 4], [19, 3], [25, 2.5], [30, 2], [99, 2], [1000, 2], [10_000, 2]] as const;
   for (const [level, points] of gains) expect(trainingThousandths(level, 10), String(level)).toBe(points * 1000);
   // The next points of a long training are already harder.
   expect(trainingThousandths(14, 10)).toBe(1000 + 0.8 * 4000);
-  expect(trainingThousandths(99.95, 20)).toBe(50);
 });
 
 test("the more energy a training takes, the more each energy gives", () => {
-  expect([5, 10, 15, 20].map((energy) => trainingThousandths(40, energy))).toEqual([450, 1000, 1650, 2400]);
+  expect([5, 10, 15, 20].map((energy) => trainingThousandths(40, energy))).toEqual([900, 2000, 3300, 4800]);
   for (const level of [10, 25, 40, 70]) for (const energy of [10, 15, 20, 30, 40]) {
     expect(trainingThousandths(level, energy), `${level} ${energy}`).toBeGreaterThan(trainingThousandths(level, energy - 5));
   }
-  expect(trainingThousandths(40, 10, 0.5)).toBe(1500);
+  expect(trainingThousandths(40, 10, 0.5)).toBe(3000);
 });
 
 test("a minute takes one energy, two for stamina", () => {
