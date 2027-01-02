@@ -19,6 +19,8 @@ export function Donate({ inside, act, sending, currency }: MoneyProps & { curren
   const { t } = useLocale();
   const { known, refresh } = useProgress();
   const [typed, setTyped] = useState(currency === "coins" ? "50" : "1");
+  /** The last gift, until another amount is typed: what the same one would need again is of no interest. */
+  const [given, setGiven] = useState<number | null>(null);
   if (typeof known === "string") return null;
   const yours = known.progress[currency];
   const minimum = currency === "coins" ? minDonation : 1;
@@ -27,17 +29,22 @@ export function Donate({ inside, act, sending, currency }: MoneyProps & { curren
     ? currency === "coins" ? t("donate.minimum", { coins: minimum }) : t("donate.minimum.stars")
     : gift > yours ? t(currency === "coins" ? "obstacle.coins" : gift - yours === 1 ? "legendary.short.one" : "legendary.short", { [currency]: gift - yours }) : null;
   const give = async () => {
-    await act("POST", "/api/club/donate", { [currency]: gift });
+    const taken = await act("POST", "/api/club/donate", { [currency]: gift });
     await refresh();
+    setGiven(taken ? gift : null);
   };
   return (
     <div className="donate">
       <p className="balance">{currency === "coins" ? t("money.balance", { coins: inside.coins }) : t("money.balance.stars", { stars: inside.stars })}</p>
       <div className="field">
         <label htmlFor="donation" id="donate">{t("donate.label")}</label>
-        <input id="donation" type="number" inputMode="numeric" min={minimum} step={1} value={typed} onChange={(event) => setTyped(event.target.value)} />
+        <input id="donation" type="number" inputMode="numeric" min={minimum} step={1} value={typed} onChange={(event) => {
+          setTyped(event.target.value);
+          setGiven(null);
+        }} />
       </div>
-      <Action about="donate" obstacle={obstacle} busy={sending} onPress={() => void give()}>{t("donate.submit")}</Action>
+      <p className="thanks" role="status">{given !== null && t(currency === "coins" ? "donate.thanks" : "donate.thanks.stars", { [currency]: given })}</p>
+      <Action about="donate" obstacle={given === null ? obstacle : null} busy={sending || obstacle !== null} onPress={() => void give()}>{t("donate.submit")}</Action>
       <p className="hint">{currency === "coins" ? t("money.yours", { coins: yours }) : t("money.yours.stars", { stars: yours })}</p>
     </div>
   );

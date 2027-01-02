@@ -9,6 +9,7 @@ import { isCrest } from "../content/clubs.ts";
 import { UPGRADES, type Currency, type Role, type Upgrade } from "../game/club.ts";
 import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { SETTINGS } from "../game/settings.ts";
+import { TACTICS, type Tactic } from "../game/tactics.ts";
 import type { SessionCookie } from "../security/guard.ts";
 
 const creation = {
@@ -101,14 +102,13 @@ export function clubRoutes(app: FastifyInstance, deps: Deps, session: SessionCoo
     return show(reply, request.accountId!, await exclude(pool, request.accountId!, numberIn(request.params.id) ?? 0, now), now);
   });
 
-  app.put<{ Body: { formation: Formation; places: (number | null)[] } }>(
+  app.put<{ Body: { formation: Formation; tactic: Tactic; places: (number | null)[] } }>(
     "/api/club/lineup",
-    { ...options, schema: body({ formation: { enum: Object.keys(FORMATIONS) }, places: { type: "array", minItems: 11, maxItems: 11, items: { type: ["integer", "null"], minimum: 1, maximum: 1e15 } } }) },
+    { ...options, schema: body({ formation: { enum: Object.keys(FORMATIONS) }, tactic: { enum: TACTICS }, places: { type: "array", minItems: 11, maxItems: 11, items: { type: ["integer", "null"], minimum: 1, maximum: 1e15 } } }) },
     async (request, reply) => {
-      const { formation, places } = request.body;
-      const chosen = places.filter((member) => member !== null);
+      const chosen = request.body.places.filter((member) => member !== null);
       if (new Set(chosen).size < chosen.length) return reply.code(400).send({ error: "invalid_request" });
-      return show(reply, request.accountId!, await setLineup(pool, request.accountId!, formation, places), deps.now());
+      return show(reply, request.accountId!, await setLineup(pool, request.accountId!, request.body), deps.now());
     },
   );
 
