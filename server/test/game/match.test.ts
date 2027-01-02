@@ -194,3 +194,34 @@ test("long passes go past the defenders but miss more, hard tackles stop more at
   const tackling = (tacklingStyle: Styles["tacklingStyle"]) => play(styled({ tacklingStyle }), side(100));
   expect(perMatch(tackling("hard"), "away", "block")).toBeGreaterThan(1.3 * perMatch(tackling("soft"), "away", "block"));
 });
+
+const won = (match: PlayedMatch, team: 0 | 1) => match.duels![team].reduce((sum, [own]) => sum + own, 0);
+const lost = (match: PlayedMatch, team: 0 | 1) => match.duels![team].reduce((sum, [, other]) => sum + other, 0);
+
+test("each duel has one winner and one loser, and goalkeepers have none", () => {
+  for (const match of equal) {
+    expect(match.duels!.map((team) => team.length)).toEqual([11, 11]);
+    expect([won(match, 0), lost(match, 0)]).toEqual([lost(match, 1), won(match, 1)]);
+    expect(won(match, 0) + lost(match, 0)).toBeGreaterThanOrEqual(40);
+    expect(match.duels!.map(([goalkeeper]) => goalkeeper)).toEqual([[0, 0], [0, 0]]);
+  }
+});
+
+test("a tackle that stops a chance is a duel won", () => {
+  for (const { moments, duels } of equal) {
+    for (const { side: by, action, actor, rival } of moments.filter((moment) => moment.action === "block")) {
+      const [own, other] = by === "home" ? duels! : duels!.toReversed();
+      expect([action, own![actor]![1] > 0, other![rival]![0] > 0]).toEqual(["block", true, true]);
+    }
+  }
+});
+
+test("possession is shared between equals, and goes to the stronger side", () => {
+  const home = (matches: PlayedMatch[]) => mean(matches.map(({ possession }) => possession![0]));
+  for (const { possession } of equal) expect(possession![0] + possession![1]).toBe(100);
+  expect(home(equal)).toBeGreaterThan(49);
+  expect(home(equal)).toBeLessThan(51);
+  const stronger = play(side(130), side(100), 500);
+  expect(home(stronger)).toBeGreaterThan(55);
+  expect(mean(stronger.map((match) => won(match, 0) - won(match, 1)))).toBeGreaterThan(5);
+});

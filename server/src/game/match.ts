@@ -1,4 +1,5 @@
 import type { Position } from "../look.ts";
+import { duel, playDuels, type Duels } from "./duels.ts";
 import { FORMATION } from "./formation.ts";
 import { gradePlayers } from "./grades.ts";
 import { createRandom } from "./random.ts";
@@ -33,18 +34,13 @@ export interface PlayedMatch {
   moments: Moment[];
   score: [number, number];
   grades: [number[], number[]];
+  /** In percent. Matches played before duels were counted have neither. */
+  possession?: [number, number];
+  /** For each player, in the order of the line-up. */
+  duels?: [Duels[], Duels[]];
   opening: number;
   halfTime: number;
   final: number;
-}
-
-/** The chance that `own` beats `other`, when equals have the chance `even`. */
-function duel(own: number, other: number, even: number): number {
-  const { weight, maxRatio } = SETTINGS.match;
-  // One more point each keeps a side without any strength in the game.
-  const ratio = Math.min(maxRatio, Math.max(1 / maxRatio, (own + 1) / (other + 1)));
-  const odds = even / (1 - even) * ratio ** weight;
-  return odds / (1 + odds);
 }
 
 /** Where the players of each line are, and what its numbers and the tactic do to its strength. */
@@ -108,10 +104,26 @@ export function playMatch(home: Lineup, away: Lineup, seed: string): PlayedMatch
     return { minute, ...played, line: take(linesLeft[played.action]) };
   });
 
+  const fighters = ({ players }: Lineup, line: ReturnType<typeof linesOf>) =>
+    players.map(({ position, strength }) => ({ position, strength: position === "goalkeeper" ? strength : strength * line[position].edge }));
+  const duels = playDuels([fighters(home, lines[0]), fighters(away, lines[1])], createRandom(`${seed} duels`));
+  // A tackle that stops a chance is a duel too.
+  for (const { side, action, actor, rival } of moments) {
+    if (action !== "block") continue;
+    const team = side === "home" ? 0 : 1;
+    duels[team][actor]![1]++;
+    duels[1 - team]![rival]![0]++;
+  }
+  const won = duels.map((team) => team.reduce((sum, [own]) => sum + own, 0)) as [number, number];
+  // The ball belongs to the best midfield and to whoever wins the duels.
+  const possession = Math.round(100 * (homeAttacks + won[0] / (won[0] + won[1])) / 2);
+
   return {
     moments,
     score,
     grades: gradePlayers([home, away], moments, score, random),
+    possession: [possession, 100 - possession],
+    duels,
     opening: below(rules.breakLines),
     halfTime: below(rules.breakLines),
     final: below(rules.breakLines),

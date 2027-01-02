@@ -80,6 +80,8 @@ export const SETTINGS = {
     /** No ratio of strengths counts for more than this. */
     maxRatio: 2,
     maxGoals: 5,
+    /** Duels between the chances, in both sides together. */
+    duels: { min: 40, max: 60 },
     /** Chances between equals: to be blocked; then to miss or to hit the woodwork; then to beat the goalkeeper. */
     block: 0.25,
     miss: 0.2,

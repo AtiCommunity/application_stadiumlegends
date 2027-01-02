@@ -150,6 +150,7 @@ There are no duels: a midfielder against a goalkeeper makes little sense, and no
 - A match has 10 to 14 key moments. Midfielders influence who attacks; forwards against defenders and goalkeeper decide the goal. The weaker side keeps a chance: a team 20% stronger wins about 65% of matches (checked by simulation).
 - Matches can end in a draw.
 - **Report**: each key moment gives a funny line from templates, at least 12 per type of action and per language, never repeated within a match. The match stores template references, not text, so each reader gets their own language. Each player gets a grade out of 10.
+- **Recap**, as in the original: possession, chances, shots on target, conversion and duels won by each side, scorers, best player, who won and who lost the most duels, and the duels of the reader. The engine plays 40 to 60 duels between the chances, attackers against defenders and midfielders against each other, by strength; they change neither the score nor the grades. Possession follows the midfield and the duels.
 - A match unfolds over five minutes from kick-off; the server never sends what comes next in advance. League tables update once it is over. Reports are kept 14 days.
 
 ## Screens

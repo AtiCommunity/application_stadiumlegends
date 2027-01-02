@@ -103,7 +103,7 @@ test("nextAt says when something new can be seen, until the final whistle", () =
   // Every moment, half-time and the final whistle.
   expect(steps).toBe(result.moments.length + 2);
   expect(match).toMatchObject({ score: result.score, moments: result.moments, halfTime: result.halfTime });
-  expect(match.end).toMatchObject({ line: result.final, grades: result.grades });
+  expect(match.end).toMatchObject({ line: result.final, grades: result.grades, possession: result.possession, duels: result.duels });
 }));
 
 test("coins and popularity are credited once after the final whistle, whatever the number of tabs", () => withSchema(async (pool) => {
@@ -278,5 +278,6 @@ test("players and matches of older versions find their clubs again", () => withS
   expect(rows).toEqual([{ hired: true, joined_at: new Date("2027-01-01") }]);
   const match = await readMatch(pool, old!.account_id, 1, new Date("2027-01-04T12:00:00Z"));
   expect([match!.home.club, match!.away.club]).toEqual([badge(old!.club), badge("mud")]);
+  expect(match!.end).toMatchObject({ possession: null, duels: null });
   expect((await pool.query("SELECT game FROM clubs ORDER BY game")).rows.map(({ game }) => game)).toEqual(Object.keys(CLUBS).toSorted());
 }));
