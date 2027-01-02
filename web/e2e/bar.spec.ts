@@ -47,9 +47,9 @@ for (const [width, height] of [[320, 568], [390, 664], [430, 800], [568, 280], [
     await serveProgress(page, { news: { letters: 3, chat: false, requests: true }, activity: JOB } as never);
     await open(page, "/");
     await expect(page.locator(".edge.after.news")).toBeInViewport({ ratio: 1 });
-    await expect(page.locator(".edge.after .left")).toHaveText("2:00:00");
     await open(page, "/mail");
     await expect(page.locator(".edge.before.news")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".edge.before .left")).toHaveText("2:00:00");
   });
 }
 
@@ -59,7 +59,7 @@ for (const [width, height] of [[360, 560], [390, 664], [664, 320]] as const) {
     await serveAll(page, true);
     const gains = { kind: "job", job: JOB.job, coins: 69, popularity: 3, item: null };
     await serveProgress(page, { activity: { ...JOB, endsAt: "2027-01-04T12:00:00.000Z", gains } });
-    await open(page, "/");
+    await open(page, "/mail");
     await expect(page.locator(".edge .ready")).toBeInViewport({ ratio: 1 });
     await page.locator(".edge:has(.ready)").click();
     await expect(page.getByRole("button", { name: "Récolter" })).toBeVisible();
