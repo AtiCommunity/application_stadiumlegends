@@ -145,13 +145,27 @@ const EVERYTHING = (["save", "block", "goal", "miss", "woodwork"] as const).flat
     .map((moment) => ({ action, actor: 9, rival: action === "block" ? 2 : 0, ...moment })))
   .map((moment, index) => ({ ...moment, minute: 3 + index * 6 }));
 
-for (const [width, height] of [[390, 664], [390, 844], [430, 932], [820, 1180], [1366, 650]] as const) {
-  test(`nothing jumps from one place to another, within a passage or from one to the next, in ${width} x ${height} px`, async ({ page }) => {
+/** Shots from far away, headers, goalkeepers who shoot from home or are stopped far from it. */
+const SPECIAL = [
+  { side: "home", action: "goal", kind: "long" }, { side: "away", action: "save", kind: "long" }, { side: "home", action: "block", kind: "long" },
+  { side: "away", action: "goal", kind: "header" }, { side: "home", action: "miss", kind: "header" },
+  { side: "home", action: "save", kind: "clearance", actor: 0 }, { side: "away", action: "goal", kind: "clearance", actor: 0 }, { side: "away", action: "miss", kind: "clearance", actor: 0 },
+  { side: "home", action: "block", kind: "close", report: "keeper", actor: 0, rival: 4 }, { side: "away", action: "goal", kind: "empty", report: "empty", actor: 4 },
+  { side: "away", action: "block", kind: "close", report: "keeper", actor: 0, rival: 4 }, { side: "home", action: "woodwork", kind: "empty", report: "empty", actor: 4 },
+].map((moment, index) => ({ line: 1, actor: 9, rival: moment.action === "block" ? 2 : 0, minute: 3 + index * 6, ...moment }));
+const USUAL_SHOTS = ["kickOff", "pass", "kept", "lost", "block", "goal", "save", "miss", "woodwork", "foul", "freeKick", "pass-short", "pass-high", "pass-back"];
+const SPECIAL_SHOTS = ["goal held match-far", "save held match-far", "miss held match-far", "woodwork held match-far", "match-headed", "pass-home match-far"];
+
+for (const [width, height, what, moments, shots] of [
+  ...([[390, 664], [390, 844], [430, 932], [820, 1180], [1366, 650]] as const).map(([width, height]) => [width, height, "usual", EVERYTHING, USUAL_SHOTS] as const),
+  ...([[390, 844], [820, 1180], [1366, 650]] as const).map(([width, height]) => [width, height, "special", SPECIAL, SPECIAL_SHOTS] as const),
+]) {
+  test(`nothing jumps from one place to another, within a passage or from one to the next, ${what} shots, in ${width} x ${height} px`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height });
     await page.route("**/api/me", (route) => route.fulfill({ json: { player, account: "guest" } }));
     await serveProgress(page);
-    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments: EVERYTHING } }));
+    await page.route("**/api/matches/7", (route) => route.fulfill({ json: { ...OVER, moments } }));
     await page.clock.install();
     await page.goto("/match/7");
     await page.getByRole("button", { name: "Revoir le match" }).click();
@@ -216,7 +230,7 @@ for (const [width, height] of [[390, 664], [390, 844], [430, 932], [820, 1180], 
       while (await ball!.evaluate((before) => before.isConnected)) await page.clock.runFor(250);
       if (await page.locator(".match-stage").count() === 0) break;
     }
-    for (const shot of ["kickOff", "pass", "kept", "lost", "block", "goal", "save", "miss", "woodwork", "foul", "freeKick", "pass-short", "pass-high", "pass-back"]) expect([...seen].join()).toContain(shot);
+    for (const shot of shots) expect([...seen].join()).toContain(shot);
     expect([...jumps]).toEqual([]);
   });
 }

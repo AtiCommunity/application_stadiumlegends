@@ -109,7 +109,7 @@ function makeUp(before: State, attack: Attack | null, left: number): State {
   const step = before.step + 1;
   const way = attack ? wayTo(attack, before.passage) : 0;
   const free = !attack || left - way >= LITTLE;
-  const aim = !attack || (free && left - way >= SOON) ? undefined : { side: attack.side, ...(!free && { place: attack.actor }) };
+  const aim = !attack || (free && left - way >= SOON) ? undefined : { side: attack.side, ...(!free && { place: attack.actor, kind: attack.kind }) };
   // They already have it: only the foul is missing.
   const ready = attack?.foul && !free && way === lengthOf({ result: "foul" });
   const passage = (ready && foulOf(attack, before.passage)) || passageAfter(before.latest, step, before.passage, aim);
@@ -144,7 +144,8 @@ function goOn(before: State, left: number): State {
   const passage = passageOf(next, before.passage);
   return {
     ...before, ...play(before, { ...passage, foul: passage.foul && before.passage.result !== "foul" }),
-    moment: true, left: latest.moments.length > told + 1 ? BETWEEN : AFTER,
+    // An empty goal does not stay empty for long.
+    moment: true, left: latest.moments[told + 1]?.kind === "empty" ? 0 : latest.moments.length > told + 1 ? BETWEEN : AFTER,
   };
 }
 

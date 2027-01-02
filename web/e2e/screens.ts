@@ -15,7 +15,7 @@ export const PLAYER = [
 ];
 
 /** Those that scroll on a phone: a scene, then what it is about. */
-export const PAGED = ["/shop", "/snacks"];
+export const PAGED = ["/shop", "/snacks", "/training", "/jobs", "/physio"];
 
 /** Those that are longer than a phone: the two pages of the notebook follow each other. */
 export const LONG = ["/", "/players/Ada", "/wardrobe", "/look"];
