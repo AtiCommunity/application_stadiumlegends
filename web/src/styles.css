@@ -630,6 +630,40 @@ button.quiet {
   min-width: 0;
 }
 
+.career {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin: 0;
+  text-align: center;
+}
+
+.career div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 0.2rem 0.25rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 30%);
+  line-height: 1.2;
+}
+
+.career dt {
+  font-size: 0.75rem;
+}
+
+.career dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+@media (width >= 768px) {
+  .career {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 .season-end {
   background: #1f5fae;
 }

@@ -1,6 +1,8 @@
-import type { Progress, Shop } from "../../../server/src/api.ts";
+import type { CareerRecord, Progress, Shop } from "../../../server/src/api.ts";
 
 const EVERYWHERE = (value: number) => ({ shooting: value, passing: value, tackling: value, reflexes: value, stamina: value });
+
+export const RECORD: CareerRecord = { won: 5, drawn: 3, lost: 4, goals: 2, shots: 9, saves: 31, blocks: 17, cleanSheets: 6 };
 
 /** A new player, at noon on the server's clock. */
 export const PROGRESS: Progress = {
@@ -23,6 +25,7 @@ export const PROGRESS: Progress = {
   nextMatch: { at: "2027-01-04T13:00:00.000Z", league: true, opponent: null },
   league: { level: 2, division: 1, rank: 5 },
   standing: { rank: 12, change: null, rival: { nickname: "Ada", talent: 53, gap: 3 }, guest: false },
+  record: RECORD,
   jobs: [
     { job: "bench-warmer", coinsPerHour: 23 },
     { job: "mole-negotiator", coinsPerHour: 25 },

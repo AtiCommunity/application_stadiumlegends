@@ -7,6 +7,7 @@ import { clubName } from "../matches/club.ts";
 import { Crest } from "../matches/Crest.tsx";
 import { Report } from "../moderation/Report.tsx";
 import { Link } from "../navigation.tsx";
+import { Career } from "../progress/Career.tsx";
 import { leagueName, leaguePath } from "../rankings/league.ts";
 import { Trophies } from "../rankings/Trophies.tsx";
 import { useLoad } from "../useLoad.ts";
@@ -29,7 +30,7 @@ export function Profile({ nickname, me }: { nickname: string; me: string }) {
   return <Sheet profile={data} own={data.nickname === me} />;
 }
 
-function Sheet({ profile: { nickname, look, outfit, position, talent, rank, level, club, trophies }, own }: { profile: ProfileData; own: boolean }) {
+function Sheet({ profile: { nickname, look, outfit, position, talent, rank, level, club, record, trophies }, own }: { profile: ProfileData; own: boolean }) {
   const { t, locale } = useLocale();
   const number = new Intl.NumberFormat(locale);
   useTitle(nickname);
@@ -51,6 +52,7 @@ function Sheet({ profile: { nickname, look, outfit, position, talent, rank, leve
           </dl>
         </section>
       </div>
+      <Career record={record} position={position} />
       <section className="cabinet" aria-labelledby="trophies">
         <h2 id="trophies">{t("profile.trophies")}</h2>
         {trophies.length === 0
