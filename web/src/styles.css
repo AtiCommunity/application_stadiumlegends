@@ -3277,20 +3277,6 @@ html:has(.bottom) {
   width: 1.5rem;
 }
 
-.match .again {
-  flex: none;
-  align-self: center;
-}
-
-/* Side by side on a phone too. */
-.match .then {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.match .then .button {
-  padding: 0 0.75rem;
-}
 
 .stage-view,
 .stage-field {
@@ -3731,6 +3717,130 @@ html:has(.bottom) {
   font-weight: 900;
 }
 
+/* The recap takes the place of the pages. */
+.match[data-page="recap"] .report-pages {
+  display: none;
+}
+
+.recap {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.recap h2 {
+  font-size: 1rem;
+}
+
+.recap p {
+  margin: 0;
+}
+
+.recap > :is(.recap-best, .recap-goals, .recap-figures) {
+  padding: 0.4rem 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(0 0 0 / 30%);
+}
+
+.recap-best {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.recap-best > svg {
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.recap-best > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recap-grade {
+  color: var(--card);
+  font-size: 1.75rem;
+  font-weight: 900;
+}
+
+.recap-goals {
+  text-align: center;
+}
+
+.recap-goals div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.recap-goals ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.recap-goals ul + ul {
+  text-align: left;
+}
+
+.recap-goals .me {
+  color: var(--card);
+  font-weight: 700;
+}
+
+.recap-figures {
+  width: 100%;
+  border-spacing: 0.25rem 0.2rem;
+  border-collapse: separate;
+  text-align: center;
+}
+
+.recap-figures td {
+  width: 2.5rem;
+  font-size: 1.15rem;
+  font-weight: 900;
+}
+
+.recap-figures th {
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.recap-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.4rem;
+  overflow: hidden;
+  border-radius: 0.2rem;
+  background: rgb(255 255 255 / 20%);
+}
+
+/* In sight whatever the height of the window. */
+.recap-next {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+}
+
+@media (min-width: 768px) {
+  .recap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recap-next {
+    grid-column: 1 / -1;
+  }
+}
+
 .report-pages {
   display: grid;
   flex: 1 0 auto;
@@ -4062,7 +4172,8 @@ html:has(.bottom) {
 /* There is room for those parts next to the first one. */
 @media (min-width: 768px) {
   .folders .narrow,
-  :is(.match, .one-club) > .folders {
+  .match > .folders:not(:has(> :not(.narrow))),
+  .one-club > .folders {
     display: none;
   }
 }
@@ -4385,7 +4496,7 @@ html:has(.bottom) {
     overflow-y: auto;
   }
 
-  #root:has(.bottom) :is(.long, .people, .commentary, .lineups, .tactics) {
+  #root:has(.bottom) :is(.long, .people, .commentary, .lineups, .recap, .tactics) {
     overflow-y: auto;
   }
 
@@ -4401,6 +4512,11 @@ html:has(.bottom) {
   }
 
   #root:has(.bottom) .room {
+    flex: 1 1 0;
+    min-height: 13rem;
+  }
+
+  #root:has(.bottom) .recap {
     flex: 1 1 0;
     min-height: 13rem;
   }
