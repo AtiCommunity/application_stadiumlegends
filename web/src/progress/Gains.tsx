@@ -48,7 +48,7 @@ export function Gains({ gains, combo = 0 }: { gains: Reward; combo?: number }) {
   return (
     <>
       <Confetti />
-      <section className={sending ? "gains leaving" : "gains"} aria-labelledby="gains">
+      <section className={sending ? "spoils leaving" : "spoils"} aria-labelledby="gains">
         <h2 id="gains">{t(`gains.${gains.kind}`)}</h2>
         {gains.kind === "job" && <p>{t(jobTitle(gains.job))}</p>}
         {gains.kind === "training" && combo > 1 && <p>{t("gains.combo", { count: combo })}</p>}

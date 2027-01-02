@@ -12,7 +12,7 @@
   animation: none;
 }
 
-.gains {
+.spoils {
   position: relative;
   display: grid;
   gap: 0.5rem;
@@ -27,21 +27,21 @@
   text-align: center;
 }
 
-.gains :is(h2, p, ul) {
+.spoils :is(h2, p, ul) {
   margin: 0;
 }
 
-.gains h2 {
+.spoils h2 {
   color: var(--card);
   font-size: 1.35rem;
   line-height: 1.15;
 }
 
-.gains p {
+.spoils p {
   line-height: 1.25;
 }
 
-.gains ul {
+.spoils ul {
   display: grid;
   gap: 0.35rem;
   width: 100%;
@@ -49,7 +49,7 @@
   list-style: none;
 }
 
-.gains li {
+.spoils li {
   display: flex;
   gap: 0.6rem;
   align-items: center;
@@ -61,13 +61,13 @@
   text-align: left;
 }
 
-.gains strong {
+.spoils strong {
   color: var(--card);
   font-size: 1.35rem;
   font-variant-numeric: tabular-nums;
 }
 
-.gains .icons {
+.spoils .icons {
   display: grid;
   flex: none;
   place-items: center;
@@ -75,19 +75,19 @@
   height: 2.1rem;
 }
 
-.gains .icons svg {
+.spoils .icons svg {
   width: 100%;
   height: 100%;
 }
 
-.gains .button {
+.spoils .button {
   justify-content: center;
   width: 100%;
   min-height: 3.25rem;
   font-size: 1.25rem;
 }
 
-.gains.leaving li {
+.spoils.leaving li {
   opacity: 0.45;
 }
 
@@ -104,20 +104,43 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
-  .stage > .gains {
+  .stage > .spoils {
     grid-column: 2;
     place-self: center;
   }
 }
 
 @media (height < 480px) and (width >= 560px) {
-  .gains {
+  .spoils {
     gap: 0.3rem;
     padding: 0.5rem;
   }
 
-  .gains li {
-    min-height: 2rem;
+  .spoils h2 {
+    font-size: 1.1rem;
+  }
+
+  .spoils p {
+    font-size: 0.85rem;
+  }
+
+  .spoils li {
+    min-height: 1.75rem;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.9rem;
+  }
+
+  .spoils strong {
+    font-size: 1.1rem;
+  }
+
+  .spoils .icons {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .spoils .button {
+    min-height: 2.75rem;
   }
 }
 
@@ -160,11 +183,11 @@
   .confetti rect:nth-child(3n) { animation-duration: 2.1s; }
   .confetti rect:nth-child(3n + 1) { animation-duration: 1.9s; animation-delay: 0.15s; }
 
-  .gains {
+  .spoils {
     animation: gains-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) both;
   }
 
-  .gains .button:not([aria-disabled="true"]) {
+  .spoils .button:not([aria-disabled="true"]) {
     animation: gains-call 1.4s ease-in-out infinite;
   }
 

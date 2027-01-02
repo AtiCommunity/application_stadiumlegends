@@ -107,7 +107,7 @@ test("a job starts, and the countdown follows the server's clock", async () => {
 
 const GAINS = { kind: "training", skill: "shooting", points: 3, coins: 6, stars: 1 } as const;
 const OVER: Progress = { ...TRAINING, trainingsToday: 3, combo: { count: 2, nextPercent: 20 }, activity: { ...TRAINING.activity!, gains: GAINS } };
-const list = () => [...document.querySelectorAll(".gains li")].map((row) => row.textContent);
+const list = () => [...document.querySelectorAll(".spoils li")].map((row) => row.textContent);
 
 test("when the time is up, the gains wait for the player, who collects them", async () => {
   const done: Progress = { ...PROGRESS, trainings: [{ ...PROGRESS.trainings[0]!, level: 1275, points: 5 }, ...PROGRESS.trainings.slice(1)], coins: 106, reward: GAINS };
