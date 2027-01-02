@@ -26,7 +26,7 @@ const same = (one: Who | null, other: Who) => one !== null && one.side === other
 
 function start(match: Match): State {
   const step = Math.max(0, Math.floor((Date.parse(match.now) - Date.parse(match.kickOff)) / beatOf(match) / BEATS.passage));
-  return { latest: match, shown: match, passage: passageAt(match.id, step), count: 0, held: false, revealed: false, moment: false, step };
+  return { latest: match, shown: match, passage: passageAt(match, step), count: 0, held: false, revealed: false, moment: false, step };
 }
 
 function next(before: State, passage: Passage): Pick<State, "passage" | "count" | "held" | "revealed"> {
@@ -45,7 +45,7 @@ function hear(before: State, match: Match): State {
 
 function goOn(before: State): State {
   const step = before.step + 1;
-  return { ...before, ...next(before, passageAt(before.latest.id, step)), shown: before.latest, moment: false, step };
+  return { ...before, ...next(before, passageAt(before.latest, step)), shown: before.latest, moment: false, step };
 }
 
 /** Plays a live match, one passage after another. */

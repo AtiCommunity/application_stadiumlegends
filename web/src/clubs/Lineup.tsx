@@ -2,11 +2,13 @@ import { useState } from "react";
 import type { Club } from "../../../server/src/api.ts";
 import type { Position } from "../../../server/src/look.ts";
 import { may } from "../../../server/src/game/club.ts";
-import { FORMATION } from "../../../server/src/game/formation.ts";
+import { FORMATIONS, moveWishes, type Formation } from "../../../server/src/game/formation.ts";
 import { useLocale } from "../i18n/useLocale.tsx";
 import type { Acting } from "./useClub.tsx";
 
-type Places = NonNullable<Club["inside"]>["lineup"];
+type Inside = NonNullable<Club["inside"]>;
+
+const NAMES = Object.keys(FORMATIONS) as Formation[];
 
 const LINES: readonly Position[] = ["goalkeeper", "defender", "midfielder", "forward"];
 
@@ -20,26 +22,33 @@ const Lines = () => (
 );
 
 /** Who would play now, on the pitch, in place of the ground. The president and the captains may open a list per place: the places they leave are for the assistant. */
-export function Lineup({ club, lineup, act, sending, onClose }: Acting & { club: Club; lineup: Places; onClose(): void }) {
+export function Lineup({ club, inside: { formation: savedFormation, lineup }, act, sending, onClose }: Acting & { club: Club; inside: Pick<Inside, "formation" | "lineup">; onClose(): void }) {
   const { t } = useLocale();
   const saved = lineup.map(({ id, wished }) => (wished ? id : null));
   const [editing, setEditing] = useState(false);
   const [wishes, setWishes] = useState(saved);
+  const [formation, setFormation] = useState(savedFormation);
   const chooses = club.game === null && club.you !== null && may(club.you.role, "lineUp");
   const give = (place: number, member: number | null) =>
     setWishes((before) => before.map((wish, other) => (other === place ? member : wish === member ? null : wish)));
   const save = async () => {
-    if (await act("PUT", "/api/club/lineup", { places: wishes })) setEditing(false);
+    if (await act("PUT", "/api/club/lineup", { formation, places: wishes })) setEditing(false);
+  };
+  const change = (step: number) => {
+    const next = NAMES.at((NAMES.indexOf(formation) + step) % NAMES.length)!;
+    setWishes(moveWishes(wishes, formation, next));
+    setFormation(next);
   };
   const cancel = () => {
+    setFormation(savedFormation);
     setWishes(saved);
     setEditing(false);
   };
 
   // One player and the number of the place.
   const spot = (place: number) => {
-    const position = FORMATION[place]!;
-    const kept = wishes[place] === saved[place];
+    const position = FORMATIONS[formation][place]!;
+    const kept = formation === savedFormation && wishes[place] === saved[place];
     // A new wish has not been measured yet: only who and where can be said of it.
     const same = kept && lineup[place]!.id !== null;
     const person = club.people.find(({ id }) => id === (wishes[place] ?? (same ? lineup[place]!.id : null)));
@@ -66,7 +75,14 @@ export function Lineup({ club, lineup, act, sending, onClose }: Acting & { club:
   return (
     <section className="tactics" aria-labelledby="lineup">
       <header>
-        <h2 id="lineup">{t("lineup.title")}</h2>
+        <h2 id="lineup" className={editing ? "unseen" : undefined}>{t("lineup.title")}{!editing && <> <b>{formation}</b></>}</h2>
+        {editing && (
+          <div className="turn" role="group" aria-label={t("lineup.formation")}>
+            <button type="button" className="arrow" aria-label={t("lineup.previous")} onClick={() => change(-1)}>◀</button>
+            <b aria-live="polite">{formation}</b>
+            <button type="button" className="arrow" aria-label={t("lineup.next")} onClick={() => change(1)}>▶</button>
+          </div>
+        )}
         {chooses && !editing && <button type="button" className="button" onClick={() => setEditing(true)}>{t("lineup.edit")}</button>}
         {editing ? (
           <>
@@ -77,7 +93,7 @@ export function Lineup({ club, lineup, act, sending, onClose }: Acting & { club:
       </header>
       <div className="field-board">
         <Lines />
-        {LINES.map((line) => <ol key={line} className={line}>{FORMATION.flatMap((position, place) => (position === line ? [spot(place)] : []))}</ol>)}
+        {LINES.map((line) => <ol key={line} className={line}>{FORMATIONS[formation].flatMap((position, place) => (position === line ? [spot(place)] : []))}</ol>)}
       </div>
       <p className="hint">{t("lineup.text")}</p>
     </section>

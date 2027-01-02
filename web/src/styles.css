@@ -2319,6 +2319,14 @@ html:has(.bottom) {
   font-size: 1rem;
 }
 
+.tactics header .turn {
+  flex: 1;
+}
+
+.tactics header b {
+  white-space: nowrap;
+}
+
 .tactics header .button {
   padding: 0 0.75rem;
   font-size: 0.9rem;

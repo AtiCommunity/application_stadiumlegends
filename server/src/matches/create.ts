@@ -6,7 +6,7 @@ import { copyOf } from "../clubs/read.ts";
 import { fictionalName } from "../content/names.ts";
 import { clubBonus } from "../game/club.ts";
 import { matchReward } from "../game/grades.ts";
-import { FORMATION } from "../game/formation.ts";
+import { FORMATIONS, type Formation } from "../game/formation.ts";
 import { playMatch } from "../game/match.ts";
 import { createRandom } from "../game/random.ts";
 
@@ -15,6 +15,7 @@ export interface Team {
   club: ClubBadge;
   /** The level of its stadium, which only counts at home. */
   stadium?: number;
+  formation: Formation;
   /** Without an account: a player of a club run by the game. */
   players: ({ accountId: number | null; name: string; strength: number } | null)[];
   substitute(random: () => number): number;
@@ -35,8 +36,8 @@ export async function saveMatch(
     names.add(name);
     return name;
   };
-  const lineup = ({ players, substitute }: Team, advantage: number) => ({
-    players: FORMATION.map((position, place) => {
+  const lineup = ({ formation, players, substitute }: Team, advantage: number) => ({
+    players: FORMATIONS[formation].map((position, place) => {
       const player = players[place];
       const { name, strength } = player ?? { name: newName(), strength: Math.round(substitute(random)) };
       return { name, position, strength: strength * (1 + advantage) };

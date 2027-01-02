@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { pickLineup, type Candidate } from "../../src/game/lineup.ts";
-import { FORMATION } from "../../src/game/formation.ts";
+import { FORMATION, FORMATIONS, moveWishes } from "../../src/game/formation.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, STARTING_SKILLS, type Skills } from "../../src/game/skills.ts";
 import { strength } from "../../src/game/strength.ts";
@@ -69,4 +69,18 @@ test("a wish for someone who left, or already placed, is ignored", () => {
   const lineup = pickLineup([player(1, "goalkeeper"), player(2, "forward")], [77, 1, 1, ...nobody.slice(3)]);
   expect(lineup[1]).toBe(1);
   expect(lineup.filter((id) => id !== null).toSorted()).toEqual([1, 2]);
+});
+
+test("the places are those of the chosen formation", () => {
+  const club = [1, 2, 3, 4, 5].map((id) => player(id, "midfielder"));
+  const places = pickLineup(club, nobody, FORMATIONS["3-5-2"]).flatMap((id, place) => (id === null ? [] : [FORMATIONS["3-5-2"][place]]));
+  expect(places).toEqual(Array.from({ length: 5 }, () => "midfielder"));
+});
+
+test("in another formation, wishes keep their position, and those without room are dropped", () => {
+  const wishes = [1, 2, null, 3, 4, 5, null, null, 6, 7, 8];
+  const moved = moveWishes(wishes, "4-3-3", "3-5-2");
+  expect(moved).toHaveLength(11);
+  const of = (position: Position) => moved.filter((_, place) => FORMATIONS["3-5-2"][place] === position).filter((id) => id !== null);
+  expect([of("goalkeeper"), of("defender"), of("midfielder"), of("forward")]).toEqual([[1], [2, 3, 4], [5], [6, 7]]);
 });

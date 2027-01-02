@@ -1,6 +1,9 @@
 import type pg from "pg";
 import { expect, test } from "vitest";
 import type { Club, Progress } from "../src/api.ts";
+import { FORMATIONS } from "../src/game/formation.ts";
+import type { Lineup } from "../src/game/match.ts";
+import { playNow } from "../src/matches/friendlies.ts";
 import { deleteAccount } from "../src/accounts/permanent.ts";
 import { appointSuccessors, closeEmptyClubs } from "../src/clubs/succession.ts";
 import { type Browser, clubOf, code, CREST, crowd, found, type Game, give, join, leave, me, member } from "./helpers/clubs.ts";
@@ -25,7 +28,7 @@ const upgrade = (browser: Browser, what: string) => browser.send("POST", "/api/c
 const appoint = (browser: Browser, id: number, role: string) => browser.send("POST", `/api/club/members/${id}/role`, { role });
 const exclude = (browser: Browser, id: number) => browser.send("DELETE", `/api/club/members/${id}`);
 const answer = (browser: Browser, id: number, accept: boolean) => browser.send("POST", `/api/club/requests/${id}`, { accept });
-const lineUp = (browser: Browser, places: (number | null)[]) => browser.send("PUT", "/api/club/lineup", { places });
+const lineUp = (browser: Browser, places: (number | null)[], formation = "4-3-3") => browser.send("PUT", "/api/club/lineup", { formation, places });
 const coinsOf = async (browser: Browser) => (await browser.send("GET", "/api/progress")).json<Progress>().coins;
 const roles = async (browser: Browser) => (await clubOf(browser)).people.map(({ nickname, role }) => `${nickname}: ${role}`);
 const NOBODY: null[] = Array.from({ length: 11 }, () => null);
@@ -207,6 +210,26 @@ test("the line-up keeps the wishes of the captains, fills the rest, and forgets 
   expect((await lineUp(zoe, [ids.Bob, ids.Ada, ...NOBODY.slice(2)])).json<Club>().inside!.lineup.slice(0, 2).map(({ id }) => id)).toEqual([ids.Bob, ids.Ada]);
   await leave(bob);
   expect((await clubOf(ada)).inside!.lineup[0]).toEqual({ id: null, wished: false, strength: 50 });
+}));
+
+test("the captains choose a formation, which the club plays", () => withSchema(async (pool) => {
+  const { zoe, ids } = await team(pool);
+  expect((await clubOf(zoe)).inside!.formation).toBe("4-3-3");
+  expect((await lineUp(zoe, NOBODY, "2-3-5")).statusCode).toBe(400);
+  const { formation, lineup } = (await lineUp(zoe, NOBODY, "5-4-1")).json<Club>().inside!;
+  expect(formation).toBe("5-4-1");
+  // There are not enough places up front for everyone, but nobody stays out.
+  expect(lineup.filter(({ id }) => id !== null)).toHaveLength(Object.keys(ids).length);
+  const client = await pool.connect();
+  try {
+    const { rows: [club] } = await client.query<{ id: number }>("SELECT id FROM clubs WHERE game IS NULL");
+    await playNow(client, club!.id, new Date("2027-01-04T12:00:00.000Z"));
+    const { rows: [match] } = await client.query<{ home: Lineup; away: Lineup }>("SELECT home, away FROM matches ORDER BY id DESC LIMIT 1");
+    expect(match!.home.players.map(({ position }) => position)).toEqual(FORMATIONS["5-4-1"]);
+    expect(match!.away.players.map(({ position }) => position)).toEqual(FORMATIONS["4-3-3"]);
+  } finally {
+    client.release();
+  }
 }));
 
 test("the coach makes trainings less tiring, without changing what they give", () => withSchema(async (pool) => {
