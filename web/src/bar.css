@@ -305,3 +305,23 @@
     padding: 0 0.2rem;
   }
 }
+
+/* The bar takes more height than it did: on the smallest phones, the lines of the gifts give it back, whatever the letters. */
+@media (width < 560px) and (height < 600px) {
+  .gifts {
+    gap: 0.15rem;
+  }
+
+  .gifts h1 {
+    line-height: 1.1;
+  }
+
+  .verdict {
+    min-height: 5.6rem;
+    line-height: 1.25;
+  }
+
+  .chances li {
+    line-height: 1.2;
+  }
+}
