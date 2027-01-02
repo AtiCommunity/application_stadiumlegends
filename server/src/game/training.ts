@@ -1,4 +1,5 @@
 import type { Position } from "../look.ts";
+import { payAt } from "./jobs.ts";
 import { SETTINGS } from "./settings.ts";
 import { SKILLS_OF, type Skill } from "./skills.ts";
 
@@ -39,10 +40,11 @@ export function wholePoints(left: number, thousandths: number): { points: number
 export const trainingEnergy = (skill: Skill, minutes: number, saved = 0): number =>
   Math.round(100 * minutes * SETTINGS.training.energyPerMinute * (skill === "stamina" ? SETTINGS.training.staminaEnergy : 1) * (1 - saved)) / 100;
 
-/** How long a training lasts, and what it pays. */
-export const drawSession = (random: () => number): { minutes: number; coins: number } => {
-  const { sessions } = SETTINGS.training;
-  return sessions[Math.floor(random() * sessions.length)]!;
+/** How long a training lasts, and what it pays at this popularity level. */
+export const drawSession = (random: () => number, level: number): { minutes: number; coins: number } => {
+  const { sessions, payShare } = SETTINGS.training;
+  const { minutes, coins } = sessions[Math.floor(random() * sessions.length)]!;
+  return { minutes, coins: Math.round(coins * (1 + payShare * (payAt(level) - 1))) };
 };
 
 /** The skills that can be trained now: different ones of this position, in their usual order, `wanted` always among them. */

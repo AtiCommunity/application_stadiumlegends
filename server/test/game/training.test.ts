@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
+import { payAt } from "../../src/game/jobs.ts";
 import { createRandom } from "../../src/game/random.ts";
 import { SKILLS, SKILLS_OF, WEIGHTS } from "../../src/game/skills.ts";
 import { POSITIONS } from "../../src/look.ts";
+import { SETTINGS } from "../../src/game/settings.ts";
 import { comboAfter, comboHundredths, drawSession, drawTrainings, nextInCombo, trainingEnergy, trainingThousandths, wholePoints } from "../../src/game/training.ts";
 
 const draws = Array.from({ length: 1000 }, (_, index) => drawTrainings(createRandom(`training:1:${index}`), "midfielder"));
@@ -81,7 +83,7 @@ test("a minute takes one energy, two for stamina", () => {
 });
 
 test("trainings last from 5 to 20 minutes, and ten minutes pay the most for their energy", () => {
-  const sessions = Array.from({ length: 200 }, (_, index) => drawSession(createRandom(`session ${index}`)));
+  const sessions = Array.from({ length: 200 }, (_, index) => drawSession(createRandom(`session ${index}`), 1));
   expect([...new Set(sessions.map(({ minutes }) => minutes))].toSorted((a, b) => a - b)).toEqual([5, 10, 15, 20]);
   const best = sessions.toSorted((a, b) => b.coins / b.minutes - a.coins / a.minutes)[0]!;
   expect(best.minutes).toBe(10);
@@ -105,4 +107,15 @@ test("a training gives whole points, at least one, and the rest counts for the n
     ({ left } = given);
   }
   expect(skill).toBe(220);
+});
+
+test("trainings pay more with popularity, and a known player earns more by working as long", () => {
+  const pay = (level: number, index: number) => drawSession(createRandom(`session ${index}`), level);
+  for (let index = 0; index < 50; index++) {
+    for (const [level, next] of [[1, 5], [5, 10], [10, 50], [50, 300]] as const) expect(pay(next, index).coins).toBeGreaterThan(pay(level, index).coins);
+    for (const level of [50, 300]) {
+      const { minutes, coins } = pay(level, index);
+      expect(coins).toBeLessThan(SETTINGS.jobs.coinsPerHour * payAt(level) * minutes / 60);
+    }
+  }
 });

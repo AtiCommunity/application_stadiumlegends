@@ -22,8 +22,10 @@ export const SETTINGS = {
   training: {
     /** How many skills are offered at a time. */
     offers: 3,
-    /** How long an offer can last, and what it pays: ten minutes pay the most for the energy they take. */
-    sessions: [{ minutes: 5, coins: 2 }, { minutes: 10, coins: 6 }, { minutes: 15, coins: 7 }, { minutes: 20, coins: 8 }],
+    /** How long an offer can last, and what it pays to a beginner: ten minutes pay the most for the energy they take. */
+    sessions: [{ minutes: 5, coins: 3 }, { minutes: 10, coins: 8 }, { minutes: 15, coins: 10 }, { minutes: 20, coins: 12 }],
+    /** How much of the growth of job pay it gets with popularity. Energy limits trainings, and jobs must stay the way to earn. */
+    payShare: 0.5,
     energyPerMinute: 1,
     /** Stamina tires twice as much. */
     staminaEnergy: 2,

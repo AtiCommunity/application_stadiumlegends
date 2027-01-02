@@ -59,7 +59,7 @@ function play(position: Position, comes: (day: number) => boolean, club = false,
   let streak = 0;
   let lastVisit = "";
   const offers = (wanted: Skill | null) => drawTrainings(random, position, wanted).map((skill) => {
-    const session = drawSession(random);
+    const session = drawSession(random, popularityLevel(popularity));
     return { skill, ...session, energy: trainingEnergy(skill, session.minutes, clubBonus("coach", levels.coach)) };
   });
   type Offer = ReturnType<typeof offers>[number];
