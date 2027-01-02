@@ -69,7 +69,7 @@ export async function startGame(pool: pg.Pool, { mail = true, testMode = false }
   };
 }
 
-export const player = (nickname: string) => ({ nickname, position: "forward", look: LOOK });
+export const player = (nickname: string) => ({ nickname, position: "forward", look: LOOK, nationality: "FR" });
 
 type Browser = ReturnType<Awaited<ReturnType<typeof startGame>>["browser"]>;
 

@@ -44,11 +44,10 @@ async function click(element: HTMLElement) {
   await settle();
 }
 
-test("the job agency shows its offers, and nothing else", async () => {
+test("the job agency shows its only offer, without a list", async () => {
   await open({}, "/jobs");
-  expect(screen.getByRole("region", { name: en["job.bench-warmer"] })).toBeTruthy();
-  expect((await sheet(en["job.mole-negotiator"])).textContent).toMatch(/25 coins.*1 h/);
-  expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(3);
+  expect(screen.getByRole("region", { name: en["job.mole-negotiator"] }).textContent).toMatch(/25 coins.*1 h/);
+  expect(screen.queryByRole("heading", { name: en["jobs.offers"] })).toBeNull();
   expect(screen.queryByRole("heading", { name: "Shooting" })).toBeNull();
   expect(screen.getByRole("link", { name: "Jobs" }).getAttribute("aria-current")).toBe("page");
 });
@@ -63,7 +62,7 @@ test("the training ground shows the energy and what can be trained", async () =>
 
 test("the player chooses how many hours to work, and sees the pay", async () => {
   const server = await open({ "GET /api/progress": answer({ ...PROGRESS, energy: 0 }), "POST /api/jobs": answer(PROGRESS) }, "/jobs");
-  const mole = await sheet(en["job.mole-negotiator"]);
+  const mole = screen.getByRole("region", { name: en["job.mole-negotiator"] });
   const slider = within(mole).getByRole<HTMLInputElement>("slider", { name: en["jobs.hours"] });
   expect([slider.min, slider.max, slider.value]).toEqual(["1", "10", "1"]);
   fireEvent.change(slider, { target: { value: "8" } });
@@ -77,16 +76,16 @@ test("the player chooses how many hours to work, and sees the pay", async () => 
   await click(within(mole).getByRole("button", { name: en["jobs.hours.less"] }));
   await click(within(mole).getByRole("button", { name: en["jobs.hours.less"] }));
   expect(slider.value).toBe("8");
-  // Another job keeps the hours chosen. Working takes no energy.
-  await click(await button(en["job.pie-taster"]));
-  expect(server.sent("POST /api/jobs")).toEqual([{ job: "pie-taster", hours: 8 }]);
+  // Working takes no energy.
+  await click(within(mole).getByRole("button", { name: en["training.work"] }));
+  expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator", hours: 8 }]);
   expect(screen.queryByText(/resignation/)).toBeNull();
 });
 
 test("a job says when it would be over, on the clock of the server and with the drinks", async () => {
   const time = (at: string) => new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(Date.parse(at));
   await open({ "GET /api/progress": answer({ ...PROGRESS, speed: 0.1 }) }, "/jobs");
-  const mole = await sheet(en["job.mole-negotiator"]);
+  const mole = screen.getByRole("region", { name: en["job.mole-negotiator"] });
   fireEvent.change(within(mole).getByRole("slider"), { target: { value: "10" } });
   expect(within(mole).getByText(en["jobs.end"]).nextSibling!.textContent).toBe(time("2027-01-04T21:00:00Z"));
 });
@@ -97,7 +96,7 @@ test("a job starts, and the countdown follows the server's clock", async () => {
     activity: { kind: "job", job: "mole-negotiator", coins: 25, startedAt: "2027-01-04T12:00:00.000Z", endsAt: "2027-01-04T13:00:00.000Z" },
   };
   const server = await open({ "POST /api/jobs": answer(working) }, "/jobs");
-  await click(await button(en["job.mole-negotiator"]));
+  await click(within(screen.getByRole("region", { name: en["job.mole-negotiator"] })).getByRole("button", { name: en["training.work"] }));
   expect(server.sent("POST /api/jobs")).toEqual([{ job: "mole-negotiator", hours: 1 }]);
   expect(screen.getByRole("timer").textContent).toBe("1:00:00");
   await settle(61_000);
@@ -167,7 +166,7 @@ test("a collect that fails is tried again", async () => {
 
 test("while busy elsewhere, nothing can start, and the screen says why", async () => {
   const server = await open({ "GET /api/progress": answer(TRAINING) }, "/jobs");
-  const work = await button(en["job.pie-taster"]);
+  const work = within(screen.getByRole("region", { name: en["job.mole-negotiator"] })).getByRole("button", { name: en["training.work"] });
   await click(work);
   expect(server.calls.filter(({ route }) => route.startsWith("POST"))).toEqual([]);
   expect(work.getAttribute("aria-disabled")).toBe("true");

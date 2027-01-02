@@ -78,18 +78,17 @@ test("a star brings other items at once, for ten hours", () => withSchema(async 
   expect(both.map(({ statusCode }) => statusCode).toSorted()).toEqual([200, 409]);
 }));
 
-test("buying, selling and starting a job leave the shop unchanged", () => withSchema(async (pool) => {
-  const { zoe, shop, done, progress, game } = await richGuest(pool);
+test("what is bought leaves an empty place until the next selection, even once sold back", () => withSchema(async (pool) => {
+  const { zoe, shop, done, refused, progress, game } = await richGuest(pool);
   const { items } = await shop();
-  await done("buy", { item: items[0]! });
+  const left = [null, ...items.slice(1)];
+  expect((await done("buy", { item: items[0]! })).shop.items).toEqual(left);
   await zoe.send("POST", "/api/jobs", { job: (await progress()).jobs[0]!.job, hours: 1 });
   await done("sell", { item: items[0]! });
-  expect((await shop()).items).toEqual(items);
-  await done("buy", { item: items[0]! });
-  for (let day = 0; day < 5; day++) {
-    game.wait(1);
-    expect((await shop()).items).not.toContain(items[0]);
-  }
+  expect((await shop()).items).toEqual(left);
+  await refused("buy", { item: items[0]! }, "not_for_sale");
+  game.wait(1);
+  expect((await shop()).items).not.toContain(null);
 }));
 
 test("an item is paid once and goes to the wardrobe", () => withSchema(async (pool) => {
@@ -168,6 +167,9 @@ test("a dish gives its points for good, and the next one of its skill costs more
   expect(first.progress).toMatchObject({ coins: 9_940, skills: { shooting: 11 } });
   expect(first.progress.talent).toBeGreaterThan(50);
   expect(first.shop.eaten).toEqual({ shooting: 1 });
+  expect(first.shop.snacks.items).toHaveLength(Object.keys(FOODS).length);
+  expect(first.shop.snacks.items.filter((id) => id === null)).toHaveLength(1);
+  await refused("eat", { food: "cold-chips" }, "not_for_sale");
   expect((await done("eat", { food: "volcano-curry" })).progress).toMatchObject({ coins: 9_940 - 138, skills: { shooting: 13 } });
   expect((await done("eat", { food: "shared-crisps" })).shop.eaten).toEqual({ shooting: 3, passing: 1 });
   await pool.query("UPDATE players SET snacks = ARRAY['stale-bread']");
@@ -230,7 +232,7 @@ test("an item or a food that left the game is ignored", () => withSchema(async (
   expect([items.length, snacks.items.length]).toEqual([7, 7]);
   expect(await outfit()).toEqual({});
   await refused("sell", { item: "gone" }, "not_owned");
-  expect((await done("eat", { food: snacks.items[0]! })).shop.snacks.items).toEqual(snacks.items);
+  expect((await done("eat", { food: snacks.items[0]! })).shop.snacks.items).toEqual([null, ...snacks.items.slice(1)]);
 }));
 
 test("changing clothes and shopping are allowed during an activity, and collect a finished one", () => withSchema(async (pool) => {
