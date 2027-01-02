@@ -58,13 +58,13 @@ test("the arrows redraw the player and go round in circles", async () => {
   expect(drawing()).toBe(first);
 });
 
-test("\"Surprise me\" changes the face and keeps the nickname", async () => {
+test("one button, \"Surprise me\", changes the face and keeps the nickname", async () => {
   serve({ "GET /api/me": { status: 200, body: VISITOR } });
   render(<App />);
   await userEvent.type(await nickname(), "Zoé");
   const first = drawing();
   vi.mocked(Math.random).mockReturnValue(0.5);
-  await userEvent.click(screen.getAllByRole("button", { name: "Surprise me" })[0]!);
+  await userEvent.click(button("Surprise me"));
   expect(drawing()).not.toBe(first);
   expect((await nickname()).value).toBe("Zoé");
 });

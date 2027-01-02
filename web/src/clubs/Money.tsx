@@ -53,11 +53,20 @@ export function Donate({ club, inside, act, sending, currency }: MoneyProps & { 
 }
 
 /** What one part of the club brings, and the next level for those who may spend. */
-export function UpgradeSheet({ club, inside, act, sending, upgrade }: MoneyProps & { upgrade: Upgrade }) {
+export function UpgradeSheet({ club, inside, act, sending, upgrade }: Omit<MoneyProps, "inside"> & { inside: Club["inside"]; upgrade: Upgrade }) {
   const { t, locale } = useLocale();
   const spends = club.game === null && club.you !== null && may(club.you.role, "spend");
   const percent = (level: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(clubBonus(upgrade, level) * 100);
-  const level = inside.levels[upgrade];
+  const level = club.levels[upgrade];
+  // A visitor only looks.
+  if (!inside) {
+    return (
+      <div className="upgrade">
+        <p id="upgrade">{t(`upgrade.${upgrade}.line`)}</p>
+        <p className="facts"><span>{t("upgrade.level", { level, last: upgrades.maxLevel })}</span><span>{t("upgrade.now", { percent: percent(level) })}</span></p>
+      </div>
+    );
+  }
   const price = inside.prices[upgrade];
   const stars = upgradeStars(level);
   const missing = stars - inside.stars;

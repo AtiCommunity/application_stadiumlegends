@@ -52,6 +52,31 @@ test("a kick-off plays the next round of every league, and a missed one is not s
   expect((await matches(pool)).slice(24).every(({ round }) => round === 1)).toBe(true);
 }));
 
+test("a visitor sees the staff, the eleven and the results of a club, not its money nor its tactic", () => withSchema(async (pool) => {
+  const { game, zoe, id } = await ready(pool);
+  const max = await member(game, pool, "Max");
+  const visit = async () => (await max.send("GET", `/api/clubs/${id}`)).json<Club>();
+  const kickOff = "2027-01-04T13:00:00Z";
+  await playKickOff(pool, new Date(kickOff));
+  game.clock.now = minutesLater(kickOff, 1);
+  // The match goes on: its score is nobody's business yet.
+  expect((await visit()).season).toMatchObject({ played: 0, results: [] });
+  game.clock.now = minutesLater(kickOff, 6);
+  await countFinished(pool, game.clock.now);
+  const seen = await visit();
+  expect(seen).toMatchObject({ inside: null, levels: { stadium: 0, coach: 0, manager: 0 }, formation: "4-3-3" });
+  expect(seen.eleven.filter((one) => one !== null)).toEqual([seen.people[0]!.id]);
+  const [result] = seen.season!.results;
+  const match = (await max.send("GET", `/api/matches/${result!.match}`)).json();
+  const [own, other] = result!.home ? [match.home, match.away] : [match.away, match.home];
+  expect(own.club.name).toBe("Les Bidons");
+  expect(other.club).toEqual(result!.opponent);
+  expect(result!.score).toEqual(result!.home ? match.score : match.score.toReversed());
+  expect(seen.season).toMatchObject({ played: 1, scored: result!.score[0], conceded: result!.score[1] });
+  // Its members have the chat instead.
+  expect((await zoe.send("GET", `/api/clubs/${id}`)).json<Club>().season).toBeNull();
+}));
+
 test("after 105 rounds, the remaining kick-offs are friendlies", () => withSchema(async (pool) => {
   const { zoe } = await ready(pool);
   await pool.query("UPDATE seasons SET rounds = 104");

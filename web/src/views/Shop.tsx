@@ -71,7 +71,6 @@ export function Shop({ player }: { player: Player }) {
   }, []);
   /** On the player: bought and worn, unless something is missing or must be asked. */
   const drop = (item: string, progress: Progress): boolean => {
-    if (sending) return true;
     if (prices.missing(item, progress) !== null) return false;
     if (itemPrice(itemOf(item)!) === null) {
       setAsking(item);
@@ -101,6 +100,7 @@ export function Shop({ player }: { player: Player }) {
                 progress={progress}
                 onLook={look}
                 onDrop={(item) => drop(item, progress)}
+                busy={sending}
                 seller={<Seller />}
                 setting={<Boutique />}
                 counter={<Renew free={shop.freeRenewal} progress={progress} sending={sending} onPress={() => void deal("renew", { counter: "gear" })} />}

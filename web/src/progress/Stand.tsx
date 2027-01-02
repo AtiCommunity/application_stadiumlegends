@@ -32,19 +32,27 @@ export interface StandProps {
   onLook?(item: string | null): void;
   /** An item was dropped on the player, or pressed twice. False when there is something to read or to answer first: its bubble then opens. */
   onDrop?(item: string): boolean;
+  /** The last one is still on its way to the server: what is dropped meanwhile waits for its turn. */
+  busy?: boolean;
   /** What the chosen one is, and what can be done with it. */
   children(item: string): ReactNode;
 }
 
-export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, onLook, onDrop, children }: StandProps) {
+export function Stand({ items, label, name, drawing, kind, tag, seller, setting, counter, onLook, onDrop, busy = false, children }: StandProps) {
   const { t } = useLocale();
   const [pressed, setPressed] = useState<string | null>(null);
   /** Under the mouse: a glance, without buttons, until it is pressed. */
   const [glanced, setGlanced] = useState<string | null>(null);
   /** In the hand of the player, above the screen. */
-  const [dragged, setDragged] = useState<{ item: string; x: number; y: number; over: boolean } | null>(null);
+  const [held, setDragged] = useState<{ item: string; x: number; y: number; over: boolean } | null>(null);
   const pull = useRef<{ item: string; x: number; y: number; far: boolean } | null>(null);
+  /** The browser may still say that an item was pressed when it was only let go. */
+  const letGo = useRef(false);
+  /** Dropped while the seller was busy. */
+  const [waiting, setWaiting] = useState<string[]>([]);
   const here = (item: string | null) => (item !== null && items.includes(item) ? item : null);
+  // Gone from the shelves, gone from the hand.
+  const dragged = held && here(held.item) ? held : null;
   const chosen = here(pressed) ?? (seller ? null : items.find((item) => item !== null) ?? null);
   const shown = here(dragged?.item ?? null) ?? chosen ?? here(glanced);
   const sheet = useRef<HTMLDivElement>(null);
@@ -81,6 +89,18 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
     };
   }, [bubble]);
 
+  /** Bought at once, or its bubble opens. */
+  const drop = (item: string) => {
+    if (busy) setWaiting([...waiting.filter((other) => other !== item), item]);
+    else setPressed(onDrop!(item) ? null : item);
+  };
+  useEffect(() => {
+    const [next, ...others] = waiting;
+    if (busy || next === undefined) return;
+    setWaiting(others);
+    if (here(next)) drop(next);
+  });
+
   /** On a small phone the bubble hides the other shelf: pressing what it says closes it. */
   const dismiss = ({ target }: MouseEvent) => {
     if (!(target as Element).closest("button, form")) setPressed(null);
@@ -97,16 +117,18 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
     }
     setDragged({ item: from.item, x, y: y - liftOf(event), over: onPlayer(event) });
   };
+  /** Whatever happens next, nothing is held any more: no browser promises a click after this. */
   const release = (event: Pointer) => {
     const from = pull.current;
+    pull.current = null;
     setDragged(null);
-    if (from?.far && here(from.item) && onPlayer(event) && !onDrop!(from.item)) setPressed(from.item);
-    // The browser still says that the item was pressed.
-    if (!from?.far) pull.current = null;
+    letGo.current = from?.far ?? false;
+    if (from?.far && here(from.item) && onPlayer(event)) drop(from.item);
   };
   const press = (item: string, { detail: times }: MouseEvent) => {
-    const far = pull.current?.far;
-    pull.current = null;
+    // A keyboard presses zero times.
+    const far = letGo.current && times > 0;
+    letGo.current = false;
     // The second press of a double click does not close what the first one opened.
     if (!far) setPressed(seller && item === chosen && times < 2 ? null : item);
   };
@@ -122,10 +144,11 @@ export function Stand({ items, label, name, drawing, kind, tag, seller, setting,
         onPointerEnter={({ pointerType }) => pointerType === "mouse" && setGlanced(item)}
         onPointerLeave={() => setGlanced(null)}
         {...onDrop && {
-          onDoubleClick: () => onDrop(item) && setPressed(null),
+          onDoubleClick: () => drop(item),
           onPointerDown: ({ button, clientX: x, clientY: y, pointerId, currentTarget }: Pointer) => {
             // A quick pull leaves the item at once: its moves must still come here.
             currentTarget.setPointerCapture?.(pointerId);
+            letGo.current = false;
             pull.current = button === 0 ? { item, x, y, far: false } : null;
           },
           onPointerMove: move,

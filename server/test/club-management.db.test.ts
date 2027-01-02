@@ -46,9 +46,9 @@ const visit = async (game: Game, ...browsers: Browser[]) => {
 
 test("a donation leaves the player and reaches the club in one go, and only the club sees it", () => withSchema(async (pool) => {
   const { game, ada, bob, id } = await team(pool);
-  expect((await donate(ada, 60)).json<Club>().inside).toMatchObject({
-    coins: 60, levels: { stadium: 0, coach: 0, manager: 0 }, prices: { stadium: 110, coach: 110, manager: 110 },
-    movements: [{ nickname: "Ada", currency: "coins", amount: 60, reason: "donation" }],
+  expect((await donate(ada, 60)).json<Club>()).toMatchObject({
+    levels: { stadium: 0, coach: 0, manager: 0 },
+    inside: { coins: 60, prices: { stadium: 110, coach: 110, manager: 110 }, movements: [{ nickname: "Ada", currency: "coins", amount: 60, reason: "donation" }] },
   });
   expect(await coinsOf(ada)).toBe(40);
   expect((await clubOf(bob)).inside!.movements).toHaveLength(1);
@@ -69,8 +69,9 @@ test("ten presses on upgrade buy what the money allows, never more, even while s
   await donate(ada, 230);
   const answers = await Promise.all([...Array.from({ length: 10 }, () => upgrade(zoe, "coach")), donate(ada, 10)]);
   expect(answers.map(({ statusCode }) => statusCode).filter((status) => status === 200)).toHaveLength(3);
-  const { inside } = await clubOf(zoe);
-  expect(inside).toMatchObject({ coins: 17, levels: { stadium: 0, coach: 2, manager: 0 }, prices: { coach: 117 } });
+  const { inside, levels } = await clubOf(zoe);
+  expect(levels).toEqual({ stadium: 0, coach: 2, manager: 0 });
+  expect(inside).toMatchObject({ coins: 17, prices: { coach: 117 } });
   expect(inside!.movements).toContainEqual({ nickname: "Zoé", currency: "coins", amount: -113, reason: "coach", at: expect.any(String) });
   expect(code(await upgrade(zoe, "coach"))).toEqual([409, "no_club_coins"]);
   await pool.query("UPDATE clubs SET coach = 100 WHERE game IS NULL");
@@ -85,14 +86,15 @@ test("above level 50, upgrades also take stars, which the members give", () => w
   await pool.query("UPDATE players SET stars = 3 WHERE nickname = 'Ada'");
   await donate(ada, 2000);
   await pool.query("UPDATE clubs SET coach = 49 WHERE game IS NULL");
-  expect((await upgrade(zoe, "coach")).json<Club>().inside).toMatchObject({ stars: 0, levels: { coach: 50 } });
+  expect((await upgrade(zoe, "coach")).json<Club>()).toMatchObject({ levels: { coach: 50 }, inside: { stars: 0 } });
   expect(code(await upgrade(zoe, "coach"))).toEqual([409, "no_club_stars"]);
   expect(code(await donateStars(ada, 4))).toEqual([409, "no_stars"]);
   for (const wrong of [{}, { stars: 0 }, { stars: 1, coins: 50 }]) expect((await ada.send("POST", "/api/club/donate", wrong)).statusCode).toBe(400);
   expect((await donateStars(ada, 3)).json<Club>().inside).toMatchObject({ stars: 3, movements: [{ nickname: "Ada", currency: "stars", amount: 3, reason: "donation" }, {}, {}] });
   expect((await ada.send("GET", "/api/progress")).json<Progress>().stars).toBe(0);
-  const { inside } = (await upgrade(zoe, "coach")).json<Club>();
-  expect(inside).toMatchObject({ stars: 2, levels: { coach: 51 } });
+  const { inside, levels } = (await upgrade(zoe, "coach")).json<Club>();
+  expect(levels.coach).toBe(51);
+  expect(inside).toMatchObject({ stars: 2 });
   expect(inside!.movements).toContainEqual({ nickname: "Zoé", currency: "stars", amount: -1, reason: "coach", at: expect.any(String) });
   await balanced(pool);
 }));
@@ -240,9 +242,10 @@ test("the line-up keeps the wishes of the captains, fills the rest, and forgets 
 
 test("the captains choose a formation, which the club plays", () => withSchema(async (pool) => {
   const { zoe, ids } = await team(pool);
-  expect((await clubOf(zoe)).inside!.formation).toBe("4-3-3");
+  expect((await clubOf(zoe)).formation).toBe("4-3-3");
   expect((await lineUp(zoe, NOBODY, "2-3-5")).statusCode).toBe(400);
-  const { formation, lineup } = (await lineUp(zoe, NOBODY, "5-4-1")).json<Club>().inside!;
+  const { formation, inside } = (await lineUp(zoe, NOBODY, "5-4-1")).json<Club>();
+  const { lineup } = inside!;
   expect(formation).toBe("5-4-1");
   // There are not enough places up front for everyone, but nobody stays out.
   expect(lineup.filter(({ id }) => id !== null)).toHaveLength(Object.keys(ids).length);
@@ -298,8 +301,8 @@ test("a club run by the game spends its donations on the cheapest upgrade by its
   const game = await startGame(pool);
   const zoe = await member(game, pool, "Zoé");
   await give(pool, "Zoé", 2000);
-  expect((await donate(zoe, 240)).json<Club>()).toMatchObject({ game: expect.any(String), inside: { coins: 20, levels: { stadium: 1, coach: 1, manager: 0 } } });
-  expect((await donate(zoe, 90)).json<Club>().inside).toMatchObject({ coins: 0, levels: { stadium: 1, coach: 1, manager: 1 } });
+  expect((await donate(zoe, 240)).json<Club>()).toMatchObject({ game: expect.any(String), levels: { stadium: 1, coach: 1, manager: 0 }, inside: { coins: 20 } });
+  expect((await donate(zoe, 90)).json<Club>()).toMatchObject({ levels: { stadium: 1, coach: 1, manager: 1 }, inside: { coins: 0 } });
   expect((await clubOf(zoe)).inside!.movements.filter(({ nickname }) => nickname === null)).toHaveLength(3);
   expect(code(await lineUp(zoe, NOBODY))).toEqual([409, "not_allowed"]);
   await balanced(pool);

@@ -179,11 +179,14 @@ for (const viewport of [{ width: 360, height: 640 }, { width: 412, height: 760 }
     const box = (await looks.boundingBox())!;
     const save = (await looks.getByRole("button", { name: "Enregistrer" }).boundingBox())!;
     expect(box.y + box.height - save.y - save.height, "nothing left empty at the bottom").toBeLessThan(30);
-    const arrow = (await looks.locator(".surprise.before").boundingBox())!;
+    const random = (await looks.getByRole("button", { name: "Au hasard" }).boundingBox())!;
+    expect(random.height, "room for a thumb").toBeGreaterThanOrEqual(44);
     for (const role of await looks.locator(".roles label").all()) {
       const { x, width } = (await role.boundingBox())!;
-      expect(x + width).toBeLessThanOrEqual(arrow.x + 1);
+      expect(x + width).toBeLessThanOrEqual(random.x + 1);
     }
+    const about = (await looks.locator(".roles label:has(:checked) span").boundingBox())!;
+    expect(random.y + random.height, "above what the position is about").toBeLessThanOrEqual(about.y + 1);
   });
 }
 

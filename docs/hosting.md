@@ -178,7 +178,7 @@ Do this on a machine at home only, never on a rented server: port 3001 would be 
 `compose.test.yaml` sets `TEST_MODE=1`. Every screen then starts with a **Test mode** panel, whose buttons change the game at once, in four groups:
 
 - **Gains**: coins, stars, skills, skills with the popularity that usually comes with them, or popularity levels, each in three amounts.
-- **Player**: finish the activity under way, start a new day, get the gift of the seventh day, fill or empty the energy, or start again as a new player.
+- **Player**: finish the activity under way, start a new day, get the gift of the seventh day, fill or empty the energy, or start again as a new player. The club then loses its money, upgrades and tactic too, for all its members.
 - **Shops**: get other items in the shops, or receive a legendary item.
 - **Matches and club**: play a match, play a round of every league, end the season, or raise each upgrade of the club by ten levels.
 
