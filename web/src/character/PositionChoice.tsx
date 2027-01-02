@@ -20,6 +20,16 @@ const SIGNS: Record<Position, ReactNode> = {
   ),
 };
 
+const Sign = ({ position }: { position: Position }) => (
+  <svg viewBox="0 0 48 48" aria-hidden="true" stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">{SIGNS[position]}</svg>
+);
+
+/** The name of a position after its sign, wherever a player's is written. */
+export function PositionName({ position }: { position: Position }) {
+  const { t } = useLocale();
+  return <span className="position"><Sign position={position} />{t(`position.${position}`)}</span>;
+}
+
 /** Four round buttons, and what the chosen one is about. */
 export function PositionChoice({ position, onChange }: { position: Position; onChange(position: Position): void }) {
   const { t } = useLocale();
@@ -29,7 +39,7 @@ export function PositionChoice({ position, onChange }: { position: Position; onC
       {POSITIONS.map((choice) => (
         <label key={choice}>
           <input type="radio" name="position" checked={choice === position} onChange={() => onChange(choice)} />
-          <svg viewBox="0 0 48 48" aria-hidden="true" stroke={INK} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">{SIGNS[choice]}</svg>
+          <Sign position={choice} />
           <span>
             <strong>{t(`position.${choice}`)}</strong>
             <small>{t(`position.${choice}.line`)}</small>

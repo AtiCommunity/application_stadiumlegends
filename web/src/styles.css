@@ -1236,6 +1236,21 @@ button.quiet {
   vertical-align: -0.1rem;
 }
 
+.position {
+  white-space: nowrap;
+}
+
+/* On a light disc: the goal of a forward is drawn in ink, lost on the dark panels. */
+.position svg {
+  width: 1.55em;
+  height: 1.55em;
+  margin: -0.15em 0.3em -0.15em 0;
+  padding: 0.2em;
+  border-radius: 50%;
+  background: #fff;
+  vertical-align: -0.35em;
+}
+
 .field input[aria-invalid="true"] {
   border-color: #ff8a73;
 }
@@ -1864,6 +1879,39 @@ button.quiet {
   height: 100%;
 }
 
+/* A finger that pulls an item does not scroll the page. */
+.with-seller li > button {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.dragged {
+  position: fixed;
+  z-index: 3;
+  width: 6rem;
+  height: 6rem;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0.5rem 0.25rem rgb(0 0 0 / 45%));
+  pointer-events: none;
+}
+
+.dragged .item-drawing {
+  width: 100%;
+  height: 100%;
+}
+
+/* Where to drop it. */
+.closet:has(.dragged) .player-sheet {
+  border-radius: 1rem;
+  outline: 3px dashed var(--chalk);
+  outline-offset: 1px;
+}
+
+.closet:has(.dragged.over) .player-sheet {
+  outline: 4px solid var(--card);
+}
+
 /* As in the original game: what an item is, above its neighbours and turned to the middle. */
 .bubble {
   position: absolute;
@@ -2356,10 +2404,18 @@ button.quiet {
   line-height: 1.35;
 }
 
-.messages .remove {
+.messages .about {
+  margin: 0 -0.5rem 0 auto;
+}
+
+.messages .thanks {
+  margin-top: 0.3rem;
+  font-weight: 700;
+}
+
+.messages .about button {
   min-width: 2rem;
   min-height: 1.75rem;
-  margin: 0 -0.5rem 0 auto;
   border: 0;
   background: none;
   color: inherit;

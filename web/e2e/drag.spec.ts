@@ -1,0 +1,62 @@
+/** An item dropped on the player is bought, and eaten or worn. Only a real browser can tell what lies under the pointer. */
+import { expect, test, type Page } from "@playwright/test";
+import { PROGRESS, SHOP } from "../test/helpers/progress.ts";
+import { serveProgress } from "./progress.ts";
+import { open, serveAll } from "./screens.ts";
+
+async function serve(page: Page, coins: number) {
+  const sent: object[] = [];
+  await serveAll(page, true);
+  await serveProgress(page, { coins, stars: 9 });
+  const shop = { ...SHOP, items: SHOP.items.with(7, "wire-halo"), drinks: [{ id: "triple-coffee", until: "2027-01-05T12:00:00.000Z" }] };
+  await page.route("**/api/shop", (route) => route.fulfill({ json: shop }));
+  await page.route("**/api/shop/*", (route) => {
+    sent.push(route.request().postDataJSON());
+    return route.fulfill({ json: { shop, progress: { ...PROGRESS, coins, stars: 9 } } });
+  });
+  return sent;
+}
+
+async function pull(page: Page, name: string, to: string) {
+  const middle = async (selector: string) => {
+    const { x, y, width, height } = (await page.locator(selector).first().boundingBox())!;
+    return [x + width / 2, y + height / 2] as const;
+  };
+  await page.mouse.move(...await middle(`.shelves button[aria-label="${name}"]`));
+  await page.mouse.down();
+  await page.mouse.move(...await middle(to), { steps: 5 });
+  await expect(page.locator(".dragged")).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator(".dragged")).toHaveCount(0);
+}
+
+for (const [width, height] of [[390, 664], [1366, 650]] as const) {
+  test(`in ${width} px, an item dropped on the player is bought`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    const sent = await serve(page, 500);
+    await open(page, "/shop");
+    await pull(page, "Bin bag", ".counter");
+    await expect(page.locator(".bubble:not([inert])")).toHaveCount(0);
+    expect(sent).toEqual([]);
+    await pull(page, "Bin bag", ".player-sheet .likeness");
+    await expect.poll(() => sent).toEqual([{ item: "bin-bag" }]);
+    // A legendary one still asks twice.
+    await pull(page, "Halo on a wire", ".player-sheet .bars");
+    await expect(page.getByRole("button", { name: "Give 8 stars" })).toBeVisible();
+    await open(page, "/snacks");
+    await pull(page, "Cold chips", ".player-sheet .likeness");
+    await expect.poll(() => sent.slice(1)).toEqual([{ food: "cold-chips" }]);
+    // This drink would replace another.
+    await pull(page, "Shaken soda", ".player-sheet .likeness");
+    await expect(page.getByRole("group", { name: "Mix your drinks?" })).toBeVisible();
+    expect(sent).toHaveLength(2);
+  });
+}
+
+test("an item too expensive says what is missing", async ({ page }) => {
+  const sent = await serve(page, 5);
+  await open(page, "/shop");
+  await pull(page, "Bin bag", ".player-sheet .likeness");
+  await expect(page.getByText("145 coins short")).toBeVisible();
+  expect(sent).toEqual([]);
+});

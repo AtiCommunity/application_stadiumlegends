@@ -69,6 +69,18 @@ test("only what may be removed has a button, which asks first", async () => {
   window.getByText("Mine");
 });
 
+test("someone else's message is reported, one's own is not", async () => {
+  const { server, window } = await open({ [`GET ${PATH}`]: chat(message(1, "Ada", "Rude"), message(2, "Zoé", "Oh")), "POST /api/reports": { status: 204 } });
+  await window.findByText("Rude");
+  const buttons = window.getAllByRole("button", { name: en["chat.report"] });
+  expect(buttons).toHaveLength(1);
+  await userEvent.click(buttons[0]!);
+  expect(server.sent("POST /api/reports")).toEqual([]);
+  await userEvent.click(window.getByRole("button", { name: en["chat.report.confirm"] }));
+  expect((await window.findByRole("status")).textContent).toBe(en["report.thanks"]);
+  expect(server.sent("POST /api/reports")).toEqual([{ kind: "message", id: 1, reason: "offensive" }]);
+});
+
 test("new messages arrive by themselves, and a lost connection keeps those already there", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const { window } = await open({ [`GET ${PATH}`]: [chat(message(1, "Ada", "First")), chat(message(1, "Ada", "First"), message(2, "Ada", "Second")), "unreachable"] });
